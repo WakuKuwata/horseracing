@@ -43,26 +43,26 @@ def test_make_fetcher_raises_before_any_client(tmp_path, monkeypatch):
         runner.make_fetcher()
 
 
-@pytest.mark.parametrize(
-    "fn,scope", [(runner.run_one, "202605040111"), (runner.run_day, "2026-11-08")]
-)
-def test_jobs_end_skipped_with_the_reason(tmp_path, monkeypatch, fn, scope):
+def test_corner_patchup_ends_skipped_with_the_reason(tmp_path, monkeypatch):
+    """r9-prereq.md §1 (2026-11-15): the manual / daily refresh and the day job now run the
+    official route (tests/integration/test_refresh_official_route.py); the netkeiba-only 通過順
+    patch-up still ends SKIPPED with zero requests."""
     _disable(tmp_path, monkeypatch)
     session = _Session()
     job = IngestionJob(
         source="netkeiba",
         job_type="refresh_race",
         scope="race",
-        scope_value=scope,
+        scope_value="202605040111",
         status=JobStatus.RUNNING,
-        summary={"refresh_origin": "manual_ui"},
+        summary={"refresh_origin": "corner_backfill"},
     )
-    out = fn(session, job)
+    out = runner.run_one(session, job)
     assert out.status == JobStatus.SKIPPED and out.completed_at is not None
     assert out.summary["reason"] == "netkeiba_disabled" and out.summary["requests_sent"] == 0
     assert out.summary["policy_disabled"] == "netkeiba"
     assert out.summary["policy"]["path"].endswith("policy.json") and out.summary["policy"]["sha256"]
-    assert out.summary["refresh_origin"] == "manual_ui"  # the original summary is kept
+    assert out.summary["refresh_origin"] == "corner_backfill"  # the original summary is kept
     assert session.commits == 1 and session.added == [job]
 
 

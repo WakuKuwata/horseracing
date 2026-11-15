@@ -322,6 +322,17 @@ def run_one(
     try:
         fetcher = fetcher or make_fetcher()
     except NetkeibaDisabled as exc:
+        # r9-prereq.md §1: netkeiba stopped — the official route does the refresh (the
+        # netkeiba-only 通過順 patch-up stays SKIPPED). Below this point nothing changed.
+        origin = (job.summary or {}).get("refresh_origin")
+        if origin in {"manual_ui", "daily_bulk"}:
+            from .official_refresh import run_one_official
+
+            jf = jra_fetcher
+            if jf is _UNSET:
+                bind = session.get_bind()
+                jf = make_jra_fetcher(capture_guard=lambda: _active_hold_fresh(bind))
+            return run_one_official(session, job, refresh_origin=origin, jra_fetcher=jf)
         return _skip_netkeiba_disabled(session, job, exc)
     race_id = job.scope_value or ""
     refresh_origin = (job.summary or {}).get("refresh_origin")
@@ -1159,8 +1170,11 @@ def run_day(session: Session, job: IngestionJob, *, fetcher=None) -> IngestionJo
     no-op SUCCEEDED parent. The children are drained in subsequent worker iterations."""
     try:
         fetcher = fetcher or make_fetcher()
-    except NetkeibaDisabled as exc:
-        return _skip_netkeiba_disabled(session, job, exc)
+    except NetkeibaDisabled:
+        # r9-prereq.md §1: the day's races come from the DB (JRDB's day-before ingest)
+        from .official_refresh import run_day_official
+
+        return run_day_official(session, job)
     date = datetime.date.fromisoformat(job.scope_value or "")
     # read BEFORE the summary is reassigned below (that assignment replaces the dict wholesale)
     force = bool((job.summary or {}).get("force"))
