@@ -32,6 +32,7 @@ JRDB(有料会員・固定長ファイル)を第 3 の writer として入れ、
 | 当日 T−3 | 174 `scripts/near_post_ops.sh capture <開催日>`(取得元は policy `near_post_source`) | decision_quotes |
 | 夜 | `jrdb_ops.sh fetch <開催日> --kinds HJC` → `jrdb_ops.sh payouts <開催日> --profile current` | official_win_payouts(source `jrdb_result`)/ exotic_odds 6 券種 |
 | 夜 | `jrdb_ops.sh fetch <開催日> --kinds SED`(速報版) | **取り込みだけ**(`fetched` で止まる・正式版が来たら `superseded`) |
+| 夜(全レース確定後・**R9 後は必須**) | 176 `scripts/jra_ops.sh results <開催日>` | race_results(**通過順の唯一の入口**・レース単位の先着)/ race_laps / 体重 / 払戻 |
 | いつでも | `jrdb_ops.sh audit <開催日>` | なし(READ ONLY・§3) |
 
 - `--profile current` は本番 DB。`jrdb_canonical`(別定義 4 列も JRDB の定義で書く)は **JRDB 正本の別 DB だけ**で、
@@ -56,8 +57,14 @@ JRDB(有料会員・固定長ファイル)を第 3 の writer として入れ、
    `artifacts/jrdb/vocab/{running_style_tree.json,line_map.json}`(gitignore・会員配信由来)が在り、sha が `vocab.py` の固定値と
    一致すること: `cd scrape && uv run python -c "from horseracing_scrape.jrdb import vocab; vocab.load_translator()"` が例外を出さない。
    直前の木曜の成績取込みの集計に `style_written`/`style_unchanged` があり、`style_translation_unavailable` が 0 であること。
-   **通過順(`corner_orders`)とテン 3F は R9 後に現行 DB へ入らなくなる**(JRDB の定義が違うため書かない)。これらを使う比較用モデル
-   (mix-129・041 の通過順特徴)は値が欠ける。期待回収率の表示モデル(v5)は使っていない。
+   **通過順(`corner_orders`)は JRDB からは書かない**(4 枠詰めで序盤の角まで入る=定義が違う。netkeiba 期の 2.5% は値も違う)。
+   R9 後の通過順は **JRA 公式の成績**(`scripts/jra_ops.sh results <開催日>`・176)が入れる: 公式の通過順は現行 DB と同じ定義で、
+   11/01 は 314/314・11/08 は 436/438 頭で一致(違う 2 頭は netkeiba 側の値が角を 1 つ欠いていた)(2026-11-10 実測・`result-review.md`)。成績はレース単位の先着なので、
+   **公式の成績を JRDB の SED(木曜)より先に入れる**こと。先に JRDB が入ったレースは通過順が空のまま残る(公式は既存の成績に
+   通過順を足さない)。1200m のテン 3F は「走破時計 − 上がり 3F」をどの経路の成績でも共通処理で計算するので R9 後も入る。
+   1200m 以外のテン 3F は今も入っていない(現行 DB と同じ)。
+   - R8 の開催日の夜に、公式の成績ページに**当夜のうちに通過順が載っているか**を確かめる(11/08 は 2 日後の取得で確認しただけ)。
+     当夜に無ければ、夜の取込みを翌日に回す。
 1. `config/source-operations.json` の `netkeiba_enabled` を `false` に(`near_post_source` は先に `jra_official` に)。
 2. 以後、netkeiba の scrape CLI は `SKIPPED: netkeiba_disabled`・ops の refresh/day job は `status=skipped`・`summary.reason=netkeiba_disabled`、
    live の捕捉 fetcher は作られない(`near_post_source=netkeiba` のままなら `REFUSED: skipped:source_unavailable`)。
