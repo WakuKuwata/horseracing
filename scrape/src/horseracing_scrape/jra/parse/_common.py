@@ -72,11 +72,12 @@ def parse_sex_age(text: str | None) -> tuple[str | None, int | None]:
 
 
 def parse_body_weight(text: str | None) -> tuple[int | None, int | None]:
-    """'520(0)' / '474(+2)' / '' → (weight, diff). A bare weight gives (w, None)."""
+    """'520(0)' / '474(+2)' / '' → (weight, diff). A bare weight gives (w, None), and so does a
+    debut run '444(初出走)' (no previous weight: the diff is unknown, not 0)."""
     t = nfkc(text).replace(" ", "")
     if not t:
         return None, None
-    m = re.match(r"^(\d{3})(?:\(([-+]?\d+)\))?$", t)
+    m = re.match(r"^(\d{3})(?:\((?:([-+]?\d+)|初出走)\))?$", t)
     if not m:
         return None, None
     return int(m.group(1)), (int(m.group(2)) if m.group(2) is not None else None)

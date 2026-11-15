@@ -91,3 +91,18 @@ def test_one_broken_block_does_not_take_the_others_down():
         and counts["races_not_yet"] == 1
         or counts["races_parse_failed"] == 1
     )
+
+
+def test_body_weight_cell_forms():
+    """2026-11-10: the official pages write a debut run's weight as '444(初出走)'; it was read as
+    no weight at all (78 horses on 2026-11-08)."""
+    from horseracing_scrape.jra.parse._common import parse_body_weight
+
+    assert parse_body_weight("484(0)") == (484, 0)
+    assert parse_body_weight("452(+2)") == (452, 2)
+    assert parse_body_weight("432(-12)") == (432, -12)
+    assert parse_body_weight("444(初出走)") == (444, None)
+    assert parse_body_weight("470") == (470, None)
+    assert parse_body_weight("") == (None, None)
+    assert parse_body_weight("計不") == (None, None)
+    assert parse_body_weight("444(取消)") == (None, None)
