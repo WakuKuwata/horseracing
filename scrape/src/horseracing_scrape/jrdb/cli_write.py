@@ -201,6 +201,31 @@ def _rows(files: list[DayFile], kind: str) -> list:
     return out
 
 
+def _paired_srb(files: list[DayFile], sed: DayFile) -> DayFile | None:
+    """The SRB extracted from the same SED archive as ``sed``, or None.
+    2026-11-15 (r9-prereq.md §3): reading every usable SRB of the day let a never-applied 速報
+    SRB drive the laps under the 正式 SED, and that SRB was never marked applied."""
+
+    if sed.row is None:
+        return None
+
+    def same_archive(row) -> bool:
+        # members of one archive are recorded with one fetched_at; Last-Modified is the fallback
+        if row.fetched_at is not None and row.fetched_at == sed.row.fetched_at:
+            return True
+        return row.published_at is not None and row.published_at == sed.row.published_at
+
+    paired = [
+        f
+        for f in files
+        if f.decoded is not None
+        and f.decoded.kind == "SRB"
+        and f.row is not None
+        and same_archive(f.row)
+    ]
+    return paired[0] if len(paired) == 1 else None
+
+
 def run_write(args, *, session_factory, artifacts: Path, production_url: str | None) -> WriteResult:
     day = datetime.date.fromisoformat(args.date)
     result = WriteResult(args.command, day.isoformat())
@@ -279,11 +304,14 @@ def run_write(args, *, session_factory, artifacts: Path, production_url: str | N
                     )
             elif args.command == "jrdb-results":
                 for f in [x for x in usable if x.decoded.kind == "SED"]:
+                    srb = _paired_srb(usable, f)
+                    if srb is None and any(x.decoded.kind == "SRB" for x in usable):
+                        c.bump("srb_unpaired")  # laps are left as they are (r9-prereq.md §3)
                     c.merge(
                         W.upsert_jrdb_results(
                             session,
                             f.decoded.rows,
-                            _rows(usable, "SRB"),
+                            srb.decoded.rows if srb is not None else [],
                             profile=profile,
                             edition=f.meta.edition,
                             year=day.year,
@@ -307,6 +335,19 @@ def run_write(args, *, session_factory, artifacts: Path, production_url: str | N
                             html_sha256=f.meta.sha256,
                         )
                     )
+            if args.command == "jrdb-results":
+                # the SRB shipped with an applied SED takes that SED's per-race outcome for its
+                # own races: the laps step runs inside the same race transaction (§3)
+                for f in [x for x in usable if x.decoded.kind == "SED"]:
+                    srb = _paired_srb(usable, f)
+                    if srb is not None:
+                        srb_races = {
+                            W.race_id_from_key(r.key, file_year=day.year) for r in srb.decoded.rows
+                        }
+                        st = statuses[id(srb)]
+                        for rid, v in statuses[id(f)].applied.items():
+                            if rid in srb_races:
+                                st.set(rid, v["status"], v.get("reason"), now)
             for f in usable:
                 _apply_status(session, f, statuses[id(f)], job_id, now)
             return c

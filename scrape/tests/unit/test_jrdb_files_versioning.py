@@ -149,3 +149,31 @@ def test_rebuild_loader_reads_second_version_file_names(tmp_path):
         "BAC251213.txt",
     ]
     assert skipped == []
+
+
+def test_srb_has_the_sed_editions():
+    """2026-11-15 (r9-prereq.md §3): SRB ships in the SED archive on the same schedule; its 正式
+    version supersedes the 速報 one instead of being held."""
+    raw = b"z" * 850 + b"\r\n"
+    m = files.build_meta(
+        "SRB261107.txt", raw, variant="daily",
+        fetched_at=datetime.datetime(2026, 11, 7, 18, 5, tzinfo=JST),
+    )
+    assert m.kind == "SRB" and m.edition == "sokuho"
+    m = files.build_meta(
+        "SRB261107.txt", raw, variant="daily",
+        fetched_at=datetime.datetime(2026, 11, 15, 10, 19, tzinfo=JST),
+    )
+    assert m.edition == "formal"
+    assert (
+        files.classify_version(
+            _meta("SRB", "a", edition="sokuho"), _meta("SRB", "b", edition="formal")
+        )
+        == "supersede"
+    )
+    assert (
+        files.classify_version(
+            _meta("SRB", "a", edition="formal"), _meta("SRB", "b", edition="formal")
+        )
+        == "held"
+    )

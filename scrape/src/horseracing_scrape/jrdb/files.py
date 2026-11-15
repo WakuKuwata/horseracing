@@ -85,6 +85,11 @@ def detect_record_length(raw: bytes) -> int | None:
     return len(line) + 2
 
 
+#: kinds with a 速報 / 正式 edition. SRB is shipped inside the SED archive on the same schedule
+#: (2026-11-15, r9-prereq.md §3: without it the formal SRB was held and could not be approved).
+EDITION_KINDS = ("SED", "SEC", "SRB")
+
+
 def sed_edition(data_date: datetime.date, fetched_at: datetime.datetime) -> str:
     """速報 (fetched on the race day itself) vs 正式 (from the following Thursday 16:00 on)."""
 
@@ -110,7 +115,7 @@ def build_meta(
     kind, version, day, var = parse_file_name(name, variant=variant, data_date=data_date)
     rl = detect_record_length(raw) or 0
     edition = None
-    if kind in ("SED", "SEC"):
+    if kind in EDITION_KINDS:
         edition = "formal" if var == "archive" else sed_edition(day, fetched_at)
     return JrdbFileMeta(
         kind=kind,
@@ -136,8 +141,8 @@ def classify_version(existing: JrdbFileMeta | None, incoming: JrdbFileMeta) -> V
         return "supersede"
     if existing.variant == "archive" and incoming.variant != "archive":
         return "held"
-    # 速報 → 正式 (SED/SEC): defined by the delivery schedule (D9 a)
-    if existing.kind in ("SED", "SEC"):
+    # 速報 → 正式 (SED/SEC, and SRB shipped in the same archive): the delivery schedule (D9 a)
+    if existing.kind in EDITION_KINDS:
         if existing.edition == "sokuho" and incoming.edition == "formal":
             return "supersede"
         return "held"

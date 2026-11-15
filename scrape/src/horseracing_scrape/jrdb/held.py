@@ -283,6 +283,19 @@ def describe(session: Session, artifacts: Path, row: JrdbFile, *, profile: str =
     return out
 
 
+def _sokuho_under_formal(pend: JrdbFile, row: JrdbFile) -> bool:
+    if row.kind not in jfiles.EDITION_KINDS or pend.kind != row.kind:
+        return False
+    if "archive" in (pend.variant, row.variant):
+        return False
+    if pend.fetched_at is None or row.fetched_at is None:
+        return False
+    return (
+        jfiles.sed_edition(pend.data_date, pend.fetched_at) == "sokuho"
+        and jfiles.sed_edition(row.data_date, row.fetched_at) == "formal"
+    )
+
+
 def approve(
     session: Session,
     row: JrdbFile,
@@ -304,6 +317,11 @@ def approve(
         raise HeldNotApprovable("not_held", f"{row.jrdb_file_id} is {row.status}")
     cur = current_version(session, row)
     pend = pending_version(session, row)
+    if pend is not None and _sokuho_under_formal(pend, row):
+        # 2026-11-15 (r9-prereq.md §3): a 速報 version is never an input (results_input_allowed),
+        # so a never-applied 速報 SRB/SED does not block approving the 正式 one — it is retired
+        jfiles.mark_superseded(session, pend)
+        pend = None
     if pend is not None:
         raise HeldNotApprovable(
             "pending_version",

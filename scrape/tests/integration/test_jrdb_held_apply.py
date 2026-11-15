@@ -305,3 +305,94 @@ def test_a_second_approval_waits_for_the_writer_and_two_active_versions_stop_the
     assert exc.value.code == "inv_f1_violation"
     assert H.describe(session, tmp_path, c)["error"].startswith("inv_f1_violation")
     session.rollback()
+
+
+def test_a_never_applied_sokuho_srb_does_not_block_the_formal_one(session):
+    """2026-11-15 (r9-prereq.md §3), the 11/07・08 state: the 速報 SRB was fetched on the race
+    day and never applied (速報 is not an input); the 正式 SRB was held. Approving the 正式 one
+    retires the 速報 one instead of stopping at pending_version; a non-速報 pending still blocks."""
+
+    import datetime as dt
+
+    from horseracing_scrape.jrdb import files as jfiles
+    from horseracing_scrape.jrdb.models import JrdbFileMeta
+
+    jst = dt.timezone(dt.timedelta(hours=9))
+    day = dt.date(2026, 11, 7)
+
+    def meta(kind, sha):
+        return JrdbFileMeta(kind, "2", day, "daily", sha, 10, 852)
+
+    sokuho, _ = jfiles.record_fetched(
+        session, meta("SRB", "a" * 64), source_url_sha256="u",
+        fetched_at=dt.datetime(2026, 11, 7, 18, 0, tzinfo=jst), published_at=None,
+    )
+    formal, _ = jfiles.record_fetched(
+        session, meta("SRB", "b" * 64), source_url_sha256="u",
+        fetched_at=dt.datetime(2026, 11, 15, 10, 19, tzinfo=jst), published_at=None,
+    )
+    jfiles.mark_held(session, formal)
+    session.commit()
+    out = H.approve(session, formal, now=dt.datetime.now(dt.UTC), replaces="none")
+    session.commit()
+    assert formal.status == "fetched" and sokuho.status == "superseded"
+    assert out["superseded"] is None or out["superseded"] != str(sokuho.jrdb_file_id)
+    # a pending KYI (no edition) still blocks, as before
+    k1, _ = jfiles.record_fetched(
+        session, meta("KYI", "c" * 64), source_url_sha256="u",
+        fetched_at=dt.datetime(2026, 11, 6, 20, 0, tzinfo=jst), published_at=None,
+    )
+    k2, _ = jfiles.record_fetched(
+        session, meta("KYI", "d" * 64), source_url_sha256="u",
+        fetched_at=dt.datetime(2026, 11, 15, 10, 19, tzinfo=jst), published_at=None,
+    )
+    jfiles.mark_held(session, k2)
+    session.commit()
+    with pytest.raises(H.HeldNotApprovable) as exc:
+        H.approve(session, k2, now=dt.datetime.now(dt.UTC), replaces="none")
+    assert exc.value.code == "pending_version" and k1.status == "fetched"
+    session.rollback()
+
+
+def test_results_read_the_srb_of_the_same_archive_and_mark_it_applied(engine, session, tmp_path):
+    """2026-11-15 (r9-prereq.md §3): the 正式 SED + SRB archive supersedes the 速報 one (SRB too),
+    the results writer reads the SRB shipped with the SED it applies, and that SRB ends applied."""
+    artifacts = tmp_path / "artifacts"
+    policy = tmp_path / "policy.json"
+    policy.write_text(json.dumps({"jrdb_enabled": True}), encoding="utf-8")
+    sf = sessionmaker(bind=engine, expire_on_commit=False)
+    results = shifted_results(races=2)
+    day6 = DAY.strftime("%y%m%d")
+    bac = shift_raw("BAC", public_sample("BAC").read_bytes(), year_from=2008, year_to=YEAR)
+    _ingest(session, artifacts, f"BAC{day6}.txt", bac, fetched_at=T0)
+    _ingest(session, artifacts, f"KYI{day6}.txt", synth_kyi_raw(results), fetched_at=T0)
+    _ingest(
+        session, artifacts, f"UKC{day6}.txt", synth_ukc_raw(results, race_year=YEAR), fetched_at=T0
+    )
+    assert run_write(
+        _write_args(policy, artifacts), session_factory=sf, artifacts=artifacts, production_url=None
+    ).exit_code == 0
+    sed = shift_raw("SED", public_sample("SED").read_bytes(), year_from=2008, year_to=YEAR)
+    srb = shift_raw("SRB", public_sample("SRB").read_bytes(), year_from=2008, year_to=YEAR)
+    # the race-day (速報) archive: one byte of the comment area differs from the 正式 one
+    srb_sokuho = bytearray(srb)
+    srb_sokuho[400] = ord("x") if srb_sokuho[400] != ord("x") else ord("y")
+    race_night = datetime.datetime.combine(DAY, datetime.time(18, 0), tzinfo=JST)
+    _ingest(session, artifacts, f"SED{day6}.txt", sed[:-10] + b" " * 10, fetched_at=race_night)
+    _ingest(session, artifacts, f"SRB{day6}.txt", bytes(srb_sokuho), fetched_at=race_night)
+    formal_at = race_night + datetime.timedelta(days=8)
+    c1 = _ingest(session, artifacts, f"SED{day6}.txt", sed, fetched_at=formal_at)
+    c2 = _ingest(session, artifacts, f"SRB{day6}.txt", srb, fetched_at=formal_at)
+    assert not c1.extra.get("held") and not c2.extra.get("held")
+    args = _write_args(policy, artifacts)
+    args.command = "jrdb-results"
+    wr = run_write(args, session_factory=sf, artifacts=artifacts, production_url=None)
+    assert wr.exit_code in (0, 1), wr
+    assert not any("srb_unpaired" in str(j) for j in wr.jobs), wr.jobs
+    session.expire_all()
+    rows = {
+        (r.kind, r.status)
+        for r in session.scalars(select(JrdbFile).where(JrdbFile.kind.in_(("SED", "SRB"))))
+    }
+    assert ("SRB", "superseded") in rows and ("SED", "superseded") in rows
+    assert ("SRB", "applied") in rows and ("SED", "applied") in rows

@@ -328,7 +328,7 @@ def ingest_archive_bytes(
                 last.record_length,
                 edition=None,
             )
-            if last.kind in ("SED", "SEC"):
+            if last.kind in jfiles.EDITION_KINDS:
                 prev_meta = JrdbFileMeta(
                     **{
                         **prev_meta.__dict__,
