@@ -270,6 +270,21 @@ def field_transition(group: str, stored, incoming, ctx: TransitionContext) -> Tr
             return Transition("reject", reason="older_observation")
         return Transition("write")
 
+    if group == GROUP_POST_TIME and ctx.incoming_source == JRDB:
+        # 2026-11-15 (r9-prereq.md §2): JRDB's 番組 (BAC, the day before) carries the time BEFORE
+        # the official 1-minute offsets (11/14: 13:00 vs the official 13:01), so it only fills a
+        # race row that has no time yet. Over any stored time it keeps and reports the difference.
+        if stored is None or (isinstance(stored, tuple) and all(v is None for v in stored)):
+            return Transition("write")  # (the repair CLI passes 1-tuples)
+        return Transition("keep", mismatch=stored != incoming, reason="jrdb_fills_only")
+    if group == GROUP_POST_TIME and ctx.incoming_source == Source.NETKEIBA:
+        # netkeiba's time is the race-day one: it corrects a JRDB-filled time (and itself), never
+        # an official one.
+        differs = stored is not None and stored != incoming
+        if ctx.stored_source == JRA_OFFICIAL:
+            return Transition("keep", mismatch=differs, reason="official_owned")
+        return Transition("write", mismatch=differs)
+
     if group in _STATIC_GROUPS:
         differs = stored is not None and stored != incoming
         if ctx.stored_source == JRA_OFFICIAL and ctx.incoming_source == Source.NETKEIBA:

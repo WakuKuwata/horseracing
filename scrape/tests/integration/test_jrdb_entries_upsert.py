@@ -287,3 +287,44 @@ def test_e_existing_nk_rows_are_written_through_the_alias_rule(session):
     )
     rh = session.execute(select(RaceHorse).where(RaceHorse.race_id == rid).limit(1)).scalar_one()
     assert rh.frame is not None and rh.entry_status in EntryStatus.ALL
+
+
+def test_post_time_jrdb_only_fills_and_netkeiba_corrects_it(session):
+    """2026-11-15 (r9-prereq.md §2): 11/14 and 11/15 had races at 13:01 on the race day (official and
+    netkeiba) whose JRDB 番組 time is 13:00. The JRDB entries keep a stored time and count the
+    difference; a later netkeiba time still corrects a JRDB-filled one."""
+    from horseracing_scrape import precedence as P
+    from horseracing_scrape.provenance import write_race_provenance
+
+    results = shifted_results(races=2)
+    rids = sorted({race_id_from_key(r.key, file_year=YEAR) for r in results})
+    c, _ = _ingest(session, results)
+    filled = session.get(Race, rids[0]).post_time
+    assert filled is not None and c.extra.get("post_time_changes") is None  # filled, not changed
+    # the race day: netkeiba moves race 1 by one minute
+    race_day = filled + datetime.timedelta(minutes=1)
+    session.execute(
+        text("UPDATE races SET post_time = :t WHERE race_id = :r"), {"t": race_day, "r": rids[0]}
+    )
+    write_race_provenance(
+        session, rids[0], P.GROUP_POST_TIME, source="netkeiba", observed_at=OBS, job_id=None
+    )
+    session.commit()
+    # JRDB again (a catch-up run of the same day's files): the race-day time stays
+    c2, _ = _ingest(session, results, status=W.RaceStatus())
+    session.expire_all()
+    assert session.get(Race, rids[0]).post_time == race_day
+    assert c2.extra.get("post_time_mismatch") == 1 and not c2.extra.get("post_time_changes")
+    # netkeiba's race-day time corrects a JRDB-filled time (rids[1] is JRDB-owned)
+    snap_src = session.execute(
+        text("SELECT source FROM race_field_provenance WHERE race_id = :r AND field_group = 'post_time'"),
+        {"r": rids[1]},
+    ).scalar_one()
+    assert snap_src == "jrdb"
+    t = P.field_transition(
+        P.GROUP_POST_TIME,
+        session.get(Race, rids[1]).post_time,
+        session.get(Race, rids[1]).post_time + datetime.timedelta(minutes=1),
+        P.TransitionContext("netkeiba", OBS, P.PAGE_ENTRIES, snap_src, None),
+    )
+    assert t.decision == "write"

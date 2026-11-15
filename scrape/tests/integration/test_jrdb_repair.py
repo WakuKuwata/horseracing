@@ -288,7 +288,9 @@ def test_race_class_and_post_time_follow_precedence_and_fill_jra_van_nulls(
     bac_c = datetime.datetime.combine(bac26[c].race_date, bac26[c].post_time, tzinfo=JST)
     assert session.get(Race, c).post_time == bac_c
     assert session.get(Race, d).post_time == official_pt
-    assert rep2.rows_changed >= 1 and rep2.skipped.get("kept_by_precedence") == 1
+    # 2026-11-15 (r9-prereq.md §2): JRDB's 番組 time only fills an empty post_time — the 22
+    # netkeiba-owned times that differ from BAC are kept too (before: overwritten), plus D
+    assert rep2.rows_changed >= 1 and rep2.skipped.get("kept_by_precedence") == 23
     assert rep2.by_year_fill_after["2026"]["rate"] == 1.0
 
 

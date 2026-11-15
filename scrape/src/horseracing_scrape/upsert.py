@@ -417,6 +417,8 @@ def _write_race_static(
         )
         stored_pt = race.post_time if race is not None else None
         t = P.field_transition(P.GROUP_POST_TIME, stored_pt, post_time, ctx_p)
+        if t.decision == "keep" and t.mismatch:
+            c.bump("post_time_mismatch")  # e.g. JRDB's 番組 time under a race-day time (§2)
         if t.decision == "write":
             if stored_pt is not None and stored_pt != post_time:
                 c.bump("post_time_changes")
