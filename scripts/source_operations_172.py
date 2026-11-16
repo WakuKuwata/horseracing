@@ -63,7 +63,36 @@ JRDB_MIN_INTERVAL_S = 2
 NEAR_POST_SOURCE_KEY = "near_post_source"
 NEAR_POST_SOURCES = ("netkeiba", "jra_official")
 JRDB_KEYS = JRDB_BOOL_KEYS | {JRDB_INTERVAL_KEY, NEAR_POST_SOURCE_KEY}
-OPTIONAL_KEYS = CAPTURE_ONLY_KEYS | {JRA_INTERVAL_KEY} | JRDB_KEYS
+#: Feature 180: the source autopilot's switches. Optional (absent = stopped). The stage object
+#: must name exactly the seven stages, each a boolean; the mode is ``record`` (judge and log,
+#: no request, no write) or ``live``. Read by ``horseracing_ops.autopilot`` on every tick.
+AUTOPILOT_ENABLED_KEY = "autopilot_enabled"
+AUTOPILOT_MODE_KEY = "autopilot_mode"
+AUTOPILOT_STAGES_KEY = "autopilot_stages"
+AUTOPILOT_MODES = ("record", "live")
+AUTOPILOT_STAGES = (
+    "entries",
+    "race_refresh",
+    "official_results",
+    "payouts",
+    "sokuho",
+    "formal",
+    "masters",
+)
+AUTOPILOT_KEYS = frozenset({AUTOPILOT_ENABLED_KEY, AUTOPILOT_MODE_KEY, AUTOPILOT_STAGES_KEY})
+OPTIONAL_KEYS = CAPTURE_ONLY_KEYS | {JRA_INTERVAL_KEY} | JRDB_KEYS | AUTOPILOT_KEYS
+
+
+def validate_autopilot_keys(result):
+    if AUTOPILOT_ENABLED_KEY in result:
+        require(isinstance(result[AUTOPILOT_ENABLED_KEY], bool), "autopilot_enabled_not_boolean")
+    if AUTOPILOT_MODE_KEY in result:
+        require(result[AUTOPILOT_MODE_KEY] in AUTOPILOT_MODES, "autopilot_mode_invalid")
+    if AUTOPILOT_STAGES_KEY in result:
+        stages = result[AUTOPILOT_STAGES_KEY]
+        require(isinstance(stages, dict), "autopilot_stages_not_object")
+        require(set(stages) == set(AUTOPILOT_STAGES), "autopilot_stages_names_invalid")
+        require(all(isinstance(v, bool) for v in stages.values()), "autopilot_stage_not_boolean")
 
 
 def validate_jrdb_keys(result):
@@ -121,6 +150,7 @@ def load_policy(path=CONFIG):
     require(required <= present and present <= required | OPTIONAL_KEYS, "policy_keys_invalid")
     validate_capture_only(result)
     validate_jrdb_keys(result)
+    validate_autopilot_keys(result)
     if JRA_INTERVAL_KEY in result:
         value = result[JRA_INTERVAL_KEY]
         require(
