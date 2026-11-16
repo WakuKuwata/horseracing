@@ -63,12 +63,25 @@ def register_write_subcommands(sub: argparse._SubParsersAction) -> None:
                 choices=["current", "jrdb_canonical"],
                 help="書込み先プロファイル (既定なし)",
             )
+        if name == "jrdb-results":
+            p.add_argument(
+                "--allow-before-official-results",
+                action="store_true",
+                help="通過順(公式の成績・netkeiba の後埋め)を待たずに正式版を書く(180・緊急時のみ)",
+            )
         if name == "jrdb-prerace":
             p.add_argument(
                 "--venue",
                 default=None,
                 choices=["E", "W", "L"],
                 help="場別上書きファイル TYB_E/W/L",
+            )
+        if name == "jrdb-audit":
+            p.add_argument(
+                "--file-races",
+                default=None,
+                metavar="KIND",
+                help="その日の KIND の各版(fetched/held/現行)が載せる race_id の集合を出す(180)",
             )
         p.add_argument("--database-url", default=None)
         p.add_argument(
@@ -183,7 +196,10 @@ def _apply_status(session: Session, f: DayFile, status: W.RaceStatus, job_id, no
     if merged and all_status <= {"applied", "skipped"} and "applied" in all_status:
         f.row.status = "applied"
         f.row.applied_at = now
-    elif any(v["status"] == "applied" for v in merged.values()):
+    elif any(v["status"] in ("applied", "pending") for v in merged.values()):
+        # Feature 180 (D5): a version whose races wait for the official corners is the version
+        # being applied — partially_applied even before its first race lands, so a newer file
+        # is judged against it (an untouched ``fetched`` would block approvals as pending)
         f.row.status = "partially_applied"
         f.row.applied_at = f.row.applied_at or now
     f.row.ingestion_job_id = job_id
@@ -227,6 +243,28 @@ def _paired_srb(files: list[DayFile], sed: DayFile) -> DayFile | None:
 
 
 def run_write(args, *, session_factory, artifacts: Path, production_url: str | None) -> WriteResult:
+    """The writer command under the date's version lock (Feature 180, research D9): a second
+    writer / fetch / approval of the same date ends with exit code 3 before writing."""
+
+    from .version_lock import EXIT_BUSY, busy_message, date_key, engine_of, jrdb_version_lock
+
+    day = datetime.date.fromisoformat(args.date)
+    with jrdb_version_lock(engine_of(session_factory), [date_key(day)]) as ok:
+        if not ok:
+            result = WriteResult(args.command, day.isoformat())
+            result.exit_code, result.error = EXIT_BUSY, busy_message([date_key(day)])
+            return result
+        return _run_write_locked(
+            args,
+            session_factory=session_factory,
+            artifacts=artifacts,
+            production_url=production_url,
+        )
+
+
+def _run_write_locked(
+    args, *, session_factory, artifacts: Path, production_url: str | None
+) -> WriteResult:
     day = datetime.date.fromisoformat(args.date)
     result = WriteResult(args.command, day.isoformat())
     policy_path = Path(args.policy) if args.policy else DEFAULT_POLICY_PATH
@@ -303,10 +341,27 @@ def run_write(args, *, session_factory, artifacts: Path, production_url: str | N
                         )
                     )
             elif args.command == "jrdb-results":
+                wait = not getattr(args, "allow_before_official_results", False)
+                if not wait:
+                    c.extra["official_wait_overridden"] = True
                 for f in [x for x in usable if x.decoded.kind == "SED"]:
                     srb = _paired_srb(usable, f)
                     if srb is None and any(x.decoded.kind == "SRB" for x in usable):
                         c.bump("srb_unpaired")  # laps are left as they are (r9-prereq.md §3)
+                    # Feature 180 (research D5): only the races not yet applied from this file —
+                    # plus those whose paired SRB is not applied yet (an SRB recovered after its
+                    # SED was applied still gets its laps; codex impl #5)
+                    already = f.row.race_status if f.row else None
+                    rids = sorted(
+                        r
+                        for r in {W.race_id_from_key(x.key, file_year=day.year)
+                                  for x in f.decoded.rows}
+                        if r
+                    )
+                    todo = set(W.unapplied_races(already, rids))
+                    if srb is not None:
+                        srb_done = srb.row.race_status if srb.row else None
+                        todo |= set(W.unapplied_races(srb_done, rids))
                     c.merge(
                         W.upsert_jrdb_results(
                             session,
@@ -319,6 +374,8 @@ def run_write(args, *, session_factory, artifacts: Path, production_url: str | N
                             job_id=job_id,
                             race_status=statuses[id(f)],
                             person_map=person_map,
+                            only_races=todo,
+                            wait_for_corners=wait,
                         )
                     )
             elif args.command == "jrdb-payouts":
@@ -415,12 +472,12 @@ def run_audit(args, *, session_factory, artifacts: Path) -> WriteResult:
         try:
             for key, sql in _AUDIT_SQL.items():
                 rows = session.execute(text(sql), {"day": day}).all()
+                # the grouped queries return no row on a day without provenance (an IndexError
+                # before 2026-11-16); the count queries always return one
                 audit[key] = (
                     [list(r) for r in rows]
-                    if len(rows[0]) > 1
+                    if not rows or len(rows[0]) > 1
                     else int(rows[0][0])
-                    if rows
-                    else None
                 )
             files = session.scalars(select(JrdbFile).where(JrdbFile.data_date == day)).all()
             for f in files:
@@ -450,6 +507,8 @@ def run_audit(args, *, session_factory, artifacts: Path) -> WriteResult:
                     )
                     if not found:
                         audit["inv_f3_sha_mismatch"].append(entry["jrdb_file_id"])
+            if getattr(args, "file_races", None):
+                audit["file_races"] = file_races(session, artifacts, args.file_races.upper(), day)
             audit["stage"] = stage_status(
                 session, day, Path(args.policy) if getattr(args, "policy", None) else None
             )
@@ -464,6 +523,36 @@ def run_audit(args, *, session_factory, artifacts: Path) -> WriteResult:
             session.rollback()
     result.audit = audit
     return result
+
+
+def file_races(session: Session, artifacts: Path, kind: str, day: datetime.date) -> list[dict]:
+    """Feature 180 (research D7): the race ids each version of the day's KIND carries — the
+    ``fetched`` / ``held`` / current rows whose text is on disk. Reads the saved text only (no
+    request); a superseded or rejected version is not listed."""
+
+    out: list[dict] = []
+    for f in _day_files(session, artifacts, (kind,), day, profile="current", venue=None):
+        if f.row is None or f.decoded is None:
+            continue
+        if f.row.status not in ("fetched", "held", "applied", "partially_applied"):
+            continue
+        rids = sorted(
+            {
+                rid
+                for r in f.decoded.rows
+                if (rid := W.race_id_from_key(r.key, file_year=day.year))
+            }
+        )
+        out.append(
+            {
+                "jrdb_file_id": str(f.row.jrdb_file_id),
+                "kind": kind,
+                "variant": f.row.variant,
+                "status": f.row.status,
+                "races": rids,
+            }
+        )
+    return out
 
 
 # --------------------------------------------------------------------------- 段の状態 (T070)
@@ -660,4 +749,5 @@ __all__ = [
     "run_write",
     "run_write_command",
     "persons_readiness",
+    "file_races",
 ]

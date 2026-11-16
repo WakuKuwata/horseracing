@@ -65,6 +65,11 @@ JRDB(有料会員・固定長ファイル)を第 3 の writer として入れ、
    1200m 以外のテン 3F は今も入っていない(現行 DB と同じ)。
    - R8 の開催日の夜に、公式の成績ページに**当夜のうちに通過順が載っているか**を確かめる(11/08 は 2 日後の取得で確認しただけ)。
      当夜に無ければ、夜の取込みを翌日に回す。
+   - (2026-11-16・180 追記)**netkeiba が先に成績を入れたレースは、公式の成績で通過順を埋められない**(先着なので公式は足さない)。
+     netkeiba の通過順は翌日公開で、後埋め(`corner_backfill`)が入れる。R9 で netkeiba を止めると後埋めも止まるので、
+     **直前の開催日の netkeiba 成績の通過順が揃っていること**を確かめてから止める(`scripts/autopilot.sh status` の
+     `official_results` に `results_without_corners_netkeiba` が無いこと)。2026-11-16 の確認では 11/14 の 36 レース・11/08 の 4 レースが
+     通過順なしで残っていた(180 research F8b・D4a)。
 1. `config/source-operations.json` の `netkeiba_enabled` を `false` に(`near_post_source` は先に `jra_official` に)。
 2. 以後、netkeiba の scrape CLI は `SKIPPED: netkeiba_disabled`・ops の refresh/day job は `status=skipped`・`summary.reason=netkeiba_disabled`、
    live の捕捉 fetcher は作られない(`near_post_source=netkeiba` のままなら `REFUSED: skipped:source_unavailable`)。

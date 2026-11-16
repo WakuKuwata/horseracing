@@ -27,6 +27,7 @@ from pathlib import Path
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
+from ..fetch import FetchRefused
 from ..pipeline import _run_job
 from ..upsert import Counts
 from . import files as jfiles
@@ -380,7 +381,67 @@ def ingest_archive_bytes(
         )
 
 
+#: Feature 180 (research D11): what one fetch target came to, for a caller that must not read
+#: meaning into the exit code alone (a 404 is exit 0, a 401/403 refusal exit 1).
+REASON_CODES = (
+    "not_published",
+    "fetched",
+    "unchanged",
+    "held",
+    "refused_auth",
+    "refused_rate",
+    "error",
+)
+
+
+def fetch_reason_code(summary, refusal: dict, files_summary: list[dict]) -> str:
+    status_code = refusal.get("status_code")
+    if status_code is not None:
+        return "refused_auth" if status_code in (401, 403) else "refused_rate"
+    extra = summary.extra or {}
+    if summary.status == "failed" or summary.errors:
+        return "error"
+    if extra.get("not_published"):
+        return "not_published"
+    verdicts = {f.get("verdict") for f in files_summary}
+    if "held" in verdicts:
+        return "held"
+    if summary.written:
+        return "fetched"
+    return "unchanged"
+
+
 def run_fetch(args, *, fetcher: JrdbFetcher, session_factory, artifacts_dir: Path) -> RunResult:
+    """``jrdb-fetch`` under the version lock of every date it touches (Feature 180, research D9):
+    a day file locks its date, a back-number pack its year (``yyyy0000``). Busy → exit 3, no
+    request sent."""
+
+    from .version_lock import (
+        EXIT_BUSY,
+        busy_message,
+        date_key,
+        engine_of,
+        jrdb_version_lock,
+        year_key,
+    )
+
+    if args.archive and args.year_from is not None:
+        keys = [year_key(y) for y in range(args.year_from, (args.year_to or args.year_from) + 1)]
+    else:
+        keys = [date_key(_parse_date(args.date))]
+    with jrdb_version_lock(engine_of(session_factory), keys) as ok:
+        if not ok:
+            result = RunResult("jrdb-fetch")
+            result.exit_code, result.error = EXIT_BUSY, busy_message(keys)
+            return result
+        return _run_fetch_locked(
+            args, fetcher=fetcher, session_factory=session_factory, artifacts_dir=artifacts_dir
+        )
+
+
+def _run_fetch_locked(
+    args, *, fetcher: JrdbFetcher, session_factory, artifacts_dir: Path
+) -> RunResult:
     result = RunResult("jrdb-fetch")
     kinds = tuple(
         k.upper()
@@ -409,12 +470,23 @@ def run_fetch(args, *, fetcher: JrdbFetcher, session_factory, artifacts_dir: Pat
         files_summary: list[dict] = []  # per job: summary.files[] is THIS file's members (§3a)
         with session_factory() as session:
 
+            refusal: dict = {}
+
             def work(
-                job_id, _url=url, _name=name, _variant=variant, _dd=data_date, _fs=files_summary
+                job_id,
+                _url=url,
+                _name=name,
+                _variant=variant,
+                _dd=data_date,
+                _fs=files_summary,
+                _refusal=refusal,
             ) -> Counts:
                 counts = Counts()
                 try:
                     got = fetcher.get(_url)
+                except FetchRefused as exc:  # kept for reason_code; _run_job still fails the job
+                    _refusal["status_code"] = exc.status_code
+                    raise
                 except JrdbNotFound:
                     counts.skipped += 1
                     counts.extra["not_published"] = 1
@@ -455,6 +527,7 @@ def run_fetch(args, *, fetcher: JrdbFetcher, session_factory, artifacts_dir: Pat
                     "skipped": summary.skipped,
                     "errors": summary.errors,
                     **(summary.extra or {}),
+                    "reason_code": fetch_reason_code(summary, refusal, files_summary),
                 }
             )
             if summary.status == "failed":
@@ -492,9 +565,9 @@ def run_apply_held(
     """``jrdb-apply-held FILE_ID --profile P [--yes]``: show the diff; with ``--yes`` make the
     held row the version to apply and run the kind's writer command on that day (the writer's
     rules decide what changes — first-writer items are kept). Without ``--yes`` nothing is
-    written and the exit code is 2."""
+    written and the exit code is 2. Feature 180: the approval and the writer it runs hold the
+    row's date under the version lock (busy → exit 3)."""
 
-    from .cli_write import run_write
     from .policy import assert_profile_binding, read_policy, require_enabled
 
     result = RunResult("jrdb-apply-held")
@@ -505,6 +578,35 @@ def run_apply_held(
     except JrdbStartupRefused as exc:
         result.exit_code, result.error = 2, f"{exc.code}: {exc}"
         return result
+    from .version_lock import EXIT_BUSY, busy_message, date_key, engine_of, jrdb_version_lock
+
+    with session_factory() as session:  # the date to lock; the row is re-read under the lock
+        try:
+            peek = jheld.load_row(session, args.file_id)
+        except jheld.HeldNotApprovable as exc:
+            result.exit_code, result.error = 2, str(exc)
+            return result
+        key = date_key(peek.data_date) if peek.data_date else None
+        session.rollback()
+    keys = [key] if key is not None else []
+    with jrdb_version_lock(engine_of(session_factory), keys) as ok:
+        if not ok:
+            result.exit_code, result.error = EXIT_BUSY, busy_message(keys)
+            return result
+        return _apply_held_locked(
+            args,
+            result,
+            session_factory=session_factory,
+            artifacts_dir=artifacts_dir,
+            production_url=production_url,
+        )
+
+
+def _apply_held_locked(
+    args, result: RunResult, *, session_factory, artifacts_dir: Path, production_url: str | None
+) -> RunResult:
+    from .cli_write import run_write
+
     now = datetime.datetime.now(datetime.UTC)
     with session_factory() as session:
         try:

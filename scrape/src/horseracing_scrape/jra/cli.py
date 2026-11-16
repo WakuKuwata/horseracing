@@ -50,6 +50,7 @@ COMMANDS = (
     "jra-baba",
     "jra-fetch",
     "jra-audit",
+    "jra-calendar",
 )
 
 
@@ -105,6 +106,8 @@ class RunResult:
     exit_code: int = 0
     #: jra-audit only: the AuditReport as JSON
     audit: dict | None = None
+    #: jra-calendar only (Feature 180): venues and race numbers of the date
+    calendar: dict | None = None
 
     def to_json(self) -> dict:
         doc = {
@@ -133,6 +136,8 @@ class RunResult:
         }
         if self.audit is not None:
             doc["audit"] = self.audit
+        if self.calendar is not None:
+            doc["calendar"] = self.calendar
         return doc
 
 
@@ -431,6 +436,19 @@ def cmd_audit(args, *, fetcher, session_factory, date: datetime.date) -> RunResu
     return _finish(run_audit(args, session_factory=session_factory, date=date))
 
 
+def cmd_calendar(args, *, fetcher, session_factory, date: datetime.date) -> RunResult:
+    """Feature 180 (research D3): the official 開催情報 of ``date`` — read only, no DB write and no
+    job row. Listed or not is exit 0; an incomplete answer (any venue failed) is exit 1."""
+
+    from .calendar import jra_calendar
+
+    r = RunResult("jra-calendar", date)
+    r.calendar = jra_calendar(fetcher, date)
+    r.requests_sent = r.calendar.get("requests_sent", 0)
+    r.exit_code = 1 if r.calendar.get("error") else 0
+    return r
+
+
 _DISPATCH = {
     "jra-entries": cmd_entries,
     "jra-odds": cmd_odds,
@@ -439,6 +457,7 @@ _DISPATCH = {
     "jra-baba": cmd_baba,
     "jra-fetch": cmd_fetch,
     "jra-audit": cmd_audit,
+    "jra-calendar": cmd_calendar,
 }
 
 

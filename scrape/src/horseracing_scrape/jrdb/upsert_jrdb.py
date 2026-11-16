@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import datetime
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from horseracing_db.enums import BetType, EntityType, EntryStatus, MappingStatus, ResultStatus
@@ -25,6 +25,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .. import precedence as P
+from ..corners import corners_complete
 from ..jra import alias as A
 from ..models import (
     ResolvedEntryHorse,
@@ -106,8 +107,14 @@ class RaceStatus:
 
 
 def merge_race_status(existing: Mapping[str, dict] | None, new: RaceStatus) -> dict:
+    """New outcomes over the stored ones — except that a ``pending`` (Feature 180: waiting for the
+    official corners) never replaces an ``applied``."""
+
     out = dict(existing or {})
-    out.update(new.applied)
+    for rid, v in new.applied.items():
+        if v.get("status") == "pending" and out.get(rid, {}).get("status") == "applied":
+            continue
+        out[rid] = v
     return out
 
 
@@ -732,6 +739,8 @@ def upsert_jrdb_results(
     job_id: uuid.UUID | None,
     race_status: RaceStatus,
     person_map: PersonMap | None = None,
+    only_races: Collection[str] | None = None,
+    wait_for_corners: bool = False,
 ) -> Counts:
     """SED 正式版 → race_results (race-atomic), 確定単勝オッズ (``apply_final_odds`` rules), body
     weight,
@@ -755,6 +764,8 @@ def upsert_jrdb_results(
             by_race.setdefault(rid, []).append(r)
     srb_by_race = {rid: s for s in race_results if (rid := _rid(s.key, year))}
     for rid in sorted(by_race):
+        if only_races is not None and rid not in only_races:
+            continue  # already applied from this file (Feature 180: results re-run unapplied only)
         rows = by_race[rid]
         try:
             with session.begin_nested():
@@ -764,6 +775,17 @@ def upsert_jrdb_results(
                     c.skipped += len(rows)
                     c.bump("results_race_not_in_db")
                     continue
+                # Feature 180 (research D5): the SED has no 通過順 under ``current`` and its
+                # race-atomic first insert would keep the official corners out for good — wait
+                # until the race's corners are in (official results / netkeiba back-fill). The race
+                # stays ``pending`` (not applied), so the next run takes it again.
+                if not prof.includes_canonical and not corners_complete(session, rid):
+                    if wait_for_corners:
+                        race_status.set(rid, "pending", "awaiting_official_results", observed_at)
+                        c.skipped += len(rows)
+                        c.bump("awaiting_official_results")
+                        continue
+                    c.bump("official_wait_overridden_races")
                 if not era_ok(snap.race.race_date, prof):
                     race_status.set(rid, "skipped", "pre_netkeiba_era", observed_at)
                     c.skipped += len(rows)

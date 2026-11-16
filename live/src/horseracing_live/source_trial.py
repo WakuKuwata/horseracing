@@ -477,6 +477,11 @@ def ingest_step(
         database_url=None,
         venue=None,
         json=True,
+        # Feature 180 (research D5): production waits for the official 通過順 before writing a
+        # 正式 SED race; the trial replays the JRDB day files as its whole result feed (no official
+        # results replay), so it keeps writing them as before — the trial checks coverage, not
+        # the R9 ordering, which the production default enforces
+        allow_before_official_results=True,
     )
     result = run_write(
         args, session_factory=session_factory, artifacts=Path(files_dir), production_url=None

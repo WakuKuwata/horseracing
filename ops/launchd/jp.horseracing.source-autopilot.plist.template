@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Feature 180: the source autopilot (specs/180-source-autopilot/contracts/cli.md).
+     Rendered by scripts/autopilot.sh render-plist (the REPO placeholder becomes the absolute repo path).
+     No credentials here: the JRDB wrapper reads config/.env.jrdb itself. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>jp.horseracing.source-autopilot</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>@REPO@/scripts/autopilot.sh</string>
+		<string>tick</string>
+	</array>
+	<key>StartInterval</key>
+	<integer>600</integer>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>AbandonProcessGroup</key>
+	<false/>
+	<key>WorkingDirectory</key>
+	<string>@REPO@</string>
+	<key>StandardOutPath</key>
+	<string>@REPO@/artifacts/autopilot/launchd.out.log</string>
+	<key>StandardErrorPath</key>
+	<string>@REPO@/artifacts/autopilot/launchd.err.log</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+</dict>
+</plist>

@@ -386,6 +386,9 @@ def test_results_read_the_srb_of_the_same_archive_and_mark_it_applied(engine, se
     assert not c1.extra.get("held") and not c2.extra.get("held")
     args = _write_args(policy, artifacts)
     args.command = "jrdb-results"
+    # 180 (research D5): the writer waits for the official corners by default; this test is about
+    # which SRB pairs with the SED, so it writes without the wait (the wait has its own tests)
+    args.allow_before_official_results = True
     wr = run_write(args, session_factory=sf, artifacts=artifacts, production_url=None)
     assert wr.exit_code in (0, 1), wr
     assert not any("srb_unpaired" in str(j) for j in wr.jobs), wr.jobs

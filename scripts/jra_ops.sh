@@ -8,6 +8,7 @@
 #   scripts/jra_ops.sh baba    2026-11-01                                  馬場情報(含水率・クッション値・accessJ)= migration 0024 以降
 #   scripts/jra_ops.sh fetch   2026-11-01 --save-dir DIR [--kinds ...]      収集工程(業務表・job 不変・オッズ raw は保存しない)
 #   scripts/jra_ops.sh audit   2026-11-01 --from-dir DIR                    照合工程(DB 読み取り専用)
+#   scripts/jra_ops.sh calendar 2026-11-21                                 開催情報(場とレース番号・索引の期間)=180・DB に書かない
 #
 # 間隔は config/source-operations.json の `jra_official_interval_seconds` を HORSERACING_JRA_MIN_INTERVAL_S に写す。
 # この wrapper は便利のためで安全境界ではない: CLI 自身が同じ検査(policy・env・共有リミッタ・DB)をして落ちる。
@@ -18,11 +19,11 @@ export DATABASE_URL="${DATABASE_URL:-postgresql+psycopg://aiuma:aiuma@localhost:
 SCRAPE_PY="$ROOT/scrape/.venv/bin/python"
 POLICY="$ROOT/config/source-operations.json"
 
-usage() { sed -n '2,13p' "$0"; exit 2; }
+usage() { sed -n '2,14p' "$0"; exit 2; }
 [ $# -ge 2 ] || usage
 cmd="$1"; day="$2"; shift 2
 [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "date must be YYYY-MM-DD" >&2; exit 2; }
-case "$cmd" in entries|odds|results|payouts|baba|fetch|audit) ;; *) usage ;; esac
+case "$cmd" in entries|odds|results|payouts|baba|fetch|audit|calendar) ;; *) usage ;; esac
 
 # policy → env (同じ鍵・同じ値。継承した値がより長ければそれを採る=短縮しない)
 JRA_INTERVAL_S="$("$SCRAPE_PY" - "$POLICY" <<'PY'
