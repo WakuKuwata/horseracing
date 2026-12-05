@@ -123,3 +123,31 @@
    3. `release server --mode remove --out …-server-remove`
    - サーバーを止めるだけなら、手順 3 だけで済む。止まった時点で、心拍が古くなった client は subprocess に戻る。
 
+
+## 適用記録(2026-12-05 夜・開催日の全レース終了後)
+
+翌日(12/06)に間に合わせるため、非開催日を待たずに `--allow-meeting-day` で当てた。17:01 の時点で、当日の 36 レースはすべて結果あり(最終の発走は 16:20)。
+- 事前確認: `check` は patched・stale_pins [] ・ポリシー 5 秒。`phase1.patch` と `phase1b.patch` は `git apply --check` を通過。
+- 17:01:53 `phase1`(`artifacts/native-refresh206/20261205e-phase1/`)。直後の毎分 tick(17:03:01)は `MEETING_AUTOMATION_ACTIVE`。
+- 17:03:23 `launchd --mode resident`(`…/20261205e-launchd/`)。17:03:31 に `resident206 STARTED`、その後は毎分の TICK が 0.2〜0.7 秒で出ている(当日の予測は残っていないため)。
+- 17:04:48 `server --mode install --worker-pid 64650`(`…/20261205e-server/`)。環境は 8 キー。17:05 台に idle になった(予熱は約 1 分)。
+- 17:06:45 `phase1b`(`…/20261205e-phase1b/`)。ジョブ 0 件を確かめてから当てた。17:06:46 に worker を、同じ argv・同じ起動時環境で起動し直した(新しい pid 63737、`…/20261205e-svc/`)。`worker_environment(63737)` の結果とサーバーの心拍の環境は一致した。
+- phase1b の後の tick(17:08:31)も `MEETING_AUTOMATION_ACTIVE`。`check` は patched・stale_pins [] 。
+- 残っている確認
+  - 実クリックで `client.log` に `resident` が出ること。
+  - 12/06 の最初の予測スロットで、`history_proofs` の `memo` が増え、`NOT_READY` が出ないこと。
+
+## 追補 2(2026-12-05 18:30・前日予測の出馬表一覧の探索)
+
+- 症状: 12/06 の前日予測が `HISTORY_SELECTED_ENTRY_RAW_MISSING` で止まった。12/05 の成績を過去データに足す処理が、出馬表の元ファイル一覧を見つけられなかった。
+- 原因: `scripts/jrdb_morning184/history.py` の `_entry` は、一覧を呼び出し側のフォルダ(前日予測は `artifacts/source-exclusive180/eve`)を起点に探していた。朝の自動取得で入った日の一覧は `runs/<日>/morning/collector/` にあるので、朝のスケジューラからしか見つからない。
+- 修正(`amend2.patch`): 登録済みの出馬表の記録(`…/morning/entries/attempt-NNNN/entry-receipt.json`)から `…/morning/collector/entry-manifest.json` をたどる候補を足した。一覧の中身の検査(契約・日付・種別・sha・置き場所)は変えていない。先に見つかった候補が優先される点も同じ。
+- 18:30:27 `release amend2 --allow-meeting-day`(`artifacts/native-refresh206/20261205f-amend2/`)。`history.py` はスケジューラ設定に固定されているので、固定を張り替えた。`check` は patched・stale_pins [] 、`verify` は VERIFIED、18:32 の tick は `MEETING_AUTOMATION_ACTIVE`。常駐の 2 プロセスは `history.py` を読み込んでいないので、起動し直していない。
+- クリック前の読み取り確認: 本番のコードで、前日予測と同じ設定から 12/05 の出馬表(469 頭)を取り出せた。12/05 の成績ページは 3 場ともそろっている。
+- 戻し方: 前日予測を一度でも実行すると、12/05 の過去データが有効化設定に登録される。そのため `rollback` は `RELEASE206_CHANGED_SINCE_APPLY` で拒否される(Codex 9 回目 P1)。修正は候補を足すだけなので、戻す必要が出た場合は `git apply -R amend2.patch` の後に固定を手で張り替える。
+- Codex 9 回目
+  - P1: クリック後は自動の戻しが拒否される → 適用直後(クリックの前)に check・verify・tick・読み取り確認を済ませた。
+  - P2: 前夜に登録すると、翌朝の過去データ更新は `UNCHANGED` になり、夜間に公式の成績が訂正されても拾わない → 残るリスクとして受け入れる(11/28 の前日予測と同じ扱い)。
+  - P2: tick との重なり → 適用後に正常な tick を確認した。
+  - P3: 今夜だけなら `eve_service.py` 側で `runs` を渡す案もある → 不採用。呼び出し側によらず登録済みの記録から探す、という利用者の方針に合わせた。`collector-resume-*` など別の配置にも対応するなら、登録時に一覧のパスと sha を記録へ結び付けるのが確実(今後の課題)。
+  - テスト: 実配置の再現・後ろの候補でも中身を検査すること・一覧が無ければ従来どおり MISSING、を追加した(`test_jrdb_morning184_history_entry.py`、修正前は 2 件失敗)。release のテストが本物の LaunchAgents を読んでいた隔離漏れも直した。

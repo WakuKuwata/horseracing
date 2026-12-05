@@ -346,6 +346,20 @@ def phase1b(out, *, today=None, allow_meeting_day=False):
     )
 
 
+AMEND2 = SPEC / "amend2.patch"
+AMEND2_BASE = SPEC / "amend2.base-sha256.txt"
+AMEND2_AFTER = SPEC / "amend2.after-sha256.txt"
+
+
+def amend2(out, *, today=None, allow_meeting_day=False):
+    """Amendment 2 (2026-12-05): ``jrdb_morning184/history.py`` finds a day's entry manifest from
+    its registered receipt, so the eve forecast (its own artifact root) finds the morning
+    scheduler's collector manifest. ``history.py`` is pinned in the scheduler settings."""
+    return _patch_release(
+        out, today=today, kind="NATIVE_REFRESH206_AMEND2_V1", allow_meeting_day=allow_meeting_day,
+    )
+
+
 def _patch_set(kind):
     """(patch, base list, after list) of a release kind, read late so tests can redirect them."""
     return {
@@ -353,6 +367,7 @@ def _patch_set(kind):
         "NATIVE_REFRESH206_AMEND1_V1": (AMEND, AMEND_BASE, AMEND_AFTER),
         "NATIVE_REFRESH206_PHASE1_V1": (PHASE1, PHASE1_BASE, PHASE1_AFTER),
         "NATIVE_REFRESH206_PHASE1B_V1": (PHASE1B, PHASE1B_BASE, PHASE1B_AFTER),
+        "NATIVE_REFRESH206_AMEND2_V1": (AMEND2, AMEND2_BASE, AMEND2_AFTER),
     }[kind]
 
 
@@ -668,7 +683,7 @@ def server(out, *, mode, worker_pid=None, launchctl=_launchctl, environment=None
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=("check", "apply", "rollback", "verify", "amend", "phase1", "launchd", "phase1b", "server")
+        "action", choices=("check", "apply", "rollback", "verify", "amend", "amend2", "phase1", "launchd", "phase1b", "server")
     )
     parser.add_argument("--day", type=dt.date.fromisoformat)
     parser.add_argument("--out", type=Path)
@@ -685,6 +700,9 @@ def main(argv=None):
     elif args.action == "amend":
         C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
         result = amend(args.out)
+    elif args.action == "amend2":
+        C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
+        result = amend2(args.out, allow_meeting_day=args.allow_meeting_day)
     elif args.action == "phase1":
         C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
         result = phase1(args.out, allow_meeting_day=args.allow_meeting_day)

@@ -1,0 +1,12 @@
+--- a/scripts/jrdb_morning184/history.py	2026-12-05 18:25:04
++++ b/scripts/jrdb_morning184/history.py	2026-12-05 18:25:04
+@@ -226,6 +226,9 @@
+         receipt_parent / "entry-manifest.json",
+         receipt_parent.parent / "collector/entry-manifest.json",
+         receipt_parent / "jrdb-entries/entry-manifest.json",
++        # Found from the registered receipt, whoever asks (the eve forecast passes its own
++        # artifact root): <runs>/<day>/morning/entries/attempt-NNNN/ -> <runs>/<day>/morning/collector/
++        receipt_parent.parent.parent / "collector/entry-manifest.json",
+     ]
+     for candidate in candidates:
+         if not candidate.is_file():

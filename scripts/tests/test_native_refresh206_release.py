@@ -22,6 +22,9 @@ def sha(path):
 def tree(tmp_path, monkeypatch):
     root = tmp_path / "repo"
     (root / "spec").mkdir(parents=True)
+    # Never the real LaunchAgents: production may run the resident scheduler.
+    monkeypatch.setattr(X, "PLIST", tmp_path / "absent.plist")
+    monkeypatch.setattr(X, "SERVER_PLIST", tmp_path / "absent-server.plist")
     (root / "config").mkdir()
     code = root / "code.py"
     code.write_text("INTERVAL_FLOOR = 10\n")
