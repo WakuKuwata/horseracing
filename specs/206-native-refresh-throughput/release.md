@@ -151,3 +151,31 @@
   - P2: tick との重なり → 適用後に正常な tick を確認した。
   - P3: 今夜だけなら `eve_service.py` 側で `runs` を渡す案もある → 不採用。呼び出し側によらず登録済みの記録から探す、という利用者の方針に合わせた。`collector-resume-*` など別の配置にも対応するなら、登録時に一覧のパスと sha を記録へ結び付けるのが確実(今後の課題)。
   - テスト: 実配置の再現・後ろの候補でも中身を検査すること・一覧が無ければ従来どおり MISSING、を追加した(`test_jrdb_morning184_history_entry.py`、修正前は 2 件失敗)。release のテストが本物の LaunchAgents を読んでいた隔離漏れも直した。
+
+# Phase 2 の適用手順(非開催日・12/07 の予定)
+
+オッズを出馬表の日別一覧の直リンクで取る(spec の Phase 2)。`phase2.patch` は `scrape/src/horseracing_scrape/jra/navigate.py` と `scripts/source_exclusive180/official.py` を変える。前者はスケジューラ設定、後者はモデル有効化設定で固定されているので、開催日には当てない。
+
+1. 事前確認
+   - `check` が patched・stale_pins [] であること。
+   - `git apply --check specs/206-native-refresh-throughput/phase2.patch` が通ること(base の sha 一覧と一致していること)。
+   - 実行中・待機中のジョブが 0 件であること。
+2. `live/.venv/bin/python -m scripts.native_refresh206.release phase2 --out artifacts/native-refresh206/<日付>-phase2`
+   - パッチ・両設定の固定の張り替え・新しいプロセスでの `verify` を、ロック下でまとめて行う。途中で失敗したら全部元に戻る。
+3. 常駐の 2 プロセス(スケジューラとサーバー)は、読み込んだソースが変わったことを検知して自分で終了し、launchd が起動し直す。起動し直したことを、スケジューラの `resident206 STARTED` とサーバーの心拍が `idle` に戻ることで確かめる。ops worker は `official.py` を自分では読み込まない(サーバーか subprocess が読む)ので、起動し直さなくてよい。
+4. 適用後の確認(次の開催日)
+   - `artifacts/native-refresh206/odds-route.log` に 1 レース 1 行が出る。`route` は `direct` が大半で、`requests` は 6(robots.txt の再取得があれば 7)。
+   - `fallback` の割合と理由、`link_age_seconds`(日別一覧の取得から単複の POST までの秒数)を見る。
+   - 自動予測の `NATIVE_LIVE_QUOTE_EXPIRED` が増えていないこと。
+
+## 巻き戻し
+
+`release rollback --out <phase2 の out>`。適用後に別の変更で固定が張り替わっていると `RELEASE206_CHANGED_SINCE_APPLY` で拒否される。その場合は `git apply -R phase2.patch` の後に固定を手で張り替える(追補 2 と同じ)。
+
+## 確認範囲(2026-12-05 夜・実装時)
+
+- 本番のファイルは触らず、作業用コピーに当てたものを pytest のプラグインで差し込んで検証した。
+- 新規テスト 26 件(`scripts/tests/test_native_refresh206_phase2_odds.py`): 実 `JraFetcher`・実 `Walker`・保存済みの JRA ページ。直行 6 件・候補なし/曖昧 8 件・直行失敗後 9 件・再巡回なし・同じ cname を再送しない・O 側の複数一致は送らずに停止・拒否と予期しない redirect とパース失敗は即停止・T−3 hold の待機と中止・前回の呼び出しのリンクを使わない・ログに cname が出ない(失敗時も 1 行)・リンクの完全一致、そして直行と従来の巡回で receipt・sha・単複 snapshot が一致すること。パッチ前のツリーではモジュールごと skip。
+- パッチ済みでの実行: `PYTHONPATH=.:specs/206-native-refresh-throughput live/.venv/bin/python -m pytest -p phase2_pytest_plugin scripts/tests/test_native_refresh206_phase2_odds.py`
+- 既存の関連テスト(scripts の source_exclusive180・jrdb_morning184・native_refresh206・10 時購入など 558 件、scrape の JRA 158 件、live の source_probe 14 件)は、パッチ前後とも全件成功(パッチ後の scripts は新規込みで 584 件)。
+- release の `phase2` の適用・固定の張り替え・巻き戻しのテストを追加した。

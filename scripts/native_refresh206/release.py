@@ -135,10 +135,12 @@ def check(*, today=None, allow_meeting_day=False):
     if not allow_meeting_day:
         _no_meeting(today, policy, model)
     C.require(settings["inference_code_hashes"] == model["code_hashes"], "RELEASE206_BINDING_DIFFERS")
-    base, after = _matches(BASE_SHAS), _matches(AFTER_SHAS)
+    phase0_after = _phase0_after_now()
+    base = _matches(BASE_SHAS)
+    after = all(p.is_file() and C.file_sha(p) == sha for p, sha in phase0_after.items())
     C.require(base or after, "RELEASE206_PATCHED_FILES_UNEXPECTED")
     stale = _stale(model["code_hashes"]) | _stale(settings["code_hashes"])
-    C.require(stale <= set(map(str, _shas(AFTER_SHAS))), "RELEASE206_UNRELATED_PINNED_CODE_CHANGED")
+    C.require(stale <= set(map(str, phase0_after)), "RELEASE206_UNRELATED_PINNED_CODE_CHANGED")
     return {
         "today": today.isoformat(),
         "tree": "base" if base else "patched",
@@ -360,6 +362,35 @@ def amend2(out, *, today=None, allow_meeting_day=False):
     )
 
 
+PHASE2 = SPEC / "phase2.patch"
+PHASE2_BASE = SPEC / "phase2.base-sha256.txt"
+PHASE2_AFTER = SPEC / "phase2.after-sha256.txt"
+
+
+def phase2(out, *, today=None, allow_meeting_day=False):
+    """Phase 2: the live quote is posted from the D day list's 単複 link (8 → 6 requests).
+    ``official.py`` is pinned in the model activation, ``navigate.py`` in the scheduler settings;
+    the resident scheduler and server restart themselves on the source change."""
+    return _patch_release(
+        out, today=today, kind="NATIVE_REFRESH206_PHASE2_V1", allow_meeting_day=allow_meeting_day,
+    )
+
+
+#: Later releases that change files phase 0 also changed (phase 2: official.py).
+SUPERSEDING_KINDS = ("NATIVE_REFRESH206_PHASE2_V1",)
+
+
+def _phase0_after_now():
+    """Phase 0's after list, where a later release that is fully applied (its whole after list
+    matches) supplies the expected bytes of the files it changed."""
+    shas = dict(_shas(AFTER_SHAS))
+    for kind in SUPERSEDING_KINDS:
+        _patch, _base, later = _patch_set(kind)
+        if Path(later).is_file() and _matches(later):
+            shas.update(_shas(later))
+    return shas
+
+
 def _patch_set(kind):
     """(patch, base list, after list) of a release kind, read late so tests can redirect them."""
     return {
@@ -368,6 +399,7 @@ def _patch_set(kind):
         "NATIVE_REFRESH206_PHASE1_V1": (PHASE1, PHASE1_BASE, PHASE1_AFTER),
         "NATIVE_REFRESH206_PHASE1B_V1": (PHASE1B, PHASE1B_BASE, PHASE1B_AFTER),
         "NATIVE_REFRESH206_AMEND2_V1": (AMEND2, AMEND2_BASE, AMEND2_AFTER),
+        "NATIVE_REFRESH206_PHASE2_V1": (PHASE2, PHASE2_BASE, PHASE2_AFTER),
     }[kind]
 
 
@@ -683,7 +715,7 @@ def server(out, *, mode, worker_pid=None, launchctl=_launchctl, environment=None
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=("check", "apply", "rollback", "verify", "amend", "amend2", "phase1", "launchd", "phase1b", "server")
+        "action", choices=("check", "apply", "rollback", "verify", "amend", "amend2", "phase1", "launchd", "phase1b", "server", "phase2")
     )
     parser.add_argument("--day", type=dt.date.fromisoformat)
     parser.add_argument("--out", type=Path)
@@ -703,6 +735,9 @@ def main(argv=None):
     elif args.action == "amend2":
         C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
         result = amend2(args.out, allow_meeting_day=args.allow_meeting_day)
+    elif args.action == "phase2":
+        C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
+        result = phase2(args.out, allow_meeting_day=args.allow_meeting_day)
     elif args.action == "phase1":
         C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
         result = phase1(args.out, allow_meeting_day=args.allow_meeting_day)

@@ -602,3 +602,23 @@ def test_server_install_and_remove(tree, monkeypatch):
     X.server(root / "remove", mode="remove", launchctl=launchctl)
     assert not (root / "server.plist").exists() and (root / "remove/server.plist.before").exists()
     assert calls == ["bootout", "bootstrap", "bootout", "print"]
+
+
+def test_phase2_patches_repins_both_configs_and_rolls_back(tree, monkeypatch):
+    root, code, _ = tree
+    X.apply(root / "out", today=MONDAY)
+    applied = sha(code)
+    amended = _amend_patch(root, code, monkeypatch)
+    for name in ("", "_BASE", "_AFTER"):
+        monkeypatch.setattr(X, f"PHASE2{name}", getattr(X, f"AMEND{name}"))
+    with pytest.raises(ValueError, match="RELEASE206_MEETING_DAY"):
+        X.phase2(root / "saturday", today=SATURDAY)
+    result = X.phase2(root / "phase2", today=MONDAY)
+    model = C.sealed(C.read(X.MODEL), "activation_sha")
+    settings = C.sealed(C.read(X.SETTINGS), "settings_sha")
+    assert result["kind"] == "NATIVE_REFRESH206_PHASE2_V1" and sha(code) == amended
+    assert model["code_hashes"][str(code)] == amended == settings["code_hashes"][str(code)]
+    assert settings["inference_code_hashes"] == model["code_hashes"]
+    assert X.check(today=MONDAY)["tree"] == "patched"  # phase 2's bytes supersede phase 0's
+    assert X.rollback(root / "phase2", today=MONDAY) == {"status": "ROLLED_BACK"}
+    assert sha(code) == applied and X.check(today=MONDAY)["tree"] == "patched"

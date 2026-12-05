@@ -1,0 +1,327 @@
+--- a/scrape/src/horseracing_scrape/jra/navigate.py
++++ b/scrape/src/horseracing_scrape/jra/navigate.py
+@@ -10,7 +10,7 @@
+ import re
+ from dataclasses import dataclass
+ 
+-from .errors import JraParameterError
++from .errors import JraParameterError, ParseError
+ from .models import (
+     KIND_DAYLIST,
+     KIND_ENTRIES,
+@@ -156,13 +156,19 @@
+ class Walker:
+     """Walks index → day → page for one date. On a parameter error the walk restarts FROM THE
+     INDEX once (fresh cnames — the server-embedded check value of the failed link may be stale);
+-    the failed POST itself is never re-sent with the same cname. A second failure is final."""
++    the failed POST itself is never re-sent with the same cname. A second failure is final.
+ 
+-    def __init__(self, fetcher, *, date: datetime.date) -> None:
++    ``max_rewalk=0`` disables that restart (a caller that already spent its one recovery).
++    ``day_lists`` keeps this walker's day-list responses, in memory only, so the same run can
++    follow links on them (spec 206 phase 2); nothing here persists a cname (FR-001)."""
++
++    def __init__(self, fetcher, *, date: datetime.date, max_rewalk: int = MAX_REWALK) -> None:
+         self._f = fetcher
+         self.date = date
+         self.report = WalkReport()
+         self._rewalks = 0
++        self.max_rewalk = max_rewalk
++        self.day_lists: list[tuple[DayLink, JraResponse]] = []
+ 
+     def _note(self, **changes) -> None:
+         base = dict(
+@@ -174,7 +180,7 @@
+         self.report = WalkReport(**base)
+ 
+     def _may_rewalk(self) -> bool:
+-        if self._rewalks >= MAX_REWALK:
++        if self._rewalks >= self.max_rewalk:
+             return False
+         self._rewalks += 1
+         self._note()
+@@ -197,6 +203,7 @@
+         out = []
+         for d in days:
+             first = self._f.post(d.ref.url, d.ref.cname, kind=KIND_DAYLIST)
++            self.day_lists.append((d, first))
+             if page_prefix == day_prefix or route == "odds":
+                 # payouts: the day link IS the page / odds: the day page carries the race links
+                 out.append((d, first))
+@@ -226,18 +233,35 @@
+                 raise
+             return self._day_pages_once(route, venue)
+ 
+-    def odds_pages(self, *, venue: str | None = None, want: set[tuple[str, int]] | None = None):
++    def odds_pages(
++        self,
++        *,
++        venue: str | None = None,
++        want: set[tuple[str, int]] | None = None,
++        match=None,
++        refuse: frozenset[str] = frozenset(),
++    ):
+         """index O → day page(s) → every 単複 race page. Yields (DayLink, race_label, response).
+ 
+         ``want`` = {(venue_code, race_no)} limits the per-race POSTs; the race number is read from
+         the cname (``pw151ouS3 05 2026 04 11 01 …``: venue, year, kai, day, RACE), never guessed
+-        from the link text. A race page that fails re-walks index → day page once and posts the
++        from the link text. ``match(cname)`` narrows further (e.g. ``odds_link_matches``); with it,
++        more than one matching link on a day page stops the walk before any race POST.
++        A cname in ``refuse`` (one that already failed) is never posted: the walk stops.
++        A race page that fails re-walks index → day page once and posts the
+         FRESH link of the same race."""
+         for d, day_page in self.day_pages("odds", venue=venue):
+-            for ref in race_links(day_page.text):
++            refs = race_links(day_page.text)
++            if match is not None:
++                refs = [r for r in refs if match(r.cname)]
++                if len(refs) > 1:
++                    raise ParseError("more than one odds link for the wanted race")
++            for ref in refs:
+                 no = odds_cname_race_no(ref.cname)
+                 if want is not None and (no is None or (d.venue_code, no) not in want):
+                     continue
++                if ref.cname in refuse:
++                    raise JraParameterError("a refused odds link came back", url=ref.url)
+                 try:
+                     resp = self._f.post(ref.url, ref.cname, kind=KIND_ODDS_WIN)
+                 except JraParameterError:
+@@ -249,9 +273,12 @@
+                         for _, page in fresh
+                         for r in race_links(page.text)
+                         if odds_cname_race_no(r.cname) == no
++                        and (match is None or match(r.cname))
+                     ]
+-                    if not links_now:
++                    if not links_now or links_now[0].cname in refuse:
+                         raise
++                    if match is not None and len(links_now) > 1:
++                        raise ParseError("more than one odds link for the wanted race") from None
+                     resp = self._f.post(links_now[0].url, links_now[0].cname, kind=KIND_ODDS_WIN)
+                 yield d, ref.label, resp
+ 
+@@ -262,3 +289,31 @@
+ def odds_cname_race_no(cname: str) -> int | None:
+     m = _ODDS_CNAME_RE.match(cname)
+     return int(m.group(5)) if m else None
++
++
++#: The full 単複 race-page cname: venue, year, kai, day, race, yyyymmdd (spec 206 phase 2).
++_WIN_ODDS_CNAME_RE = re.compile(
++    r"pw151ou[A-Za-z0-9]{2}(\d{2})(\d{4})(\d{2})(\d{2})(\d{2})(\d{8})Z/[0-9A-F]{2}"
++)
++
++
++def odds_link_matches(cname: str, *, race_id: str, date: datetime.date) -> bool:
++    """True only for the 単複 page of exactly ``race_id`` (YYYY VV KK DD RR) on ``date``.
++
++    Every part comes from the cname; the link text is never trusted."""
++    m = _WIN_ODDS_CNAME_RE.fullmatch(cname)
++    if m is None or len(race_id) != 12 or not race_id.isdigit():
++        return False
++    venue, year, kai, day, race, ymd = m.groups()
++    return (year, venue, kai, day, race) == (
++        race_id[:4], race_id[4:6], race_id[6:8], race_id[8:10], race_id[10:12]
++    ) and ymd == date.strftime("%Y%m%d")
++
++
++def race_odds_links(html: str, *, race_id: str, date: datetime.date) -> list[JraPageRef]:
++    """The distinct 単複 links on a page (e.g. the D day list) for exactly ``race_id`` on ``date``."""
++    return [
++        ref
++        for ref in race_links(html)
++        if odds_link_matches(ref.cname, race_id=race_id, date=date)
++    ]
+--- a/scripts/source_exclusive180/official.py
++++ b/scripts/source_exclusive180/official.py
+@@ -8,18 +8,22 @@
+ import inspect
+ import json
+ import math
++import os
+ from pathlib import Path
+ import re
+ from urllib.parse import urlsplit
+ 
++from horseracing_scrape.jra.errors import JraParameterError
+ from horseracing_scrape.jra.fetch import JraFetcher
+-from horseracing_scrape.jra.models import KIND_CHANGES, KIND_ACCESS_J, archivable
++from horseracing_scrape.jra.models import KIND_CHANGES, KIND_ACCESS_J, KIND_ODDS_WIN, archivable
+ from horseracing_scrape.jra.navigate import (
+     CHANGES_CNAME,
+     CHANGES_URL,
+     ACCESS_J_URL,
+     ACCESS_J_CNAME,
+     Walker,
++    odds_link_matches,
++    race_odds_links,
+ )
+ from horseracing_scrape.jra.parse.baba import parse_kaisai_info
+ from horseracing_scrape.jra.parse.changes import parse_changes
+@@ -153,6 +157,11 @@
+         clock=clock,
+     )
+     fetcher.source_exclusive180_policy_sha = expected_policy_sha
++    if archive_dir is not None:
++        # Spec 206 phase 2: one line per live quote (route, ages; never a cname or a value).
++        fetcher.source_exclusive180_route_log = (
++            Path(archive_dir).parent / "native-refresh206" / "odds-route.log"
++        )
+     return fetcher
+ 
+ 
+@@ -234,7 +243,13 @@
+ 
+ 
+ class OfficialCollector:
+-    """One run's cache contains entries only; odds/current cnames are never cached."""
++    """One run's cache contains entries only; odds/current cnames are never cached.
++
++    Spec 206 phase 2: with the real ``Walker``, a live quote is posted straight from the 単複 link
++    on the D day list this same ``collect_live`` call fetched (8 → 6 requests). The link must
++    name exactly the race and day; otherwise, or when the page is not that race's current
++    price, the usual odds walk runs once more without its own re-walk (at most 9 requests).
++    Day-list links live only for one ``collect_live`` call."""
+ 
+     def __init__(
+         self,
+@@ -272,6 +287,7 @@
+             baba=baba_parser,
+         )
+         self.entries_cache = {}
++        self.day_lists = {}
+ 
+     def _response(self, response, day):
+         _policy(self.policy_path, self.policy_sha)
+@@ -306,8 +322,82 @@
+         require(pages, "OFFICIAL_DATE_NOT_PUBLISHED")
+         if route == "entries":
+             self.entries_cache[key] = pages
++            self.day_lists[day, venue] = list(getattr(walker, "day_lists", ()))
+         return pages
++
++    def _walk_quote(self, walker, day, rid, **narrow):
++        found = []
++        for _day, _label, quote_response in walker.odds_pages(
++            venue=rid[4:6], want={(rid[4:6], int(rid[-2:]))}, **narrow
++        ):
++            quote_response = self._response(quote_response, day)
++            quote = self._parse("odds", quote_response, day)
++            if quote.race_id == rid:
++                found.append((quote_response, quote))
++        require(len(found) == 1, "OFFICIAL_LIVE_QUOTE_NOT_UNIQUE")
++        return found[0]
+ 
++    def _quote(self, day, rid):
++        """(response, parsed quote, route) of ``rid``'s 単複 page; checks stay with the caller."""
++        if self.walker_factory is not Walker:  # a replay or test walker: the walk as before
++            return (*self._walk_quote(self.walker_factory(self.fetcher, date=day), day, rid), {"route": "walk"})
++        match = lambda cname: odds_link_matches(cname, race_id=rid, date=day)  # noqa: E731
++        links = {}
++        for _link, listed in self.day_lists.get((day, rid[4:6]), ()):
++            for ref in race_odds_links(listed.text, race_id=rid, date=day):
++                links.setdefault(ref.cname, (ref, listed.fetched_at))
++        if len(links) != 1:
++            walker = self.walker_factory(self.fetcher, date=day)
++            response, quote = self._walk_quote(walker, day, rid, match=match)
++            return response, quote, {"route": "walk", "reason": "ambiguous_link" if links else "no_link"}
++        ((ref, listed_at),) = links.values()
++        try:
++            response = self.fetcher.post(ref.url, ref.cname, kind=KIND_ODDS_WIN)
++        except JraParameterError as error:
++            if str(error).startswith("unexpected redirect"):
++                raise
++            reason = "parameter_error"
++        else:
++            response = self._response(response, day)
++            quote = self._parse("odds", response, day)
++            if quote.race_id == rid and quote.kind == "current":
++                # Day list received -> quote received: an upper bound of the link's age at sending.
++                age = (_time(response.fetched_at) - _time(listed_at)).total_seconds()
++                return response, quote, {"route": "direct", "link_age_seconds": age}
++            reason = "other_race" if quote.race_id != rid else "not_current"
++        # One recovery: the usual walk, without its own re-walk, never re-posting this cname.
++        walker = self.walker_factory(self.fetcher, date=day, max_rewalk=0)
++        response, quote = self._walk_quote(
++            walker, day, rid, match=match, refuse=frozenset({ref.cname})
++        )
++        return response, quote, {"route": "fallback", "reason": reason}
++
++    def _note_route(self, rid, route, quote, quote_response, requests):
++        path = getattr(self.fetcher, "source_exclusive180_route_log", None)
++        if path is None:
++            return
++        try:
++            official_age = (
++                (_time(quote_response.fetched_at) - _time(quote.official_at)).total_seconds()
++                if quote is not None and quote.official_at is not None
++                else None
++            )
++            line = json.dumps(
++                {
++                    "at": _time(self.clock()).isoformat(),
++                    "race_id": rid,
++                    **route,
++                    "official_age_seconds": official_age,
++                    "requests": requests,
++                },
++                sort_keys=True,
++            )
++            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
++            with os.fdopen(fd, "a") as stream:
++                stream.write(line + "\n")
++        except (OSError, ValueError, TypeError, OfficialNotReady):
++            pass  # measurement only: never changes a run
++
+     def _parse(self, route, response, day):
+         try:
+             if route == "baba":
+@@ -422,6 +512,8 @@
+         )
+         fields = _field(entry_receipt, expected_entry_receipt_sha, day, race_ids)
+         win_place_quotes = {}
++        routes = {}
++        self.day_lists = {}  # day-list links are used within this call only
+         before = self.fetcher.requests_sent
+         receipts = self.collect_headers(
+             entry_receipt=entry_receipt,
+@@ -525,17 +617,19 @@
+                     supporting_body_sha256=[entries_response.raw_sha256],
+                 )
+             )
+-            walker = self.walker_factory(self.fetcher, date=day)
+-            found = []
+-            for _day, _label, quote_response in walker.odds_pages(
+-                venue=rid[4:6], want={(rid[4:6], int(rid[-2:]))}
+-            ):
+-                quote_response = self._response(quote_response, day)
+-                quote = self._parse("odds", quote_response, day)
+-                if quote.race_id == rid:
+-                    found.append((quote_response, quote))
+-            require(len(found) == 1, "OFFICIAL_LIVE_QUOTE_NOT_UNIQUE")
+-            quote_response, quote = found[0]
++            try:
++                quote_response, quote, routes[rid] = self._quote(day, rid)
++            except Exception as error:
++                # OfficialNotReady carries a fixed code; any other error only its class name.
++                code = str(error) if isinstance(error, OfficialNotReady) else type(error).__name__
++                self._note_route(
++                    rid, {"route": "failed", "error": code}, None, None,
++                    self.fetcher.requests_sent - before,
++                )
++                raise
++            self._note_route(
++                rid, routes[rid], quote, quote_response, self.fetcher.requests_sent - before
++            )
+             require(
+                 quote.kind == "current"
+                 and quote.official_at is not None
+@@ -611,6 +705,7 @@
+             "requests_sent": self.fetcher.requests_sent - before,
+             "business_rows_written": 0,
+             "odds_raw_retained": False,
++            "odds_routes": routes,
+         }
+ 
+     def collect_settlement(
