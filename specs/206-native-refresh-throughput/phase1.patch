@@ -1,0 +1,67 @@
+--- a/scripts/source_exclusive180/service.py
++++ b/scripts/source_exclusive180/service.py
+@@ -255,6 +255,32 @@
+         raise ServiceNotReady("RUNTIME_JSON_INVALID") from None
+     require(isinstance(value, dict), "RUNTIME_JSON_OBJECT_REQUIRED")
+     return (value, raw) if return_bytes else value
++
++
++# Spec 206 phase 1. ``None`` (the default) re-proves the history in full on every load. A resident
++# process opts in: the full proof then runs once per (file, seal, frame) and later loads still
++# re-read the file and re-check its file sha and its fast frame sha, so nothing loaded is shared.
++_HISTORY_PROOFS: dict | None = None
++HISTORY_PROOF_COUNTS = {"full": 0, "memo": 0}
++
++
++def enable_history_proof_memo():
++    global _HISTORY_PROOFS
++    if _HISTORY_PROOFS is None:
++        _HISTORY_PROOFS = {}
++
++
++def _prove_history_rows(raw, key, expected):
++    """``native_frame_sha`` is a pure function of the frame; ``key`` binds the frame by fast sha."""
++    if _HISTORY_PROOFS is not None and _HISTORY_PROOFS.get(key) is True:
++        HISTORY_PROOF_COUNTS["memo"] += 1
++        return
++    require(native_frame_sha(raw) == expected[0] == expected[1], "NATIVE_HISTORY_SEMANTIC_SHA_DIFFERS")
++    HISTORY_PROOF_COUNTS["full"] += 1
++    if _HISTORY_PROOFS is not None:
++        if len(_HISTORY_PROOFS) >= 4:
++            _HISTORY_PROOFS.clear()
++        _HISTORY_PROOFS[key] = True
+ 
+ 
+ def load_runtime(config_path, *, day, policy, clock=lambda: dt.datetime.now(dt.UTC)):
+@@ -302,9 +328,19 @@
+         "NATIVE_HISTORY_FILE_CHANGED",
+     )
+     raw = pd.read_parquet(raw_path)
+-    require(
+-        native_frame_sha(raw) == manifest.get("raw_rows_sha") == config.get("history_raw_rows_sha"),
+-        "NATIVE_HISTORY_SEMANTIC_SHA_DIFFERS",
++    raw_fast_sha = fast_frame_sha(raw)
++    _prove_history_rows(
++        raw,
++        (
++            str(raw_path),
++            config["history_raw_file_sha"],
++            config["history_raw_rows_sha"],
++            manifest.get("raw_rows_sha"),
++            raw_fast_sha,
++            FAST_FRAME_CODEC,
++            canonical_json(fast_seal_runtime()),
++        ),
++        (manifest.get("raw_rows_sha"), config.get("history_raw_rows_sha")),
+     )
+     require(
+         isinstance(config.get("history_fast_seal_path"), str)
+@@ -318,7 +354,7 @@
+         and fast.get("raw_rows_sha") == config["history_raw_rows_sha"]
+         and fast.get("frame_sha_codec") == FAST_FRAME_CODEC
+         and fast.get("frame_sha_runtime") == fast_seal_runtime()
+-        and fast.get("fast_frame_sha") == fast_frame_sha(raw),
++        and fast.get("fast_frame_sha") == raw_fast_sha,
+         "NATIVE_FAST_HISTORY_SEAL_DIFFERS",
+     )
+     manifest = {

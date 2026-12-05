@@ -79,3 +79,29 @@
 - 確認: 追補後のコピーで、db 45・live 51・scripts 471 件がすべて通った。release のテストは 13 件。
 - 11:32:41 `release amend` で適用した(`artifacts/native-refresh206/20261205d-amend1/`)。`check` は patched・stale_pins [] 、`verify` は VERIFIED。2 ファイルとも毎回新しいプロセスで読まれるので、常駐プロセスの再起動は不要。
 - 追補には rollback がない。戻す場合は、`git apply -R phase0-amend1.patch` のあと、固定を手で張り替える。
+
+# Phase 1 の適用手順(非開催日)
+
+`phase1` は Phase 0 が入った木にだけ当たる。開催日は拒否する(`--allow-meeting-day` で上書きできる。ただし、tick の合間に入れる `launchd` の切替も含めて、非開催日を標準とする)。
+
+1. 事前確認: `check` が `"tree": "patched"`・`"stale_pins": []`・`"policy_interval": 5` を返すこと。さらに `git apply --check specs/206-native-refresh-throughput/phase1.patch` が通ること。`service.py` が base と違う場合は、パッチを切り直す。
+2. パッチ: `live/.venv/bin/python -m scripts.native_refresh206.release phase1 --out artifacts/native-refresh206/<YYYYMMDD>-phase1`
+   - `service.py` を差し替え、有効化設定と、スケジューラ設定の固定 sha を張り替える。スケジューラ設定には `resident.py` の固定も足す。そのうえで新しいサブプロセスで検証する。失敗したら全部戻す。
+   - この時点では、毎分の launchd ジョブは従来どおり動く(記憶は無効のまま)。
+3. 切替: `live/.venv/bin/python -m scripts.native_refresh206.release launchd --mode resident --out artifacts/native-refresh206/<YYYYMMDD>-launchd`
+   - scheduler.lock の空きを最大 15 分待つ。plist から `StartInterval` を外し、`KeepAlive`・`ThrottleInterval 30` を足して、実行するモジュールを `scripts.native_refresh206.resident` に替える。そのうえで bootout/bootstrap する。
+4. 確認(3 つとも満たすこと)
+   - `launchctl print gui/$(id -u)/jp.horseracing.jrdb-morning184` で、実行中のプロセスがあり、引数が `scripts.native_refresh206.resident` であること。
+   - `artifacts/jrdb-morning184/latest.json` の `observed_at` が毎分更新され、status が `WAITING_NEXT_MEETING`(非開催日)であること。`NOT_READY` が続く場合は戻す。KeepAlive は exit 2 でも起動し直すので、ログの行が出ているだけでは稼働の証拠にならない。
+   - `artifacts/jrdb-morning184/launchd/stdout.log` に `"resident206":"STARTED"` と、毎分の `"resident206":"TICK"` があること。次の開催日には、`history_proofs` の `memo` が増えていること。
+5. 戻す(この順序。逆順の `rollback` は `RELEASE206_RESIDENT_STILL_INSTALLED` で拒否される)
+   1. `release launchd --mode interval --source artifacts/native-refresh206/<YYYYMMDD>-launchd --out …-launchd-back`
+   2. `release rollback --out artifacts/native-refresh206/<YYYYMMDD>-phase1`
+
+**注意**
+- `resident.py` はスケジューラ設定に固定されている。編集すると `AUTOMATION_SOURCE_CHANGED` で全 tick が止まる。編集した場合は張り替えが要る(ほかの固定ファイルと同じ)。
+- 別セッションの張り替え(stable forecast)は既存の固定に追記する方式なので、`resident.py` の固定は消えない。
+- 常駐プロセスは、読み込んだソースが変わると tick の境界で終了し、launchd が起動し直す。起動し直した直後の最初の予測だけは、完全な検証(約 35 秒)になる。
+- venv の依存(pandas・lightgbm など)を更新したら、`launchctl kickstart -k gui/$(id -u)/jp.horseracing.jrdb-morning184` で起動し直す。監視しているのはリポジトリ内の `.py` だけ。
+- 常駐プロセスは毎回ソースからコンパイルする(古い `.pyc` を避けるため)。`artifacts/native-refresh206/no-pyc` は作らないこと。
+

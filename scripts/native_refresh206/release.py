@@ -12,6 +12,11 @@ exactly what ``apply`` wrote (so a later entry registration is never overwritten
     python -m scripts.native_refresh206.release check
     python -m scripts.native_refresh206.release apply --out artifacts/native-refresh206/<id>
     python -m scripts.native_refresh206.release rollback --out artifacts/native-refresh206/<id>
+
+Phase 1 (``phase1``, then ``launchd --mode resident``) patches ``service.py`` with the opt-in
+history-proof memo, pins ``resident.py`` in the settings, and switches the per-minute launchd job to
+the resident loop between two ticks. ``launchd --mode interval --source <resident --out>`` puts the
+old plist back; ``rollback --out <phase1 --out>`` then reverses the patch (stop the resident first).
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import plistlib
 import subprocess
 import sys
 import tempfile
@@ -275,15 +281,16 @@ AMEND_BASE = SPEC / "phase0-amend1.base-sha256.txt"
 AMEND_AFTER = SPEC / "phase0-amend1.after-sha256.txt"
 
 
-def _repin(model_extra=()):
+def _repin(model_extra=(), settings_extra=()):
     """Re-pin the activation and the settings to the files on disk; returns the new settings."""
     model = C.read(MODEL)
     pinned = [*model["code_hashes"], *map(str, model_extra)]
     model["code_hashes"] = {p: C.file_sha(p) for p in dict.fromkeys(pinned)}
     C.write(MODEL, C.seal(model, "activation_sha"))
     settings = C.read(SETTINGS)
+    pinned = [*settings["code_hashes"], *map(str, settings_extra)]
     settings.update(
-        code_hashes={p: C.file_sha(p) for p in settings["code_hashes"]},
+        code_hashes={p: C.file_sha(p) for p in dict.fromkeys(pinned)},
         inference_code_hashes=C.read(MODEL)["code_hashes"],
         policy_file_sha=C.file_sha(POLICY),
     )
@@ -297,14 +304,46 @@ def amend(out, *, today=None):
 
     Runs only on a phase-0 tree; same all-or-nothing discipline as ``apply``.
     """
+    return _patch_release(
+        out, today=today, kind="NATIVE_REFRESH206_AMEND1_V1", allow_meeting_day=True,
+    )
+
+
+PHASE1 = SPEC / "phase1.patch"
+PHASE1_BASE = SPEC / "phase1.base-sha256.txt"
+PHASE1_AFTER = SPEC / "phase1.after-sha256.txt"
+RESIDENT = ROOT / "scripts/native_refresh206/resident.py"
+
+
+def phase1(out, *, today=None, allow_meeting_day=False):
+    """Phase 1: ``service.py``'s opt-in history-proof memo, and ``resident.py`` pinned in the
+    scheduler settings. Changes nothing a per-minute run does; ``launchd`` switches the job."""
+    return _patch_release(
+        out, today=today, kind="NATIVE_REFRESH206_PHASE1_V1", allow_meeting_day=allow_meeting_day,
+        settings_extra=(RESIDENT,),
+    )
+
+
+def _patch_set(kind):
+    """(patch, base list, after list) of a release kind, read late so tests can redirect them."""
+    return {
+        "NATIVE_REFRESH206_RELEASE_V1": (PATCH, BASE_SHAS, AFTER_SHAS),
+        "NATIVE_REFRESH206_AMEND1_V1": (AMEND, AMEND_BASE, AMEND_AFTER),
+        "NATIVE_REFRESH206_PHASE1_V1": (PHASE1, PHASE1_BASE, PHASE1_AFTER),
+    }[kind]
+
+
+def _patch_release(out, *, today, kind, allow_meeting_day, settings_extra=()):
+    """A code patch on a phase-0 tree, re-pinned; all or nothing under both locks."""
+    patch, base, after = _patch_set(kind)
     out = Path(out).absolute()
     C.require(not out.exists(), "RELEASE206_OUTPUT_EXISTS")
     today = _today(today)
     with ExitStack() as stack:
         _locks(stack)
-        plan = check(today=today, allow_meeting_day=True)
+        plan = check(today=today, allow_meeting_day=allow_meeting_day)
         C.require(plan["tree"] == "patched" and plan["policy_interval"] == AFTER_INTERVAL, "RELEASE206_NOT_PATCHED")
-        C.require(_matches(AMEND_BASE), "RELEASE206_AMEND_BASE_DIFFERS")
+        C.require(_matches(base), "RELEASE206_AMEND_BASE_DIFFERS")
         day_state = _day_state(C.read(SETTINGS), today)
         day_state_before = day_state.read_bytes() if day_state.exists() else None
         before = {name: path.read_bytes() for name, path in files().items()}
@@ -314,18 +353,18 @@ def amend(out, *, today=None):
             _write_bytes(out / "day-state.before.json", day_state_before, immutable=True)
         patched = False
         try:
-            _git_apply("--check", patch=AMEND)
-            _git_apply(patch=AMEND)
+            _git_apply("--check", patch=patch)
+            _git_apply(patch=patch)
             patched = True
-            C.require(_matches(AMEND_AFTER), "RELEASE206_AMEND_RESULT_DIFFERS")
-            settings = _repin()
+            C.require(_matches(after), "RELEASE206_AMEND_RESULT_DIFFERS")
+            settings = _repin(settings_extra=settings_extra)
             _verify_fresh(today)
             _move_day_state(day_state, plan["settings_sha"], settings["settings_sha"])
             stale = _stale(C.read(MODEL)["code_hashes"]) | _stale(C.read(SETTINGS)["code_hashes"])
             C.require(not stale, "RELEASE206_PINS_STILL_STALE")
             result = {
                 **plan,
-                "kind": "NATIVE_REFRESH206_AMEND1_V1",
+                "kind": kind,
                 "after_file_shas": {name: C.file_sha(path) for name, path in files().items()},
                 "settings_sha_after": settings["settings_sha"],
                 "day_state_moved": str(day_state) if day_state_before is not None else None,
@@ -338,7 +377,7 @@ def amend(out, *, today=None):
             if day_state_before is not None:
                 _write_bytes(day_state, day_state_before)
             if patched:
-                _git_apply("-R", patch=AMEND)
+                _git_apply("-R", patch=patch)
             (out / "release.json").unlink(missing_ok=True)
             raise
     return result
@@ -348,33 +387,164 @@ def rollback(out, *, today=None, allow_meeting_day=False):
     out = Path(out).absolute()
     release = C.sealed(C.read(out / "release.json"), "release_sha")
     backups = {name: (out / f"{name}.before.json").read_bytes() for name in files()}
+    patch, base, after = _patch_set(release.get("kind", "NATIVE_REFRESH206_RELEASE_V1"))
     with ExitStack() as stack:
         _locks(stack)
         if not allow_meeting_day:
             _no_meeting(_today(today), C.read(POLICY), C.read(MODEL))
+        # The resident loop calls the memo this rollback removes: switch launchd back first.
+        C.require(
+            release.get("kind") != "NATIVE_REFRESH206_PHASE1_V1"
+            or not PLIST.exists() or not _runs_resident(PLIST.read_bytes()),
+            "RELEASE206_RESIDENT_STILL_INSTALLED",
+        )
         C.require(
             all(C.file_sha(path) == release["after_file_shas"][name] for name, path in files().items()),
             "RELEASE206_CHANGED_SINCE_APPLY",
         )
-        C.require(_matches(AFTER_SHAS), "RELEASE206_PATCHED_FILES_CHANGED")
-        _git_apply("-R", "--check")
+        C.require(_matches(after), "RELEASE206_PATCHED_FILES_CHANGED")
+        _git_apply("-R", "--check", patch=patch)
         for name, path in files().items():
             _write_bytes(path, backups[name])
-        _git_apply("-R")
+        _git_apply("-R", patch=patch)
         for moved in filter(None, [release.get("day_state_moved"), str(_day_state(C.read(SETTINGS), _today(today)))]):
             path = Path(moved)
             if path.exists() and C.read(path).get("settings_sha") == release["settings_sha_after"]:
                 _move_day_state(path, release["settings_sha_after"], release["settings_sha"])
-        C.require(_matches(BASE_SHAS), "RELEASE206_ROLLBACK_NOT_AT_BASE")
+        C.require(_matches(base), "RELEASE206_ROLLBACK_NOT_AT_BASE")
         C.load_settings(SETTINGS)
     return {"status": "ROLLED_BACK"}
 
 
+LAUNCHD_LABEL = "jp.horseracing.jrdb-morning184"
+PLIST = Path.home() / "Library/LaunchAgents" / f"{LAUNCHD_LABEL}.plist"
+SCHEDULER_MODULE, RESIDENT_MODULE = "scripts.jrdb_morning184.scheduler", "scripts.native_refresh206.resident"
+
+
+NO_PYC = ROOT / "artifacts/native-refresh206/no-pyc"  # never created: imports compile from source
+
+
+def resident_plist(old):
+    """The per-minute job's plist, turned into the KeepAlive resident loop with the same arguments."""
+    args = old.get("ProgramArguments", [])
+    C.require(
+        old.get("Label") == LAUNCHD_LABEL and args[1:3] == ["-m", SCHEDULER_MODULE] and "--send" in args
+        and old.get("StartInterval") == 60 and "KeepAlive" not in old,
+        "RELEASE206_PLIST_UNEXPECTED",
+    )
+    new = {k: v for k, v in old.items() if k != "StartInterval"}
+    new.update(
+        ProgramArguments=[args[0], "-m", RESIDENT_MODULE, *args[3:]],
+        KeepAlive=True,
+        ThrottleInterval=30,
+        # SIGTERM inside a tick is deferred to its end; the race deadline is 590 s.
+        ExitTimeOut=660,
+        EnvironmentVariables={
+            **old.get("EnvironmentVariables", {}),
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONPYCACHEPREFIX": str(NO_PYC),
+        },
+    )
+    return new
+
+
+def _plist_settings(raw):
+    args = plistlib.loads(raw).get("ProgramArguments", [])
+    return Path(args[args.index("--settings") + 1]) if "--settings" in args else None
+
+
+def _runs_resident(raw):
+    return RESIDENT_MODULE in plistlib.loads(raw).get("ProgramArguments", [])
+
+
+def _launchctl(*args):
+    return subprocess.run(["launchctl", *args], capture_output=True, text=True)
+
+
+def _wait_lock(stack, *, attempts=450, pause=2.0, sleep=None):
+    """The scheduler lock is free only between ticks; switching then never kills a running tick."""
+    import time
+
+    settings = C.sealed(C.read(SETTINGS), "settings_sha")
+    for _ in range(attempts):
+        try:
+            stack.enter_context(C.lock(Path(settings["artifact_root"]) / "scheduler.lock"))
+            return
+        except C.AutomationNotReady as error:
+            if str(error) != "AUTOMATION_ALREADY_ACTIVE":
+                raise
+            (sleep or time.sleep)(pause)
+    raise C.AutomationNotReady("RELEASE206_SCHEDULER_LOCK_BUSY")
+
+
+def _switch_plan(mode, source, old):
+    """Every precondition, judged again once the lock is held (a rollback may have run meanwhile)."""
+    C.require(_plist_settings(old) == SETTINGS, "RELEASE206_PLIST_SETTINGS_DIFFER")
+    if mode == "resident":
+        C.require(_matches(PHASE1_AFTER), "RELEASE206_PHASE1_NOT_RELEASED")
+        C.require(
+            C.read(SETTINGS)["code_hashes"].get(str(RESIDENT)) == C.file_sha(RESIDENT),
+            "RELEASE206_RESIDENT_NOT_PINNED",
+        )
+        return plistlib.dumps(resident_plist(plistlib.loads(old)))
+    C.require(mode == "interval" and source is not None, "RELEASE206_LAUNCHD_MODE_INVALID")
+    record = C.sealed(C.read(Path(source) / "launchd.json"), "launchd_sha")
+    C.require(record["mode"] == "resident" and C.file_sha(PLIST) == record["plist_after_sha"],
+              "RELEASE206_PLIST_CHANGED_SINCE_SWITCH")
+    return (Path(source) / "plist.before").read_bytes()
+
+
+def launchd(out, *, mode, source=None, today=None, allow_meeting_day=False, launchctl=_launchctl,
+            sleep=None):
+    """``resident``: switch the job to the resident loop (phase 1 must be released). ``interval``:
+    put back the plist bytes a ``resident`` switch saved under ``source``."""
+    out = Path(out).absolute()
+    C.require(not out.exists(), "RELEASE206_OUTPUT_EXISTS")
+    today = _today(today)
+    if not allow_meeting_day:
+        _no_meeting(today, C.read(POLICY), C.read(MODEL))
+    _switch_plan(mode, source, PLIST.read_bytes())  # fail early, before waiting for the lock
+    target, job = f"gui/{os.getuid()}", f"gui/{os.getuid()}/{LAUNCHD_LABEL}"
+
+    def load(raw):
+        _write_bytes(PLIST, raw)
+        launchctl("bootout", job)  # a job that is not loaded is fine; checked just below
+        C.require(launchctl("print", job).returncode != 0, "RELEASE206_LAUNCHD_BOOTOUT_FAILED")
+        C.require(launchctl("bootstrap", target, str(PLIST)).returncode == 0,
+                  "RELEASE206_LAUNCHD_BOOTSTRAP_FAILED")
+
+    with ExitStack() as stack:
+        _wait_lock(stack, sleep=sleep)
+        old = PLIST.read_bytes()
+        new = _switch_plan(mode, source, old)
+        _write_bytes(out / "plist.before", old, immutable=True)
+        try:
+            load(new)
+            record = {
+                "mode": mode,
+                "plist": str(PLIST),
+                "plist_before_sha": C.file_sha(out / "plist.before"),
+                "plist_after_sha": C.file_sha(PLIST),
+                "switched_at": dt.datetime.now(dt.UTC).isoformat(),
+            }
+            C.write(out / "launchd.json", C.seal(record, "launchd_sha"), immutable=True)
+        except BaseException as error:
+            (out / "launchd.json").unlink(missing_ok=True)
+            try:
+                load(old)
+            except BaseException:
+                raise C.AutomationNotReady("RELEASE206_LAUNCHD_RECOVERY_FAILED") from error
+            raise
+    return record
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check", "apply", "rollback", "verify", "amend"))
+    parser.add_argument("action", choices=("check", "apply", "rollback", "verify", "amend", "phase1", "launchd"))
     parser.add_argument("--day", type=dt.date.fromisoformat)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--mode", choices=("resident", "interval"))
+    parser.add_argument("--source", type=Path, help="launchd --mode interval: the resident switch's --out")
     parser.add_argument(
         "--allow-meeting-day", action="store_true",
         help="same-day release/rollback: moves today's scheduler state to the new settings binding",
@@ -385,6 +555,12 @@ def main(argv=None):
     elif args.action == "amend":
         C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
         result = amend(args.out)
+    elif args.action == "phase1":
+        C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
+        result = phase1(args.out, allow_meeting_day=args.allow_meeting_day)
+    elif args.action == "launchd":
+        C.require(args.out is not None and args.mode is not None, "RELEASE206_OUT_REQUIRED")
+        result = launchd(args.out, mode=args.mode, source=args.source, allow_meeting_day=args.allow_meeting_day)
     elif args.action == "check":
         result = check(allow_meeting_day=args.allow_meeting_day)
     else:

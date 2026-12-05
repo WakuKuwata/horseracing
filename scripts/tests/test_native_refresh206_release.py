@@ -265,3 +265,222 @@ def test_a_failed_amend_restores_everything(tree, monkeypatch):
     with pytest.raises(ValueError, match="BROKEN"):
         X.amend(root / "amend", today=MONDAY)
     assert all(p.read_bytes() == raw for p, raw in snapshot.items())
+
+
+def _phase1_patch(root, code, monkeypatch):
+    """Phase 1 against the phase-0 tree: one more code edit, and a resident module to pin."""
+    resident = root / "resident.py"
+    resident.write_text("LOOP = 1\n")
+    applied = code.read_text()
+    (root / "code.orig").write_text(applied)
+    code.write_text(applied + "MEMO = None\n")
+    memo = sha(code)
+    diff = subprocess.run(
+        ["git", "diff", "--no-index", "code.orig", "code.py"], cwd=root, capture_output=True
+    ).stdout.replace(b"a/code.orig", b"a/code.py")
+    code.write_text(applied)
+    (root / "code.orig").unlink()
+    (root / "spec/phase1.patch").write_bytes(diff)
+    (root / "spec/phase1-base.txt").write_text(f"{sha(code)}  code.py\n")
+    (root / "spec/phase1-after.txt").write_text(f"{memo}  code.py\n")
+    monkeypatch.setattr(X, "PHASE1", root / "spec/phase1.patch")
+    monkeypatch.setattr(X, "PHASE1_BASE", root / "spec/phase1-base.txt")
+    monkeypatch.setattr(X, "PHASE1_AFTER", root / "spec/phase1-after.txt")
+    monkeypatch.setattr(X, "RESIDENT", resident)
+    return memo, resident
+
+
+def test_phase1_patches_repins_and_pins_the_resident_module(tree, monkeypatch):
+    root, code, _ = tree
+    X.apply(root / "out", today=MONDAY)
+    memo, resident = _phase1_patch(root, code, monkeypatch)
+    result = X.phase1(root / "phase1", today=MONDAY)
+    model = C.sealed(C.read(X.MODEL), "activation_sha")
+    settings = C.sealed(C.read(X.SETTINGS), "settings_sha")
+    assert result["kind"] == "NATIVE_REFRESH206_PHASE1_V1"
+    assert model["code_hashes"][str(code)] == memo == settings["code_hashes"][str(code)]
+    assert settings["code_hashes"][str(resident)] == sha(resident)
+    assert str(resident) not in model["code_hashes"]
+    assert settings["inference_code_hashes"] == model["code_hashes"]
+
+
+def test_phase1_is_refused_on_a_meeting_day_and_on_a_tree_without_phase0(tree, monkeypatch):
+    root, code, snapshot = tree
+    _phase1_patch(root, code, monkeypatch)
+    with pytest.raises(ValueError, match="RELEASE206_NOT_PATCHED"):
+        X.phase1(root / "early", today=MONDAY)
+    X.apply(root / "out", today=MONDAY)
+    with pytest.raises(ValueError, match="RELEASE206_MEETING_DAY"):
+        X.phase1(root / "saturday", today=SATURDAY)
+
+
+def test_phase1_rollback_reverses_only_phase1(tree, monkeypatch):
+    root, code, _ = tree
+    X.apply(root / "out", today=MONDAY)
+    phase0 = {p: p.read_bytes() for p in (code, X.POLICY, X.MODEL, X.SETTINGS)}
+    _phase1_patch(root, code, monkeypatch)
+    X.phase1(root / "phase1", today=MONDAY)
+    assert X.rollback(root / "phase1", today=MONDAY) == {"status": "ROLLED_BACK"}
+    assert {p: p.read_bytes() for p in phase0} == phase0
+
+
+def test_a_failed_phase1_restores_everything(tree, monkeypatch):
+    root, code, _ = tree
+    X.apply(root / "out", today=MONDAY)
+    _phase1_patch(root, code, monkeypatch)
+    snapshot = {p: p.read_bytes() for p in (code, X.POLICY, X.MODEL, X.SETTINGS)}
+    monkeypatch.setattr(X, "_load_production", lambda model: (_ for _ in ()).throw(ValueError("BROKEN")))
+    with pytest.raises(ValueError, match="BROKEN"):
+        X.phase1(root / "phase1", today=MONDAY)
+    assert all(p.read_bytes() == raw for p, raw in snapshot.items())
+    assert not (root / "phase1/release.json").exists()
+
+
+PER_MINUTE = {
+    "Label": "jp.horseracing.jrdb-morning184",
+    "ProgramArguments": ["/py", "-m", "scripts.jrdb_morning184.scheduler", "--settings", "/s.json", "--send"],
+    "RunAtLoad": True,
+    "StartInterval": 60,
+    "EnvironmentVariables": {"OMP_NUM_THREADS": "1"},
+    "WorkingDirectory": "/repo",
+}
+
+
+def test_resident_plist_keeps_everything_but_the_schedule():
+    new = X.resident_plist(PER_MINUTE)
+    assert new["ProgramArguments"] == [
+        "/py", "-m", "scripts.native_refresh206.resident", "--settings", "/s.json", "--send",
+    ]
+    assert new["KeepAlive"] is True and new["ThrottleInterval"] == 30 and "StartInterval" not in new
+    assert new["ExitTimeOut"] > 590
+    assert {k: new[k] for k in ("RunAtLoad", "WorkingDirectory", "Label")} == {
+        k: PER_MINUTE[k] for k in ("RunAtLoad", "WorkingDirectory", "Label")
+    }
+    env = new["EnvironmentVariables"]
+    assert env["OMP_NUM_THREADS"] == "1" and env["PYTHONDONTWRITEBYTECODE"] == "1"
+    assert not Path(env["PYTHONPYCACHEPREFIX"]).exists()
+    with pytest.raises(ValueError, match="RELEASE206_PLIST_UNEXPECTED"):
+        X.resident_plist(new)
+
+
+@pytest.fixture
+def launchd_tree(tree, monkeypatch):
+    import plistlib
+
+    root, code, _ = tree
+    X.apply(root / "out", today=MONDAY)
+    _phase1_patch(root, code, monkeypatch)
+    X.phase1(root / "phase1", today=MONDAY)
+    plist = root / "agent.plist"
+    args = [*PER_MINUTE["ProgramArguments"]]
+    args[4] = str(X.SETTINGS)
+    plist.write_bytes(plistlib.dumps({**PER_MINUTE, "ProgramArguments": args}))
+    monkeypatch.setattr(X, "PLIST", plist)
+    calls = []
+
+    def launchctl(*args):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 1 if args[0] == "print" else 0, "", "")
+
+    return root, plist, calls, launchctl
+
+
+def test_launchd_switch_and_switch_back(launchd_tree):
+    import plistlib
+
+    root, plist, calls, launchctl = launchd_tree
+    before = plist.read_bytes()
+    X.launchd(root / "sw", mode="resident", today=MONDAY, launchctl=launchctl)
+    assert plistlib.loads(plist.read_bytes())["KeepAlive"] is True
+    assert [c[0] for c in calls] == ["bootout", "print", "bootstrap"]
+    X.launchd(root / "back", mode="interval", source=root / "sw", today=MONDAY, launchctl=launchctl)
+    assert plist.read_bytes() == before
+
+
+def test_launchd_switch_needs_phase1_and_waits_for_the_tick(launchd_tree, monkeypatch):
+    root, plist, calls, launchctl = launchd_tree
+    before = plist.read_bytes()
+    with pytest.raises(ValueError, match="RELEASE206_MEETING_DAY"):
+        X.launchd(root / "sat", mode="resident", today=SATURDAY, launchctl=launchctl)
+    X.RESIDENT.write_text("LOOP = 2\n")
+    with pytest.raises(ValueError, match="RELEASE206_RESIDENT_NOT_PINNED"):
+        X.launchd(root / "unpinned", mode="resident", today=MONDAY, launchctl=launchctl)
+    X.RESIDENT.write_text("LOOP = 1\n")
+    busy = iter([True, True, False])
+    real_lock = X.C.lock
+
+    def lock(path):
+        if next(busy):
+            raise X.C.AutomationNotReady("AUTOMATION_ALREADY_ACTIVE")
+        return real_lock(path)
+
+    monkeypatch.setattr(X.C, "lock", lock)
+    pauses = []
+    X.launchd(root / "sw", mode="resident", today=MONDAY, launchctl=launchctl, sleep=pauses.append)
+    assert pauses == [2.0, 2.0] and plist.read_bytes() != before
+
+
+def test_a_failed_bootstrap_puts_the_old_plist_back(launchd_tree):
+    root, plist, calls, _ = launchd_tree
+    before = plist.read_bytes()
+
+    def launchctl(*args):
+        calls.append(args)
+        failed = args[0] == "print" or (
+            args[0] == "bootstrap" and len([c for c in calls if c[0] == "bootstrap"]) == 1
+        )
+        return subprocess.CompletedProcess(args, 1 if failed else 0, "", "")
+
+    with pytest.raises(ValueError, match="RELEASE206_LAUNCHD_BOOTSTRAP_FAILED"):
+        X.launchd(root / "sw", mode="resident", today=MONDAY, launchctl=launchctl)
+    assert plist.read_bytes() == before
+    assert [c[0] for c in calls] == ["bootout", "print", "bootstrap"] * 2
+    assert not (root / "sw/launchd.json").exists()
+
+
+def test_a_failed_recovery_is_reported_as_such(launchd_tree):
+    root, plist, calls, _ = launchd_tree
+
+    def launchctl(*args):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 1, "", "")
+
+    with pytest.raises(ValueError, match="RELEASE206_LAUNCHD_RECOVERY_FAILED"):
+        X.launchd(root / "sw", mode="resident", today=MONDAY, launchctl=launchctl)
+
+
+def test_preconditions_are_judged_again_under_the_lock(launchd_tree, monkeypatch):
+    root, plist, calls, launchctl = launchd_tree
+    before = plist.read_bytes()
+    real_lock = X.C.lock
+    attempts = []
+
+    def lock(path):
+        attempts.append(1)
+        if len(attempts) == 1:
+            X.RESIDENT.write_text("LOOP = 2\n")  # changed while waiting
+            raise X.C.AutomationNotReady("AUTOMATION_ALREADY_ACTIVE")
+        return real_lock(path)
+
+    monkeypatch.setattr(X.C, "lock", lock)
+    with pytest.raises(ValueError, match="RELEASE206_RESIDENT_NOT_PINNED"):
+        X.launchd(root / "sw", mode="resident", today=MONDAY, launchctl=launchctl, sleep=lambda s: None)
+    assert plist.read_bytes() == before and calls == []
+
+
+def test_a_plist_for_other_settings_is_refused(launchd_tree):
+    import plistlib
+
+    root, plist, calls, launchctl = launchd_tree
+    plist.write_bytes(plistlib.dumps(PER_MINUTE))  # --settings /s.json
+    with pytest.raises(ValueError, match="RELEASE206_PLIST_SETTINGS_DIFFER"):
+        X.launchd(root / "sw", mode="resident", today=MONDAY, launchctl=launchctl)
+
+
+def test_phase1_rollback_is_refused_while_the_resident_job_is_installed(launchd_tree):
+    root, plist, calls, launchctl = launchd_tree
+    X.launchd(root / "sw", mode="resident", today=MONDAY, launchctl=launchctl)
+    with pytest.raises(ValueError, match="RELEASE206_RESIDENT_STILL_INSTALLED"):
+        X.rollback(root / "phase1", today=MONDAY)
+    X.launchd(root / "back", mode="interval", source=root / "sw", today=MONDAY, launchctl=launchctl)
+    assert X.rollback(root / "phase1", today=MONDAY) == {"status": "ROLLED_BACK"}
