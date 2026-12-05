@@ -1,0 +1,493 @@
+diff --git a/scripts/jrdb_morning184/scheduler.py b/scripts/jrdb_morning184/scheduler.py
+index 892cca1d..1a8802a4 100644
+--- a/scripts/jrdb_morning184/scheduler.py
++++ b/scripts/jrdb_morning184/scheduler.py
+@@ -517,6 +517,8 @@ def _stable_early_ready(race_id, post, now):
+ def due_events(settings, races, state, now):
+     result = []
+     for rid, post in races.items():
++        # BAC posts arrive in JST, JRA-proven ones from the DB in UTC; one instant is one key.
++        post = post.astimezone(JST)
+         stamp = C.digest({"post": post.isoformat()})[:10]
+         if now < post:
+             seconds = (post - now).total_seconds()
+@@ -556,7 +558,9 @@ def due_events(settings, races, state, now):
+                 continue
+             offset, kind = max(elapsed), "results"
+         key = f"{kind}-{rid}-{stamp}-{offset}"
+-        if key not in state["events"]:
++        # Before spec 206 the same instant could also be keyed by its UTC spelling.
++        legacy = f"{kind}-{rid}-{C.digest({'post': post.astimezone(dt.UTC).isoformat()})[:10]}-{offset}"
++        if key not in state["events"] and legacy not in state["events"]:
+             result.append(
+                 {"key": key, "kind": kind, "race_id": rid, "post": post, "offset": offset}
+             )
+diff --git a/scripts/tests/test_jrdb_morning184_scheduler.py b/scripts/tests/test_jrdb_morning184_scheduler.py
+index 32dceb13..a4c269da 100644
+--- a/scripts/tests/test_jrdb_morning184_scheduler.py
++++ b/scripts/tests/test_jrdb_morning184_scheduler.py
+@@ -384,3 +384,57 @@ def test_official_post_lookup_is_read_only_and_time_bounded(monkeypatch):
+     result = S.NativeBackend().posts({"database_profile": "unused"}, DAY, {rid: at("10:00")()})
+     assert result[rid] == at("10:10")()
+     assert calls == ["deadline", "read_only"]
++
++
++def test_same_post_instant_in_utc_or_jst_is_one_event_key():
++    rid = "202608050501"
++    jst = at("10:00")()
++    settings = {"prediction_offsets_minutes": [15, 5]}
++    keys = {
++        S.due_events(settings, {rid: post}, {"events": {}}, at("09:45")())[0]["key"]
++        for post in (jst, jst.astimezone(dt.UTC))
++    }
++    assert len(keys) == 1
++    revised = S.due_events(settings, {rid: at("10:05")()}, {"events": {}}, at("09:50")())
++    assert revised[0]["key"] not in keys
++
++
++def test_jra_proven_post_in_utc_does_not_repeat_the_early_slot(setup, monkeypatch):
++    # 2026-12-05: the first T-90 refresh wrote the JRA post_time provenance, the next tick read
++    # the same instant back from the DB in UTC, and T-90 ran a second time for 7 of 8 races.
++    settings, config, _, backend = setup
++    settings["prediction_offsets_minutes"] = [90, 15, 5]
++    config["jrdb_sk_adoption"] = {"promotion_file_sha": "synthetic"}
++    C.write(settings["model_config_path"], C.seal(config, "activation_sha"))
++    rid = "202608050501"
++    post = at("10:00")()
++    monkeypatch.setattr(S, "registered_races", lambda *_: {rid: post})
++    backend.status = "READY_SK"
++    backend.posts = lambda settings, day, races: {rid: post.astimezone(dt.UTC)}
++    S.tick("unused", send=True, backend=backend, clock=at("08:31"))
++    backend.posts = lambda settings, day, races: {rid: post}
++    for time in ("08:34", "08:37", "08:40"):
++        S.tick("unused", send=True, backend=backend, clock=at(time))
++    early = [c for c in backend.calls if c[0] == "quote"]
++    assert len(early) == 1
++    started = [
++        C.read(p)["reference_post"]
++        for p in (Path(settings["artifact_root"]) / str(DAY) / "events").glob("prediction-*/start.json")
++    ]
++    assert started == [post.isoformat()]
++
++
++def test_event_already_keyed_by_the_utc_spelling_is_not_repeated():
++    # Mid-day upgrade (spec 206): today's state may hold keys stamped from the UTC spelling.
++    rid = "202608050501"
++    post = at("10:00")()
++    utc_key = S.due_events(
++        {"prediction_offsets_minutes": [15, 5]}, {rid: post.astimezone(dt.UTC)}, {"events": {}}, at("09:45")()
++    )
++    legacy_stamp = C.digest({"post": post.astimezone(dt.UTC).isoformat()})[:10]
++    assert utc_key[0]["key"] != f"prediction-{rid}-{legacy_stamp}-15"  # new keys use JST
++    state = {"events": {f"prediction-{rid}-{legacy_stamp}-15": {"kind": "prediction", "race_id": rid}}}
++    assert S.due_events({"prediction_offsets_minutes": [15, 5]}, {rid: post}, state, at("09:46")()) == []
++    assert [p["offset"] for p in S.due_events(
++        {"prediction_offsets_minutes": [15, 5]}, {rid: post}, state, at("09:55")()
++    )] == [5]
+diff --git a/scrape/src/horseracing_scrape/politeness.py b/scrape/src/horseracing_scrape/politeness.py
+index 05118fe6..99db6c2c 100644
+--- a/scrape/src/horseracing_scrape/politeness.py
++++ b/scrape/src/horseracing_scrape/politeness.py
+@@ -44,7 +44,8 @@ _DEFAULT_NETKEIBA_INTERVAL_S = 1.0
+ #: anything below the floor is refused. A missing value means "send nothing", not "send fast".
+ _JRA_KEY = "jra.go.jp"
+ JRA_SOURCE_INTERVAL_ENV = "HORSERACING_JRA_MIN_INTERVAL_S"
+-JRA_MIN_INTERVAL_FLOOR_S = 10.0
++#: 2026-12-05: the user lowered the operating value from 10 s to 5 s (spec 206).
++JRA_MIN_INTERVAL_FLOOR_S = 5.0
+ 
+ 
+ def throttle_key(url: str) -> str:
+diff --git a/scripts/source_exclusive180/manual.py b/scripts/source_exclusive180/manual.py
+index f3aadfc8..91001a00 100644
+--- a/scripts/source_exclusive180/manual.py
++++ b/scripts/source_exclusive180/manual.py
+@@ -22,9 +22,10 @@ from urllib.parse import urlsplit
+ from horseracing_training.source_exclusive180.contract import (
+     CONTRACT_SHA,
+     VERSION,
+-    validate_policy,
+ )
+ 
++from scripts.source_exclusive180.serving_policy import validate_serving_policy
++
+ ROOT = Path(__file__).resolve().parents[2]
+ ACTIONS = ("preflight", "list", "entries", "morning", "quote", "refresh", "results")
+ ALLOWED = frozenset({"jrdb", "jra_official"})
+@@ -63,12 +64,12 @@ def strict_policy(path):
+     )
+     require(policy.get("shared_limiter_enabled") is True, "SHARED_LIMITER_REQUIRED")
+     try:
+-        validate_policy(policy)
++        validate_serving_policy(policy)
+     except ValueError:
+         raise NotReady("SOURCE_CONTRACT_POLICY_REQUIRED") from None
+     for key, floor in (
+         ("jrdb_interval_seconds", 5),
+-        ("jra_official_interval_seconds", 10),
++        ("jra_official_interval_seconds", 5),
+     ):
+         value = policy.get(key)
+         require(
+diff --git a/ops/src/horseracing_ops/source_exclusive180.py b/ops/src/horseracing_ops/source_exclusive180.py
+index fdd398fe..f722ca6f 100644
+--- a/ops/src/horseracing_ops/source_exclusive180.py
++++ b/ops/src/horseracing_ops/source_exclusive180.py
+@@ -92,7 +92,7 @@ def source_mode(*, env=None):
+         ("source_interval_seconds", 10),
+         ("ops_fetch_min_interval_seconds", 10),
+         ("jrdb_interval_seconds", 5),
+-        ("jra_official_interval_seconds", 10),
++        ("jra_official_interval_seconds", 5),
+     ):
+         value = policy.get(name)
+         require(
+diff --git a/scripts/source_operations_172.py b/scripts/source_operations_172.py
+index e3976652..8369c167 100644
+--- a/scripts/source_operations_172.py
++++ b/scripts/source_operations_172.py
+@@ -28,6 +28,9 @@ def require(ok, code):
+ #: ものは制限不要"). The floor is the smallest value the policy may ask for; the shared DB-backed
+ #: limiter still serialises every caller, and internal (non-source) work is never throttled.
+ MIN_SOURCE_INTERVAL_S = 10.0
++#: The JRA official site has its own bucket and floor (176 launched at 10 s; on 2026-12-05 the
++#: user set 5 s, spec 206). netkeiba keeps MIN_SOURCE_INTERVAL_S.
++MIN_JRA_INTERVAL_S = 5.0
+ 
+ 
+ def unique(pairs):
+@@ -171,8 +174,8 @@ def load_policy(path=CONFIG):
+         require(
+             type(value) in (int, float)
+             and math.isfinite(value)
+-            and value >= MIN_SOURCE_INTERVAL_S,
+-            "jra_interval_must_be_finite_at_least_10",
++            and value >= MIN_JRA_INTERVAL_S,
++            "jra_interval_must_be_finite_at_least_5",
+         )
+     require(result["schema_version"] == "172-v1", "policy_version_invalid")
+     for key in ("source_interval_seconds", "ops_fetch_min_interval_seconds"):
+diff --git a/scripts/jrdb_ops.sh b/scripts/jrdb_ops.sh
+index 373aecbc..5a4a4646 100755
+--- a/scripts/jrdb_ops.sh
++++ b/scripts/jrdb_ops.sh
+@@ -83,15 +83,15 @@ case "$cmd" in
+     run jrdb-persons --dry-run --json "$@"
+     ;;
+   persons-collect)
+-    # JRA 公式サイトへ行くので 176 と同じ間隔(policy jra_official_interval_seconds・下限 10)と共有リミッタ
++    # JRA 公式サイトへ行くので 176 と同じ間隔(policy jra_official_interval_seconds・下限 5)と共有リミッタ
+     [ $# -ge 1 ] || usage
+     kind="$1"; shift
+     JRA_INTERVAL_S="$("$SCRAPE_PY" - "$POLICY" <<'JRAPY'
+ import json, math, os, sys
+ policy = json.load(open(sys.argv[1]))
+ value = policy.get("jra_official_interval_seconds")
+-if type(value) not in (int, float) or isinstance(value, bool) or not math.isfinite(value) or value < 10:
+-    sys.exit("jra_official_interval_seconds must be a finite number >= 10: %r" % (value,))
++if type(value) not in (int, float) or isinstance(value, bool) or not math.isfinite(value) or value < 5:
++    sys.exit("jra_official_interval_seconds must be a finite number >= 5: %r" % (value,))
+ inherited = os.environ.get("HORSERACING_JRA_MIN_INTERVAL_S")
+ if inherited:
+     value = max(value, float(inherited))
+diff --git a/scripts/jra_ops.sh b/scripts/jra_ops.sh
+index 84144c54..eeb0fc2a 100755
+--- a/scripts/jra_ops.sh
++++ b/scripts/jra_ops.sh
+@@ -30,8 +30,8 @@ JRA_INTERVAL_S="$("$SCRAPE_PY" - "$POLICY" <<'PY'
+ import json, math, os, sys
+ policy = json.load(open(sys.argv[1]))
+ value = policy.get("jra_official_interval_seconds")
+-if type(value) not in (int, float) or isinstance(value, bool) or not math.isfinite(value) or value < 10:
+-    sys.exit("jra_official_interval_seconds must be a finite number >= 10: %r" % (value,))
++if type(value) not in (int, float) or isinstance(value, bool) or not math.isfinite(value) or value < 5:
++    sys.exit("jra_official_interval_seconds must be a finite number >= 5: %r" % (value,))
+ inherited = os.environ.get("HORSERACING_JRA_MIN_INTERVAL_S")
+ if inherited:
+     try:
+diff --git a/eval/src/horseracing_eval/source_exclusive180.py b/eval/src/horseracing_eval/source_exclusive180.py
+index f9ede88e..20fa89c2 100644
+--- a/eval/src/horseracing_eval/source_exclusive180.py
++++ b/eval/src/horseracing_eval/source_exclusive180.py
+@@ -59,7 +59,7 @@ def source_only_mode(policy):
+         and policy.get("near_post_source") == "jra_official",
+         "SOURCE_POLICY_NOT_EXCLUSIVE",
+     )
+-    for key, minimum in (("jrdb_interval_seconds", 5), ("jra_official_interval_seconds", 10)):
++    for key, minimum in (("jrdb_interval_seconds", 5), ("jra_official_interval_seconds", 5)):
+         value = policy.get(key)
+         require(
+             type(value) in (int, float) and math.isfinite(value) and value >= minimum,
+diff --git a/scrape/tests/unit/test_jra_politeness.py b/scrape/tests/unit/test_jra_politeness.py
+index b156c993..4a1e5af7 100644
+--- a/scrape/tests/unit/test_jra_politeness.py
++++ b/scrape/tests/unit/test_jra_politeness.py
+@@ -23,13 +23,14 @@ def test_throttle_key_jra_hosts_share_one_bucket():
+     assert throttle_key("https://db.netkeiba.com/x") == "netkeiba.com"
+ 
+ 
+-@pytest.mark.parametrize("raw", [None, "", "  ", "abc", "nan", "inf", "-inf", "9.9", "0", "-5"])
++@pytest.mark.parametrize("raw", [None, "", "  ", "abc", "nan", "inf", "-inf", "4.9", "0", "-5"])
+ def test_jra_interval_rejects_unset_and_invalid(raw):
+     with pytest.raises(SourceIntervalUnconfigured):
+         jra_source_interval_s(raw)
+ 
+ 
+ def test_jra_interval_accepts_floor_and_above():
++    assert jra_source_interval_s("5") == 5.0
+     assert jra_source_interval_s("10") == 10.0
+     assert jra_source_interval_s("60") == 60.0
+     assert jra_source_interval_s("10.5") == 10.5
+diff --git a/scrape/tests/unit/test_jra_policy_startup.py b/scrape/tests/unit/test_jra_policy_startup.py
+index 77f5b6b6..2f2f2718 100644
+--- a/scrape/tests/unit/test_jra_policy_startup.py
++++ b/scrape/tests/unit/test_jra_policy_startup.py
+@@ -31,7 +31,7 @@ def test_policy_interval_valid(tmp_path):
+     assert read_policy_interval(_policy(tmp_path, 30.5)) == 30.5
+ 
+ 
+-@pytest.mark.parametrize("value", [None, "10", True, 9.99, float("inf"), -1])
++@pytest.mark.parametrize("value", [None, "10", True, 4.99, float("inf"), -1])
+ def test_policy_interval_invalid(tmp_path, value):
+     with pytest.raises(StartupRefused) as ei:
+         read_policy_interval(_policy(tmp_path, value))
+diff --git a/ops/tests/unit/test_source_exclusive180.py b/ops/tests/unit/test_source_exclusive180.py
+index 11fbfabb..ab6d0991 100644
+--- a/ops/tests/unit/test_source_exclusive180.py
++++ b/ops/tests/unit/test_source_exclusive180.py
+@@ -167,7 +167,7 @@ def test_explicit_legacy_policy_preserves_worker_runner(configured, monkeypatch)
+         {"netkeiba_enabled": True},
+         {"jrdb_enabled": False},
+         {"shared_limiter_enabled": False},
+-        {"jra_official_interval_seconds": 9},
++        {"jra_official_interval_seconds": 4},
+         {"jrdb_interval_seconds": True},
+         {"near_post_source": "netkeiba"},
+         {"netkeiba_enabled": "false"},
+@@ -833,3 +833,16 @@ def test_mixed_pre_and_post_day_receipts_only_settle_for_refresh(configured, kin
+     else:
+         assert task.status == JobStatus.FAILED
+         assert task.error_message == "NATIVE_QUOTE_SETTLEMENT_FORBIDDEN"
++
++
++@pytest.mark.parametrize(("interval", "accepted"), [(5, True), (5.0, True), (4.99, False)])
++def test_official_interval_floor_is_five_seconds(tmp_path, interval, accepted):
++    # spec 206: the user lowered the JRA official interval from 10 s to 5 s on 2026-12-05.
++    path = tmp_path / "policy.json"
++    path.write_text(json.dumps({**policy(), "jra_official_interval_seconds": interval}))
++    env = {S.POLICY_ENV: str(path)}
++    if accepted:
++        assert S.source_mode(env=env)[0] != "legacy"
++    else:
++        with pytest.raises(S.DispatchRefused, match="SOURCE_INTERVAL_INVALID"):
++            S.source_mode(env=env)
+diff --git a/scripts/tests/test_source_operations_176_jra.py b/scripts/tests/test_source_operations_176_jra.py
+index ddf7a9c0..ec0baca8 100644
+--- a/scripts/tests/test_source_operations_176_jra.py
++++ b/scripts/tests/test_source_operations_176_jra.py
+@@ -32,7 +32,7 @@ def test_key_is_optional_and_absent_means_no_env(monkeypatch, tmp_path):
+     )  # the JRA CLI then refuses to start by itself (policy.validate_startup)
+ 
+ 
+-@pytest.mark.parametrize("value", [10, 10.0, 15, 60.5])
++@pytest.mark.parametrize("value", [5, 5.0, 10, 15, 60.5])
+ def test_valid_interval_is_exported_for_the_jra_cli(monkeypatch, tmp_path, value):
+     monkeypatch.delenv(ENV, raising=False)
+     policy = load_policy(policy_file(tmp_path, **{JRA_INTERVAL_KEY: value}))
+@@ -45,7 +45,7 @@ def test_valid_interval_is_exported_for_the_jra_cli(monkeypatch, tmp_path, value
+ 
+ 
+ @pytest.mark.parametrize(
+-    "value", [0, 1, 9.99, True, False, "10", None, float("nan"), float("inf"), [10]]
++    "value", [0, 1, 4.99, True, False, "10", None, float("nan"), float("inf"), [10]]
+ )
+ def test_invalid_interval_is_rejected(tmp_path, value):
+     with pytest.raises(ValueError):
+diff --git a/scripts/tests/test_source_exclusive180_manual.py b/scripts/tests/test_source_exclusive180_manual.py
+index 5341f0a6..f69a6ddb 100644
+--- a/scripts/tests/test_source_exclusive180_manual.py
++++ b/scripts/tests/test_source_exclusive180_manual.py
+@@ -321,3 +321,14 @@ def test_output_cannot_escape_with_parent_traversal(setup):
+     with pytest.raises(M.NotReady, match="OUTPUT_OUTSIDE_CANONICAL_ARTIFACTS"):
+         M.publish(setup.root / "artifacts" / ".." / "outside", "result.json", {})
+     assert not (setup.root / "outside").exists()
++
++
++@pytest.mark.parametrize(("interval", "accepted"), [(5, True), (4.99, False)])
++def test_official_interval_floor_is_five_seconds(setup, interval, accepted):
++    setup.value["jra_official_interval_seconds"] = interval
++    setup.policy.write_text(json.dumps(setup.value))
++    if accepted:
++        assert M.strict_policy(setup.policy)[0]["jra_official_interval_seconds"] == interval
++    else:
++        with pytest.raises(ValueError):
++            M.strict_policy(setup.policy)
+diff --git a/eval/tests/unit/test_source_exclusive180.py b/eval/tests/unit/test_source_exclusive180.py
+index 7ee180cd..d381758c 100644
+--- a/eval/tests/unit/test_source_exclusive180.py
++++ b/eval/tests/unit/test_source_exclusive180.py
+@@ -45,3 +45,13 @@ def test_missing_activation_never_selects_a_legacy_model():
+         C.validate_activation(
+             {}, policy=policy(), quality={}, quality_file_sha="a" * 64, day=dt.date(2026, 11, 21)
+         )
++
++
++@pytest.mark.parametrize(("interval", "accepted"), [(5, True), (4.99, False)])
++def test_official_interval_floor_is_five_seconds(interval, accepted):
++    value = {**policy(), "jra_official_interval_seconds": interval}
++    if accepted:
++        assert C.source_only_mode(value) is True
++    else:
++        with pytest.raises(ValueError, match="SOURCE_INTERVAL_INVALID"):
++            C.source_only_mode(value)
+diff --git a/scripts/source_exclusive180/official.py b/scripts/source_exclusive180/official.py
+index a71c88a1..c76e5d63 100644
+--- a/scripts/source_exclusive180/official.py
++++ b/scripts/source_exclusive180/official.py
+@@ -31,9 +31,10 @@ from horseracing_training.jrdb_feature_cycle179.records import identity_sha
+ from horseracing_training.source_exclusive180.contract import (
+     CONTRACT_SHA,
+     VERSION,
+-    validate_policy,
+ )
+ 
++from scripts.source_exclusive180.serving_policy import validate_serving_policy
++
+ JST = dt.timezone(dt.timedelta(hours=9))
+ SHA = re.compile(r"[a-f0-9]{64}")
+ 
+@@ -84,7 +85,7 @@ def _policy(path, expected):
+     require(hashlib.sha256(raw).hexdigest() == expected, "SOURCE_POLICY_CHANGED")
+     try:
+         value = json.loads(raw)
+-        validate_policy(value)
++        validate_serving_policy(value)
+     except (ValueError, TypeError, AttributeError):
+         raise OfficialNotReady("SOURCE_POLICY_NOT_EXCLUSIVE") from None
+     require(
+diff --git a/scripts/source_exclusive180/entries.py b/scripts/source_exclusive180/entries.py
+index f55784a7..b58341dc 100644
+--- a/scripts/source_exclusive180/entries.py
++++ b/scripts/source_exclusive180/entries.py
+@@ -37,9 +37,10 @@ from horseracing_training.source_exclusive180.contract import (
+     CONTRACT_SHA,
+     VERSION,
+     native_person_id,
+-    validate_policy,
+ )
+ 
++from scripts.source_exclusive180.serving_policy import validate_serving_policy
++
+ JST = dt.timezone(dt.timedelta(hours=9))
+ KINDS = frozenset({"BAC", "KYI", "UKC"})
+ ALLOWED = frozenset({"jrdb", "jra_official"})
+@@ -333,7 +334,7 @@ def write_native_entries(
+     explicitly chosen target, while the input decoder is always canonical.
+     """
+     try:
+-        validate_policy(policy)
++        validate_serving_policy(policy)
+     except ValueError:
+         raise EntryNotReady("SOURCE_POLICY_NOT_EXCLUSIVE") from None
+     require(
+diff --git a/scripts/source_exclusive180/settlement.py b/scripts/source_exclusive180/settlement.py
+index 91b30e96..e0122c1c 100644
+--- a/scripts/source_exclusive180/settlement.py
++++ b/scripts/source_exclusive180/settlement.py
+@@ -30,9 +30,10 @@ from horseracing_training.jrdb_feature_cycle179.records import identity_sha
+ from horseracing_training.source_exclusive180.contract import (
+     CONTRACT_SHA,
+     VERSION,
+-    validate_policy,
+ )
+ 
++from scripts.source_exclusive180.serving_policy import validate_serving_policy
++
+ JST = dt.timezone(dt.timedelta(hours=9))
+ SHA = re.compile(r"[a-f0-9]{64}")
+ KEY = re.compile(r"[0-9]{10}")
+@@ -133,7 +134,7 @@ def _receipt(value, pin, kind, policy_sha, now):
+ 
+ 
+ def _prepare(entry, entry_pin, receipts, pins, policy, policy_sha, now):
+-    validate_policy(policy)
++    validate_serving_policy(policy)
+     require(
+         policy.get("collection_paused") is False
+         and SHA.fullmatch(str(policy_sha)) is not None,
+diff --git a/scripts/source_exclusive180/serving_policy.py b/scripts/source_exclusive180/serving_policy.py
+new file mode 100644
+index 00000000..423137dd
+--- /dev/null
++++ b/scripts/source_exclusive180/serving_policy.py
+@@ -0,0 +1,29 @@
++"""The source policy as serving reads it (spec 206).
++
++The training contract's ``validate_policy`` still carries spec 176's 10-second floor for the JRA
++official interval. That file is pinned by the trained model's registration, so it cannot change
++without re-registering the model. On 2026-12-05 the user lowered the JRA interval to 5 seconds;
++serving owns that floor here and leaves every other field to the training contract unchanged.
++"""
++
++from __future__ import annotations
++
++import math
++
++from horseracing_training.source_exclusive180.contract import require, validate_policy
++
++JRA_INTERVAL_KEY = "jra_official_interval_seconds"
++JRA_OFFICIAL_INTERVAL_FLOOR_S = 5
++TRAINING_CONTRACT_JRA_FLOOR_S = 10
++
++
++def validate_serving_policy(value: dict) -> dict:
++    interval = value.get(JRA_INTERVAL_KEY)
++    require(
++        type(interval) in (int, float)
++        and math.isfinite(interval)
++        and interval >= JRA_OFFICIAL_INTERVAL_FLOOR_S,
++        "SOURCE_INTERVAL_INVALID",
++    )
++    validate_policy({**value, JRA_INTERVAL_KEY: max(interval, TRAINING_CONTRACT_JRA_FLOOR_S)})
++    return value
+diff --git a/scripts/tests/test_source_exclusive180_serving_policy.py b/scripts/tests/test_source_exclusive180_serving_policy.py
+new file mode 100644
+index 00000000..794db022
+--- /dev/null
++++ b/scripts/tests/test_source_exclusive180_serving_policy.py
+@@ -0,0 +1,35 @@
++"""Spec 206: serving owns the JRA official floor (5 s); the training contract keeps the rest."""
++
++import json
++from pathlib import Path
++
++import pytest
++
++from scripts.source_exclusive180.serving_policy import validate_serving_policy
++
++ROOT = Path(__file__).resolve().parents[2]
++
++
++def policy(**change):
++    value = json.loads((ROOT / "config/source-operations.json").read_text())
++    return {**value, **change}
++
++
++@pytest.mark.parametrize("interval", [5, 5.0, 7.5, 10, 60])
++def test_jra_interval_from_five_seconds_is_accepted_unchanged(interval):
++    value = policy(jra_official_interval_seconds=interval)
++    assert validate_serving_policy(value) is value
++    assert value["jra_official_interval_seconds"] == interval
++
++
++@pytest.mark.parametrize("interval", [4.99, 0, -1, float("nan"), float("inf"), "5", None, True])
++def test_jra_interval_below_five_or_not_a_number_is_refused(interval):
++    with pytest.raises(ValueError, match="SOURCE_INTERVAL_INVALID"):
++        validate_serving_policy(policy(jra_official_interval_seconds=interval))
++
++
++def test_every_other_field_is_still_judged_by_the_training_contract():
++    with pytest.raises(ValueError, match="SOURCE_POLICY_NOT_EXCLUSIVE"):
++        validate_serving_policy(policy(jra_official_interval_seconds=5, netkeiba_enabled=True))
++    with pytest.raises(ValueError, match="SOURCE_INTERVAL_INVALID"):
++        validate_serving_policy(policy(jra_official_interval_seconds=5, jrdb_interval_seconds=4))

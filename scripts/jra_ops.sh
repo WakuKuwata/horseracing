@@ -30,8 +30,8 @@ JRA_INTERVAL_S="$("$SCRAPE_PY" - "$POLICY" <<'PY'
 import json, math, os, sys
 policy = json.load(open(sys.argv[1]))
 value = policy.get("jra_official_interval_seconds")
-if type(value) not in (int, float) or isinstance(value, bool) or not math.isfinite(value) or value < 10:
-    sys.exit("jra_official_interval_seconds must be a finite number >= 10: %r" % (value,))
+if type(value) not in (int, float) or isinstance(value, bool) or not math.isfinite(value) or value < 5:
+    sys.exit("jra_official_interval_seconds must be a finite number >= 5: %r" % (value,))
 inherited = os.environ.get("HORSERACING_JRA_MIN_INTERVAL_S")
 if inherited:
     try:

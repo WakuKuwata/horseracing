@@ -83,15 +83,15 @@ case "$cmd" in
     run jrdb-persons --dry-run --json "$@"
     ;;
   persons-collect)
-    # JRA 公式サイトへ行くので 176 と同じ間隔(policy jra_official_interval_seconds・下限 10)と共有リミッタ
+    # JRA 公式サイトへ行くので 176 と同じ間隔(policy jra_official_interval_seconds・下限 5)と共有リミッタ
     [ $# -ge 1 ] || usage
     kind="$1"; shift
     JRA_INTERVAL_S="$("$SCRAPE_PY" - "$POLICY" <<'JRAPY'
 import json, math, os, sys
 policy = json.load(open(sys.argv[1]))
 value = policy.get("jra_official_interval_seconds")
-if type(value) not in (int, float) or isinstance(value, bool) or not math.isfinite(value) or value < 10:
-    sys.exit("jra_official_interval_seconds must be a finite number >= 10: %r" % (value,))
+if type(value) not in (int, float) or isinstance(value, bool) or not math.isfinite(value) or value < 5:
+    sys.exit("jra_official_interval_seconds must be a finite number >= 5: %r" % (value,))
 inherited = os.environ.get("HORSERACING_JRA_MIN_INTERVAL_S")
 if inherited:
     value = max(value, float(inherited))

@@ -1,0 +1,81 @@
+# Phase 0 の適用手順
+
+標準は非開催日に入れる。`release.py` の `check` / `apply` / `rollback` は開催日(`official_calendar.venues_by_day` に載る日、または `capture_only_dates` の日)を拒否する。`--allow-meeting-day` を付けると開催日でも実行し、当日の `scheduler-state.json` の `settings_sha` を新しい設定へ付け替える(rollback では戻す)。
+
+`apply` は、スケジューラのロックと出走表登録のロックを持ったまま、次を 1 回で行う。
+
+1. 対象 18 ファイルが `phase0.base-sha256.txt` と一致することを確かめる(v2。新規 2 ファイルは after の一覧だけに載る)。
+2. `phase0.patch` を当て、結果が `phase0.after-sha256.txt` と一致することを確かめる。
+3. 範囲外の固定ファイルが変わっていないことを確かめる。
+4. ポリシー・モデル有効化設定・スケジューラ設定の 3 ファイルをバイト単位で退避する。
+5. ポリシーを 1 行(10→5)書き換え、2 つの設定の固定 sha を張り替えて再封印する。
+6. 新しいサブプロセス(`release verify`)で、ポリシー(eval と serving の両方の判定)・有効化設定・本番のモデル読み込み(`load_native_production`、学習登録の検証を含む)・`load_settings` を検証する。自プロセスはパッチ前の検証コードを読み込み済みのため、自プロセスでは検証しない(1 回目の適用はこれで失敗し、全部元に戻った)。
+7. 開催日なら、当日 state の `settings_sha` を付け替える(旧 sha の一致を確認してから)。
+
+途中で失敗した場合は、ロックを放す前に 3 ファイルを元のバイトへ戻し、パッチも取り消す。
+
+## 手順
+
+1. 事前確認
+   - 実行中・待機中の ops ジョブがないこと。
+   - `live/.venv/bin/python -m scripts.native_refresh206.release check` が `"tree": "base"`、`"stale_pins": []`、`"policy_interval": 10` を返すこと。base と一致しない場合は、誰かが対象ファイルを変えているので、パッチを切り直す。
+2. 適用: `live/.venv/bin/python -m scripts.native_refresh206.release apply --out artifacts/native-refresh206/<YYYYMMDD>`
+3. テスト
+   - scripts(live venv): `test_jrdb_morning184_scheduler.py`・`test_source_operations_176_jra.py`・`test_source_exclusive180_manual.py`
+   - scrape: `tests/unit/test_jra_politeness.py`・`test_jra_policy_startup.py`
+   - ops: `tests/unit/test_source_exclusive180.py`
+   - training: `tests/unit/test_source_exclusive180_contract.py`
+   - eval: `tests/unit/test_source_exclusive180.py`
+4. 常駐プロセスの再起動(ops-api・worker・api)
+   - 再起動を実行するシェルに `HORSERACING_JRA_MIN_INTERVAL_S` が残っていないこと(`env | grep JRA_MIN`)。残っていると、172 wrapper は `would_shorten_existing_interval` で起動を拒否する。JRA クライアントは継承した長い値(10 秒)を優先するので、そのまま 10 秒で動き続けることにもなる。
+   - 現在と同じ 172 wrapper の経路で再起動する。
+   - 再起動後、`ps eww <pid> | tr ' ' '\n' | grep JRA_MIN` で 5 が渡っていることを確かめる。
+   - launchd のスケジューラは、次の tick で新しい設定を読む。
+5. 確認
+   - `release ... check` が `"tree": "patched"`、`"stale_pins": []` を返すこと。
+   - スケジューラの `latest.json` が `WAITING_NEXT_MEETING` であること(エラーでないこと)。
+   - 次の開催日の朝、最初のスロットで 8 リクエストの取得が約 40 秒で終わること。
+
+## 巻き戻し
+
+`live/.venv/bin/python -m scripts.native_refresh206.release rollback --out artifacts/native-refresh206/<YYYYMMDD>`
+
+- 3 ファイルが `apply` の書いたバイトのままの場合に限って実行される。適用後に出走表の登録などで設定が変わっていれば、上書きせずに拒否する。そのときは、変わった分を手で反映してから巻き戻す。
+- パッチの取り消しも、同じロックの下で行う。
+- 実行後、常駐プロセスを再起動する。
+
+## 2026-12-05 時点の確認範囲
+
+- 作業用コピー(本番チェックアウトの外)に対して、変更したテストはすべて通った。新しいテストのうち T-90 の 2 件は、元のコードでは落ちる。
+- scrape(jra・politeness)と ops unit の一式も、作業用コピーで回帰なし。ops で 1 件だけ落ちたテンプレートの欠落は、コピー側の都合であり、間隔とは無関係。
+- `phase0.patch` を base のファイルに当てた結果が、17 ファイルとも `phase0.after-sha256.txt` と一致した。
+- `release.py` の確認は 2 段階で行った。
+  - 一時 git リポジトリのテスト 6 件(`scripts/tests/test_native_refresh206_release.py`): 正常適用、開催日の拒否、途中失敗での完全復元、範囲外の変更の拒否、後からの登録がある場合の rollback 拒否、rollback のバイト一致。
+  - 旧版スクリプトで、本番の設定 3 ファイルのコピーを使った書き換え部分の通し確認(`validate_activation`・`load_settings` を本物で通過)。
+  - 本番の設定とパッチを組み合わせた通し確認はしていない(本番チェックアウトに触れるため)。手順 1 の `check` と手順 5 で確かめる。
+
+## 2026-12-05 の適用記録(開催日の途中)
+
+- 10:42 1 回目の apply は失敗し、全部元に戻った。原因は、パッチ前の eval モジュールを読み込み済みの自プロセスで新しいポリシー(5 秒)を検証したこと。`release verify` をサブプロセスで実行するように直した。
+- 同じ時間帯に、別のセッションが安定予測の固定ファイルを追加するためにスケジューラ設定を張り替えていた(`stable_goal_annual_*_activate.py`)。同じ `scheduler.lock` を待つので、処理は直列になる。apply は張り替え後の設定に対して行った。
+- 10:54:36 2 回目の apply が成功した(`artifacts/native-refresh206/20261205b/`)。結果は `tree: patched`・`stale_pins: []`・ポリシー 5 秒・設定と当日 state の `settings_sha` が一致。
+- スケジューラの tick がほぼ連続でロックを持つため、ロックの取得を 2 秒間隔で約 10 分待った。
+- 10:55:14 ops-api と worker を再起動した。ジョブ 0 件を停止の前後で確認し、記録した環境から `HORSERACING_JRA_MIN_INTERVAL_S` だけを除いた(`artifacts/native-refresh206/20261205-svc/`)。172 wrapper がポリシーから 5 を設定する。api は、別のセッションが 10:54:26 に再起動していたので触っていない。api は JRA 公式サイトを取得しない。
+- launchd のスケジューラは環境変数を持たないので、ポリシーの 5 秒がそのまま効く。
+- 10:55:31 適用後の最初のイベントが `TRAINING_REGISTRATION_NOT_VALID` で拒否された。学習登録が `training/.../contract.py` の sha を固定しており、`check` も `verify` もこれを見ていなかった。
+- 10:59:21 `rollback --allow-meeting-day` で元に戻した(`tree: base`・ポリシー 10 秒・学習登録は valid・当日 state と設定の sha は一致)。10:59:32 に ops-api と worker を、元の環境(JRA=10)で再起動した(`20261205-svc/run-rollback/`)。
+- `verify` に `runner.validate_registration` を追加した。テストは 10 件。
+- 別件(Phase 0 とは無関係): 09:45 以降、自動スロットの予測はすべて `NATIVE_LIVE_QUOTE_EXPIRED`(オッズ観測から予測まで 30 秒以内の契約)で拒否されていた。オッズ観測から終了までは 17 秒から 44〜90 秒に、開始からオッズ取得までは 104 秒から 150〜300 秒に延びた。ロードアベレージは 15 コアで 16。主因は別プロジェクト(chinchiro)の headless godot 2 本(各 約 400%)と、並行する学習ジョブだった。間隔を 5 秒にしても、この失敗は直らない(30 秒の窓は、オッズ取得後の CPU 処理の時間で決まる)。
+
+### v2 の適用(11:18:56)
+- 方式: training の `contract.py` には触れず、serving 側の `serving_policy.py` で JRA の下限 5 秒を判定する(spec の Phase 0 を参照)。
+- 事前のテスト: 本番チェックアウトとは別の完全なコピー 2 つで、関連テストをパッチなし/ありの両方で回した。scripts 418 → 438(新規 20)、scrape 26、eval 4 → 6、training 3、ops 67 → 70。失敗は 0 件。release のテストは 11 件。
+- 11:18:56 apply が成功した(`artifacts/native-refresh206/20261205c/`)。ロックの取得までに 180 回待った。
+- 直前の 11:18:50 に、別のセッションが api を再起動していた。11:18:56 には worker も外部からの SIGTERM で止まっていた(私の操作ではない)。そこで、api(古いコードのまま起動していたもの)・ops-api・worker の 3 つを、11:19:41 に JRA の継承値を除いた環境で起動し直した(`artifacts/native-refresh206/20261205c-svc/run/`)。
+- 確認: `check` は patched・stale_pins [] ・ポリシー 5 秒。設定と当日 state の sha は一致。`verify` は 4 秒で VERIFIED。api の `/api/v1/market-ev/day` と `/api/v1/races/{id}/market-ev` は 200(`source.status: exclusive`)。
+- 11:19:53 開始の最初のイベントは `SOURCE_POLICY_NOT_EXCLUSIVE` で拒否された。`live/src/horseracing_live/source_exclusive180.py` も training の `validate_policy` を直接呼んでいた。事前の洗い出しで `live/` と `db/` を検索範囲から漏らしていた。
+- rollback は `RELEASE206_CHANGED_SINCE_APPLY` で拒否された。適用後に、別のセッションがスケジューラ設定を張り替えていたため(設計どおり、相手の変更を上書きしない)。そこで前に進めて直した。
+- 追補 1(`phase0-amend1.patch`): `live` の projection を `validate_serving_policy` に替え、`db/src/horseracing_db/source_guard180.py`(CLI の入口のゲート)の JRA の下限を 5 にした。リポジトリ全体を検索して、training の `validate_policy` の直接呼び出しと 10 秒の下限は、これ以外に残っていないことを確認した。
+- 確認: 追補後のコピーで、db 45・live 51・scripts 471 件がすべて通った。release のテストは 13 件。
+- 11:32:41 `release amend` で適用した(`artifacts/native-refresh206/20261205d-amend1/`)。`check` は patched・stale_pins [] 、`verify` は VERIFIED。2 ファイルとも毎回新しいプロセスで読まれるので、常駐プロセスの再起動は不要。
+- 追補には rollback がない。戻す場合は、`git apply -R phase0-amend1.patch` のあと、固定を手で張り替える。

@@ -28,6 +28,9 @@ def require(ok, code):
 #: ものは制限不要"). The floor is the smallest value the policy may ask for; the shared DB-backed
 #: limiter still serialises every caller, and internal (non-source) work is never throttled.
 MIN_SOURCE_INTERVAL_S = 10.0
+#: The JRA official site has its own bucket and floor (176 launched at 10 s; on 2026-12-05 the
+#: user set 5 s, spec 206). netkeiba keeps MIN_SOURCE_INTERVAL_S.
+MIN_JRA_INTERVAL_S = 5.0
 
 
 def unique(pairs):
@@ -156,8 +159,8 @@ def load_policy(path=CONFIG):
         require(
             type(value) in (int, float)
             and math.isfinite(value)
-            and value >= MIN_SOURCE_INTERVAL_S,
-            "jra_interval_must_be_finite_at_least_10",
+            and value >= MIN_JRA_INTERVAL_S,
+            "jra_interval_must_be_finite_at_least_5",
         )
     require(result["schema_version"] == "172-v1", "policy_version_invalid")
     for key in ("source_interval_seconds", "ops_fetch_min_interval_seconds"):

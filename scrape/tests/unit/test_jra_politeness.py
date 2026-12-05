@@ -23,13 +23,14 @@ def test_throttle_key_jra_hosts_share_one_bucket():
     assert throttle_key("https://db.netkeiba.com/x") == "netkeiba.com"
 
 
-@pytest.mark.parametrize("raw", [None, "", "  ", "abc", "nan", "inf", "-inf", "9.9", "0", "-5"])
+@pytest.mark.parametrize("raw", [None, "", "  ", "abc", "nan", "inf", "-inf", "4.9", "0", "-5"])
 def test_jra_interval_rejects_unset_and_invalid(raw):
     with pytest.raises(SourceIntervalUnconfigured):
         jra_source_interval_s(raw)
 
 
 def test_jra_interval_accepts_floor_and_above():
+    assert jra_source_interval_s("5") == 5.0
     assert jra_source_interval_s("10") == 10.0
     assert jra_source_interval_s("60") == 60.0
     assert jra_source_interval_s("10.5") == 10.5

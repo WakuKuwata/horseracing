@@ -44,7 +44,8 @@ _DEFAULT_NETKEIBA_INTERVAL_S = 1.0
 #: anything below the floor is refused. A missing value means "send nothing", not "send fast".
 _JRA_KEY = "jra.go.jp"
 JRA_SOURCE_INTERVAL_ENV = "HORSERACING_JRA_MIN_INTERVAL_S"
-JRA_MIN_INTERVAL_FLOOR_S = 10.0
+#: 2026-12-05: the user lowered the operating value from 10 s to 5 s (spec 206).
+JRA_MIN_INTERVAL_FLOOR_S = 5.0
 
 
 def throttle_key(url: str) -> str:

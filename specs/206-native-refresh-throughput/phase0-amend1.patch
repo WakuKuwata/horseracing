@@ -1,0 +1,51 @@
+diff --git a/db/src/horseracing_db/source_guard180.py b/db/src/horseracing_db/source_guard180.py
+index 21f246f..6979555 100644
+--- a/db/src/horseracing_db/source_guard180.py
++++ b/db/src/horseracing_db/source_guard180.py
+@@ -63,7 +63,8 @@ def _read_mode(path, binding):
+         and policy.get("shared_limiter_enabled") is True,
+         "SOURCE_POLICY_NOT_EXCLUSIVE",
+     )
+-    for key, minimum in (("jrdb_interval_seconds", 5), ("jra_official_interval_seconds", 10)):
++    # JRA official floor 10 -> 5 s: user decision 2026-12-05 (spec 206 overrides 176).
++    for key, minimum in (("jrdb_interval_seconds", 5), ("jra_official_interval_seconds", 5)):
+         value = policy.get(key)
+         _require(
+             type(value) in (int, float) and math.isfinite(value) and value >= minimum,
+diff --git a/db/tests/unit/test_source_guard180.py b/db/tests/unit/test_source_guard180.py
+index 327557a..4de50d0 100644
+--- a/db/tests/unit/test_source_guard180.py
++++ b/db/tests/unit/test_source_guard180.py
+@@ -144,7 +144,7 @@ def test_readonly_variants_are_explicit_not_blanket_fit_bypasses(env):
+         {"netkeiba_enabled": True},
+         {"shared_limiter_enabled": False},
+         {"jrdb_interval_seconds": True},
+-        {"jra_official_interval_seconds": 9},
++        {"jra_official_interval_seconds": 4.99},
+     ],
+ )
+ def test_malformed_positive_contract_never_falls_through_to_legacy(env, change):
+diff --git a/live/src/horseracing_live/source_exclusive180.py b/live/src/horseracing_live/source_exclusive180.py
+index 5a4b03e..62050a4 100644
+--- a/live/src/horseracing_live/source_exclusive180.py
++++ b/live/src/horseracing_live/source_exclusive180.py
+@@ -17,8 +17,9 @@ from urllib.parse import urlsplit
+ import pandas as pd
+ 
+ from horseracing_training.jrdb_feature_cycle179.records import identity_sha
+-from horseracing_training.source_exclusive180.contract import CONTRACT_SHA, VERSION, validate_policy
++from horseracing_training.source_exclusive180.contract import CONTRACT_SHA, VERSION
+ from horseracing_training.source_exclusive180.dataset import NativeDataset, native_frame_sha
++from scripts.source_exclusive180.serving_policy import validate_serving_policy
+ from scripts.jrdb_clr_update195.canonical import (
+     CanonicalInputNotReady,
+     going_evidence,
+@@ -180,7 +181,7 @@ def build_native_live_projection(
+     Missing header, live win quote, or cancellation confirmation refuses readiness.
+     """
+     try:
+-        validate_policy(policy)
++        validate_serving_policy(policy)
+     except ValueError:
+         raise ProjectionNotReady("SOURCE_POLICY_NOT_EXCLUSIVE") from None
+     cutoff = _time(cutoff)

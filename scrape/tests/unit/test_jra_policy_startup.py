@@ -31,7 +31,7 @@ def test_policy_interval_valid(tmp_path):
     assert read_policy_interval(_policy(tmp_path, 30.5)) == 30.5
 
 
-@pytest.mark.parametrize("value", [None, "10", True, 9.99, float("inf"), -1])
+@pytest.mark.parametrize("value", [None, "10", True, 4.99, float("inf"), -1])
 def test_policy_interval_invalid(tmp_path, value):
     with pytest.raises(StartupRefused) as ei:
         read_policy_interval(_policy(tmp_path, value))
