@@ -105,3 +105,21 @@
 - venv の依存(pandas・lightgbm など)を更新したら、`launchctl kickstart -k gui/$(id -u)/jp.horseracing.jrdb-morning184` で起動し直す。監視しているのはリポジトリ内の `.py` だけ。
 - 常駐プロセスは毎回ソースからコンパイルする(古い `.pyc` を避けるため)。`artifacts/native-refresh206/no-pyc` は作らないこと。
 
+# Phase 1b の適用手順(非開催日・Phase 1 の後)
+
+前提: Phase 1 は、Phase 1b と同じ版の `scripts/native_refresh206/resident.py` で当てる。Phase 1 から Phase 1b までの間に `resident.py` を変えると、設定の固定が古くなり `check` で止まる(Codex 8 回目)。
+
+1. サーバーを入れる: `live/.venv/bin/python -m scripts.native_refresh206.release server --mode install --worker-pid <ops worker の pid> --out artifacts/native-refresh206/<YYYYMMDD>-server`
+   - worker の環境(起動時の環境+`apply_policy`)を写した plist で起動する。この時点の worker は旧コードのままなので、サーバーには依頼しない。
+   - `artifacts/native-refresh206/spool/server.json` の state が `idle`(予熱に約 35 秒)になることを確認する。
+2. worker を差し替える: `release phase1b --out artifacts/native-refresh206/<YYYYMMDD>-phase1b`
+   - `worker.py` のパッチと、server・resident・ops client の固定を有効化設定に足す。全か無か。
+3. ops worker を再起動して、新しい `worker.py` を読ませる(Phase 0 の手順 4 と同じ。シェルに `HORSERACING_JRA_MIN_INTERVAL_S` を残さないこと)。
+   - worker の pid が変わっても環境が同じなら、サーバーはそのまま使える。環境を変えて起動し直した場合は、手順 1 をやり直す(`server --mode remove` の後に install)。
+4. 確認: 手動の「データ更新」を 1 回押し、`artifacts/native-refresh206/spool/client.log` の最後の行が `"decision": "resident"` であること。`subprocess` の場合は `reason` で原因が分かる(例: `environment_differs:<キー名>`)。サーバー側では `artifacts/native-refresh206/server/stdout.log` に `"server206":"DONE"` が出る。
+5. 戻す
+   1. `release rollback --out artifacts/native-refresh206/<YYYYMMDD>-phase1b`
+   2. worker を再起動する。
+   3. `release server --mode remove --out …-server-remove`
+   - サーバーを止めるだけなら、手順 3 だけで済む。止まった時点で、心拍が古くなった client は subprocess に戻る。
+

@@ -11,8 +11,10 @@ It exits 0 at a tick boundary, and launchd (KeepAlive) starts fresh code, when:
   per-tick pin checks read the disk, not the code already in memory;
 - the JST day changed, the lifetime passed ``--max-hours``, or peak RSS passed ``--max-rss-mb``.
 
-Before each tick it clears every ``functools`` cache in repository modules, so a tick sees the
-same cache state as the old fresh process did (``jrdb.vocab`` caches its translator unkeyed).
+Before each tick it clears every ``functools`` cache in repository modules and puts
+``os.environ`` back to its value at start, so a tick sees what the old fresh process saw:
+``jrdb.vocab`` caches its translator unkeyed, and the JRA startup check writes the policy interval
+into the environment on first use (kept, a later longer policy would be refused as "shortening").
 
     python -m scripts.native_refresh206.resident --settings config/jrdb-morning184-20261128.json --send
 """
@@ -25,6 +27,7 @@ import gc
 import hashlib
 import importlib
 import json
+import os
 import resource
 import signal
 import sys
@@ -114,6 +117,13 @@ def clear_function_caches(modules=None):
     return cleared
 
 
+def restore_environment(snapshot):
+    """Undo any environment write of the previous unit of work (exactly, keys and values)."""
+    if dict(os.environ) != snapshot:
+        os.environ.clear()
+        os.environ.update(snapshot)
+
+
 def peak_rss_mb():
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return peak / (1024 * 1024) if sys.platform == "darwin" else peak / 1024
@@ -148,6 +158,7 @@ def run(settings, *, send, interval, max_hours, max_rss_mb, max_ticks=None,
     if watch.error is not None:
         _emit({"resident206": "EXIT", "reason": watch.error, "ticks": 0, "at": clock().isoformat()})
         return 0
+    environment = dict(os.environ)
     # launchd stops with SIGTERM: between ticks exit at once, inside one finish it first.
     state = {"in_tick": False, "stop": False}
 
@@ -161,13 +172,14 @@ def run(settings, *, send, interval, max_hours, max_rss_mb, max_ticks=None,
         return _loop(settings, send=send, interval=interval, max_hours=max_hours,
                      max_rss_mb=max_rss_mb, max_ticks=max_ticks, clock=clock, monotonic=monotonic,
                      sleep=sleep, tick=tick, wall_ns=wall_ns, watch=watch, state=state, C=C,
-                     service=service)
+                     service=service, environment=environment)
     finally:
         signal.signal(signal.SIGTERM, previous)
+        restore_environment(environment)
 
 
 def _loop(settings, *, send, interval, max_hours, max_rss_mb, max_ticks, clock, monotonic, sleep,
-          tick, wall_ns, watch, state, C, service):
+          tick, wall_ns, watch, state, C, service, environment):
     started_at = monotonic()
     started_day = clock().astimezone(JST).date()
     _emit({"resident206": "STARTED", "watched_files": len(watch.files), "at": clock().isoformat()})
@@ -182,6 +194,7 @@ def _loop(settings, *, send, interval, max_hours, max_rss_mb, max_ticks, clock, 
             _emit({"resident206": "EXIT", "reason": reason, "ticks": ticks, "at": clock().isoformat()})
             return 0
         clear_function_caches()
+        restore_environment(environment)
         tick_started_ns = wall_ns()
         began = monotonic()
         state["in_tick"] = True

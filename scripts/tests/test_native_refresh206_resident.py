@@ -250,3 +250,19 @@ def test_the_memo_is_bounded(proofs):
     for index in range(9):
         service._prove_history_rows(frame, (index,), ("s" * 64, "s" * 64))
     assert len(service._HISTORY_PROOFS) <= 4
+
+
+def test_each_tick_starts_from_the_environment_at_start(loop, monkeypatch):
+    clock, _ = loop
+    monkeypatch.setenv("HORSERACING_KEEP206", "1")
+    monkeypatch.delenv("HORSERACING_JRA_MIN_INTERVAL_S", raising=False)
+    seen = []
+
+    def tick(settings, *, send):
+        seen.append((R.os.environ.get("HORSERACING_JRA_MIN_INTERVAL_S"), R.os.environ.get("HORSERACING_KEEP206")))
+        R.os.environ["HORSERACING_JRA_MIN_INTERVAL_S"] = "5"  # what validate_startup does
+        R.os.environ.pop("HORSERACING_KEEP206")
+        return {}
+
+    drive(clock, tick, max_ticks=2)
+    assert seen == [(None, "1"), (None, "1")]

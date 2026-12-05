@@ -484,3 +484,118 @@ def test_phase1_rollback_is_refused_while_the_resident_job_is_installed(launchd_
         X.rollback(root / "phase1", today=MONDAY)
     X.launchd(root / "back", mode="interval", source=root / "sw", today=MONDAY, launchctl=launchctl)
     assert X.rollback(root / "phase1", today=MONDAY) == {"status": "ROLLED_BACK"}
+
+
+def _phase1b_patch(root, monkeypatch):
+    """Phase 1b patches a file of its own (the worker) and pins three modules with inference."""
+    extra = {}
+    for name in ("SERVER", "SPOOL_CLIENT", "RESIDENT"):
+        path = root / f"{name.lower()}.py"
+        path.write_text(f"{name} = 1\n")
+        monkeypatch.setattr(X, name, path)
+        extra[name] = path
+    worker = root / "worker.py"
+    worker.write_text("LAUNCH = None\n")
+    before = sha(worker)
+    (root / "worker.orig").write_text(worker.read_text())
+    worker.write_text("LAUNCH = 'resident'\n")
+    after = sha(worker)
+    diff = subprocess.run(
+        ["git", "diff", "--no-index", "worker.orig", "worker.py"], cwd=root, capture_output=True
+    ).stdout.replace(b"a/worker.orig", b"a/worker.py")
+    worker.write_text("LAUNCH = None\n")
+    (root / "worker.orig").unlink()
+    (root / "spec/phase1b.patch").write_bytes(diff)
+    (root / "spec/phase1b-base.txt").write_text(f"{before}  worker.py\n")
+    (root / "spec/phase1b-after.txt").write_text(f"{after}  worker.py\n")
+    monkeypatch.setattr(X, "PHASE1B", root / "spec/phase1b.patch")
+    monkeypatch.setattr(X, "PHASE1B_BASE", root / "spec/phase1b-base.txt")
+    monkeypatch.setattr(X, "PHASE1B_AFTER", root / "spec/phase1b-after.txt")
+    return worker, before, after, extra
+
+
+def test_phase1b_needs_phase1_then_pins_the_server_modules_with_inference(tree, monkeypatch):
+    root, code, _ = tree
+    X.apply(root / "out", today=MONDAY)
+    worker, before, after, extra = _phase1b_patch(root, monkeypatch)
+    phase1 = root / "spec/phase1-now.txt"
+    phase1.write_text(f"{'0' * 64}  code.py\n")
+    monkeypatch.setattr(X, "PHASE1_AFTER", phase1)
+    with pytest.raises(ValueError, match="RELEASE206_PHASE1_NOT_RELEASED"):
+        X.phase1b(root / "early", today=MONDAY)
+    phase1.write_text(f"{sha(code)}  code.py\n")  # phase 1 released (its file is as phase 1 left it)
+    with pytest.raises(ValueError, match="RELEASE206_MEETING_DAY"):
+        X.phase1b(root / "saturday", today=SATURDAY)
+    pins_before = set(C.read(X.MODEL)["code_hashes"])
+    result = X.phase1b(root / "phase1b", today=MONDAY)
+    model = C.sealed(C.read(X.MODEL), "activation_sha")
+    settings = C.sealed(C.read(X.SETTINGS), "settings_sha")
+    assert result["kind"] == "NATIVE_REFRESH206_PHASE1B_V1" and sha(worker) == after
+    for path in extra.values():
+        assert model["code_hashes"][str(path)] == sha(path)
+    assert settings["inference_code_hashes"] == model["code_hashes"]
+    assert X.rollback(root / "phase1b", today=MONDAY) == {"status": "ROLLED_BACK"}
+    assert sha(worker) == before
+    assert set(C.read(X.MODEL)["code_hashes"]) == pins_before
+
+
+def test_worker_environment_replays_the_wrapper_policy_on_the_start_environment(monkeypatch, tmp_path):
+    monkeypatch.setattr(X, "POLICY", tmp_path / "p.json")
+    monkeypatch.setattr(X, "MODEL", tmp_path / "m.json")
+    seen = {}
+
+    def run(args, **options):
+        if args[0] == "ps":
+            return subprocess.CompletedProcess(args, 0, (
+                "/ops/python /repo/scripts/source_operations_172.py worker --policy x "
+                "HORSERACING_SHARED_LIMITER=1 HOME=/u HORSERACING_SOURCE180_DATABASE_PROFILE=/db.env\n"
+            ), "")
+        seen.update(options["env"])
+        return subprocess.CompletedProcess(args, 0, json.dumps({
+            **{k: v for k, v in options["env"].items() if k.startswith("HORSERACING_")},
+            "HORSERACING_JRA_MIN_INTERVAL_S": "5",
+            "HORSERACING_SOURCE_POLICY_PATH": str(tmp_path / "p.json"),
+        }) + "\n", "")
+
+    environment = X.worker_environment(123, run=run)
+    assert seen == {"HORSERACING_SHARED_LIMITER": "1", "HORSERACING_SOURCE180_DATABASE_PROFILE": "/db.env",
+                    "PATH": "/usr/bin:/bin"}
+    assert environment["HORSERACING_JRA_MIN_INTERVAL_S"] == "5" and "HOME" not in environment
+
+    def not_worker(args, **options):
+        return subprocess.CompletedProcess(args, 0, "/usr/bin/python other.py\n", "")
+
+    with pytest.raises(ValueError, match="RELEASE206_NOT_THE_OPS_WORKER"):
+        X.worker_environment(123, run=not_worker)
+
+
+def test_server_install_and_remove(tree, monkeypatch):
+    import plistlib
+
+    root, code, _ = tree
+    after = root / "spec/after-now.txt"
+    after.write_text(f"{sha(code)}  code.py\n")
+    monkeypatch.setattr(X, "PHASE1_AFTER", after)
+    monkeypatch.setattr(X, "SERVER_PLIST", root / "server.plist")
+    calls = []
+
+    def launchctl(*args):
+        calls.append(args[0])
+        return subprocess.CompletedProcess(args, 1 if args[0] == "print" else 0, "", "")
+
+    environment = {
+        "HORSERACING_SOURCE180_DATABASE_PROFILE": "/db.env",
+        "HORSERACING_SOURCE180_MODEL_CONFIG": str(X.MODEL),
+        "HORSERACING_JRA_MIN_INTERVAL_S": "5",
+    }
+    X.server(root / "install", mode="install", launchctl=launchctl, environment=environment)
+    plist = plistlib.loads((root / "server.plist").read_bytes())
+    assert plist["ProgramArguments"][1:3] == ["-m", "scripts.native_refresh206.server"]
+    assert plist["ProgramArguments"][4] == "/db.env" and plist["KeepAlive"] is True
+    assert plist["EnvironmentVariables"]["HORSERACING_JRA_MIN_INTERVAL_S"] == "5"
+    assert plist["EnvironmentVariables"]["OMP_NUM_THREADS"] == "1"
+    with pytest.raises(ValueError, match="RELEASE206_SERVER_ALREADY_INSTALLED"):
+        X.server(root / "again", mode="install", launchctl=launchctl, environment=environment)
+    X.server(root / "remove", mode="remove", launchctl=launchctl)
+    assert not (root / "server.plist").exists() and (root / "remove/server.plist.before").exists()
+    assert calls == ["bootout", "bootstrap", "bootout", "print"]

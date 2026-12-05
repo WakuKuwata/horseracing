@@ -69,7 +69,7 @@ T-90 の二重実行の修正と、JRA の間隔 5 秒化。
   - `phase1` は、パッチ・有効化設定とスケジューラ設定の張り替え・新しいサブプロセスでの検証を、全か無かで行う(Phase 0 と同じ規律)。
   - `launchd` は、scheduler.lock が空く(tick と tick の間)のを待ってから plist を書き換え、bootout/bootstrap する。実行中の tick は殺さない。
   - 戻すときは `launchd --mode interval --source <切替時の out>`、次に `rollback --out <phase1 の out>`。
-- **手動の「データ更新」(元の案 C)は後段**: 常駐プロセスへの依頼(spool)は、占有上限と二重実行防止を検証してから入れる。それまでは従来の ops subprocess のまま(Codex 5 回目)。
+- **手動の「データ更新」は Phase 1b(下記)**。
 
 **実測(2026-12-05・実データ)**
 - `load_runtime` は、初回 34.9 秒、2 回目以降 13.0〜16.8 秒。
@@ -77,6 +77,38 @@ T-90 の二重実行の修正と、JRA の間隔 5 秒化。
 - RSS のピークは 1.85GB で頭打ち。import は 1 秒。
 - 残りの 13 秒は相対指数・過去走・モデル読み込み・朝入力。いずれも時刻に依存する検証を含むので、記憶の対象外のまま残す。
 - `load_runtime` はオッズ観測より前に終わる。このため、鮮度契約(観測から予測完了まで 30 秒)には直接は効かない。効くのは、スロットの開始遅れと CPU の占有時間。
+
+## Phase 1b: 手動の「データ更新」を常駐サーバーで処理する(2026-12-05 実装・未適用)
+
+**方針**: ops の検証経路は変えない。`dispatch_claimed` が service を起動する `launch`(従来は `subprocess.run`)だけを差し替える。差し替え後も、ops が `result.json` と receipt を自分で検証することは同じ。常駐スケジューラ(Phase 1)とは別のプロセスにする。tick のロックと手動処理を互いに待たせず、スロットを遅らせないため(Codex 7 回目も別常駐を推奨)。RAM は約 2GB 増える。
+
+- **ops 側** `ops/src/horseracing_ops/native_spool206.py`(stdlib のみ・ML を import しない)と、`phase1b.patch`(`worker.py` が `launch=launcher_for(job)` を渡す)。
+  - 対象は `refresh_race` で `refresh_origin == "manual_ui"` のジョブだけ。一括更新・補完・`refresh_day`・`expected_return` は従来の subprocess のまま。
+  - サーバーに依頼する条件
+    - 受付枠(`slot.lock` の非ブロッキング flock)が取れること。並列のクリックは subprocess で並走させる(従来どおり)。
+    - 心拍が 5 秒以内・`idle` であること。
+    - argv が race refresh であること。
+    - 子プロセスに渡す `HORSERACING_*` と、プロキシ・TLS 証明書の変数(`HTTPS_PROXY`・`SSL_CERT_FILE` など 12 個)が、サーバーの環境と完全に一致すること。
+    - 条件を満たさないときは subprocess。理由は `client.log` に残す(環境の差はキー名だけで、値は残さない)。
+  - 受け渡しは、spool の中で原子的な rename によって行う。
+    - 5 秒以内に受理されなければ requests→withdrawn に rename する。この rename が成功したときだけ subprocess を実行する(最大 1 回の実行)。
+    - サーバーが実行前に拒否した場合(`executed: false`)も subprocess に戻す。
+    - 受理された後はフォールバックしない。結果の id や out が依頼と違う場合・応答がない場合は失敗(従来の timeout と同じく `NATIVE_SERVICE_TIMEOUT` / `NATIVE_DISPATCH_FAILED`)。
+- **サーバー** `scripts/native_refresh206/server.py`(live venv・launchd `jp.horseracing.native-refresh206-server`・KeepAlive)
+  - メインスレッドで 1 件ずつ、従来の子プロセスと同じ `service.main(argv)` を呼ぶ。
+  - argv は厳格に照合する。race refresh の形だけを受け付け、policy・モデル・profile は自分の起動引数と一致すること。out は `ops/<UUID>/<hex32>` の空ディレクトリであること。依頼から 15 秒以内であること。
+  - 依頼ごとに、環境(JRA の起動時検査が `os.environ` に書く間隔を含む)と `functools` キャッシュを起動時の状態に戻す。
+  - 起動時に当日の `load_runtime` で予熱する。
+  - 610 秒を超えた依頼は watchdog がプロセスごと終了させる。従来の `subprocess.run` の timeout が子を殺していたのと同じ意味で、ops は pid に signal を送らない。watchdog は `faulthandler.dump_traceback_later(exit=True)`。C のスレッドで動き GIL を要らないので、GIL を握ったままの C 呼び出しで止まっても終了できる(Python のスレッドや SIGALRM では終了できない)。
+  - SIGTERM は、受理から done を書き終えるまで待つ。受理した依頼に答えないまま止まることも、実行し終えた依頼の done を書かずに止まることもない。
+  - 受理した直後にソースの変化をもう一度確かめる。変わっていれば実行せずに拒否し(ops は subprocess で新しいコードを実行する)、その後で終了する。
+  - ソース・日付・寿命・RSS の変化で、依頼の境界で終了する(Phase 1 と同じ)。
+- **環境の一致**: サーバーの環境は、ops worker の起動時の環境(`ps eww`)に、172 wrapper の `apply_policy` を再生したもの。wrapper が自プロセス内で書く値は `ps` に出ないため、こうしている。2026-12-05 に実際の worker で確認した結果は 8 キー(JRA 5・netkeiba 10・active・shared limiter 1 など)。
+- **実測**
+  - 実サーバーの起動: 予熱 34.7 秒で idle になる。SIGTERM で停止する。
+  - 実データで予測を再現できることは Phase 1 で確認済み(履歴の検証の記憶・4 レースで bit 一致)。
+  - 実クリックでの E2E は、次の開催日に `client.log` の `resident` で確認する。
+- **見込み**: 手動クリック 1 件の load が 35 秒→13〜17 秒(サーバーが idle のとき)。
 
 ## Phase 2: 公式サイトへのリクエストを減らす(設計待ち)
 
@@ -176,3 +208,31 @@ fail-closed、receipt の sha 封印、当日取得の要件、予測値の一�
   - 遅延 import 後に mtime を保ったまま置き換える件: 意図的な改ざんの想定であり、範囲外。
 - **残リスク(記録)**
   - 開催日の途中で張り替えるとき、tick が設定を読んでからロックを取るまでの間に release が終わると、当日の state が旧 sha で作られうる。非開催日には state が作られないので起きない。開催日の途中で張り替えるのは例外運用に限る。
+
+## Codex レビュー(7 回目・Phase 1b 設計)
+- **採用**
+  - 保存した pid への SIGKILL をやめ、サーバー内の watchdog にする(別の依頼や再利用された pid を殺さないため)。
+  - 原子的な受付枠(flock)を設ける。
+  - out の形を `ops/<UUID>/<hex32>` に直す(実際のジョブ ID は UUID)。
+  - 対象を `manual_ui` に限る。
+  - done を id と out に結び付ける。
+  - 環境は毎回戻す(JRA の間隔が `os.environ` に残る件。Phase 1 の `resident.py` にも反映)。
+  - Phase 1 のパッチを前提条件にする(サーバーは無ければ起動を拒否する)。
+- **不採用(既存と同じ)**
+  - worker の再起動でコミット済みの処理が再キューされうる件: subprocess の子も worker の停止後に生き残るので、既存の経路にも同じ穴がある。
+  - 同一レースの手動と自動の並走: 従来も並走している。共通のレースロックは Phase 3 で扱う。
+
+## Codex レビュー(8 回目・Phase 1b 実装)
+- **採用(全 8 件)**
+  - 二重実行: 依頼の公開(link)の後で一時ファイルの削除が失敗すると、OSError で subprocess に戻っていた。削除の失敗は無視し、公開に失敗した場合も依頼のファイルが残っていればフォールバックしない。
+  - SIGTERM: 受理の直後や、`main` の後で done を書く前に止まると、依頼を失っていた。`in_request` を受理から done の書き込みまでに広げた。
+  - watchdog: Python のスレッドは GIL を握った C 呼び出しの間は動けない。`faulthandler` の C スレッドに替えた(テストでは正規表現の爆発的なバックトラックで確認した)。
+  - 固定の順序: `resident.py` は Phase 1 の実装の後で変えた。本番には Phase 1 はまだ当てていない(設定の `code_hashes` に resident は無い)ので、Phase 1 を今の `resident.py` で当て、Phase 1b までの間に `resident.py` を変えないことを手順書に書いた。`_repin` は固定済みのファイルをすべて今のディスクから取り直すので、Phase 1b も同じ版で固定する。
+  - ソース変化の競合: ループの検査から受理までの間にコードが変わる場合がある。受理の直後に `SourceWatch.changed()` を確かめ、変わっていれば拒否して終了する。
+  - ネットワークの環境変数: プロキシ・TLS 証明書の変数も一致の条件に入れた(ops 側とサーバー側に同じ 12 キーの一覧を置く)。
+  - 待ち時間には monotonic 時計を使う。壁時計が飛んでも、サーバーが実行中の依頼を ops が打ち切らない。
+  - 取り下げの `try` を `os.rename` だけにした。subprocess 自身の FileNotFoundError を「受理された」と取り違えないため。
+- **追加したテスト**: 公開後の削除失敗・壁時計の飛び・フォールバックの FileNotFoundError・ネットワーク変数・受理後のソース変化・受理から done までの SIGTERM 待ち・GIL を握った C 呼び出しでの watchdog。
+- **残るリスク**
+  - watchdog は `_exit` で終わるので、実行中の DB トランザクションはサーバーの終了で切れる。従来の子プロセスに timeout で SIGKILL を送っていたのと同じ扱い。
+  - 実クリックの E2E は未確認(本番のデータ更新を伴うので、切替後の開催日に `client.log` で確かめる)。

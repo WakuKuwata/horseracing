@@ -1,0 +1,16 @@
+--- a/ops/src/horseracing_ops/worker.py
++++ b/ops/src/horseracing_ops/worker.py
+@@ -547,10 +547,12 @@
+         if job.job_type == JOB_TYPE_EVE_FORECAST:
+             run_eve_forecast(session, job)
+             return
++        from .native_spool206 import launcher_for
+         from .source_exclusive180 import allow_legacy_fetcher, dispatch_claimed
+ 
+         native_dispatch = native_dispatch or not allow_legacy_fetcher()
+-        if dispatch_claimed(session, job):
++        # Spec 206 phase 1b: a manual race click may run in the resident native service.
++        if dispatch_claimed(session, job, launch=launcher_for(job)):
+             return
+         runner(session, job, fetcher=fetcher)
+     except CalibrationConfigurationError as exc:

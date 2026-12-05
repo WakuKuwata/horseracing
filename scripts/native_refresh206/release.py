@@ -17,6 +17,11 @@ Phase 1 (``phase1``, then ``launchd --mode resident``) patches ``service.py`` wi
 history-proof memo, pins ``resident.py`` in the settings, and switches the per-minute launchd job to
 the resident loop between two ticks. ``launchd --mode interval --source <resident --out>`` puts the
 old plist back; ``rollback --out <phase1 --out>`` then reverses the patch (stop the resident first).
+
+Phase 1b (``server --mode install --worker-pid <pid>``, then ``phase1b``, then restart the ops
+worker) starts the resident native service server with the worker's effective environment and
+patches ``worker.py`` to hand manual race clicks to it. Undo: ``rollback --out <phase1b --out>``,
+restart the worker, ``server --mode remove``.
 """
 
 from __future__ import annotations
@@ -324,16 +329,34 @@ def phase1(out, *, today=None, allow_meeting_day=False):
     )
 
 
+PHASE1B = SPEC / "phase1b.patch"
+PHASE1B_BASE = SPEC / "phase1b.base-sha256.txt"
+PHASE1B_AFTER = SPEC / "phase1b.after-sha256.txt"
+SERVER = ROOT / "scripts/native_refresh206/server.py"
+SPOOL_CLIENT = ROOT / "ops/src/horseracing_ops/native_spool206.py"
+
+
+def phase1b(out, *, today=None, allow_meeting_day=False):
+    """Phase 1b: the ops worker hands manual race clicks to the resident server. Pins the server,
+    the shared resident module and the ops client with the inference code. Restart the worker after."""
+    C.require(_matches(PHASE1_AFTER), "RELEASE206_PHASE1_NOT_RELEASED")
+    return _patch_release(
+        out, today=today, kind="NATIVE_REFRESH206_PHASE1B_V1", allow_meeting_day=allow_meeting_day,
+        model_extra=(SERVER, RESIDENT, SPOOL_CLIENT),
+    )
+
+
 def _patch_set(kind):
     """(patch, base list, after list) of a release kind, read late so tests can redirect them."""
     return {
         "NATIVE_REFRESH206_RELEASE_V1": (PATCH, BASE_SHAS, AFTER_SHAS),
         "NATIVE_REFRESH206_AMEND1_V1": (AMEND, AMEND_BASE, AMEND_AFTER),
         "NATIVE_REFRESH206_PHASE1_V1": (PHASE1, PHASE1_BASE, PHASE1_AFTER),
+        "NATIVE_REFRESH206_PHASE1B_V1": (PHASE1B, PHASE1B_BASE, PHASE1B_AFTER),
     }[kind]
 
 
-def _patch_release(out, *, today, kind, allow_meeting_day, settings_extra=()):
+def _patch_release(out, *, today, kind, allow_meeting_day, settings_extra=(), model_extra=()):
     """A code patch on a phase-0 tree, re-pinned; all or nothing under both locks."""
     patch, base, after = _patch_set(kind)
     out = Path(out).absolute()
@@ -357,7 +380,7 @@ def _patch_release(out, *, today, kind, allow_meeting_day, settings_extra=()):
             _git_apply(patch=patch)
             patched = True
             C.require(_matches(after), "RELEASE206_AMEND_RESULT_DIFFERS")
-            settings = _repin(settings_extra=settings_extra)
+            settings = _repin(model_extra=model_extra, settings_extra=settings_extra)
             _verify_fresh(today)
             _move_day_state(day_state, plan["settings_sha"], settings["settings_sha"])
             stale = _stale(C.read(MODEL)["code_hashes"]) | _stale(C.read(SETTINGS)["code_hashes"])
@@ -538,12 +561,119 @@ def launchd(out, *, mode, source=None, today=None, allow_meeting_day=False, laun
     return record
 
 
+SERVER_LABEL = "jp.horseracing.native-refresh206-server"
+SERVER_PLIST = Path.home() / "Library/LaunchAgents" / f"{SERVER_LABEL}.plist"
+SERVER_MODULE = "scripts.native_refresh206.server"
+THREAD_LIMITS = {name: "1" for name in (
+    "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+)}
+APPLY_POLICY = (
+    "import json, os, sys\n"
+    "from pathlib import Path\n"
+    "import scripts.source_operations_172 as W\n"
+    "W.apply_policy(W.load_policy(Path(sys.argv[1])))\n"
+    "keys = set(sys.argv[2].split(','))\n"
+    "print(json.dumps({k: v for k, v in os.environ.items() if k.startswith('HORSERACING_') or k in keys}))\n"
+)
+
+
+def worker_environment(pid, *, run=subprocess.run):
+    """The ``HORSERACING_*`` environment the ops worker hands its service children: its start
+    environment (``ps eww``) with the 172 wrapper's ``apply_policy`` applied, as the wrapper does
+    in-process (those writes are not visible to ``ps``). The server must run with exactly this."""
+    shown = run(["ps", "eww", "-o", "command=", "-p", str(pid)], capture_output=True, text=True)
+    C.require(shown.returncode == 0 and "source_operations_172.py worker" in shown.stdout,
+              "RELEASE206_NOT_THE_OPS_WORKER")
+    from scripts.native_refresh206.server import NETWORK_KEYS
+
+    initial = dict(
+        token.split("=", 1) for token in shown.stdout.split()
+        if "=" in token and (token.startswith("HORSERACING_") or token.split("=", 1)[0] in NETWORK_KEYS)
+    )
+    applied = run(
+        [str(ROOT / "ops/.venv/bin/python"), "-c", APPLY_POLICY, str(POLICY), ",".join(NETWORK_KEYS)],
+        cwd=ROOT, env={**initial, "PATH": "/usr/bin:/bin"}, capture_output=True, text=True,
+    )
+    C.require(applied.returncode == 0, "RELEASE206_WORKER_POLICY_REPLAY_FAILED")
+    environment = json.loads(applied.stdout.strip().splitlines()[-1])
+    C.require(
+        environment.get("HORSERACING_SOURCE_POLICY_PATH") == str(POLICY)
+        and environment.get("HORSERACING_SOURCE180_DATABASE_PROFILE")
+        and environment.get("HORSERACING_SOURCE180_MODEL_CONFIG", str(MODEL)) == str(MODEL),
+        "RELEASE206_WORKER_ENVIRONMENT_UNEXPECTED",
+    )
+    return environment
+
+
+def server_plist(environment, python):
+    return {
+        "Label": SERVER_LABEL,
+        "ProgramArguments": [
+            python, "-m", SERVER_MODULE,
+            "--database-profile", environment["HORSERACING_SOURCE180_DATABASE_PROFILE"],
+            "--policy", str(POLICY),
+            "--model-config", environment.get("HORSERACING_SOURCE180_MODEL_CONFIG", str(MODEL)),
+        ],
+        "EnvironmentVariables": {
+            **THREAD_LIMITS, **environment,
+            "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPYCACHEPREFIX": str(NO_PYC),
+        },
+        "KeepAlive": True,
+        "RunAtLoad": True,
+        "ThrottleInterval": 30,
+        "ExitTimeOut": 660,
+        "Umask": 63,
+        "WorkingDirectory": str(ROOT),
+        "StandardOutPath": str(ROOT / "artifacts/native-refresh206/server/stdout.log"),
+        "StandardErrorPath": str(ROOT / "artifacts/native-refresh206/server/stderr.log"),
+    }
+
+
+def server(out, *, mode, worker_pid=None, launchctl=_launchctl, environment=None):
+    """``install``: start the resident server with the worker's effective environment (phase 1
+    must be released; until ``phase1b`` the worker never calls it). ``remove``: stop and delete it."""
+    out = Path(out).absolute()
+    C.require(not out.exists(), "RELEASE206_OUTPUT_EXISTS")
+    target, job = f"gui/{os.getuid()}", f"gui/{os.getuid()}/{SERVER_LABEL}"
+    if mode == "install":
+        C.require(_matches(PHASE1_AFTER), "RELEASE206_PHASE1_NOT_RELEASED")
+        C.require(not SERVER_PLIST.exists(), "RELEASE206_SERVER_ALREADY_INSTALLED")
+        environment = environment or worker_environment(worker_pid)
+        raw = plistlib.dumps(server_plist(environment, str(ROOT / "live/.venv/bin/python")))
+        (ROOT / "artifacts/native-refresh206/server").mkdir(parents=True, exist_ok=True, mode=0o700)
+        _write_bytes(SERVER_PLIST, raw)
+        try:
+            launchctl("bootout", job)
+            C.require(launchctl("bootstrap", target, str(SERVER_PLIST)).returncode == 0,
+                      "RELEASE206_LAUNCHD_BOOTSTRAP_FAILED")
+        except BaseException:
+            launchctl("bootout", job)
+            SERVER_PLIST.unlink(missing_ok=True)
+            raise
+        record = {"mode": mode, "plist_sha": C.file_sha(SERVER_PLIST),
+                  "environment_keys": sorted(environment)}
+    else:
+        C.require(mode == "remove" and SERVER_PLIST.exists(), "RELEASE206_SERVER_NOT_INSTALLED")
+        _write_bytes(out / "server.plist.before", SERVER_PLIST.read_bytes(), immutable=True)
+        launchctl("bootout", job)
+        C.require(launchctl("print", job).returncode != 0, "RELEASE206_LAUNCHD_BOOTOUT_FAILED")
+        SERVER_PLIST.unlink()
+        record = {"mode": mode}
+    record["switched_at"] = dt.datetime.now(dt.UTC).isoformat()
+    C.write(out / "server.json", C.seal(record, "server_sha"), immutable=True)
+    return record
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check", "apply", "rollback", "verify", "amend", "phase1", "launchd"))
+    parser.add_argument(
+        "action", choices=("check", "apply", "rollback", "verify", "amend", "phase1", "launchd", "phase1b", "server")
+    )
     parser.add_argument("--day", type=dt.date.fromisoformat)
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--mode", choices=("resident", "interval"))
+    parser.add_argument("--mode", choices=("resident", "interval", "install", "remove"))
+    parser.add_argument("--worker-pid", type=int, help="server --mode install: the running ops worker")
     parser.add_argument("--source", type=Path, help="launchd --mode interval: the resident switch's --out")
     parser.add_argument(
         "--allow-meeting-day", action="store_true",
@@ -558,6 +688,13 @@ def main(argv=None):
     elif args.action == "phase1":
         C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
         result = phase1(args.out, allow_meeting_day=args.allow_meeting_day)
+    elif args.action == "phase1b":
+        C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
+        result = phase1b(args.out, allow_meeting_day=args.allow_meeting_day)
+    elif args.action == "server":
+        C.require(args.out is not None and args.mode in {"install", "remove"}, "RELEASE206_OUT_REQUIRED")
+        C.require(args.mode == "remove" or args.worker_pid is not None, "RELEASE206_WORKER_PID_REQUIRED")
+        result = server(args.out, mode=args.mode, worker_pid=args.worker_pid)
     elif args.action == "launchd":
         C.require(args.out is not None and args.mode is not None, "RELEASE206_OUT_REQUIRED")
         result = launchd(args.out, mode=args.mode, source=args.source, allow_meeting_day=args.allow_meeting_day)
