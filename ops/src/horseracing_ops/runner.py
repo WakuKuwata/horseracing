@@ -968,6 +968,23 @@ def run_recommend(session: Session, job: IngestionJob, *, fetcher=None) -> Inges
     return job
 
 
+def _market_ev_project() -> Path:
+    """Interpreter hint only; live/API validate the signed activation separately.
+
+    Ops deliberately has no ML/eval dependency. An invalid hint can at most pick
+    the dependency-complete interpreter, never authorize a candidate prediction.
+    """
+    path = _TRAINING_DIR.parent / "config/jrdb-production179.json"
+    try:
+        document = json.loads(path.read_text())
+        if (document.get("enabled") is True
+                and document.get("version") == "mev-ens15-jrdb179-t2m1-v1"):
+            return _LIVE_DIR
+    except (OSError, ValueError, AttributeError):
+        pass
+    return _TRAINING_DIR
+
+
 def _training_market_ev(race_date: str) -> subprocess.CompletedProcess:
     """Feature 137: invoke the training CLI in its OWN env (`uv run --project training`) — ops must
     not import the training stack (boundary II/VI). ``market-ev --date D --pending-only`` computes
@@ -984,8 +1001,11 @@ def _training_market_ev(race_date: str) -> subprocess.CompletedProcess:
     Launched in its own process group so a timeout kills the python grandchild too, not just the
     `uv` launcher: an orphan still writing the date's rows would collide with the next recompute.
     Raises subprocess.TimeoutExpired after killing the group."""
+    # The adopted sidecar needs live/scrape dependencies and the exact registered
+    # inference environment; an inactive deployment retains the old training env.
+    project = _market_ev_project()
     cmd = [
-        "uv", "run", "--project", str(_TRAINING_DIR), "python", "-m", "horseracing_training",
+        "uv", "run", "--project", str(project), "python", "-m", "horseracing_training",
         "market-ev", "--date", race_date, "--pending-only",
         "--model-dir", CONFIG.market_ev_model_dir,
         "--ensemble-dir", CONFIG.market_ev_ensemble_dir,

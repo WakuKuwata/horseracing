@@ -3,6 +3,7 @@ from copy import deepcopy
 
 import pytest
 
+from horseracing_api.place_payouts import PlacePayouts
 from horseracing_api.purchase_view import (
     PENDING,
     REFUNDED,
@@ -33,6 +34,62 @@ def _bet(number, amount=100):
 
 def _snapshot(number, amount=100, odds=999.9):
     return {"bets": [{**_bet(number, amount), "odds_used": odds}]}
+
+
+def _place_ctx():
+    entries = [dict(horse_id=f"h{n}", horse_number=n, entry_status="started", odds=8.0)
+               for n in range(1, 9)]
+    entries[-1]["entry_status"] = "excluded"
+    results = [dict(horse_id=f"h{n}", result_status="finished", finish_order=n)
+               for n in range(1, 8)]
+    return _ctx(entries, results, [dict(horse_number=1, payout_yen=400)])
+
+
+def _place(number, amount=100):
+    return {**_bet(number, amount), "bet_type": "place"}
+
+
+def test_official_place_covers_third_after_exclusion_and_preserves_refund():
+    ctx = _place_ctx()
+    ctx["place_payouts"] = PlacePayouts("complete", {1: 100, 2: 100, 3: 150}, frozenset({8}))
+    third = settle_bet(ctx, _place(3, 300))
+    fourth = settle_bet(ctx, _place(4))
+    excluded = settle_bet(ctx, _place(8, 200))
+    assert (third.status, third.hit, third.payout_yen, third.is_estimated) == (
+        SETTLED_REAL, True, 450.0, False)
+    assert (fourth.status, fourth.hit, fourth.payout_yen) == (SETTLED_REAL, False, 0.0)
+    assert (excluded.status, excluded.hit, excluded.payout_yen) == (REFUNDED, None, 200.0)
+
+
+def test_third_after_exclusion_requires_official_payout():
+    ctx = _place_ctx()
+    ctx["dividends"]["place", (3,)] = 9.9
+    third = settle_bet(ctx, _place(3))
+    assert (third.status, third.hit, third.payout_yen, third.settlement_reason) == (
+        UNSETTLEABLE, None, None, "place_payout_unverified")
+
+    ctx["official_place_yen"] = {3: 150}
+    third = settle_bet(ctx, _place(3))
+    assert (third.status, third.hit, third.payout_yen) == (SETTLED_REAL, True, 150.0)
+
+
+def test_official_two_place_finishers_override_absence_of_launch_count():
+    ctx = _place_ctx()
+    ctx["place_payouts"] = PlacePayouts("complete", {1: 110, 2: 150}, frozenset())
+    ctx["official_place_yen"] = {3: 9999}
+    third = settle_bet(ctx, _place(3))
+    assert (third.status, third.hit, third.payout_yen) == (SETTLED_REAL, False, 0.0)
+
+
+@pytest.mark.parametrize("state,expected", [
+    ("not_sold", REFUNDED), ("refund_only", UNSETTLEABLE), ("unverified", UNSETTLEABLE),
+])
+def test_place_non_complete_official_block_is_not_a_loss(state, expected):
+    ctx = _ctx()
+    ctx["place_payouts"] = PlacePayouts(state, {}, frozenset())
+    result = settle_bet(ctx, _place(1, 200))
+    assert (result.status, result.hit, result.payout_yen) == (
+        expected, None, 200.0 if expected == REFUNDED else None)
 
 
 def test_win_uses_official_payout_even_when_current_and_frozen_odds_differ():

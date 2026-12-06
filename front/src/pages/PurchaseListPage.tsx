@@ -80,6 +80,7 @@ function SettlementText({ bet }: { bet: PurchaseBetView }) {
       if (bet.hit === false) return <>不的中</>;
       return <>--</>;
     case "refunded":
+      if (bet.settlement_reason === "place_not_sold") return <>複勝発売なし</>;
       return <>返還</>;
     case "unsettleable":
       switch (bet.settlement_reason) {
@@ -87,6 +88,8 @@ function SettlementText({ bet }: { bet: PurchaseBetView }) {
           return <>未精算（公式払戻未保存）</>;
         case "win_payout_inconsistent":
           return <>未精算（公式払戻と結果が不整合）</>;
+        case "place_payout_unverified":
+          return <>未精算（複勝の公式払戻を確認できません）</>;
         case "field_inconsistent":
         case "results_inconsistent":
         case "selection_unknown":

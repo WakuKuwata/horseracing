@@ -290,6 +290,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-candidates/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Win Rank Day */
+        get: operations["win_rank_day_api_v1_purchase_candidates_day_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-comparison": {
         parameters: {
             query?: never;
@@ -392,6 +409,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/races/{race_id}/eve-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Eve Forecast */
+        get: operations["eve_forecast_api_v1_races__race_id__eve_forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/races/{race_id}/market-ev": {
         parameters: {
             query?: never;
@@ -401,6 +435,23 @@ export interface paths {
         };
         /** Race Market Ev */
         get: operations["race_market_ev_api_v1_races__race_id__market_ev_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/races/{race_id}/morning8-odds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Morning8 Odds */
+        get: operations["morning8_odds_api_v1_races__race_id__morning8_odds_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -443,6 +494,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/races/{race_id}/purchase-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Race Purchase Candidates */
+        get: operations["race_purchase_candidates_api_v1_races__race_id__purchase_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/races/{race_id}/recommendations": {
         parameters: {
             query?: never;
@@ -452,6 +520,23 @@ export interface paths {
         };
         /** Recommendations */
         get: operations["recommendations_api_v1_races__race_id__recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/races/{race_id}/stable-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stable Forecast */
+        get: operations["stable_forecast_api_v1_races__race_id__stable_forecast_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1433,6 +1518,79 @@ export interface components {
             /** Single Expected Return */
             single_expected_return: number | null;
         };
+        /** EveForecast */
+        EveForecast: {
+            /** Computed At */
+            computed_at?: string | null;
+            /** Horses */
+            horses?: components["schemas"]["EveForecastHorse"][];
+            /** Market Used */
+            market_used?: ("jra_official" | "jrdb_reference") | null;
+            /** Model Version */
+            model_version?: string | null;
+            /** Odds Display Time */
+            odds_display_time?: string | null;
+            /** Odds Kind */
+            odds_kind?: ("advance" | "prev_day_final") | null;
+            /** Odds Observed At */
+            odds_observed_at?: string | null;
+            /** Odds Official At */
+            odds_official_at?: string | null;
+            /**
+             * Race Date
+             * Format: date
+             */
+            race_date: string;
+            /** Race Id */
+            race_id: string;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "unavailable";
+        };
+        /** EveForecastHorse */
+        EveForecastHorse: {
+            /** Horse Id */
+            horse_id: string;
+            /** Horse Name */
+            horse_name: string;
+            /** Horse Number */
+            horse_number: number;
+            /** Win Odds */
+            win_odds: number | null;
+            /** Win Probability */
+            win_probability: number;
+        };
+        /** ExclusiveSourceInfo */
+        ExclusiveSourceInfo: {
+            /**
+             * Allowed Sources
+             * @default [
+             *       "jrdb",
+             *       "jra_official"
+             *     ]
+             */
+            allowed_sources: ("jrdb" | "jra_official")[];
+            /** Effective Model Version */
+            effective_model_version?: string | null;
+            /** History Through */
+            history_through?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Source Contract Version
+             * @default jrdb-jra-native180-v1
+             */
+            source_contract_version: "jrdb-jra-native180-v1" | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "exclusive" | "unavailable" | "legacy_historical";
+        };
         /**
          * Explanation
          * @description Feature 040: display-only score-contribution explanation (persisted, read as-is).
@@ -1616,12 +1774,18 @@ export interface components {
             expected_return: number;
             /** Expected Return Mix */
             expected_return_mix: number | null;
+            /** Heads Reason */
+            heads_reason?: string | null;
             /** Horse Id */
             horse_id: string;
             /** Horse Number */
             horse_number: number | null;
             /** Odds Used */
             odds_used: number;
+            /** Top2 Prob */
+            top2_prob?: number | null;
+            /** Top3 Prob */
+            top3_prob?: number | null;
         };
         /** HorsePrediction */
         HorsePrediction: {
@@ -1717,6 +1881,37 @@ export interface components {
             feature: string;
             /** Gain */
             gain: number;
+        };
+        /**
+         * IndependentHeadsInfo
+         * @description Independent place heads adopted for prediction accuracy; ROI remains unconfirmed.
+         */
+        IndependentHeadsInfo: {
+            /** Activation Sha256 */
+            activation_sha256?: string | null;
+            /**
+             * Basis
+             * @default accuracy_display
+             * @constant
+             */
+            basis: "accuracy_display";
+            /** Computed At */
+            computed_at?: string | null;
+            /** Model Version */
+            model_version: string | null;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Roi Validation
+             * @default not_confirmed
+             * @constant
+             */
+            roi_validation: "not_confirmed";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "partial" | "unavailable";
         };
         /**
          * JobCaptureRow
@@ -1860,113 +2055,33 @@ export interface components {
             selection: number[];
         };
         /**
-         * MarketEvAvailable
-         * @description Stored market-aware expected returns for every started horse of the race + provenance.
+         * JrdbAdoptionInfo
+         * @description Actual effective series under the user's separate production adoption decision.
          */
-        MarketEvAvailable: {
+        JrdbAdoptionInfo: {
             /**
-             * Computed At
-             * Format: date-time
-             */
-            computed_at: string;
-            /** Horses */
-            horses: components["schemas"]["HorseMarketEv"][];
-            /**
-             * Is Pseudo
+             * Basis
+             * @default user_exception
              * @constant
              */
-            is_pseudo: true;
-            /** Logic Version */
-            logic_version: string;
-            /** Mix */
-            mix: components["schemas"]["MarketMixAvailable"] | components["schemas"]["MarketMixUnavailable"];
-            /** Model Version */
-            model_version: string;
-            /** Odds Changed After Compute */
-            odds_changed_after_compute: boolean;
+            basis: "user_exception";
+            /** Effective Model Version */
+            effective_model_version: string;
+            /** Preferred Model Version */
+            preferred_model_version: string;
             /**
-             * Odds Observed At
-             * Format: date-time
+             * Prospective Validation
+             * @default pending
+             * @constant
              */
-            odds_observed_at: string;
-            /** Race Id */
-            race_id: string;
-            /** Result Pending At Compute */
-            result_pending_at_compute: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            status: "available";
-            /** Threshold */
-            threshold: number;
-        };
-        /**
-         * MarketEvDayItem
-         * @description One race of the day with stored market-ev rows: its state and the counts a listing needs.
-         *
-         *     ``status`` follows the per-race endpoint exactly: ``available`` carries the counts, an
-         *     ``unavailable`` race (the started field changed after the compute / a started horse has no
-         *     valid win odds) carries ``reason`` and null counts — a stored value that the per-race page
-         *     would not show is not counted here either. ``not_computed`` never appears: such races are
-         *     simply absent from ``items`` (compare ``n_races`` with ``n_computed``).
-         */
-        MarketEvDayItem: {
-            /** Computed At */
-            computed_at: string | null;
-            /** Has Results */
-            has_results: boolean;
-            /** Mix Status */
-            mix_status: ("available" | "unavailable") | null;
-            /** N Exceeds Mix Threshold */
-            n_exceeds_mix_threshold: number | null;
-            /** N Exceeds Threshold */
-            n_exceeds_threshold: number | null;
-            /** N Horses */
-            n_horses: number | null;
-            /** Odds Changed After Compute */
-            odds_changed_after_compute: boolean | null;
-            /** Odds Observed At */
-            odds_observed_at: string | null;
-            /** Post Time */
-            post_time: string | null;
-            /** Race Id */
-            race_id: string;
-            /** Race Number */
-            race_number: number | null;
+            prospective_validation: "pending";
             /** Reason */
-            reason: ("field_changed" | "odds_unavailable") | null;
-            /** Result Pending At Compute */
-            result_pending_at_compute: boolean | null;
+            reason?: string | null;
             /**
              * Status
              * @enum {string}
              */
-            status: "available" | "unavailable";
-            /** Venue Code */
-            venue_code: string | null;
-        };
-        /** MarketEvDayResponse */
-        MarketEvDayResponse: {
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Items */
-            items: components["schemas"]["MarketEvDayItem"][];
-            /** Mix Threshold */
-            mix_threshold: number;
-            /** Model Version */
-            model_version: string;
-            /** N Available */
-            n_available: number;
-            /** N Computed */
-            n_computed: number;
-            /** N Races */
-            n_races: number;
-            /** Threshold */
-            threshold: number;
+            status: "adopted" | "fallback";
         };
         /** MarketEvProspectiveResponse */
         MarketEvProspectiveResponse: {
@@ -1991,27 +2106,6 @@ export interface components {
              * @constant
              */
             stake_yen_per_bet: 100;
-        };
-        /**
-         * MarketEvUnavailable
-         * @description Typed empty state: not computed yet, the started field changed after the compute, or a
-         *     started horse currently has no valid win odds (so the stored values must not be shown).
-         */
-        MarketEvUnavailable: {
-            /** Race Id */
-            race_id: string;
-            /**
-             * Reason
-             * @enum {string}
-             */
-            reason: "not_computed" | "field_changed" | "odds_unavailable";
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            status: "unavailable";
-            /** Threshold */
-            threshold: number;
         };
         /**
          * MarketMixAvailable
@@ -2123,6 +2217,68 @@ export interface components {
             /** Win Log Loss */
             win_log_loss?: number | null;
         };
+        /** Morning8Odds */
+        Morning8Odds: {
+            /**
+             * Active Horses
+             * @default 0
+             */
+            active_horses: number;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Official At */
+            official_at?: string | null;
+            /**
+             * Place Quoted Horses
+             * @default 0
+             */
+            place_quoted_horses: number;
+            /** Race Id */
+            race_id: string;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["Morning8OddsRow"][];
+            /** Scheduled Post At */
+            scheduled_post_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "partial" | "unavailable";
+            /**
+             * Win Quoted Horses
+             * @default 0
+             */
+            win_quoted_horses: number;
+        };
+        /** Morning8OddsRow */
+        Morning8OddsRow: {
+            /**
+             * Entry Status
+             * @enum {string}
+             */
+            entry_status: "started" | "cancelled" | "excluded";
+            /** Horse Id */
+            horse_id: string;
+            /** Horse Number */
+            horse_number: number;
+            /** Jockey Weight */
+            jockey_weight?: number | null;
+            /** Place High */
+            place_high: number | null;
+            /** Place Low */
+            place_low: number | null;
+            /** Weight */
+            weight?: number | null;
+            /** Weight Diff */
+            weight_diff?: number | null;
+            /** Win Odds */
+            win_odds: number | null;
+        };
         /**
          * OddsBandReasonComponent
          * @description Win odds in ``lo <= odds < hi``.
@@ -2198,6 +2354,45 @@ export interface components {
             page_size: number;
             /** Total */
             total: number;
+        };
+        /** PlacePurchaseCandidate */
+        PlacePurchaseCandidate: {
+            /** Horse Id */
+            horse_id: string;
+            /** Horse Number */
+            horse_number: number;
+            /** Official Place High */
+            official_place_high: number;
+            /** Official Place Low */
+            official_place_low: number;
+            /** Place Probability */
+            place_probability: number;
+            /** Score */
+            score: number;
+        };
+        /** PlacePurchaseSelection */
+        PlacePurchaseSelection: {
+            candidate?: components["schemas"]["PlacePurchaseCandidate"] | null;
+            /**
+             * Minimum Probability
+             * @default 0.45
+             */
+            minimum_probability: number;
+            /**
+             * Odds Range Weight
+             * @default 0.25
+             */
+            odds_range_weight: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "evaluated" | "odds_unavailable" | "unsupported_field" | "outside_slot";
+            /**
+             * Threshold
+             * @default 1.05
+             */
+            threshold: number;
         };
         /** PredictionResponse */
         PredictionResponse: {
@@ -2393,6 +2588,59 @@ export interface components {
             settlement_reason?: string | null;
             /** Status */
             status: string;
+        };
+        /** PurchaseCandidate */
+        PurchaseCandidate: {
+            /** Estimated Payout Yen */
+            estimated_payout_yen: number | null;
+            /** Horse Id */
+            horse_id: string;
+            /** Horse Number */
+            horse_number: number;
+            /** Morning Rank */
+            morning_rank: number | null;
+            /** Official Win Odds */
+            official_win_odds: number;
+            /** Place Expected Return High */
+            place_expected_return_high?: number | null;
+            /** Place Expected Return Low */
+            place_expected_return_low?: number | null;
+            /** Score */
+            score: number;
+            /** Threshold */
+            threshold: number;
+            /** Win Probability */
+            win_probability: number;
+        };
+        /** PurchaseCandidateSlot */
+        PurchaseCandidateSlot: {
+            /** Candidates */
+            candidates: components["schemas"]["PurchaseCandidate"][];
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Sha */
+            decision_sha?: string | null;
+            /** Forecast As Of */
+            forecast_as_of?: string | null;
+            /** Model Version */
+            model_version?: string | null;
+            /** Observed At */
+            observed_at: string | null;
+            /** Official At */
+            official_at: string | null;
+            place_selection?: components["schemas"]["PlacePurchaseSelection"] | null;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Slot
+             * @enum {string}
+             */
+            slot: "ten_am" | "t90" | "t60" | "t30" | "t15" | "t5";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "not_applicable" | "unavailable" | "available" | "historical";
         };
         /**
          * PurchaseComparisonResponse
@@ -2672,6 +2920,16 @@ export interface components {
              * @default []
              */
             underrated_longshots: components["schemas"]["UnderratedLongshot"][];
+        };
+        /** RacePurchaseCandidates */
+        RacePurchaseCandidates: {
+            /** Market Ev */
+            market_ev?: (components["schemas"]["SourceMarketEvAvailable"] | components["schemas"]["SourceMarketEvUnavailable"]) | null;
+            /** Race Id */
+            race_id: string;
+            /** Slots */
+            slots: components["schemas"]["PurchaseCandidateSlot"][];
+            win_rank_selection?: components["schemas"]["WinRankSelection"] | null;
         };
         /** RaceSummary */
         RaceSummary: {
@@ -3286,6 +3544,181 @@ export interface components {
              */
             weak_pretime: number;
         };
+        /** SourceMarketEvAvailable */
+        SourceMarketEvAvailable: {
+            adoption?: components["schemas"]["JrdbAdoptionInfo"] | null;
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** Horses */
+            horses: components["schemas"]["HorseMarketEv"][];
+            independent_heads?: components["schemas"]["IndependentHeadsInfo"] | null;
+            /**
+             * Is Pseudo
+             * @constant
+             */
+            is_pseudo: true;
+            /** Logic Version */
+            logic_version: string;
+            /** Mix */
+            mix: components["schemas"]["MarketMixAvailable"] | components["schemas"]["MarketMixUnavailable"];
+            /** Model Version */
+            model_version: string;
+            /** Odds Changed After Compute */
+            odds_changed_after_compute: boolean;
+            /**
+             * Odds Observed At
+             * Format: date-time
+             */
+            odds_observed_at: string;
+            /** Race Id */
+            race_id: string;
+            /** Result Pending At Compute */
+            result_pending_at_compute: boolean;
+            source?: components["schemas"]["ExclusiveSourceInfo"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "available";
+            /** Threshold */
+            threshold: number;
+        };
+        /** SourceMarketEvDayItem */
+        SourceMarketEvDayItem: {
+            adoption?: components["schemas"]["JrdbAdoptionInfo"] | null;
+            /** Computed At */
+            computed_at: string | null;
+            /** Has Results */
+            has_results: boolean;
+            /** Mix Status */
+            mix_status: ("available" | "unavailable") | null;
+            /** Model Version */
+            model_version?: string | null;
+            /** N Exceeds Mix Threshold */
+            n_exceeds_mix_threshold: number | null;
+            /** N Exceeds Threshold */
+            n_exceeds_threshold: number | null;
+            /** N Horses */
+            n_horses: number | null;
+            /** Odds Changed After Compute */
+            odds_changed_after_compute: boolean | null;
+            /** Odds Observed At */
+            odds_observed_at: string | null;
+            /** Post Time */
+            post_time: string | null;
+            /** Race Id */
+            race_id: string;
+            /** Race Number */
+            race_number: number | null;
+            /** Reason */
+            reason: ("field_changed" | "odds_unavailable" | "source_unavailable") | null;
+            /** Result Pending At Compute */
+            result_pending_at_compute: boolean | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Venue Code */
+            venue_code: string | null;
+        };
+        /** SourceMarketEvDayResponse */
+        SourceMarketEvDayResponse: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Items */
+            items: components["schemas"]["SourceMarketEvDayItem"][];
+            /** Mix Threshold */
+            mix_threshold: number;
+            /** Model Version */
+            model_version: string;
+            /** N Available */
+            n_available: number;
+            /** N Computed */
+            n_computed: number;
+            /** N Races */
+            n_races: number;
+            source?: components["schemas"]["ExclusiveSourceInfo"] | null;
+            /** Threshold */
+            threshold: number;
+        };
+        /** SourceMarketEvUnavailable */
+        SourceMarketEvUnavailable: {
+            adoption?: components["schemas"]["JrdbAdoptionInfo"] | null;
+            /** Race Id */
+            race_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "not_computed" | "field_changed" | "odds_unavailable" | "source_unavailable";
+            source?: components["schemas"]["ExclusiveSourceInfo"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "unavailable";
+            /** Threshold */
+            threshold: number;
+        };
+        /** StableForecast */
+        StableForecast: {
+            /** Computed At */
+            computed_at?: string | null;
+            /** Horses */
+            horses?: components["schemas"]["StableForecastHorse"][];
+            /** Input As Of */
+            input_as_of?: string | null;
+            /** Model Version */
+            model_version?: string | null;
+            /** Odds Observed At */
+            odds_observed_at?: string | null;
+            /** Odds Official At */
+            odds_official_at?: string | null;
+            /** Place Depth */
+            place_depth?: (2 | 3) | null;
+            /**
+             * Race Date
+             * Format: date
+             */
+            race_date: string;
+            /** Race Id */
+            race_id: string;
+            /** Reason */
+            reason?: ("not_saved" | "field_changed" | "invalid_snapshot") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "unavailable";
+        };
+        /** StableForecastHorse */
+        StableForecastHorse: {
+            /** Horse Id */
+            horse_id: string;
+            /** Horse Number */
+            horse_number: number;
+            /** Place Expected Return High */
+            place_expected_return_high?: number | null;
+            /** Place Expected Return Low */
+            place_expected_return_low?: number | null;
+            /** Place Probability */
+            place_probability: number | null;
+            /** Top2 Probability */
+            top2_probability: number;
+            /** Top3 Probability */
+            top3_probability: number;
+            /** Win Expected Return */
+            win_expected_return?: number | null;
+            /** Win Probability */
+            win_probability: number;
+        };
         /**
          * StageDetail
          * @description Prospective stage of one rule: enough to draw 「300 点不通過」 / 「観察中・判定待ち」.
@@ -3351,6 +3784,63 @@ export interface components {
             odds_source: "real";
             /** Updated At */
             updated_at?: string | null;
+        };
+        /** WinRankCandidate */
+        WinRankCandidate: {
+            /** Expected Return */
+            expected_return: number;
+            /** Horse Id */
+            horse_id: string;
+            /** Horse Number */
+            horse_number: number;
+            /** Market Rank */
+            market_rank: number;
+            /** Model Rank */
+            model_rank: number;
+            /** Official Win Odds */
+            official_win_odds: number;
+            /** Win Probability */
+            win_probability: number;
+        };
+        /** WinRankDay */
+        WinRankDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Items */
+            items: components["schemas"]["WinRankDayItem"][];
+        };
+        /** WinRankDayItem */
+        WinRankDayItem: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Horse Numbers */
+            horse_numbers: number[];
+            /** Race Id */
+            race_id: string;
+        };
+        /** WinRankSelection */
+        WinRankSelection: {
+            /** Candidates */
+            candidates: components["schemas"]["WinRankCandidate"][];
+            /** Decided At */
+            decided_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "unavailable" | "evaluated" | "expired";
         };
     };
     responses: never;
@@ -3730,7 +4220,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MarketEvDayResponse"];
+                    "application/json": components["schemas"]["SourceMarketEvDayResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3835,6 +4325,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportanceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    win_rank_day_api_v1_purchase_candidates_day_get: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinRankDay"];
                 };
             };
             /** @description Validation Error */
@@ -4046,6 +4567,37 @@ export interface operations {
             };
         };
     };
+    eve_forecast_api_v1_races__race_id__eve_forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                race_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EveForecast"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     race_market_ev_api_v1_races__race_id__market_ev_get: {
         parameters: {
             query?: never;
@@ -4063,7 +4615,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MarketEvAvailable"] | components["schemas"]["MarketEvUnavailable"];
+                    "application/json": components["schemas"]["SourceMarketEvAvailable"] | components["schemas"]["SourceMarketEvUnavailable"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    morning8_odds_api_v1_races__race_id__morning8_odds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                race_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Morning8Odds"];
                 };
             };
             /** @description Validation Error */
@@ -4146,6 +4729,37 @@ export interface operations {
             };
         };
     };
+    race_purchase_candidates_api_v1_races__race_id__purchase_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                race_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RacePurchaseCandidates"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     recommendations_api_v1_races__race_id__recommendations_get: {
         parameters: {
             query?: never;
@@ -4164,6 +4778,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecommendationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stable_forecast_api_v1_races__race_id__stable_forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                race_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StableForecast"];
                 };
             };
             /** @description Validation Error */

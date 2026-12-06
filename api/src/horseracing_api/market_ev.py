@@ -23,8 +23,9 @@ States (all 200):
   odds with its stored ``odds_used`` by value (never by timestamp).
   ``result_pending_at_compute`` is true only when every stored row says so.
 
-``win_prob`` is deliberately not part of the response (constitution IV: the raw binary output is
-not normalized within the race, so it must never be shown as a 1着率).
+``win_prob`` is recoverable as expected_return / odds_used. The user selected this raw,
+non-normalized ROI probability as the primary win display on 2026-11-15. Independent place
+heads are adopted for probability accuracy only, separately from ROI validation.
 
 Feature 141: an ``available`` response also carries the MARKET-MIXED expected return per horse
 (``expected_return_mix``), computed here at read time from the stored ``win_prob`` / ``odds_used``
@@ -58,6 +59,7 @@ from horseracing_eval.attention_rules import DISPLAYED_MARKET_EV_MODEL_VERSION
 
 from .schemas import (
     HorseMarketEv,
+    IndependentHeadsInfo,
     MarketEvAvailable,
     MarketEvDayItem,
     MarketEvDayResponse,
@@ -113,6 +115,7 @@ class StoredMarketEv(Protocol):
     result_pending_at_compute: bool
     logic_version: str
     computed_at: datetime.datetime
+    run_id: object
 
 
 def exceeds_threshold(expected_return: float) -> bool:
@@ -184,6 +187,7 @@ def build_market_ev(
     current_started_odds: Mapping[str, Decimal | float | None],
     *,
     race_date: datetime.date | None,
+    independent_head_record: dict | None = None,
 ) -> MarketEvAvailable | MarketEvUnavailable:
     """Shape the stored rows of ONE market-aware model_version for ``race_id``.
 
@@ -220,10 +224,22 @@ def build_market_ev(
 
     ordered = sorted(rows, key=_order_key)
     mix_info, mixed = _mix(ordered, race_date)
+    head_record = independent_head_record or {
+        "info": {"status": "unavailable", "model_version": None, "reason": "not_computed"},
+        "horses": {},
+    }
+    heads_info = IndependentHeadsInfo.model_validate(head_record["info"])
     horses: list[HorseMarketEv] = []
     for i, row in enumerate(ordered):
         expected_return = float(row.expected_return)
         ev_mix = mixed[i] if mixed is not None else None
+        values = head_record.get("horses", {}).get(row.horse_id, {})
+        top2, top3 = values.get("top2_prob"), values.get("top3_prob")
+        reason = values.get("heads_reason", heads_info.reason)
+        if top2 is not None or top3 is not None:
+            if top2 is None or top3 is None or not 0 <= float(row.win_prob) <= top2 <= top3 <= 1:
+                top2 = top3 = None
+                reason = "inconsistent_probabilities"
         horses.append(
             HorseMarketEv(
                 horse_id=row.horse_id,
@@ -235,6 +251,9 @@ def build_market_ev(
                 exceeds_mix_threshold=(
                     market_mix.exceeds_mix_threshold(ev_mix) if ev_mix is not None else None
                 ),
+                top2_prob=top2,
+                top3_prob=top3,
+                heads_reason=reason,
             )
         )
     latest = max(rows, key=lambda row: row.computed_at)
@@ -252,6 +271,7 @@ def build_market_ev(
         threshold=MARKET_EV_THRESHOLD,
         is_pseudo=True,
         mix=mix_info,
+        independent_heads=heads_info,
         horses=horses,
     )
 
@@ -273,6 +293,8 @@ def build_market_ev_day(
     rows_by_race: Mapping[str, Sequence[StoredMarketEv]],
     started_odds_by_race: Mapping[str, Mapping[str, Decimal | float | None]],
     race_ids_with_results: Collection[str],
+    preferred_model_version: str | None = None,
+    adoption_by_race: Mapping[str, dict] | None = None,
 ) -> MarketEvDayResponse:
     """The day listing: one item per race of ``races`` (already in board order) that has stored
     rows of the displayed version, each folded from ``build_market_ev`` so that the listing can
@@ -297,35 +319,52 @@ def build_market_ev_day(
             post_time=race.post_time,
             has_results=race.race_id in race_ids_with_results,
         )
+        if adoption_by_race is not None:
+            common.update(
+                model_version=rows[0].model_version, adoption=adoption_by_race.get(race.race_id)
+            )
         if isinstance(resp, MarketEvUnavailable):
             if resp.reason == "not_computed":  # impossible with rows; keep the fold total
                 continue
-            items.append(MarketEvDayItem(
-                **common, status="unavailable", reason=resp.reason,
-                computed_at=None, odds_observed_at=None, odds_changed_after_compute=None,
-                result_pending_at_compute=None, n_horses=None, n_exceeds_threshold=None,
-                mix_status=None, n_exceeds_mix_threshold=None,
-            ))
+            items.append(
+                MarketEvDayItem(
+                    **common,
+                    status="unavailable",
+                    reason=resp.reason,
+                    computed_at=None,
+                    odds_observed_at=None,
+                    odds_changed_after_compute=None,
+                    result_pending_at_compute=None,
+                    n_horses=None,
+                    n_exceeds_threshold=None,
+                    mix_status=None,
+                    n_exceeds_mix_threshold=None,
+                )
+            )
             continue
         mix_available = resp.mix.status == "available"
-        items.append(MarketEvDayItem(
-            **common,
-            status="available",
-            reason=None,
-            computed_at=resp.computed_at,
-            odds_observed_at=resp.odds_observed_at,
-            odds_changed_after_compute=resp.odds_changed_after_compute,
-            result_pending_at_compute=resp.result_pending_at_compute,
-            n_horses=len(resp.horses),
-            n_exceeds_threshold=sum(1 for h in resp.horses if h.exceeds_threshold),
-            mix_status=resp.mix.status,
-            n_exceeds_mix_threshold=(
-                sum(1 for h in resp.horses if h.exceeds_mix_threshold) if mix_available else None
-            ),
-        ))
+        items.append(
+            MarketEvDayItem(
+                **common,
+                status="available",
+                reason=None,
+                computed_at=resp.computed_at,
+                odds_observed_at=resp.odds_observed_at,
+                odds_changed_after_compute=resp.odds_changed_after_compute,
+                result_pending_at_compute=resp.result_pending_at_compute,
+                n_horses=len(resp.horses),
+                n_exceeds_threshold=sum(1 for h in resp.horses if h.exceeds_threshold),
+                mix_status=resp.mix.status,
+                n_exceeds_mix_threshold=(
+                    sum(1 for h in resp.horses if h.exceeds_mix_threshold)
+                    if mix_available
+                    else None
+                ),
+            )
+        )
     return MarketEvDayResponse(
         date=date,
-        model_version=DISPLAYED_MARKET_EV_MODEL_VERSION,
+        model_version=preferred_model_version or DISPLAYED_MARKET_EV_MODEL_VERSION,
         threshold=MARKET_EV_THRESHOLD,
         mix_threshold=market_mix.MIX_EV_THRESHOLD,
         n_races=len(races),

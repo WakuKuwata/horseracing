@@ -28,7 +28,7 @@ export function useForecastLiveRefresh(raceId: string, race: RaceTiming | undefi
     if (!isUpcomingForecast(timing)) return;
     function refresh() {
       if (document.visibilityState === "hidden" || !isUpcomingForecast(timing)) return;
-      for (const key of ["race", "predictions", "market-ev", "attention", "race-chaos", "odds"]) {
+      for (const key of ["race", "market-ev", "purchase-candidates", "attention", "race-chaos", "odds"]) {
         void client.invalidateQueries({ queryKey: [key, raceId], refetchType: "active" });
       }
     }

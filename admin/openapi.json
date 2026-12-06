@@ -2552,6 +2552,260 @@
         "title": "EvSnapshot",
         "type": "object"
       },
+      "EveForecast": {
+        "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "horses": {
+            "items": {
+              "$ref": "#/components/schemas/EveForecastHorse"
+            },
+            "title": "Horses",
+            "type": "array"
+          },
+          "market_used": {
+            "anyOf": [
+              {
+                "enum": [
+                  "jra_official",
+                  "jrdb_reference"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Used"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "odds_display_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds Display Time"
+          },
+          "odds_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "advance",
+                  "prev_day_final"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds Kind"
+          },
+          "odds_observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds Observed At"
+          },
+          "odds_official_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds Official At"
+          },
+          "race_date": {
+            "format": "date",
+            "title": "Race Date",
+            "type": "string"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "race_id",
+          "race_date"
+        ],
+        "title": "EveForecast",
+        "type": "object"
+      },
+      "EveForecastHorse": {
+        "properties": {
+          "horse_id": {
+            "title": "Horse Id",
+            "type": "string"
+          },
+          "horse_name": {
+            "title": "Horse Name",
+            "type": "string"
+          },
+          "horse_number": {
+            "title": "Horse Number",
+            "type": "integer"
+          },
+          "win_odds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Odds"
+          },
+          "win_probability": {
+            "title": "Win Probability",
+            "type": "number"
+          }
+        },
+        "required": [
+          "horse_id",
+          "horse_number",
+          "horse_name",
+          "win_probability",
+          "win_odds"
+        ],
+        "title": "EveForecastHorse",
+        "type": "object"
+      },
+      "ExclusiveSourceInfo": {
+        "properties": {
+          "allowed_sources": {
+            "default": [
+              "jrdb",
+              "jra_official"
+            ],
+            "items": {
+              "enum": [
+                "jrdb",
+                "jra_official"
+              ],
+              "type": "string"
+            },
+            "title": "Allowed Sources",
+            "type": "array"
+          },
+          "effective_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Model Version"
+          },
+          "history_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Through"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "source_contract_version": {
+            "anyOf": [
+              {
+                "const": "jrdb-jra-native180-v1",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "jrdb-jra-native180-v1",
+            "title": "Source Contract Version"
+          },
+          "status": {
+            "enum": [
+              "exclusive",
+              "unavailable",
+              "legacy_historical"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ExclusiveSourceInfo",
+        "type": "object"
+      },
       "Explanation": {
         "description": "Feature 040: display-only score-contribution explanation (persisted, read as-is).\n\nContributions decompose the RAW booster margin (before race-softmax / isotonic / 009), NOT the\nfinal probability. The front frames this as \"score contribution\" with limitation notes.",
         "properties": {
@@ -3203,6 +3457,17 @@
             ],
             "title": "Expected Return Mix"
           },
+          "heads_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heads Reason"
+          },
           "horse_id": {
             "title": "Horse Id",
             "type": "string"
@@ -3221,6 +3486,32 @@
           "odds_used": {
             "title": "Odds Used",
             "type": "number"
+          },
+          "top2_prob": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top2 Prob"
+          },
+          "top3_prob": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top3 Prob"
           }
         },
         "required": [
@@ -3542,6 +3833,85 @@
           "gain"
         ],
         "title": "ImportanceValue",
+        "type": "object"
+      },
+      "IndependentHeadsInfo": {
+        "additionalProperties": false,
+        "description": "Independent place heads adopted for prediction accuracy; ROI remains unconfirmed.",
+        "properties": {
+          "activation_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activation Sha256"
+          },
+          "basis": {
+            "const": "accuracy_display",
+            "default": "accuracy_display",
+            "title": "Basis",
+            "type": "string"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "roi_validation": {
+            "const": "not_confirmed",
+            "default": "not_confirmed",
+            "title": "Roi Validation",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "partial",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "model_version",
+          "reason"
+        ],
+        "title": "IndependentHeadsInfo",
         "type": "object"
       },
       "JobCaptureRow": {
@@ -4030,222 +4400,33 @@
         "title": "JointEntry",
         "type": "object"
       },
-      "MarketEvAvailable": {
+      "JrdbAdoptionInfo": {
         "additionalProperties": false,
-        "description": "Stored market-aware expected returns for every started horse of the race + provenance.",
+        "description": "Actual effective series under the user's separate production adoption decision.",
         "properties": {
-          "computed_at": {
-            "format": "date-time",
-            "title": "Computed At",
+          "basis": {
+            "const": "user_exception",
+            "default": "user_exception",
+            "title": "Basis",
             "type": "string"
           },
-          "horses": {
-            "items": {
-              "$ref": "#/components/schemas/HorseMarketEv"
-            },
-            "title": "Horses",
-            "type": "array"
-          },
-          "is_pseudo": {
-            "const": true,
-            "title": "Is Pseudo",
-            "type": "boolean"
-          },
-          "logic_version": {
-            "title": "Logic Version",
+          "effective_model_version": {
+            "title": "Effective Model Version",
             "type": "string"
           },
-          "mix": {
-            "discriminator": {
-              "mapping": {
-                "available": "#/components/schemas/MarketMixAvailable",
-                "unavailable": "#/components/schemas/MarketMixUnavailable"
-              },
-              "propertyName": "status"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/MarketMixAvailable"
-              },
-              {
-                "$ref": "#/components/schemas/MarketMixUnavailable"
-              }
-            ],
-            "title": "Mix"
-          },
-          "model_version": {
-            "title": "Model Version",
+          "preferred_model_version": {
+            "title": "Preferred Model Version",
             "type": "string"
           },
-          "odds_changed_after_compute": {
-            "title": "Odds Changed After Compute",
-            "type": "boolean"
-          },
-          "odds_observed_at": {
-            "format": "date-time",
-            "title": "Odds Observed At",
+          "prospective_validation": {
+            "const": "pending",
+            "default": "pending",
+            "title": "Prospective Validation",
             "type": "string"
-          },
-          "race_id": {
-            "title": "Race Id",
-            "type": "string"
-          },
-          "result_pending_at_compute": {
-            "title": "Result Pending At Compute",
-            "type": "boolean"
-          },
-          "status": {
-            "const": "available",
-            "title": "Status",
-            "type": "string"
-          },
-          "threshold": {
-            "title": "Threshold",
-            "type": "number"
-          }
-        },
-        "required": [
-          "status",
-          "race_id",
-          "model_version",
-          "logic_version",
-          "computed_at",
-          "odds_observed_at",
-          "odds_changed_after_compute",
-          "result_pending_at_compute",
-          "threshold",
-          "is_pseudo",
-          "mix",
-          "horses"
-        ],
-        "title": "MarketEvAvailable",
-        "type": "object"
-      },
-      "MarketEvDayItem": {
-        "additionalProperties": false,
-        "description": "One race of the day with stored market-ev rows: its state and the counts a listing needs.\n\n``status`` follows the per-race endpoint exactly: ``available`` carries the counts, an\n``unavailable`` race (the started field changed after the compute / a started horse has no\nvalid win odds) carries ``reason`` and null counts — a stored value that the per-race page\nwould not show is not counted here either. ``not_computed`` never appears: such races are\nsimply absent from ``items`` (compare ``n_races`` with ``n_computed``).",
-        "properties": {
-          "computed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Computed At"
-          },
-          "has_results": {
-            "title": "Has Results",
-            "type": "boolean"
-          },
-          "mix_status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "available",
-                  "unavailable"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mix Status"
-          },
-          "n_exceeds_mix_threshold": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "N Exceeds Mix Threshold"
-          },
-          "n_exceeds_threshold": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "N Exceeds Threshold"
-          },
-          "n_horses": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "N Horses"
-          },
-          "odds_changed_after_compute": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Odds Changed After Compute"
-          },
-          "odds_observed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Odds Observed At"
-          },
-          "post_time": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Post Time"
-          },
-          "race_id": {
-            "title": "Race Id",
-            "type": "string"
-          },
-          "race_number": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Race Number"
           },
           "reason": {
             "anyOf": [
               {
-                "enum": [
-                  "field_changed",
-                  "odds_unavailable"
-                ],
                 "type": "string"
               },
               {
@@ -4254,108 +4435,21 @@
             ],
             "title": "Reason"
           },
-          "result_pending_at_compute": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Result Pending At Compute"
-          },
           "status": {
             "enum": [
-              "available",
-              "unavailable"
+              "adopted",
+              "fallback"
             ],
             "title": "Status",
             "type": "string"
-          },
-          "venue_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Venue Code"
           }
         },
         "required": [
-          "race_id",
-          "venue_code",
-          "race_number",
-          "post_time",
-          "has_results",
-          "status",
-          "reason",
-          "computed_at",
-          "odds_observed_at",
-          "odds_changed_after_compute",
-          "result_pending_at_compute",
-          "n_horses",
-          "n_exceeds_threshold",
-          "mix_status",
-          "n_exceeds_mix_threshold"
+          "preferred_model_version",
+          "effective_model_version",
+          "status"
         ],
-        "title": "MarketEvDayItem",
-        "type": "object"
-      },
-      "MarketEvDayResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "date": {
-            "format": "date",
-            "title": "Date",
-            "type": "string"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/MarketEvDayItem"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "mix_threshold": {
-            "title": "Mix Threshold",
-            "type": "number"
-          },
-          "model_version": {
-            "title": "Model Version",
-            "type": "string"
-          },
-          "n_available": {
-            "title": "N Available",
-            "type": "integer"
-          },
-          "n_computed": {
-            "title": "N Computed",
-            "type": "integer"
-          },
-          "n_races": {
-            "title": "N Races",
-            "type": "integer"
-          },
-          "threshold": {
-            "title": "Threshold",
-            "type": "number"
-          }
-        },
-        "required": [
-          "date",
-          "model_version",
-          "threshold",
-          "mix_threshold",
-          "n_races",
-          "n_computed",
-          "n_available",
-          "items"
-        ],
-        "title": "MarketEvDayResponse",
+        "title": "JrdbAdoptionInfo",
         "type": "object"
       },
       "MarketEvProspectiveResponse": {
@@ -4420,42 +4514,6 @@
           "last_eligible_race_date"
         ],
         "title": "MarketEvProspectiveResponse",
-        "type": "object"
-      },
-      "MarketEvUnavailable": {
-        "additionalProperties": false,
-        "description": "Typed empty state: not computed yet, the started field changed after the compute, or a\nstarted horse currently has no valid win odds (so the stored values must not be shown).",
-        "properties": {
-          "race_id": {
-            "title": "Race Id",
-            "type": "string"
-          },
-          "reason": {
-            "enum": [
-              "not_computed",
-              "field_changed",
-              "odds_unavailable"
-            ],
-            "title": "Reason",
-            "type": "string"
-          },
-          "status": {
-            "const": "unavailable",
-            "title": "Status",
-            "type": "string"
-          },
-          "threshold": {
-            "title": "Threshold",
-            "type": "number"
-          }
-        },
-        "required": [
-          "status",
-          "race_id",
-          "reason",
-          "threshold"
-        ],
-        "title": "MarketEvUnavailable",
         "type": "object"
       },
       "MarketMixAvailable": {
@@ -4749,6 +4807,196 @@
         "title": "ModelVersionRow",
         "type": "object"
       },
+      "Morning8Odds": {
+        "properties": {
+          "active_horses": {
+            "default": 0,
+            "title": "Active Horses",
+            "type": "integer"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "official_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official At"
+          },
+          "place_quoted_horses": {
+            "default": 0,
+            "title": "Place Quoted Horses",
+            "type": "integer"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rows": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Morning8OddsRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "scheduled_post_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled Post At"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "partial",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "win_quoted_horses": {
+            "default": 0,
+            "title": "Win Quoted Horses",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "race_id",
+          "status"
+        ],
+        "title": "Morning8Odds",
+        "type": "object"
+      },
+      "Morning8OddsRow": {
+        "properties": {
+          "entry_status": {
+            "enum": [
+              "started",
+              "cancelled",
+              "excluded"
+            ],
+            "title": "Entry Status",
+            "type": "string"
+          },
+          "horse_id": {
+            "title": "Horse Id",
+            "type": "string"
+          },
+          "horse_number": {
+            "title": "Horse Number",
+            "type": "integer"
+          },
+          "jockey_weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jockey Weight"
+          },
+          "place_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place High"
+          },
+          "place_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Low"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "weight_diff": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Diff"
+          },
+          "win_odds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Odds"
+          }
+        },
+        "required": [
+          "horse_id",
+          "horse_number",
+          "entry_status",
+          "win_odds",
+          "place_low",
+          "place_high"
+        ],
+        "title": "Morning8OddsRow",
+        "type": "object"
+      },
       "OddsBandReasonComponent": {
         "additionalProperties": false,
         "description": "Win odds in ``lo <= odds < hi``.",
@@ -4933,6 +5181,88 @@
           "has_next"
         ],
         "title": "Page[RaceSummary]",
+        "type": "object"
+      },
+      "PlacePurchaseCandidate": {
+        "properties": {
+          "horse_id": {
+            "title": "Horse Id",
+            "type": "string"
+          },
+          "horse_number": {
+            "title": "Horse Number",
+            "type": "integer"
+          },
+          "official_place_high": {
+            "title": "Official Place High",
+            "type": "number"
+          },
+          "official_place_low": {
+            "title": "Official Place Low",
+            "type": "number"
+          },
+          "place_probability": {
+            "title": "Place Probability",
+            "type": "number"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "horse_id",
+          "horse_number",
+          "place_probability",
+          "official_place_low",
+          "official_place_high",
+          "score"
+        ],
+        "title": "PlacePurchaseCandidate",
+        "type": "object"
+      },
+      "PlacePurchaseSelection": {
+        "properties": {
+          "candidate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlacePurchaseCandidate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimum_probability": {
+            "default": 0.45,
+            "title": "Minimum Probability",
+            "type": "number"
+          },
+          "odds_range_weight": {
+            "default": 0.25,
+            "title": "Odds Range Weight",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "evaluated",
+              "odds_unavailable",
+              "unsupported_field",
+              "outside_slot"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "default": 1.05,
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "PlacePurchaseSelection",
         "type": "object"
       },
       "PredictionResponse": {
@@ -5503,6 +5833,226 @@
           "is_estimated"
         ],
         "title": "PurchaseBetView",
+        "type": "object"
+      },
+      "PurchaseCandidate": {
+        "properties": {
+          "estimated_payout_yen": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Payout Yen"
+          },
+          "horse_id": {
+            "title": "Horse Id",
+            "type": "string"
+          },
+          "horse_number": {
+            "title": "Horse Number",
+            "type": "integer"
+          },
+          "morning_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Morning Rank"
+          },
+          "official_win_odds": {
+            "title": "Official Win Odds",
+            "type": "number"
+          },
+          "place_expected_return_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Expected Return High"
+          },
+          "place_expected_return_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Expected Return Low"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "win_probability": {
+            "title": "Win Probability",
+            "type": "number"
+          }
+        },
+        "required": [
+          "horse_id",
+          "horse_number",
+          "morning_rank",
+          "win_probability",
+          "official_win_odds",
+          "estimated_payout_yen",
+          "score",
+          "threshold"
+        ],
+        "title": "PurchaseCandidate",
+        "type": "object"
+      },
+      "PurchaseCandidateSlot": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decision_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Sha"
+          },
+          "forecast_as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast As Of"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "official_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official At"
+          },
+          "place_selection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlacePurchaseSelection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "slot": {
+            "enum": [
+              "ten_am",
+              "t90",
+              "t60",
+              "t30",
+              "t15",
+              "t5"
+            ],
+            "title": "Slot",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "not_applicable",
+              "unavailable",
+              "available",
+              "historical"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "status",
+          "reason",
+          "official_at",
+          "observed_at",
+          "decided_at",
+          "candidates"
+        ],
+        "title": "PurchaseCandidateSlot",
         "type": "object"
       },
       "PurchaseComparisonResponse": {
@@ -6273,6 +6823,62 @@
           "available"
         ],
         "title": "RaceDivergence",
+        "type": "object"
+      },
+      "RacePurchaseCandidates": {
+        "properties": {
+          "market_ev": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "available": "#/components/schemas/SourceMarketEvAvailable",
+                    "unavailable": "#/components/schemas/SourceMarketEvUnavailable"
+                  },
+                  "propertyName": "status"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SourceMarketEvAvailable"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SourceMarketEvUnavailable"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Ev"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseCandidateSlot"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "win_rank_selection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WinRankSelection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "race_id",
+          "slots"
+        ],
+        "title": "RacePurchaseCandidates",
         "type": "object"
       },
       "RaceSummary": {
@@ -7969,6 +8575,653 @@
         "title": "ShadowLogResponse",
         "type": "object"
       },
+      "SourceMarketEvAvailable": {
+        "additionalProperties": false,
+        "properties": {
+          "adoption": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JrdbAdoptionInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "horses": {
+            "items": {
+              "$ref": "#/components/schemas/HorseMarketEv"
+            },
+            "title": "Horses",
+            "type": "array"
+          },
+          "independent_heads": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndependentHeadsInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_pseudo": {
+            "const": true,
+            "title": "Is Pseudo",
+            "type": "boolean"
+          },
+          "logic_version": {
+            "title": "Logic Version",
+            "type": "string"
+          },
+          "mix": {
+            "discriminator": {
+              "mapping": {
+                "available": "#/components/schemas/MarketMixAvailable",
+                "unavailable": "#/components/schemas/MarketMixUnavailable"
+              },
+              "propertyName": "status"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MarketMixAvailable"
+              },
+              {
+                "$ref": "#/components/schemas/MarketMixUnavailable"
+              }
+            ],
+            "title": "Mix"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "odds_changed_after_compute": {
+            "title": "Odds Changed After Compute",
+            "type": "boolean"
+          },
+          "odds_observed_at": {
+            "format": "date-time",
+            "title": "Odds Observed At",
+            "type": "string"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "result_pending_at_compute": {
+            "title": "Result Pending At Compute",
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExclusiveSourceInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "const": "available",
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "race_id",
+          "model_version",
+          "logic_version",
+          "computed_at",
+          "odds_observed_at",
+          "odds_changed_after_compute",
+          "result_pending_at_compute",
+          "threshold",
+          "is_pseudo",
+          "mix",
+          "horses"
+        ],
+        "title": "SourceMarketEvAvailable",
+        "type": "object"
+      },
+      "SourceMarketEvDayItem": {
+        "additionalProperties": false,
+        "properties": {
+          "adoption": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JrdbAdoptionInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "has_results": {
+            "title": "Has Results",
+            "type": "boolean"
+          },
+          "mix_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "available",
+                  "unavailable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mix Status"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "n_exceeds_mix_threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Exceeds Mix Threshold"
+          },
+          "n_exceeds_threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Exceeds Threshold"
+          },
+          "n_horses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Horses"
+          },
+          "odds_changed_after_compute": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds Changed After Compute"
+          },
+          "odds_observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds Observed At"
+          },
+          "post_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Time"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "race_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Number"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "field_changed",
+                  "odds_unavailable",
+                  "source_unavailable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "result_pending_at_compute": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Pending At Compute"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "venue_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Venue Code"
+          }
+        },
+        "required": [
+          "race_id",
+          "venue_code",
+          "race_number",
+          "post_time",
+          "has_results",
+          "status",
+          "reason",
+          "computed_at",
+          "odds_observed_at",
+          "odds_changed_after_compute",
+          "result_pending_at_compute",
+          "n_horses",
+          "n_exceeds_threshold",
+          "mix_status",
+          "n_exceeds_mix_threshold"
+        ],
+        "title": "SourceMarketEvDayItem",
+        "type": "object"
+      },
+      "SourceMarketEvDayResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SourceMarketEvDayItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "mix_threshold": {
+            "title": "Mix Threshold",
+            "type": "number"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "n_available": {
+            "title": "N Available",
+            "type": "integer"
+          },
+          "n_computed": {
+            "title": "N Computed",
+            "type": "integer"
+          },
+          "n_races": {
+            "title": "N Races",
+            "type": "integer"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExclusiveSourceInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "model_version",
+          "threshold",
+          "mix_threshold",
+          "n_races",
+          "n_computed",
+          "n_available",
+          "items"
+        ],
+        "title": "SourceMarketEvDayResponse",
+        "type": "object"
+      },
+      "SourceMarketEvUnavailable": {
+        "additionalProperties": false,
+        "properties": {
+          "adoption": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JrdbAdoptionInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "not_computed",
+              "field_changed",
+              "odds_unavailable",
+              "source_unavailable"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExclusiveSourceInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "const": "unavailable",
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "race_id",
+          "reason",
+          "threshold"
+        ],
+        "title": "SourceMarketEvUnavailable",
+        "type": "object"
+      },
+      "StableForecast": {
+        "properties": {
+          "computed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "horses": {
+            "items": {
+              "$ref": "#/components/schemas/StableForecastHorse"
+            },
+            "title": "Horses",
+            "type": "array"
+          },
+          "input_as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input As Of"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "odds_observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds Observed At"
+          },
+          "odds_official_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Odds Official At"
+          },
+          "place_depth": {
+            "anyOf": [
+              {
+                "enum": [
+                  2,
+                  3
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Depth"
+          },
+          "race_date": {
+            "format": "date",
+            "title": "Race Date",
+            "type": "string"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_saved",
+                  "field_changed",
+                  "invalid_snapshot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "race_id",
+          "race_date"
+        ],
+        "title": "StableForecast",
+        "type": "object"
+      },
+      "StableForecastHorse": {
+        "properties": {
+          "horse_id": {
+            "title": "Horse Id",
+            "type": "string"
+          },
+          "horse_number": {
+            "title": "Horse Number",
+            "type": "integer"
+          },
+          "place_expected_return_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Expected Return High"
+          },
+          "place_expected_return_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Expected Return Low"
+          },
+          "place_probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Probability"
+          },
+          "top2_probability": {
+            "title": "Top2 Probability",
+            "type": "number"
+          },
+          "top3_probability": {
+            "title": "Top3 Probability",
+            "type": "number"
+          },
+          "win_expected_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Expected Return"
+          },
+          "win_probability": {
+            "title": "Win Probability",
+            "type": "number"
+          }
+        },
+        "required": [
+          "horse_id",
+          "horse_number",
+          "win_probability",
+          "top2_probability",
+          "top3_probability",
+          "place_probability"
+        ],
+        "title": "StableForecastHorse",
+        "type": "object"
+      },
       "StageDetail": {
         "additionalProperties": false,
         "description": "Prospective stage of one rule: enough to draw 「300 点不通過」 / 「観察中・判定待ち」.",
@@ -8150,6 +9403,172 @@
           "horse_id"
         ],
         "title": "WinOddsRow",
+        "type": "object"
+      },
+      "WinRankCandidate": {
+        "properties": {
+          "expected_return": {
+            "title": "Expected Return",
+            "type": "number"
+          },
+          "horse_id": {
+            "title": "Horse Id",
+            "type": "string"
+          },
+          "horse_number": {
+            "title": "Horse Number",
+            "type": "integer"
+          },
+          "market_rank": {
+            "title": "Market Rank",
+            "type": "integer"
+          },
+          "model_rank": {
+            "title": "Model Rank",
+            "type": "integer"
+          },
+          "official_win_odds": {
+            "title": "Official Win Odds",
+            "type": "number"
+          },
+          "win_probability": {
+            "title": "Win Probability",
+            "type": "number"
+          }
+        },
+        "required": [
+          "horse_id",
+          "horse_number",
+          "win_probability",
+          "official_win_odds",
+          "expected_return",
+          "model_rank",
+          "market_rank"
+        ],
+        "title": "WinRankCandidate",
+        "type": "object"
+      },
+      "WinRankDay": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WinRankDayItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "items"
+        ],
+        "title": "WinRankDay",
+        "type": "object"
+      },
+      "WinRankDayItem": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "horse_numbers": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Horse Numbers",
+            "type": "array"
+          },
+          "race_id": {
+            "title": "Race Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "race_id",
+          "expires_at",
+          "horse_numbers"
+        ],
+        "title": "WinRankDayItem",
+        "type": "object"
+      },
+      "WinRankSelection": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/WinRankCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "unavailable",
+              "evaluated",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "candidates"
+        ],
+        "title": "WinRankSelection",
         "type": "object"
       }
     }
@@ -8684,7 +10103,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MarketEvDayResponse"
+                  "$ref": "#/components/schemas/SourceMarketEvDayResponse"
                 }
               }
             },
@@ -8840,6 +10259,49 @@
         "summary": "Importance",
         "tags": [
           "importance"
+        ]
+      }
+    },
+    "/api/v1/purchase-candidates/day": {
+      "get": {
+        "operationId": "win_rank_day_api_v1_purchase_candidates_day_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WinRankDay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Win Rank Day",
+        "tags": [
+          "market-ev"
         ]
       }
     },
@@ -9196,6 +10658,48 @@
         ]
       }
     },
+    "/api/v1/races/{race_id}/eve-forecast": {
+      "get": {
+        "operationId": "eve_forecast_api_v1_races__race_id__eve_forecast_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "race_id",
+            "required": true,
+            "schema": {
+              "title": "Race Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EveForecast"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Eve Forecast",
+        "tags": [
+          "eve-forecast"
+        ]
+      }
+    },
     "/api/v1/races/{race_id}/market-ev": {
       "get": {
         "operationId": "race_market_ev_api_v1_races__race_id__market_ev_get",
@@ -9217,17 +10721,17 @@
                 "schema": {
                   "discriminator": {
                     "mapping": {
-                      "available": "#/components/schemas/MarketEvAvailable",
-                      "unavailable": "#/components/schemas/MarketEvUnavailable"
+                      "available": "#/components/schemas/SourceMarketEvAvailable",
+                      "unavailable": "#/components/schemas/SourceMarketEvUnavailable"
                     },
                     "propertyName": "status"
                   },
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/MarketEvAvailable"
+                      "$ref": "#/components/schemas/SourceMarketEvAvailable"
                     },
                     {
-                      "$ref": "#/components/schemas/MarketEvUnavailable"
+                      "$ref": "#/components/schemas/SourceMarketEvUnavailable"
                     }
                   ],
                   "title": "Response Race Market Ev Api V1 Races  Race Id  Market Ev Get"
@@ -9250,6 +10754,48 @@
         "summary": "Race Market Ev",
         "tags": [
           "market-ev"
+        ]
+      }
+    },
+    "/api/v1/races/{race_id}/morning8-odds": {
+      "get": {
+        "operationId": "morning8_odds_api_v1_races__race_id__morning8_odds_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "race_id",
+            "required": true,
+            "schema": {
+              "title": "Race Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Morning8Odds"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Morning8 Odds",
+        "tags": [
+          "odds"
         ]
       }
     },
@@ -9409,6 +10955,48 @@
         ]
       }
     },
+    "/api/v1/races/{race_id}/purchase-candidates": {
+      "get": {
+        "operationId": "race_purchase_candidates_api_v1_races__race_id__purchase_candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "race_id",
+            "required": true,
+            "schema": {
+              "title": "Race Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RacePurchaseCandidates"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Race Purchase Candidates",
+        "tags": [
+          "market-ev"
+        ]
+      }
+    },
     "/api/v1/races/{race_id}/recommendations": {
       "get": {
         "operationId": "recommendations_api_v1_races__race_id__recommendations_get",
@@ -9448,6 +11036,48 @@
         "summary": "Recommendations",
         "tags": [
           "recommendations"
+        ]
+      }
+    },
+    "/api/v1/races/{race_id}/stable-forecast": {
+      "get": {
+        "operationId": "stable_forecast_api_v1_races__race_id__stable_forecast_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "race_id",
+            "required": true,
+            "schema": {
+              "title": "Race Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StableForecast"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stable Forecast",
+        "tags": [
+          "stable-forecast"
         ]
       }
     },

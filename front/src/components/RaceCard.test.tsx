@@ -1,10 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import type { MarketEvDayItem, RaceSummary } from "../api/types";
-import { marketEvDayItemFixture } from "../tests/fixtures";
-import { RaceCard, marketEvHint } from "./RaceCard";
+import type { MarketEvDayItem, RaceSummary, WinRankDayItem } from "../api/types";
+import { forecastStatus, RaceCard } from "./RaceCard";
 
 const base: RaceSummary = {
   race_id: "202505040301",
@@ -18,10 +17,10 @@ const base: RaceSummary = {
   has_results: true,
 };
 
-function renderCard(race: RaceSummary, marketEv?: MarketEvDayItem | null) {
+function renderCard(race: RaceSummary, winRank?: WinRankDayItem) {
   return render(
     <MemoryRouter>
-      <RaceCard race={race} marketEv={marketEv} />
+      <RaceCard race={race} winRank={winRank} />
     </MemoryRouter>,
   );
 }
@@ -38,56 +37,79 @@ describe("RaceCard post time", () => {
   });
 });
 
-// B7: the day listing's 期待回収率 hint — counts and state only, never a per-horse value.
-describe("RaceCard 期待回収率 hint (B7)", () => {
-  it("draws nothing while the day listing is unknown (loading / failed)", () => {
-    renderCard(base);
-    expect(screen.queryByTestId("race-card-ev")).toBeNull();
-  });
-
-  it("says 未計算 for a race the day listing does not contain", () => {
-    renderCard(base, null);
-    expect(screen.getByLabelText("期待回収率の状態")).toHaveTextContent("期待回収率 未計算");
-  });
-
-  it("shows the compute time (JST, time only on the race day) and both counts", () => {
-    renderCard(base, marketEvDayItemFixture({
-      computed_at: "2025-10-11T00:15:00Z", n_exceeds_threshold: 1, n_exceeds_mix_threshold: 3,
-    }));
-    const hint = screen.getByTestId("race-card-ev");
-    expect(hint).toHaveTextContent("期待回収率 09:15 計算");
-    expect(hint).toHaveTextContent("120%超 1頭");
-    expect(hint).toHaveTextContent("混合100%超 3頭");
-    expect(hint).not.toHaveTextContent("オッズ変動");
-    // no per-horse figure and no buying language leaks into the card
-    expect(hint.textContent).not.toMatch(/%\d|×|おすすめ|買うべき|妙味|儲/);
-  });
-
-  it("says 混合なし when the mixed column is unavailable; a later odds move is noted only before the result", () => {
-    const moved = marketEvDayItemFixture({
-      mix_status: "unavailable", n_exceeds_mix_threshold: null, odds_changed_after_compute: true,
-      has_results: false,
-    });
-    // computed on another day than the race → the full JST date-time
-    expect(marketEvHint(moved, "2008-06-02")).toBe(
-      "期待回収率 2008/06/01 10:15 計算 · 120%超 1頭 · 混合なし · 計算後にオッズ変動",
-    );
-    // after the result the stored odds are the official final ones: the move is not news
-    expect(marketEvHint({ ...moved, has_results: true }, "2008-06-01")).toBe(
-      "期待回収率 10:15 計算 · 120%超 1頭 · 混合なし",
-    );
-  });
-
-  it("maps the unavailable reasons to neutral text without counts", () => {
-    const unavailable = (reason: "field_changed" | "odds_unavailable") =>
-      marketEvDayItemFixture({
-        status: "unavailable", reason, computed_at: null, odds_observed_at: null,
-        odds_changed_after_compute: null, result_pending_at_compute: null, n_horses: null,
-        n_exceeds_threshold: null, mix_status: null, n_exceeds_mix_threshold: null,
+describe("RaceCard 単勝候補", () => {
+  it("shows candidate horse numbers and hides them at the cutoff without a reload", () => {
+    vi.useFakeTimers();
+    try {
+      const expires = Date.parse("2025-10-11T01:00:00Z");
+      vi.setSystemTime(expires - 1000);
+      renderCard({ ...base, has_results: false }, {
+        race_id: base.race_id, horse_numbers: [2, 8], expires_at: new Date(expires).toISOString(),
       });
-    expect(marketEvHint(unavailable("field_changed"))).toBe(
-      "期待回収率 再計算待ち(出走馬が変わりました)",
+      expect(screen.getByText("単勝候補 2番・8番")).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1000));
+      expect(screen.queryByText("単勝候補 2番・8番")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("hides candidates for a completed race", () => {
+    renderCard(base, {
+      race_id: base.race_id, horse_numbers: [2], expires_at: new Date(Date.now() + 10_000).toISOString(),
+    });
+    expect(screen.queryByText(/単勝候補/)).not.toBeInTheDocument();
+  });
+});
+
+describe("RaceCard 予測の状態", () => {
+  const item: MarketEvDayItem = {
+    race_id: base.race_id,
+    venue_code: "05",
+    race_number: 1,
+    post_time: "2025-10-11T01:05:00Z",
+    has_results: false,
+    model_version: "m",
+    status: "available",
+    reason: null,
+    computed_at: "2025-10-11T00:22:03Z",
+    odds_observed_at: "2025-10-11T00:21:48Z",
+    odds_changed_after_compute: false,
+    result_pending_at_compute: true,
+    n_horses: 16,
+    n_exceeds_threshold: 3,
+    mix_status: "available",
+    n_exceeds_mix_threshold: 2,
+  };
+
+  it("shows when the prediction and its odds were made, without expected-return counts", () => {
+    render(
+      <MemoryRouter>
+        <RaceCard race={{ ...base, has_results: false }} forecast={item} />
+      </MemoryRouter>,
     );
-    expect(marketEvHint(unavailable("odds_unavailable"))).toBe("期待回収率 単勝オッズ未取得");
+    const line = screen.getByTestId("race-card-forecast");
+    expect(line).toHaveTextContent("予測 09:22 更新 · オッズ 09:21 時点");
+    expect(line.textContent).not.toMatch(/120%|混合|頭/);
+  });
+
+  it("names the other states and draws nothing while the day is unknown", () => {
+    expect(forecastStatus(undefined, base.race_date)).toBeNull();
+    expect(forecastStatus(null, base.race_date)).toBe("予測なし");
+    const missing: MarketEvDayItem = { ...item, status: "unavailable", computed_at: null, odds_observed_at: null };
+    expect(forecastStatus({ ...missing, reason: "field_changed" }, base.race_date)).toBe(
+      "予測 再計算待ち(出走馬が変わりました)",
+    );
+    expect(forecastStatus({ ...missing, reason: "odds_unavailable" }, base.race_date)).toBe(
+      "予測なし(単勝オッズ未取得)",
+    );
+    expect(forecastStatus({ ...missing, reason: "source_unavailable" }, base.race_date)).toBe("予測なし");
+  });
+
+  it("flags an odds move after the prediction only before the result, and dates another day", () => {
+    const moved = { ...item, odds_changed_after_compute: true };
+    expect(forecastStatus(moved, base.race_date)).toContain("更新後にオッズ変動");
+    expect(forecastStatus({ ...moved, has_results: true }, base.race_date)).not.toContain("オッズ変動");
+    expect(forecastStatus(item, "2025-10-12")).toBe("予測 2025/10/11 09:22 更新 · オッズ 2025/10/11 09:21 時点");
   });
 });

@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { RefreshButton } from "./RefreshButton";
 import { server } from "../tests/server";
@@ -19,26 +19,25 @@ function accept() {
   );
 }
 
-function job(status: string) {
+function job(status: string, reason?: string) {
   return HttpResponse.json({ job_id: JOB, job_type: "refresh_race", status, scope: "race",
-    scope_value: RID, retry_count: 0 });
+    scope_value: RID, retry_count: 0, reason });
 }
 
+afterEach(() => vi.restoreAllMocks());
+
 describe("RefreshButton", () => {
-  it("tracks a queued probability update separately from ROI and refetches after it finishes", async () => {
+  it("ignores retired prediction jobs while following the ROI recompute", async () => {
     const PREDICT = "44444444-4444-4444-4444-444444444444";
     const ER = "55555555-5555-5555-5555-555555555555";
-    let predictionStatus = "running";
+    let retiredPolls = 0;
     server.use(
       http.post(`${BASE}/races/${RID}/refresh`, () => accept()),
       http.get(`${BASE}/jobs/${JOB}`, () => HttpResponse.json({
-        job_id: JOB, job_type: "refresh_race", status: "partial", scope: "race",
+        job_id: JOB, job_type: "refresh_race", status: "succeeded", scope: "race",
         scope_value: RID, retry_count: 0, prediction_job_id: PREDICT, followup_job_id: ER,
       })),
-      http.get(`${BASE}/jobs/${PREDICT}`, () => HttpResponse.json({
-        job_id: PREDICT, job_type: "predict", status: predictionStatus,
-        scope: "race", scope_value: RID, retry_count: 0,
-      })),
+      http.get(`${BASE}/jobs/${PREDICT}`, () => { retiredPolls++; return job("succeeded"); }),
       http.get(`${BASE}/jobs/${ER}`, () => HttpResponse.json({
         job_id: ER, job_type: "expected_return", status: "succeeded",
         scope: "date", scope_value: "2024-06-05", retry_count: 0,
@@ -47,32 +46,12 @@ describe("RefreshButton", () => {
     const { queryClient } = renderWithProviders(<RefreshButton raceId={RID} pollMs={10} />);
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     await userEvent.click(screen.getByRole("button", { name: "データ更新" }));
-    await screen.findByText("確率予測を更新中…");
+    await screen.findByText("更新完了");
     const calls = (key: string) => invalidate.mock.calls.filter(([filter]) => filter?.queryKey?.[0] === key).length;
     await waitFor(() => expect(calls("market-ev")).toBe(2));
-    expect(calls("predictions")).toBe(1);
-    predictionStatus = "succeeded";
-    await screen.findByText("確率予測も更新済み");
-    await waitFor(() => expect(calls("predictions")).toBe(2));
-  });
-
-  it("surfaces an automatic probability failure without hiding completed data refresh", async () => {
-    const PREDICT = "66666666-6666-6666-6666-666666666666";
-    server.use(
-      http.post(`${BASE}/races/${RID}/refresh`, () => accept()),
-      http.get(`${BASE}/jobs/${JOB}`, () => HttpResponse.json({
-        job_id: JOB, job_type: "refresh_race", status: "succeeded", scope: "race",
-        scope_value: RID, retry_count: 0, prediction_job_id: PREDICT,
-      })),
-      http.get(`${BASE}/jobs/${PREDICT}`, () => HttpResponse.json({
-        job_id: PREDICT, job_type: "predict", status: "failed",
-        scope: "race", scope_value: RID, retry_count: 0,
-      })),
-    );
-    renderWithProviders(<RefreshButton raceId={RID} pollMs={10} />);
-    await userEvent.click(screen.getByRole("button", { name: "データ更新" }));
-    await screen.findByText("確率予測の更新に失敗しました");
-    expect(screen.getByText("更新完了")).toBeInTheDocument();
+    expect(calls("predictions")).toBe(0);
+    expect(retiredPolls).toBe(0);
+    expect(screen.queryByText(/確率予測/)).toBeNull();
   });
 
   it("enqueues, polls to success, and reaches 更新完了", async () => {
@@ -90,6 +69,38 @@ describe("RefreshButton", () => {
     );
   });
 
+  it("uses the eve job before midnight in JST and standard refresh after midnight", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-28T14:59:59Z"));
+    const dayJobId = "99999999-9999-9999-9999-999999999999";
+    const evePost = vi.fn(() => accept());
+    const dayPost = vi.fn(() => HttpResponse.json({ job_id: dayJobId }, { status: 202 }));
+    server.use(
+      http.post(`${BASE}/races/${RID}/eve-forecast`, evePost),
+      http.post(`${BASE}/races/${RID}/refresh`, dayPost),
+      http.get(`${BASE}/jobs/${JOB}`, () => HttpResponse.json({ status: "succeeded", job_type: "eve_forecast" })),
+      http.get(`${BASE}/jobs/${dayJobId}`, () => job("succeeded")),
+    );
+    const { queryClient } = renderWithProviders(
+      <RefreshButton raceId={RID} raceDate="2026-11-29" pollMs={10} />,
+    );
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const button = screen.getByRole("button", { name: "データ更新" });
+
+    await userEvent.click(button);
+    expect(await screen.findByText("前日予測を更新しました")).toBeInTheDocument();
+    expect(evePost).toHaveBeenCalledTimes(1);
+    expect(dayPost).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["eve-forecast", RID] });
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ["market-ev", RID] });
+
+    now.mockReturnValue(Date.parse("2026-11-28T15:00:00Z"));
+    await userEvent.click(button);
+    expect(await screen.findByText("更新完了")).toBeInTheDocument();
+    expect(evePost).toHaveBeenCalledTimes(1);
+    expect(dayPost).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["market-ev", RID] });
+  });
+
   it("shows 対象なし for a skipped terminal status", async () => {
     server.use(
       http.post(`${BASE}/races/${RID}/refresh`, () => accept()),
@@ -100,7 +111,21 @@ describe("RefreshButton", () => {
     expect(await screen.findByText("対象なし")).toBeInTheDocument();
   });
 
-  it("on success refetches race, odds, predictions AND 期待回収率 (the views a refresh feeds)", async () => {
+  it.each([
+    ["failed", "OFFICIAL_PERSON_CROSSWALK_REQUIRED", "更新保留（騎手変更後の騎手を予測データに照合できません）"],
+    ["skipped", "OFFICIAL_RACE_NOT_PUBLISHED", "更新保留（JRA公式の全頭結果を確認できていません）"],
+    ["failed", "OFFICIAL_CURRENT_PRICE_REQUIRED", "更新保留（JRA公式の当日単勝オッズを確認できていません）"],
+  ])("explains an official data hold for a %s job", async (status, reason, message) => {
+    server.use(
+      http.post(`${BASE}/races/${RID}/refresh`, () => accept()),
+      http.get(`${BASE}/jobs/${JOB}`, () => job(status, reason)),
+    );
+    renderWithProviders(<RefreshButton raceId={RID} pollMs={10} />);
+    await userEvent.click(screen.getByRole("button", { name: "データ更新" }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it("on success refetches race, odds and 期待回収率 (the views a refresh feeds)", async () => {
     server.use(
       http.post(`${BASE}/races/${RID}/refresh`, () => accept()),
       http.get(`${BASE}/jobs/${JOB}`, () => job("succeeded")),
@@ -114,7 +139,7 @@ describe("RefreshButton", () => {
     const keys = invalidate.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey));
     expect(keys).toContain(JSON.stringify(["race", RID]));
     expect(keys).toContain(JSON.stringify(["odds", RID]));
-    expect(keys).toContain(JSON.stringify(["predictions", RID]));
+    expect(keys).not.toContain(JSON.stringify(["predictions", RID]));
     // Feature 137: the market-aware expected return is recomputed by ops after a refresh
     expect(keys).toContain(JSON.stringify(["market-ev", RID]));
     // Feature 138: the 注目条件 view reads the same recompute (current values, chip_now, voids)

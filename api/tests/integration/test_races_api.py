@@ -5,6 +5,8 @@ from __future__ import annotations
 import datetime
 
 import pytest
+from horseracing_db.models import Jockey, RaceHorse, RaceResult
+from sqlalchemy import select
 
 from tests._synth import seed_model, seed_race
 
@@ -73,3 +75,35 @@ def test_race_detail_and_404_422(client, session):
 
     assert client.get("/api/v1/races/200806019999").status_code == 404   # not found
     assert client.get("/api/v1/races/bad-id").status_code == 422          # bad format
+
+
+def test_race_detail_uses_official_jockey_display_after_results(client, session):
+    race_id = "200806010101"
+    seed_model(session)
+    seed_race(session, race_id=race_id, horses=_HORSES)
+    entry = session.scalar(select(RaceHorse).where(
+        RaceHorse.race_id == race_id, RaceHorse.horse_number == 1,
+    ))
+    session.add(Jockey(jockey_id="01234", jockey_name="出馬表の騎手"))
+    session.flush()
+    entry.jockey_id = "01234"
+    entry.jockey_weight = 58
+    session.commit()
+
+    def first_horse():
+        return client.get(f"/api/v1/races/{race_id}").json()["horses"][0]
+
+    before = first_horse()
+    assert (before["jockey_name"], before["jockey_weight"], before["jockey_id"]) == (
+        "出馬表の騎手", 58, "01234",
+    )
+
+    session.add(RaceResult(
+        race_id=race_id, horse_id=entry.horse_id, finish_order=1,
+        jra_jockey_name="確定結果の騎手", jra_jockey_weight=56,
+    ))
+    session.commit()
+    after = first_horse()
+    assert (after["jockey_name"], after["jockey_weight"], after["jockey_id"]) == (
+        "確定結果の騎手", 56, None,
+    )

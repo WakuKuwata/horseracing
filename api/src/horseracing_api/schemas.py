@@ -58,15 +58,15 @@ class HorseEntry(BaseModel):
     entry_status: str
     age: int | None = None
     sex: str | None = None
-    jockey_id: str | None = None      # Feature 029: jockey-profile link (None / nk: = no link)
+    jockey_id: str | None = None  # Feature 029: jockey-profile link (None / nk: = no link)
     jockey_name: str | None = None
-    trainer_id: str | None = None     # Feature 029
+    trainer_id: str | None = None  # Feature 029
     trainer_name: str | None = None
-    jockey_weight: float | None = None   # 斤量 (carried weight)
-    weight: int | None = None            # 馬体重 (body weight)
-    weight_diff: int | None = None       # 増減
-    odds: float | None = None            # 単勝オッズ (real, latest)
-    popularity: int | None = None        # 人気
+    jockey_weight: float | None = None  # 斤量 (carried weight)
+    weight: int | None = None  # 馬体重 (body weight)
+    weight_diff: int | None = None  # 増減
+    odds: float | None = None  # 単勝オッズ (real, latest)
+    popularity: int | None = None  # 人気
 
 
 class RaceDetail(RaceSummary):
@@ -86,14 +86,14 @@ class HorseProfile(BaseModel):
     sire_name: str | None = None
     dam_name: str | None = None
     damsire_name: str | None = None
-    starts: int = 0                      # 出走数 (entry_status='started')
-    wins: int = 0                        # 1着
-    seconds_in: int = 0                  # 2着以内 (連対)
-    shows_in: int = 0                    # 3着以内 (複勝)
-    win_rate: float | None = None        # wins / starts (starts=0 -> null)
-    quinella_rate: float | None = None   # seconds_in / starts
-    show_rate: float | None = None       # shows_in / starts
-    avg_finish: float | None = None      # 完走のみの平均着順
+    starts: int = 0  # 出走数 (entry_status='started')
+    wins: int = 0  # 1着
+    seconds_in: int = 0  # 2着以内 (連対)
+    shows_in: int = 0  # 3着以内 (複勝)
+    win_rate: float | None = None  # wins / starts (starts=0 -> null)
+    quinella_rate: float | None = None  # seconds_in / starts
+    show_rate: float | None = None  # shows_in / starts
+    avg_finish: float | None = None  # 完走のみの平均着順
 
 
 class HorseHistoryRow(BaseModel):
@@ -110,7 +110,7 @@ class HorseHistoryRow(BaseModel):
     odds: float | None = None
     entry_status: str | None = None
     finish_order: int | None = None
-    finish_time_sec: float | None = None   # finish_time (Interval) -> 秒
+    finish_time_sec: float | None = None  # finish_time (Interval) -> 秒
     last_3f: float | None = None
     result_status: str | None = None
 
@@ -118,7 +118,7 @@ class HorseHistoryRow(BaseModel):
 class JockeyProfile(BaseModel):
     jockey_id: str
     jockey_name: str | None = None
-    mounts: int = 0                      # 騎乗数 (started)
+    mounts: int = 0  # 騎乗数 (started)
     wins: int = 0
     seconds_in: int = 0
     shows_in: int = 0
@@ -181,7 +181,7 @@ class Explanation(BaseModel):
 class HorsePrediction(BaseModel):
     horse_number: int | None = None
     horse_id: str
-    win: float | None = None        # model p (009 canonical field)
+    win: float | None = None  # model p (009 canonical field)
     top2: float | None = None
     top3: float | None = None
     # Feature 021 US1: market-implied win prob q (vote-share), computed on the SAME canonical field
@@ -437,10 +437,10 @@ class OddsResponse(BaseModel):
 
 # --- recommendations (persisted SELECT only, exotic bet types only) ---------
 class RecommendationRow(BaseModel):
-    recommendation_id: str          # Feature 043: stable row id (front list key; dedup-safe)
+    recommendation_id: str  # Feature 043: stable row id (front list key; dedup-safe)
     bet_type: str
     selection: list[int]
-    stake_fraction: float | None = None   # Feature 043: Kelly effective fraction (016); NULL=flat
+    stake_fraction: float | None = None  # Feature 043: Kelly effective fraction (016); NULL=flat
     market_odds_used: float | None = None
     estimated_market_odds_used: float | None = None
     is_estimated_odds: bool
@@ -451,18 +451,19 @@ class RecommendationRow(BaseModel):
     computed_at: datetime.datetime
     prediction_run_id: str
     # Feature 049: retrospective WIN backtest (real odds, NOT pseudo). win-only; null otherwise.
-    settled: bool = False              # race has an official result
-    hit: bool | None = None            # recommended horse finished 1st (null = void / unsettled)
-    dead_heat: bool = False            # 1st was a dead heat (real dividend is split)
+    settled: bool = False  # race has an official result
+    hit: bool | None = None  # recommended horse finished 1st (null = void / unsettled)
+    dead_heat: bool = False  # 1st was a dead heat (real dividend is split)
     # Feature 075: FROZEN market_odds_used = counterfactual snapshot (NOT closing).
     counterfactual_snapshot_gross_return: float | None = None  # frozen odds if hit else 0.0
-    counterfactual_snapshot_net_return: float | None = None    # gross - 1
+    counterfactual_snapshot_net_return: float | None = None  # gross - 1
     valuation_basis: str | None = None  # "frozen_snapshot_odds" when settled (provenance, 075)
 
 
 class FavoriteBaseline(BaseModel):
     """Feature 064: the market baseline (flat-bet the favorite) realised for THIS race. Honest
     reference line — NOT a profit strategy. All-null when unsettled / no priced horse."""
+
     horse_number: int | None = None
     odds: float | None = None
     settled: bool = False
@@ -494,6 +495,7 @@ class ShadowLogMonth(BaseModel):
 class ShadowLogResponse(BaseModel):
     """Feature 065: prospective shadow-betting log roll-up (real bettable frozen odds; prospective;
     NOT closing; NOT a profit claim). Empty (n_prospective=0) ⇒ instrument still filling."""
+
     n_prospective: int = 0
     n_settled: int = 0
     n_hit: int = 0
@@ -515,15 +517,15 @@ class CalibrationBin(BaseModel):
     pred_hi: float
     pred_mean: float | None = None
     realized_rate: float | None = None
-    realized_ci_low: float | None = None   # Wilson interval (count-aware, FR-006b)
+    realized_ci_low: float | None = None  # Wilson interval (count-aware, FR-006b)
     realized_ci_high: float | None = None
     count: int
-    suppressed: bool = False               # too few samples -> not plotted (R5)
+    suppressed: bool = False  # too few samples -> not plotted (R5)
 
 
 class CalibrationResponse(BaseModel):
     model_version: str
-    oos: bool = True                       # walk-forward OOS only (never in-sample, R2)
+    oos: bool = True  # walk-forward OOS only (never in-sample, R2)
     source: Literal["walk_forward_oos"] = "walk_forward_oos"
     label: str = "win"
     valid_years: list[int] = []
@@ -575,7 +577,7 @@ class ModelVersionRow(BaseModel):
     train_through: str | None = None
     n_model_rows: int | None = None
     git_sha: str | None = None
-    adopted: bool | None = None          # adoption-gate verdict at save time
+    adopted: bool | None = None  # adoption-gate verdict at save time
     # whether the per-model detail endpoints have content (021 calibration / 040 importance)
     has_calibration: bool = False
     has_importance: bool = False
@@ -678,7 +680,7 @@ class SegmentEdgeRow(BaseModel):
     win_rate: float
     logloss_p: float
     logloss_q: float
-    gap: float          # logloss_p − logloss_q; positive = the market is better here
+    gap: float  # logloss_p − logloss_q; positive = the market is better here
     mean_p: float
     mean_q: float
 
@@ -690,7 +692,7 @@ class SegmentEdgeResponse(BaseModel):
     date_to: datetime.date | None = None
     logic_version: str
     n_horses: int
-    note: str            # 047 standing disclaimer (SECONDARY, pre-registered, not a buy signal)
+    note: str  # 047 standing disclaimer (SECONDARY, pre-registered, not a buy signal)
     rows: list[SegmentEdgeRow] = []
 
 
@@ -700,6 +702,7 @@ class SegmentEdgeResponse(BaseModel):
 # defaults — `model_validate` with extra="forbid" and NO silent defaults is the countermeasure,
 # not the trap. Every model below forbids unknown keys; the payload's own contract version is
 # checked BEFORE validation; a malformed persisted run fails closed (typed 409), never nulls.
+
 
 class SaCIBlock(BaseModel):
     model_config = {"extra": "forbid"}
@@ -806,7 +809,7 @@ class SaRaceAxis(BaseModel):
     family: str
     grain: Literal["race"]
     origin: str
-    definition: dict          # frozen boundary spec — intentionally schemaless (hash-compared)
+    definition: dict  # frozen boundary spec — intentionally schemaless (hash-compared)
     mask_definition_hash: str
     buckets: dict[str, SaRaceBucket]
 
@@ -912,8 +915,8 @@ class PurchaseRecordView(BaseModel):
     race_id: str
     race_date: datetime.date
     record_id: str
-    kind: str                          # base kind of the effective chain
-    result_pending_at_record: bool     # 記録時に結果取込前だった(観測事実 — 発走前の主張ではない)
+    kind: str  # base kind of the effective chain
+    result_pending_at_record: bool  # 記録時に結果取込前だった(観測事実 — 発走前の主張ではない)
     recorded_at: datetime.datetime
     n_corrections: int
     was_voided: bool
@@ -932,7 +935,7 @@ class ComparisonPoint(BaseModel):
     model_config = {"extra": "forbid"}
     race_id: str
     race_date: datetime.date
-    net_yen: float | None = None            # None = この点は算出不能(政策線: snapshot 無し等)
+    net_yen: float | None = None  # None = この点は算出不能(政策線: snapshot 無し等)
     cumulative_net_yen: float | None = None  # 算出可能点のみの累積
 
 
@@ -948,13 +951,13 @@ class ComparisonCumulative(BaseModel):
     actual: float
     policy: float
     no_bet: float = 0.0
-    diff_actual_vs_policy: float | None = None   # None = 政策線が 1 点も算出できない期間
+    diff_actual_vs_policy: float | None = None  # None = 政策線が 1 点も算出できない期間
     diff_actual_vs_no_bet: float
 
 
 class ComparisonCoverage(BaseModel):
     model_config = {"extra": "forbid"}
-    overall: float | None = None        # None = 期間内に開催レースが無い(0 除算を偽装しない)
+    overall: float | None = None  # None = 期間内に開催レースが無い(0 除算を偽装しない)
     pre_ingestion: float | None = None
     post_ingestion: float | None = None
     n_all_races: int
@@ -973,7 +976,7 @@ class PurchaseComparisonResponse(BaseModel):
 
     model_config = {"extra": "forbid"}
     as_of: datetime.datetime
-    scope: str                          # all / win_only
+    scope: str  # all / win_only
     include_post_hoc: bool
     series: ComparisonSeries
     cumulative: ComparisonCumulative
@@ -991,9 +994,23 @@ class PurchaseComparisonResponse(BaseModel):
 
 # --- Feature 137: market-aware expected return (期待回収率) ------------------------------
 # The values come from a SEPARATE market-aware model (current win odds are among its inputs), so the
-# response is independent of the win-probability model selection. win_prob is never exposed
-# (constitution IV: the raw binary output is not race-normalized and must not read as a 1着率).
+# response is independent of the legacy win model. On 2026-11-15 the user adopted its raw
+# ROI probability (expected_return / odds_used) as the primary win display, without normalization.
 # Strict schemas (extra="forbid", no silent defaults) are the 075 splat-null countermeasure.
+
+
+class IndependentHeadsInfo(BaseModel):
+    """Independent place heads adopted for prediction accuracy; ROI remains unconfirmed."""
+
+    model_config = {"extra": "forbid"}
+
+    status: Literal["available", "partial", "unavailable"]
+    model_version: str | None
+    reason: str | None
+    computed_at: datetime.datetime | None = None
+    activation_sha256: str | None = None
+    basis: Literal["accuracy_display"] = "accuracy_display"
+    roi_validation: Literal["not_confirmed"] = "not_confirmed"
 
 
 class HorseMarketEv(BaseModel):
@@ -1014,6 +1031,11 @@ class HorseMarketEv(BaseModel):
     expected_return_mix: float | None
     #: strictly greater than ``mix.threshold`` (1.0); null when ``mix`` is unavailable
     exceeds_mix_threshold: bool | None
+    #: Raw independently trained probabilities, bound to this winner run and quote. Both null
+    #: when missing, stale or not ordered with the displayed raw ROI win probability.
+    top2_prob: float | None = Field(default=None, ge=0, le=1)
+    top3_prob: float | None = Field(default=None, ge=0, le=1)
+    heads_reason: str | None = None
 
 
 class MarketMixAvailable(BaseModel):
@@ -1050,6 +1072,19 @@ MarketMix = Annotated[
 ]
 
 
+class JrdbAdoptionInfo(BaseModel):
+    """Actual effective series under the user's separate production adoption decision."""
+
+    model_config = {"extra": "forbid"}
+
+    preferred_model_version: str
+    effective_model_version: str
+    status: Literal["adopted", "fallback"]
+    reason: str | None = None
+    basis: Literal["user_exception"] = "user_exception"
+    prospective_validation: Literal["pending"] = "pending"
+
+
 class MarketEvAvailable(BaseModel):
     """Stored market-aware expected returns for every started horse of the race + provenance."""
 
@@ -1070,6 +1105,8 @@ class MarketEvAvailable(BaseModel):
     is_pseudo: Literal[True]
     #: Feature 141: the parallel market-mixed column's provenance (or why it is absent)
     mix: MarketMix
+    independent_heads: IndependentHeadsInfo | None = None
+    adoption: JrdbAdoptionInfo | None = Field(default=None, exclude_if=lambda value: value is None)
     #: horse_number ascending (nulls last, then horse_id)
     horses: list[HorseMarketEv]
 
@@ -1104,6 +1141,7 @@ class MarketEvUnavailable(BaseModel):
     race_id: str
     reason: Literal["not_computed", "field_changed", "odds_unavailable"]
     threshold: float
+    adoption: JrdbAdoptionInfo | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 MarketEvResponse = Annotated[
@@ -1130,6 +1168,8 @@ class MarketEvDayItem(BaseModel):
     model_config = {"extra": "forbid"}
 
     race_id: str
+    model_version: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    adoption: JrdbAdoptionInfo | None = Field(default=None, exclude_if=lambda value: value is None)
     venue_code: str | None
     race_number: int | None
     post_time: datetime.datetime | None
@@ -1153,8 +1193,12 @@ class MarketEvDayItem(BaseModel):
     @model_validator(mode="after")
     def _counts_follow_status(self) -> MarketEvDayItem:
         counted = (
-            self.computed_at, self.odds_observed_at, self.odds_changed_after_compute,
-            self.result_pending_at_compute, self.n_horses, self.n_exceeds_threshold,
+            self.computed_at,
+            self.odds_observed_at,
+            self.odds_changed_after_compute,
+            self.result_pending_at_compute,
+            self.n_horses,
+            self.n_exceeds_threshold,
             self.mix_status,
         )
         if self.status == "available":
@@ -1207,9 +1251,19 @@ class MarketEvDayResponse(BaseModel):
 
 ProspectiveColumnId = Literal["expected_return", "expected_return_mix"]
 ProspectiveClass = Literal[
-    "jump_race", "not_quote", "result_known_at_compute", "not_single_snapshot",
-    "post_time_unknown", "observed_after_compute", "computed_after_post", "field_mismatch",
-    "invalid_values", "pending_result", "payout_race_missing", "payout_inconsistent", "eligible",
+    "jump_race",
+    "not_quote",
+    "result_known_at_compute",
+    "not_single_snapshot",
+    "post_time_unknown",
+    "observed_after_compute",
+    "computed_after_post",
+    "field_mismatch",
+    "invalid_values",
+    "pending_result",
+    "payout_race_missing",
+    "payout_inconsistent",
+    "eligible",
 ]
 
 
@@ -1240,10 +1294,18 @@ class ProspectiveFunnel(BaseModel):
     @model_validator(mode="after")
     def _classes_sum_to_candidates(self) -> ProspectiveFunnel:
         total = (
-            self.jump_race + self.not_quote + self.result_known_at_compute
-            + self.not_single_snapshot + self.post_time_unknown + self.observed_after_compute
-            + self.computed_after_post + self.field_mismatch + self.invalid_values
-            + self.pending_result + self.payout_race_missing + self.payout_inconsistent
+            self.jump_race
+            + self.not_quote
+            + self.result_known_at_compute
+            + self.not_single_snapshot
+            + self.post_time_unknown
+            + self.observed_after_compute
+            + self.computed_after_post
+            + self.field_mismatch
+            + self.invalid_values
+            + self.pending_result
+            + self.payout_race_missing
+            + self.payout_inconsistent
             + self.eligible
         )
         if total != self.n_candidate_races:
@@ -1518,8 +1580,12 @@ class AttentionHorse(BaseModel):
     @model_validator(mode="after")
     def _reason_is_consistent(self) -> AttentionHorse:
         bad = check_reason_consistency(
-            chip_rule=self.chip_rule, chip_now=self.chip_now, judged=self.judged,
-            current=self.current, applicable=self.applicable, reason=self.reason,
+            chip_rule=self.chip_rule,
+            chip_now=self.chip_now,
+            judged=self.judged,
+            current=self.current,
+            applicable=self.applicable,
+            reason=self.reason,
         )
         if bad:
             raise ValueError(f"attention reason inconsistent with the horse: {', '.join(bad)}")

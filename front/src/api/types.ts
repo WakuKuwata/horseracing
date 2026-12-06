@@ -5,6 +5,7 @@ type S = components["schemas"];
 export type RaceSummary = S["RaceSummary"];
 export type RaceDetail = S["RaceDetail"];
 export type HorseEntry = S["HorseEntry"];
+export type EveForecastHorse = S["EveForecastHorse"];
 export type PredictionResponse = S["PredictionResponse"];
 export type HorsePrediction = S["HorsePrediction"];
 // Feature 057: a selectable model for the race-detail model switcher
@@ -38,12 +39,12 @@ export type ImportanceResponse = S["ImportanceResponse"];
 export type ImportanceValue = S["ImportanceValue"];
 // Feature 137: market-aware expected return (期待回収率) — a SEPARATE model from the win model
 export type HorseMarketEv = S["HorseMarketEv"];
-export type MarketEvAvailable = S["MarketEvAvailable"];
-export type MarketEvUnavailable = S["MarketEvUnavailable"];
+export type MarketEvAvailable = S["SourceMarketEvAvailable"];
+export type MarketEvUnavailable = S["SourceMarketEvUnavailable"];
 export type MarketEvResponse = MarketEvAvailable | MarketEvUnavailable;
 // B7 (2026-10-28): the race day's 期待回収率 at a glance (counts + state per computed race)
-export type MarketEvDayResponse = S["MarketEvDayResponse"];
-export type MarketEvDayItem = S["MarketEvDayItem"];
+export type MarketEvDayResponse = S["SourceMarketEvDayResponse"];
+export type MarketEvDayItem = S["SourceMarketEvDayItem"];
 // B8 (2026-10-28): the columns' prospective record (genuine pre-race quotes, official payout)
 export type MarketEvProspectiveResponse = S["MarketEvProspectiveResponse"];
 export type ProspectiveColumn = S["ProspectiveColumn"];
@@ -52,6 +53,12 @@ export type ProspectiveDay = S["ProspectiveDay"];
 // B9 (2026-10-28): the 084 chaos readout on its own path (market-only, no model run needed)
 export type RaceChaosResponse = S["RaceChaosResponse"];
 export type RaceChaos = RaceChaosResponse["race_chaos"];
+export type RacePurchaseCandidates = S["RacePurchaseCandidates"];
+export type PurchaseCandidateSlot = S["PurchaseCandidateSlot"];
+export type WinRankCandidate = S["WinRankCandidate"];
+export type WinRankSelection = S["WinRankSelection"];
+export type WinRankDay = S["WinRankDay"];
+export type WinRankDayItem = S["WinRankDayItem"];
 
 // Feature 138: 注目条件 (attention conditions S1–S5). Judgment-time chips + frozen backtest +
 // prospective tally. Stages are ASCII on the wire; Japanese lives only in lib/attention.ts.

@@ -34,7 +34,7 @@ from horseracing_db.models import (
     Trainer,
 )
 from horseracing_eval import attention_rules
-from sqlalchemy import and_, exists, func, select
+from sqlalchemy import and_, case, exists, func, select
 from sqlalchemy.orm import Session, aliased
 
 
@@ -72,22 +72,34 @@ def get_race(session: Session, race_id: str) -> Race | None:
 def race_horses(session: Session, race_id: str):
     """Entry rows joined with horse/jockey/trainer NAMES (so the UI shows names, not ids).
 
-    LEFT join jockey/trainer (a row may lack them). Returns SQLAlchemy rows exposing both the
-    RaceHorse columns and horse_name/jockey_name/trainer_name.
+    Use the jockey as published in the JRA result when present. Before settlement the name
+    and carried weight come from the entry.
     """
     return session.execute(
         select(
             RaceHorse.horse_number, RaceHorse.horse_id, RaceHorse.frame,
             RaceHorse.entry_status, RaceHorse.age, RaceHorse.sex,
-            RaceHorse.weight, RaceHorse.weight_diff, RaceHorse.jockey_weight,
+            RaceHorse.weight, RaceHorse.weight_diff,
+            case(
+                (RaceResult.jra_jockey_name.is_not(None), RaceResult.jra_jockey_weight),
+                else_=func.coalesce(RaceResult.jra_jockey_weight, RaceHorse.jockey_weight),
+            ).label("jockey_weight"),
             RaceHorse.odds, RaceHorse.popularity,
-            RaceHorse.jockey_id, RaceHorse.trainer_id,
+            case((RaceResult.jra_jockey_name.is_(None), RaceHorse.jockey_id)).label("jockey_id"),
+            RaceHorse.trainer_id,
             Horse.horse_name,
-            Jockey.jockey_name,
+            func.coalesce(RaceResult.jra_jockey_name, Jockey.jockey_name).label("jockey_name"),
             Trainer.trainer_name,
         )
         .select_from(RaceHorse)
         .outerjoin(Horse, Horse.horse_id == RaceHorse.horse_id)
+        .outerjoin(
+            RaceResult,
+            and_(
+                RaceResult.race_id == RaceHorse.race_id,
+                RaceResult.horse_id == RaceHorse.horse_id,
+            ),
+        )
         .outerjoin(Jockey, Jockey.jockey_id == RaceHorse.jockey_id)
         .outerjoin(Trainer, Trainer.trainer_id == RaceHorse.trainer_id)
         .where(RaceHorse.race_id == race_id)

@@ -9,6 +9,8 @@ from __future__ import annotations
 import datetime
 import re
 
+from horseracing_db.models import Race
+
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
@@ -16,6 +18,7 @@ from sqlalchemy.orm import Session
 from .. import API_PREFIX
 from ..deps import get_session
 from ..enqueue import enqueue_day_parent, enqueue_race, race_exists
+from ..eve_forecast import enqueue_eve_forecast, is_eve
 from ..schemas import BatchAccepted, ErrorBody, JobAccepted, RefreshRequest
 
 router = APIRouter(tags=["refresh"])
@@ -65,3 +68,17 @@ def refresh_day(date: datetime.date, body: RefreshRequest | None = None,
         scope_value=parent.scope_value, poll_url=f"{API_PREFIX}/batches/{parent.trace_id}",
         children=[],  # discovered + enqueued by the worker; surfaced via the batch poll
     )
+
+
+@router.post("/races/{race_id}/eve-forecast", status_code=202, response_model=JobAccepted,
+             responses=_ERRORS)
+def eve_forecast(race_id: str, session: Session = Depends(get_session)):
+    if not _RACE_ID.fullmatch(race_id):
+        return _err(422, "invalid_race_id", "race_id must be 12 digits")
+    race = session.get(Race, race_id)
+    if race is None:
+        return _err(404, "race_not_found", f"race {race_id} not found")
+    if not is_eve(race.race_date):
+        return _err(409, "eve_date_required", "前日予測は開催日の前日に作成できます。")
+    job, reused = enqueue_eve_forecast(session, race_id)
+    return _accepted(job, reused)

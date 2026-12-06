@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { PredictionResponse } from "../api/types";
+import type { PredictionResponse, RaceDetail } from "../api/types";
+import { LegacyPredictionComparison } from "../components/LegacyPredictionComparison";
 import { happyHandlers, http, HttpResponse, marketEvAvailable, raceDetail } from "../tests/fixtures";
 import { server } from "../tests/server";
 import { renderWithProviders } from "../tests/utils";
@@ -41,6 +42,15 @@ function predictionsHandler(onModel: (mv: string | null) => Response) {
   );
 }
 
+const comparisonRace: RaceDetail = {
+  ...raceDetail,
+  horses: [{ horse_id: "h1", horse_number: 1, entry_status: "started", horse_name: "イチ" }],
+};
+
+function renderComparison() {
+  return renderWithProviders(<LegacyPredictionComparison raceId={comparisonRace.race_id} race={comparisonRace} />);
+}
+
 function renderDetail() {
   return renderWithProviders(
     <Routes>
@@ -54,13 +64,14 @@ beforeEach(() => {
   server.use(http.get("*/api/v1/purchase-records", () => HttpResponse.json({ records: [] })));
 });
 
-describe("RaceDetailPage model switching (057)", () => {
-  it("keeps ROI values unchanged through model switching and preserves selection across tabs", async () => {
-    const marketUrls: string[] = [];
+describe("retired model switching boundary", () => {
+  it("keeps the old model selector and its requests off the main ROI page", async () => {
     const predictionUrls: string[] = [];
+    const marketUrls: string[] = [];
     server.use(
-      http.get("*/api/v1/races/:id", () => HttpResponse.json({ ...raceDetail,
-        horses: [{ horse_id: "h1", horse_number: 1, entry_status: "started" }],
+      http.get("*/api/v1/races/:id", () => HttpResponse.json({
+        ...comparisonRace,
+        horses: [...comparisonRace.horses, { horse_id: "h2", horse_number: 2, entry_status: "started" }],
       })),
       http.get("*/api/v1/races/:id/market-ev", ({ request }) => {
         marketUrls.push(request.url);
@@ -68,40 +79,48 @@ describe("RaceDetailPage model switching (057)", () => {
       }),
       http.get("*/api/v1/races/:id/predictions", ({ request }) => {
         predictionUrls.push(request.url);
-        return HttpResponse.json(new URL(request.url).searchParams.get("model_version") === "m-acc" ? accResp : activeResp);
+        return HttpResponse.json(activeResp);
       }),
       ...happyHandlers,
     );
     renderDetail();
-    const roi = await screen.findByRole("table", { name: "予想の出走表" });
-    expect(await within(roi).findByText("123.7%")).toBeInTheDocument();
-    await userEvent.selectOptions(within(roi).getByRole("combobox"), "◎");
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
+    const table = await screen.findByRole("table", { name: "予想の出走表" });
+    expect(await within(table).findByText("123.7%")).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: /^ROI勝率/ })).toBeInTheDocument();
+    expect(screen.queryByTestId("model-select")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "予測モデルとの比較" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "予測する" })).toBeNull();
+    expect(predictionUrls).toEqual([]);
+    expect(marketUrls.length).toBeGreaterThan(0);
+    expect(marketUrls.every((url) => new URL(url).search === "")).toBe(true);
+  });
+
+  it("keeps archived model details lazy and sends the selected model to joint probabilities", async () => {
+    const predictionUrls: string[] = [];
+    server.use(
+      http.get("*/api/v1/races/:id/predictions", ({ request }) => {
+        predictionUrls.push(request.url);
+        return HttpResponse.json(new URL(request.url).searchParams.get("model_version") === "m-acc" ? accResp : activeResp);
+      }),
+      ...happyHandlers,
+    );
+    renderComparison();
     await screen.findByTestId("model-select");
     await userEvent.selectOptions(screen.getByTestId("model-select"), "m-acc");
-    expect(await screen.findByTestId("viewing-non-adopted")).toBeInTheDocument();
-    expect(within(roi).getByText("123.7%")).toBeVisible();
-    expect(within(roi).getAllByRole("row")[1].querySelectorAll("td")[6]).toHaveTextContent("32.0%");
-    expect(within(roi).getByRole("combobox")).toHaveValue("◎");
+    await screen.findByTestId("viewing-non-adopted");
     expect(predictionUrls.every((url) => !new URL(url).searchParams.has("bet_type"))).toBe(true);
     await userEvent.click(screen.getByText("モデル情報・結合確率", { selector: "summary" }));
     await waitFor(() => expect(predictionUrls.some((url) => {
       const params = new URL(url).searchParams;
       return params.get("model_version") === "m-acc" && params.get("bet_type") === "quinella";
     })).toBe(true));
-    await userEvent.click(screen.getByRole("tab", { name: "オッズ" }));
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
     expect(screen.getByTestId("model-select")).toHaveValue("m-acc");
-    expect(marketUrls.length).toBeGreaterThan(0);
-    expect(marketUrls.every((url) => new URL(url).search === "")).toBe(true);
-    expect(predictionUrls.some((url) => new URL(url).searchParams.get("model_version") === "m-acc")).toBe(true);
   });
 
   it("defaults to the adopted model with an adopted badge and marks it in the selector", async () => {
     server.use(...happyHandlers);
     server.use(predictionsHandler((mv) => HttpResponse.json(mv === "m-acc" ? accResp : activeResp)));
-    renderDetail();
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
+    renderComparison();
 
     expect(await screen.findByTestId("model-select")).toBeInTheDocument();
     expect(screen.getByTestId("viewing-adopted")).toHaveTextContent("採用モデルを表示中");
@@ -113,8 +132,7 @@ describe("RaceDetailPage model switching (057)", () => {
   it("switching to a non-adopted model refetches and flips the badge; adopted stays marked", async () => {
     server.use(...happyHandlers);
     server.use(predictionsHandler((mv) => HttpResponse.json(mv === "m-acc" ? accResp : activeResp)));
-    renderDetail();
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
+    renderComparison();
 
     await screen.findByTestId("model-select");
     await userEvent.selectOptions(screen.getByTestId("model-select"), "m-acc");
@@ -138,8 +156,7 @@ describe("RaceDetailPage model switching (057)", () => {
           : HttpResponse.json(activeResp),
       ),
     );
-    renderDetail();
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
+    renderComparison();
 
     await screen.findByTestId("model-select");
     await userEvent.selectOptions(screen.getByTestId("model-select"), "m-acc");
@@ -147,7 +164,7 @@ describe("RaceDetailPage model switching (057)", () => {
     expect(await screen.findByTestId("model-unavailable")).toBeInTheDocument();
     // distinct from the generic error alert
     expect(within(screen.getByRole("region", { name: "予測モデルとの比較" })).queryByRole("alert")).toBeNull();
-    expect(within(screen.getByRole("table", { name: "予想の出走表" })).queryByRole("alert")).toBeNull();
+    expect(within(screen.getByRole("table", { name: "予測モデルの出走表" })).queryByRole("alert")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "採用モデルの表示へ戻る" }));
     expect(await screen.findByTestId("viewing-adopted")).toBeInTheDocument();
     expect(screen.queryByTestId("model-unavailable")).toBeNull();
@@ -163,8 +180,7 @@ describe("RaceDetailPage model switching (057)", () => {
           favorite_baseline: null }),
       ),
     );
-    renderDetail();
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
+    renderComparison();
     await screen.findByTestId("model-select");
     expect(screen.getByTestId("legacy-comparison-note")).toHaveTextContent(
       "意思決定支援の勝率・判断要因と",

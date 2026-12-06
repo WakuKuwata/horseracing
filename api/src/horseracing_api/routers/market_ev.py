@@ -25,9 +25,11 @@ from collections import defaultdict
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
+from horseracing_eval import independent_heads, jrdb_adoption179
 from sqlalchemy.orm import Session
 
 from ..deps import get_session
+from ..jrdb_adoption179 import select_rows
 from ..market_ev import (
     DISPLAYED_MARKET_EV_MODEL_VERSION,
     build_market_ev,
@@ -51,7 +53,12 @@ from ..queries import (
     started_win_odds_by_horse,
     started_win_odds_by_race,
 )
-from ..schemas import MarketEvDayResponse, MarketEvProspectiveResponse, MarketEvResponse
+from ..schemas import (
+    JrdbAdoptionInfo,
+    MarketEvDayResponse,
+    MarketEvProspectiveResponse,
+    MarketEvResponse,
+)
 
 router = APIRouter()
 
@@ -71,17 +78,32 @@ def race_market_ev(race_id: str, session: Session = Depends(get_session)):
     race = get_race(session, race_id)
     if race is None:
         return _err(404, "race_not_found", f"race {race_id} not found")
-    return build_market_ev(
-        race_id,
-        market_ev_rows(session, race_id, model_version=DISPLAYED_MARKET_EV_MODEL_VERSION),
-        started_win_odds_by_horse(session, race_id),
-        race_date=race.race_date,
+    activation = jrdb_adoption179.load_activation()
+    fallback = market_ev_rows(session, race_id, model_version=DISPLAYED_MARKET_EV_MODEL_VERSION)
+    current = started_win_odds_by_horse(session, race_id)
+    candidate = (
+        market_ev_rows(session, race_id, model_version=jrdb_adoption179.VERSION)
+        if activation
+        else []
     )
+    rows, adoption = select_rows(candidate, fallback, current, activation)
+    heads = independent_heads.read_record(race_id, list(rows), race.race_date)
+    response = build_market_ev(
+        race_id,
+        rows,
+        current,
+        race_date=race.race_date,
+        independent_head_record=heads,
+    )
+    if adoption is not None:
+        response.adoption = JrdbAdoptionInfo.model_validate(adoption)
+    return response
 
 
 @router.get("/market-ev/day", response_model=MarketEvDayResponse, tags=["market-ev"])
 def market_ev_day(date: datetime.date, session: Session = Depends(get_session)):
     races = races_on_date(session, date)
+    activation = jrdb_adoption179.load_activation()
     race_ids = [r.race_id for r in races]
     rows_by_race: dict[str, list] = defaultdict(list)
     for row in market_ev_rows_for_races(
@@ -89,12 +111,28 @@ def market_ev_day(date: datetime.date, session: Session = Depends(get_session)):
     ):
         rows_by_race[row.race_id].append(row)
     computed_ids = [rid for rid in race_ids if rid in rows_by_race]
+    started_odds = started_win_odds_by_race(session, race_ids if activation else computed_ids)
+    adoptions = None
+    if activation:
+        candidates: dict[str, list] = defaultdict(list)
+        for row in market_ev_rows_for_races(
+            session, race_ids, model_version=jrdb_adoption179.VERSION
+        ):
+            candidates[row.race_id].append(row)
+        adoptions = {}
+        for rid in race_ids:
+            rows_by_race[rid], adoptions[rid] = select_rows(
+                candidates[rid], rows_by_race.get(rid, []), started_odds.get(rid, {}), activation
+            )
+        computed_ids = [rid for rid in race_ids if rows_by_race.get(rid)]
     return build_market_ev_day(
         date=date,
         races=races,
         rows_by_race=rows_by_race,
-        started_odds_by_race=started_win_odds_by_race(session, computed_ids),
+        started_odds_by_race=started_odds,
         race_ids_with_results=race_ids_with_results(session, computed_ids),
+        preferred_model_version=jrdb_adoption179.VERSION if activation else None,
+        adoption_by_race=adoptions,
     )
 
 

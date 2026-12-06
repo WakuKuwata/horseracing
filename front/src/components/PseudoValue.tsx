@@ -18,7 +18,11 @@ export type PseudoKind =
   // Feature 137: 期待回収率 = market-aware model p × win odds (a model estimate, never realized)
   | "expected_return"
   // Feature 141: the market-mixed parallel value of 期待回収率 (still an estimate)
-  | "expected_return_mix";
+  | "expected_return_mix"
+  | "roi_win_prob"
+  | "roi_win_prob_mix"
+  | "independent_top2_prob"
+  | "independent_top3_prob";
 
 const LABELS: Record<PseudoKind, string> = {
   estimated: "推定",
@@ -27,6 +31,10 @@ const LABELS: Record<PseudoKind, string> = {
   market_q: "市場推定",
   expected_return: "推定",
   expected_return_mix: "推定",
+  roi_win_prob: "推定",
+  roi_win_prob_mix: "推定",
+  independent_top2_prob: "推定",
+  independent_top3_prob: "推定",
 };
 
 const TITLES: Record<PseudoKind, string> = {
@@ -37,6 +45,12 @@ const TITLES: Record<PseudoKind, string> = {
   expected_return: "市場連動モデルの推定(勝率×単勝オッズ)。実績ではありません",
   expected_return_mix:
     "期待回収率の推定勝率を市場の評価と混ぜ直した推定(勝率×単勝オッズ)。実績ではありません",
+  roi_win_prob:
+    "単勝を対象にしたモデルの推定勝率。全頭合計は100%に調整していません",
+  roi_win_prob_mix:
+    "市場混合後の推定勝率(市場混合の期待回収率÷計算時の単勝オッズ)。全頭合計が100%になるよう調整しています",
+  independent_top2_prob: "2着以内を正解として別に学習した独立モデルの推定。予測精度の改善で表示に採用し、回収率は検証中です",
+  independent_top3_prob: "3着以内を正解として別に学習した独立モデルの推定。予測精度の改善で表示に採用し、回収率は検証中です",
 };
 
 export function PseudoBadge({ kind }: { kind: PseudoKind }) {

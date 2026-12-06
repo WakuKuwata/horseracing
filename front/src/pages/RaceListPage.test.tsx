@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "../tests/server";
 import {
@@ -7,8 +7,6 @@ import {
   attentionDayFixture,
   attentionDayItemFixture,
   http,
-  marketEvDayFixture,
-  marketEvDayItemFixture,
   racePage,
   stageDetail,
 } from "../tests/fixtures";
@@ -20,6 +18,15 @@ const BASE = "*/api/v1";
 // Feature 138: the page also reads the day's 注目条件 list; default = an empty day (echoes date).
 beforeEach(() => {
   server.use(
+    http.get(`${BASE}/purchase-candidates/day`, ({ request }) =>
+      HttpResponse.json({ date: new URL(request.url).searchParams.get("date"), items: [] }),
+    ),
+    http.get(`${BASE}/market-ev/day`, ({ request }) =>
+      HttpResponse.json({
+        date: new URL(request.url).searchParams.get("date"), model_version: "native180-unavailable",
+        threshold: 1.2, mix_threshold: 1.0, n_races: 0, n_computed: 0, n_available: 0, items: [],
+      }),
+    ),
     http.get(`${BASE}/attention/day`, ({ request }) =>
       HttpResponse.json(
         attentionDayFixture(new URL(request.url).searchParams.get("date") ?? "", []),
@@ -27,8 +34,55 @@ beforeEach(() => {
     ),
   );
 });
+afterEach(() => vi.useRealTimers());
 
 describe("RaceListPage", () => {
+  it("defaults to the Japanese current date even when a later meeting is registered", async () => {
+    // The browser's UTC day is still the 27th, but the Japanese day is the 28th.
+    vi.setSystemTime(new Date("2026-11-27T16:00:00Z"));
+    const pageFor = (date: string, raceNumber: number) => ({
+      ...racePage,
+      items: [{ ...racePage.items[0], race_date: date, race_number: raceNumber }],
+    });
+    server.use(http.get(`${BASE}/races`, ({ request }) => {
+      const date = new URL(request.url).searchParams.get("date");
+      return HttpResponse.json(date === "2026-11-28" ? pageFor(date, 1) : pageFor("2026-11-29", 12));
+    }));
+    renderWithProviders(<RaceListPage />);
+    expect(await screen.findByDisplayValue("2026-11-28")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /1R/ })).toBeInTheDocument();
+    expect(screen.queryByText("12R")).not.toBeInTheDocument();
+    expect(screen.queryByText(/本日のレースデータはまだありません/)).not.toBeInTheDocument();
+  });
+
+  it("falls back to the latest meeting when there are no races today", async () => {
+    vi.setSystemTime(new Date("2026-11-27T16:00:00Z"));
+    server.use(http.get(`${BASE}/races`, ({ request }) => {
+      const date = new URL(request.url).searchParams.get("date");
+      return HttpResponse.json(date === "2026-11-28"
+        ? { ...racePage, items: [], total: 0 }
+        : { ...racePage, items: [{ ...racePage.items[0], race_date: "2026-11-29" }] });
+    }));
+    renderWithProviders(<RaceListPage />);
+    expect(await screen.findByDisplayValue("2026-11-29")).toBeInTheDocument();
+    expect(await screen.findByText("本日のレースデータはまだありません。表示中: 2026-11-29")).toBeInTheDocument();
+  });
+
+  it("prioritizes the explicitly selected date over the Japanese current date", async () => {
+    vi.setSystemTime(new Date("2026-11-27T16:00:00Z"));
+    const requested: string[] = [];
+    server.use(http.get(`${BASE}/races`, ({ request }) => {
+      const date = new URL(request.url).searchParams.get("date");
+      if (date) requested.push(date);
+      return HttpResponse.json({ ...racePage, items: [{ ...racePage.items[0], race_date: date ?? "2026-11-29" }] });
+    }));
+    renderWithProviders(<RaceListPage />, { route: "/?date=2026-11-27" });
+    expect(await screen.findByDisplayValue("2026-11-27")).toBeInTheDocument();
+    expect(await screen.findByText("11R")).toBeInTheDocument();
+    expect(requested).toEqual(["2026-11-27"]);
+    expect(screen.queryByText(/本日のレースデータはまだありません/)).not.toBeInTheDocument();
+  });
+
   it("renders the day board (venue group + race card) on success", async () => {
     server.use(http.get(`${BASE}/races`, () => HttpResponse.json(racePage)));
     renderWithProviders(<RaceListPage />);
@@ -133,58 +187,42 @@ describe("RaceListPage", () => {
     expect(screen.queryByTestId("attention-day-list")).toBeNull();
   });
 
-  // --- B7: the day's 期待回収率 at a glance -------------------------------------------------------
-
-  it("shows the day's 期待回収率 summary above the board and the hint on each card (B7)", async () => {
-    const dates: string[] = [];
-    const twoRaces = {
-      ...racePage,
-      items: [racePage.items[0], { ...racePage.items[0], race_id: "200806010112", race_number: 12 }],
-      total: 2,
-    };
+  it("marks only a race with a live single-win candidate, leaving race order intact", async () => {
+    vi.setSystemTime(new Date("2026-11-27T16:00:00Z"));
+    const date = "2026-11-28";
+    const first = { ...racePage.items[0], race_date: date, has_results: false };
+    const second = { ...first, race_id: "202611280112", race_number: 12 };
     server.use(
-      http.get(`${BASE}/races`, () => HttpResponse.json(twoRaces)),
-      http.get(`${BASE}/market-ev/day`, ({ request }) => {
-        const date = new URL(request.url).searchParams.get("date") ?? "";
-        dates.push(date);
-        return HttpResponse.json(
-          marketEvDayFixture(date, [marketEvDayItemFixture({ n_exceeds_threshold: 0 })], 2),
-        );
-      }),
-    );
-    renderWithProviders(<RaceListPage />);
-    const summary = await screen.findByTestId("market-ev-day-summary");
-    expect(dates).toContain("2008-06-01");
-    expect(summary).toHaveTextContent("計算済み 1 / 2 レース");
-    expect(summary).toHaveTextContent("120%超の馬がいるレース 0");
-    expect(summary).toHaveTextContent("市場混合100%超の馬がいるレース 1");
-    expect(summary).toHaveTextContent("期待回収率では並べ替えません");
-    // the summary sits above the board; the board order is untouched (11R before 12R)
-    const board = screen.getByText("東京", { selector: ".venue-group__title *, .venue-group__title" });
-    expect(summary.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const hints = screen.getAllByTestId("race-card-ev");
-    expect(hints.map((h) => h.textContent)).toEqual([
-      "期待回収率 10:15 計算 · 120%超 0頭 · 混合100%超 3頭",
-      "期待回収率 未計算",
-    ]);
-    const links = screen.getAllByRole("link", { name: /R/ });
-    expect(links.map((l) => l.getAttribute("href"))).toEqual([
-      "/races/200806010111",
-      "/races/200806010112",
-    ]);
-  });
-
-  it("a failed 期待回収率 listing is a quiet note: the board stays and the cards show no hint (B7)", async () => {
-    server.use(
-      http.get(`${BASE}/races`, () => HttpResponse.json(racePage)),
-      http.get(`${BASE}/market-ev/day`, () =>
-        HttpResponse.json({ status: 500, code: "internal", detail: "boom" }, { status: 500 }),
+      http.get(`${BASE}/races`, () => HttpResponse.json({ ...racePage, items: [first, second], total: 2 })),
+      http.get(`${BASE}/purchase-candidates/day`, ({ request }) =>
+        HttpResponse.json({
+          date: new URL(request.url).searchParams.get("date"),
+          items: [{ race_id: second.race_id, expires_at: "2026-11-27T16:05:00Z", horse_numbers: [8] }],
+        }),
+      ),
+      http.get(`${BASE}/market-ev/day`, ({ request }) =>
+        HttpResponse.json({
+          date: new URL(request.url).searchParams.get("date"),
+          model_version: "m", threshold: 1.2, mix_threshold: 1.0,
+          n_races: 2, n_computed: 1, n_available: 1,
+          items: [{
+            race_id: second.race_id, venue_code: "01", race_number: 12, post_time: null, has_results: false,
+            model_version: "m", status: "available", reason: null,
+            computed_at: "2026-11-27T15:52:00Z", odds_observed_at: "2026-11-27T15:51:30Z",
+            odds_changed_after_compute: false, result_pending_at_compute: true,
+            n_horses: 16, n_exceeds_threshold: 4, mix_status: "unavailable", n_exceeds_mix_threshold: null,
+          }],
+        }),
       ),
     );
     renderWithProviders(<RaceListPage />);
-    expect(await screen.findByTestId("market-ev-day-error")).toHaveTextContent("HTTP 500 internal");
-    expect(screen.getByText("11R")).toBeInTheDocument();
-    expect(screen.queryByTestId("race-card-ev")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
+    const badge = await screen.findByText("単勝候補 8番");
+    const [race11, race12] = screen.getAllByRole("link", { name: /(?:11|12)R/ });
+    expect(race11).toHaveAttribute("href", `/races/${first.race_id}`);
+    expect(race12).toContainElement(badge);
+    // Each race still says whether a prediction exists and when; no old expected-return counts.
+    expect(within(race12).getByTestId("race-card-forecast")).toHaveTextContent("予測 00:52 更新 · オッズ 00:51 時点");
+    expect(within(race11).getByTestId("race-card-forecast")).toHaveTextContent("予測なし");
+    expect(screen.queryByText(/120%超/)).toBeNull();
   });
 });

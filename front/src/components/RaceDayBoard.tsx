@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import type { MarketEvDayItem, MarketEvDayResponse, RaceSummary } from "../api/types";
+import type { MarketEvDayItem, MarketEvDayResponse, RaceSummary, WinRankDay } from "../api/types";
 import { venueName } from "../lib/venues";
 import { RaceCard } from "./RaceCard";
 
@@ -28,20 +28,24 @@ function groupByVenue(races: RaceSummary[]): VenueGroup[] {
 
 export function RaceDayBoard({
   races,
-  marketEvDay,
+  winRankDay,
+  forecastDay,
 }: {
   races: RaceSummary[];
-  /** B7: the day's `/market-ev/day` answer; omit while unknown (cards then show no hint). The
-   *  board order never changes with it. */
-  marketEvDay?: MarketEvDayResponse;
+  winRankDay?: WinRankDay;
+  /** The day's `/market-ev/day` answer, read only for each race's prediction state and times;
+   *  omit while unknown (cards then show nothing). */
+  forecastDay?: MarketEvDayResponse;
 }) {
   const groups = useMemo(() => groupByVenue(races), [races]);
-  const evByRace = useMemo(() => {
-    if (!marketEvDay) return undefined;
-    const map = new Map<string, MarketEvDayItem>();
-    for (const item of marketEvDay.items) map.set(item.race_id, item);
-    return map;
-  }, [marketEvDay]);
+  const candidatesByRace = useMemo(
+    () => new Map(winRankDay?.items.map((item) => [item.race_id, item])),
+    [winRankDay],
+  );
+  const forecastByRace = useMemo(() => {
+    if (!forecastDay) return undefined;
+    return new Map<string, MarketEvDayItem>(forecastDay.items.map((item) => [item.race_id, item]));
+  }, [forecastDay]);
 
   return (
     <div className="day-board">
@@ -56,7 +60,8 @@ export function RaceDayBoard({
               <RaceCard
                 key={r.race_id}
                 race={r}
-                marketEv={evByRace === undefined ? undefined : (evByRace.get(r.race_id) ?? null)}
+                winRank={candidatesByRace.get(r.race_id)}
+                forecast={forecastByRace === undefined ? undefined : (forecastByRace.get(r.race_id) ?? null)}
               />
             ))}
           </div>

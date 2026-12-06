@@ -30,14 +30,14 @@ describe("forecast live updates", () => {
     expect(isUpcomingForecast({ ...upcoming, race_date: "2026-11-08", post_time: null }, Date.parse("2026-11-07T16:00:00Z"))).toBe(false);
   });
 
-  it("observes both models, entries and odds without enqueuing any work", async () => {
+  it("observes ROI results, entries and odds without enqueuing any work", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const fetch = vi.spyOn(globalThis, "fetch");
     const { queryClient } = renderWithProviders(<Watch />);
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     await act(async () => { vi.advanceTimersByTime(1000); });
-    for (const key of ["race", "predictions", "market-ev", "attention", "race-chaos", "odds"]) {
+    for (const key of ["race", "market-ev", "purchase-candidates", "attention", "race-chaos", "odds"]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: [key, "race-a"], refetchType: "active" });
     }
     expect(fetch).not.toHaveBeenCalled();
@@ -53,7 +53,7 @@ describe("forecast live updates", () => {
     expect(invalidate).not.toHaveBeenCalled();
     visibility.mockReturnValue("visible");
     await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["predictions", "race-a"], refetchType: "active" });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["market-ev", "race-a"], refetchType: "active" });
   });
 
   it("stops reading when post time passes even if no result has arrived", async () => {

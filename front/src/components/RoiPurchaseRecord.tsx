@@ -5,6 +5,7 @@ import { formatYen } from "../lib/budget";
 import { formatDateTime } from "../lib/format";
 import { RECORD_KIND_LABELS } from "../lib/purchaseLabels";
 import { FreeformPurchaseForm, type FreeformPayload } from "./FreeformPurchaseForm";
+import { PurchaseActions } from "./PurchaseActions";
 import { PAUSE_SHORT } from "./OpsPauseNotice";
 
 type SkipState =
@@ -13,17 +14,7 @@ type SkipState =
   | { phase: "success" }
   | { phase: "failure"; reason: string };
 
-/**
- * B6 (2026-10-28): record the ACTUAL purchase or skip from the ROI view itself.
- *
- * Feature 106's recording lived under the legacy slip (now the comparison tab), so a user who
- * reads only the ROI table had no way to record what they did — guardrail 6 (judge by real
- * betting behaviour) was cut off from the main path. This section offers exactly the two record
- * kinds that do not need a presented slip: a skip (`presentation_unavailable`, 0 bets — the legacy
- * presentation was not consulted, which is what that kind means) and a free-form purchase. The
- * "as presented / modified / correction" kinds stay in the comparison tab because they freeze the
- * legacy slip as displayed there. It is NOT a recommendation: nothing here suggests a bet.
- */
+/** Actual purchases and skips, with append-only corrections independent of model generation. */
 export function RoiPurchaseRecord({
   raceId,
   raceDate,
@@ -65,7 +56,7 @@ export function RoiPurchaseRecord({
       <h2 id="roi-purchase-title">購入記録(このレース)</h2>
       <p className="note">
         実際に行った購入・見送りをここに記録します。記録は追記のみで、三者比較の実購入線に入ります。
-        旧方策の提示に基づく記録(そのまま購入・変更して購入・訂正)は「予測モデルとの比較」タブにあります。
+        既存の記録は、この下の「購入記録の訂正」から訂正できます。
         ここに買い目の提案はありません。
       </p>
       {hasResults ? (
@@ -87,7 +78,7 @@ export function RoiPurchaseRecord({
             : "・0点"}
           ・{formatDateTime(existingView.recorded_at)}
           {existingView.n_corrections > 0 ? `・訂正 ${existingView.n_corrections} 回` : ""}
-          。訂正は「予測モデルとの比較」タブの記録欄から行えます。
+          。訂正は元の記録を残して追記します。
         </p>
       ) : isLoading ? (
         <p className="note" data-testid="roi-purchase-loading">記録状態を読み込み中…</p>
@@ -113,6 +104,33 @@ export function RoiPurchaseRecord({
           </span>
         ) : null}
       </div>
+
+      {existingView && <details className="purchase-record-correction">
+        <summary>購入記録の訂正</summary>
+        <p className="note">記録済みの購入内容をもとに訂正します。新しい買い目の提案ではありません。</p>
+        <PurchaseActions
+          key={existingView.record_id}
+          raceId={raceId}
+          presentedBets={existingView.bets.map((b) => ({ betType: b.bet_type,
+            selection: b.selection, amountYen: b.amount_yen, oddsUsed: null }))}
+          predictionRunId={null}
+          winPolicy="retired"
+          presentationAvailable={false}
+          hasResults={hasResults}
+          submit={submit}
+          existingRecord={{ kind: existingView.kind, recordId: existingView.record_id }}
+          paused={paused}
+        />
+        <FreeformPurchaseForm
+          key={`correction-${existingView.record_id}`}
+          raceId={raceId}
+          horseNumbers={horseNumbers}
+          correction
+          disabled={paused}
+          submit={(payload) => submit({ ...payload, kind: "correction",
+            corrects_record_id: existingView.record_id })}
+        />
+      </details>}
 
       <FreeformPurchaseForm
         raceId={raceId}

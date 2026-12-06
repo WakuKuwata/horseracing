@@ -83,7 +83,10 @@ def purchase_records(
         rows_by_id = {r.purchase_record_id: r for r in rows}
         base = rows_by_id[eff.base_record_id]
         current = rows_by_id[eff.record_id]
-        ctx = race_context(session, race_id)
+        place_date = race_dates.get(race_id) if any(
+            b["bet_type"] == "place" for b in (eff.bets or [])
+        ) else None
+        ctx = race_context(session, race_id, place_date=place_date)
         settled = [settle_bet(ctx, b) for b in (eff.bets or [])]
         records.append(PurchaseRecordView(
             race_id=race_id,
@@ -135,7 +138,10 @@ def purchase_comparison(
             n_recorded_pre += 1
         else:
             n_recorded_post += 1
-        ctx = race_context(session, race_id)
+        place_date = race_dates.get(race_id) if scope == "all" and any(
+            b["bet_type"] == "place" for b in (eff.bets or [])
+        ) else None
+        ctx = race_context(session, race_id, place_date=place_date)
         cmp_row = compare_race(
             ctx, eff, race_id, race_dates.get(race_id, base.recorded_at.date()),
             scope=scope, snapshot=base.presented_snapshot, base_kind=base.kind,

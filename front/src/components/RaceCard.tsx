@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 
-import type { MarketEvDayItem, RaceSummary } from "../api/types";
+import type { MarketEvDayItem, RaceSummary, WinRankDayItem } from "../api/types";
 import { formatJstDateTime, formatPostTime, PLACEHOLDER } from "../lib/format";
+import { useBeforePurchaseCutoff } from "../lib/useBeforePurchaseCutoff";
 
 /** Race title: prefer the race name (e.g. ホープフルＳ); strip the JRA-VAN "*" suffix used for
  *  non-stakes rows (未勝利* → 未勝利). Fall back to race_class, then a placeholder. */
@@ -11,50 +12,47 @@ function raceTitle(race: RaceSummary): string {
 }
 
 /** JST "HH:MM" when `iso` falls on the race day (JST), else the full JST date-time. */
-function computedLabel(iso: string | null, raceDate: string | null | undefined): string {
-  const full = formatJstDateTime(iso);
-  if (!full) return PLACEHOLDER;
+function jstLabel(iso: string | null | undefined, raceDate: string | null | undefined): string | null {
+  const full = formatJstDateTime(iso ?? null);
+  if (!full) return null;
   const [day, time] = full.split(" ");
   return raceDate && day === raceDate.replaceAll("-", "/") ? time : full;
 }
 
 /**
- * B7: the day listing's 期待回収率 hint for one race. `undefined` = the day listing is not known
- * (loading / failed) → nothing is drawn; `null` = known and this race has no stored value.
- * Counts and state only (021 規律): no per-horse value, no colour, no ordering by it. A price
- * move after the compute is only worth a word before the result (afterwards the stored odds are
- * the official final ones, so it is always true).
+ * Whether this race has a stored prediction and when it was made, from its `/market-ev/day` row.
+ * `undefined` = the day is not known yet (loading / failed) → nothing is drawn; `null` = known and
+ * this race has none. State and times only: no expected-return value or count is shown here.
  */
-export function marketEvHint(
+export function forecastStatus(
   item: MarketEvDayItem | null | undefined,
   raceDate?: string | null,
 ): string | null {
   if (item === undefined) return null;
-  if (item === null) return "期待回収率 未計算";
+  if (item === null) return "予測なし";
   if (item.status !== "available") {
-    return item.reason === "field_changed"
-      ? "期待回収率 再計算待ち(出走馬が変わりました)"
-      : "期待回収率 単勝オッズ未取得";
+    if (item.reason === "field_changed") return "予測 再計算待ち(出走馬が変わりました)";
+    if (item.reason === "odds_unavailable") return "予測なし(単勝オッズ未取得)";
+    return "予測なし";
   }
-  const parts = [
-    `期待回収率 ${computedLabel(item.computed_at, raceDate)} 計算`,
-    `120%超 ${item.n_exceeds_threshold ?? 0}頭`,
-    item.mix_status === "available"
-      ? `混合100%超 ${item.n_exceeds_mix_threshold ?? 0}頭`
-      : "混合なし",
-  ];
-  if (item.odds_changed_after_compute && !item.has_results) parts.push("計算後にオッズ変動");
+  const computed = jstLabel(item.computed_at, raceDate);
+  const odds = jstLabel(item.odds_observed_at, raceDate);
+  const parts = [computed ? `予測 ${computed} 更新` : "予測あり"];
+  if (odds) parts.push(`オッズ ${odds} 時点`);
+  if (item.odds_changed_after_compute && !item.has_results) parts.push("更新後にオッズ変動");
   return parts.join(" · ");
 }
 
 /** A single race rendered as a clickable card: number, race title, class · course · distance. */
 export function RaceCard({
   race,
-  marketEv,
+  winRank,
+  forecast,
 }: {
   race: RaceSummary;
-  /** B7: this race's row of `/market-ev/day` (null = none; omit while the day is unknown). */
-  marketEv?: MarketEvDayItem | null;
+  winRank?: WinRankDayItem;
+  /** This race's row of `/market-ev/day` (null = none; omit while the day is unknown). */
+  forecast?: MarketEvDayItem | null;
 }) {
   const meta = [
     race.race_class,
@@ -65,10 +63,11 @@ export function RaceCard({
     .join(" · ");
 
   const confirmed = race.has_results === true;
-  // 発走時刻 (netkeiba-sourced). JRA-VAN-only races have none → omit the chip rather than show a
-  // placeholder for every historical race.
   const postTime = race.post_time ? formatPostTime(race.post_time) : null;
-  const evHint = marketEvHint(marketEv, race.race_date);
+  const beforeCutoff = useBeforePurchaseCutoff(winRank?.expires_at);
+  const candidates = beforeCutoff && !confirmed && winRank?.race_id === race.race_id
+    ? winRank.horse_numbers : [];
+  const forecastLine = forecastStatus(forecast, race.race_date);
 
   return (
     <Link to={`/races/${race.race_id}`} className="race-card">
@@ -87,9 +86,14 @@ export function RaceCard({
       >
         {confirmed ? "結果確定" : "結果待ち"}
       </span>
-      {evHint && (
-        <span className="race-card__ev" aria-label="期待回収率の状態" data-testid="race-card-ev">
-          {evHint}
+      {forecastLine && (
+        <span className="race-card__forecast" aria-label="予測の状態" data-testid="race-card-forecast">
+          {forecastLine}
+        </span>
+      )}
+      {candidates.length > 0 && (
+        <span className="race-card__candidates">
+          <span className="win-rank-badge">単勝候補 {candidates.map((number) => `${number}番`).join("・")}</span>
         </span>
       )}
     </Link>

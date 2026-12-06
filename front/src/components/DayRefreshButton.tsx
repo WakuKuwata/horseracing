@@ -69,20 +69,30 @@ export function DayRefreshButton({
   // say whether the click did any work is how many it actually enqueued.
   const reused = enqueued != null ? Math.max(total - enqueued, 0) : 0;
   const refetchedNothing = done && total > 0 && enqueued === 0;
-  // the parent itself failed (e.g. discovery never ran) — there are no children to explain it
-  const parentFailed = b?.status === "failed" && total === 0;
+  // A day job can stop after committing some races. Keep those updates visible.
+  const parentFailed = b?.status === "failed" && (b.children ?? []).length === 0;
+  const parentSkipped = b?.status === "skipped" && total === 0;
+  const parentImported = b?.status === "succeeded" && total === 0 && (b.discovered ?? 0) > 0;
+  // The batch trace ID doubles as the parent job ID. The parent records why it stopped
+  // before making any child jobs (for example, a missing JRDB entry registration).
+  const parent = useQuery<Job, ErrorInfo>({
+    queryKey: ["opsJob", traceId],
+    queryFn: () => getJob(traceId as string),
+    enabled: traceId != null && (parentSkipped || parentFailed || parentImported),
+  });
 
   // On a batch with progress, refetch the day's race list and the 138 注目条件 day list (its chips
   // come from each race's first computation and its 最新の計算 time from the latest ens15 row) and
   // the rules list (prospective tallies and checkpoint records are read-time over the results).
   useEffect(() => {
-    if (!invalidated && done && b && succeeded + partial > 0) {
+    if (!invalidated && done && b && (parentImported || succeeded + partial > 0)) {
       void qc.invalidateQueries({ queryKey: ["races"] });
+      void qc.invalidateQueries({ queryKey: ["win-rank-day", date] });
       void qc.invalidateQueries({ queryKey: ["attention-day", date] });
       void qc.invalidateQueries({ queryKey: ["attention-rules"] });
       setInvalidated(true);
     }
-  }, [done, b, invalidated, qc, succeeded, partial, date]);
+  }, [done, b, invalidated, parentImported, qc, succeeded, partial, date]);
 
   // 137/138: each refresh_race child that wrote new odds enqueues the 期待回収率 recompute
   // (`followup_job_id`, one per date and reused while QUEUED). That job — not the refresh — writes
@@ -123,8 +133,7 @@ export function DayRefreshButton({
   }, [followupsDone, followupsInvalidated, qc, date]);
 
   const running = start.isPending || (traceId != null && !done);
-  // the day itself has no races (a non-race day) — distinct from "had races, re-fetched none"
-  const nothingRun = done && total === 0;
+  const nothingRun = done && total === 0 && !parentImported;
   const tone = !done
     ? "pending"
     : parentFailed
@@ -134,10 +143,51 @@ export function DayRefreshButton({
         : "ok";
 
   function statusText(): string {
-    if (parentFailed) return "更新失敗: 対象レースを取得できませんでした";
+    if (parentFailed && parent.data?.reason === "NATIVE_DAY_ENTRY_COMMIT_UNCONFIRMED") {
+      return "更新失敗: 出馬表が保存されたか確認できませんでした";
+    }
+    if (parentFailed) {
+      const reason = parent.data?.reason;
+      const pageError = reason === "OFFICIAL_PAGE_PARSE_FAILED" || reason === "OFFICIAL_RACE_BLOCK_NOT_UNIQUE";
+      const prefix = pageError ? "更新中断: JRA公式ページの読み取りに失敗しました" : "更新失敗: 日次更新を完了できませんでした";
+      return succeeded ? `${prefix}（${succeeded}レース確認済み）` : prefix;
+    }
     if (!done) {
       const settled = succeeded + partial + failed + skipped;
       return `取得中 ${settled}/${total}`;
+    }
+    if (parentImported) {
+      if (parent.data?.kind === "entries_reused") return `出馬表は登録済みです（${b.discovered}レース）`;
+      if (parent.data?.kind === "entries") return `出馬表を取り込みました（${b.discovered}レース）`;
+      return `出馬表を確認しました（${b.discovered}レース）`;
+    }
+    if (parentSkipped) {
+      if (parent.isLoading) return "更新を保留した理由を確認中…";
+      switch (parent.data?.reason) {
+        case "NATIVE_ENTRY_RECEIPT_NOT_REGISTERED":
+        case "no_races_in_db":
+          return "更新保留: この日の出馬表データが未登録です";
+        case "LIVE_PRICE_REQUIRES_CURRENT_DAY":
+          return "更新保留: オッズなどの当日データは開催日に取得できます";
+        case "ENTRY_SOURCE_NOT_PUBLISHED":
+          return "更新保留: JRDBの出馬表はまだ公開されていません";
+        case "ENTRY_SOURCE_REQUEST_REFUSED":
+          return "更新保留: JRDBの出馬表を取得できませんでした";
+        case "NATIVE_DAY_ENTRY_IMPORT_IN_PROGRESS":
+          return "更新保留: 出馬表は別の更新で取り込み中です";
+        case "NATIVE_DAY_ENTRY_REGISTRATION_PENDING":
+          return "更新保留: 出馬表を登録できませんでした。もう一度更新できます";
+        case "NATIVE_DAY_ENTRY_DATABASE_DIFFERS":
+          return "更新保留: 登録済みの出馬表と保存されたレースデータが一致しません";
+        case "NATIVE_NEXT_DAY_ENTRIES_ONLY":
+          return "更新保留: 出馬表は開催前日から取り込めます";
+        case "NATIVE_NEXT_DAY_NOT_SCHEDULED":
+          return "更新対象なし: この日の開催予定はありません";
+        case "SOURCE_SCHEDULED_HISTORY_MISSING":
+          return "更新保留: 前開催日までの結果データを準備中です";
+        default:
+          return "更新保留: この日のデータをまだ更新できません";
+      }
     }
     if (nothingRun) return "更新対象なし: このレース日には対象レースがありません";
     if (refetchedNothing) {
@@ -146,7 +196,7 @@ export function DayRefreshButton({
     const parts = [`完了 ${succeeded}/${total} 成功`];
     if (partial) parts.push(`${partial} 一部`);
     if (failed) parts.push(`${failed} 失敗`);
-    if (skipped) parts.push(`${skipped} 対象なし`);
+    if (skipped) parts.push(`${skipped} ${(b?.children ?? []).length ? "対象なし" : "保留"}`);
     let text = parts.join("・");
     if (reused) text += `(うち ${reused} レースは直近取得済みのため再取得なし)`;
     return text;

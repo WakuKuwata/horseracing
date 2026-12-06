@@ -10,13 +10,15 @@ the marked 010 estimate when their official dividend is absent.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 
-from horseracing_db.enums import EntryStatus, ResultStatus
+from horseracing_db.enums import EntryStatus, ResultStatus, Source
 from horseracing_db.models import (
     ExoticOdds,
     OfficialWinPayout,
     PurchaseRecord,
+    RaceFieldProvenance,
     RaceHorse,
     RaceResult,
 )
@@ -28,6 +30,7 @@ from horseracing_probability.market_odds import (
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .place_payouts import load_place_payouts
 from .purchase_fold import EffectiveRecord, fold_purchase_records
 from .settlement import is_hit
 
@@ -113,7 +116,7 @@ def build_result_context(entries, results, payouts) -> dict:
     }
 
 
-def race_context(session: Session, race_id: str) -> dict:
+def race_context(session: Session, race_id: str, *, place_date: date | None = None) -> dict:
     """Number-keyed result context for one race (read-only)."""
     entries = session.execute(
         select(RaceHorse.horse_id, RaceHorse.horse_number, RaceHorse.entry_status, RaceHorse.odds)
@@ -129,10 +132,41 @@ def race_context(session: Session, race_id: str) -> dict:
     ).mappings().all()
     ctx = build_result_context(entries, results, payouts)
     dividends: dict[tuple[str, tuple[int, ...]], float] = {}
+    official_place_yen: dict[int, int] = {}
+    legacy_place_yen: dict[int, int] = {}
+    legacy_netkeiba = []
     for x in session.scalars(select(ExoticOdds).where(ExoticOdds.race_id == race_id)):
         bt = getattr(x.bet_type, "value", x.bet_type)
+        if bt == "place":
+            if len(x.selection) == 1 and type(x.selection[0]) is int and x.odds.is_finite():
+                number = x.selection[0]
+                yen = x.odds * 100
+                if yen >= 100 and yen == yen.to_integral_value():
+                    if x.source == Source.JRA_OFFICIAL:
+                        official_place_yen[number] = int(yen)
+                    elif x.source == Source.JRDB:  # HJC results
+                        legacy_place_yen[number] = int(yen)
+                    elif x.source == Source.NETKEIBA:
+                        legacy_netkeiba.append((number, int(yen), x.updated_at))
+            continue
         dividends[(str(bt), tuple(int(i) for i in x.selection))] = float(x.odds)
-    return {**ctx, "dividends": dividends}
+    place_payouts = None
+    if place_date is not None and ctx["field_valid"] and ctx["result_state"] == "complete":
+        field = {
+            (h["horse_id"], n): (ctx["statuses"][n] or h["entry_status"], ctx["finish"].get(n))
+            for h in entries if (n := h["horse_number"]) is not None
+        }
+        place_payouts = load_place_payouts(race_id, place_date, field)
+        if place_payouts is None and legacy_netkeiba:
+            proof = session.get(RaceFieldProvenance, (race_id, "exotic_payouts"))
+            if proof is not None and proof.source == Source.NETKEIBA:
+                # The old loader records payout provenance in the same result transaction.
+                legacy_place_yen.update({
+                    n: yen for n, yen, updated_at in legacy_netkeiba
+                    if updated_at == proof.updated_at
+                })
+    return {**ctx, "dividends": dividends, "place_payouts": place_payouts,
+            "official_place_yen": official_place_yen, "legacy_place_yen": legacy_place_yen}
 
 
 def _estimated_multiplier(ctx: dict, bet_type: str, selection: list[int]) -> float | None:
@@ -175,7 +209,7 @@ def settle_bet(ctx: dict, bet: dict) -> SettledBet:
         return unresolved(UNSETTLEABLE, "field_inconsistent")
     if not selection or any(n not in ctx["entry_statuses"] for n in selection):
         return unresolved(UNSETTLEABLE, "selection_unknown")
-    if bet_type == "win" and len(selection) != 1:
+    if bet_type in ("win", "place") and len(selection) != 1:
         return unresolved(UNSETTLEABLE, "selection_unknown")
     if any(ctx["entry_statuses"][n] in EntryStatus.NON_STARTERS
            and ctx["statuses"][n] is not None for n in selection):
@@ -195,12 +229,44 @@ def settle_bet(ctx: dict, bet: dict) -> SettledBet:
         payout = ctx["win_payouts"].get(selection[0], 0)
         gross = Decimal(amount) * Decimal(payout) / Decimal(100)
         return SettledBet(bet_type, selection, amount, SETTLED_REAL, hit, float(gross), False)
+    if bet_type == "place":
+        if ctx["result_state"] in ("pending", "incomplete"):
+            return unresolved(PENDING, "results_" + ctx["result_state"])
+        if ctx["result_state"] != "complete":
+            return unresolved(UNSETTLEABLE, "results_inconsistent")
+        n = selection[0]
+        place = ctx.get("place_payouts")
+        if place is not None:
+            if n in place.refunds:
+                return SettledBet(bet_type, selection, amount, REFUNDED, None, float(amount), False)
+            if place.state == "not_sold":
+                return SettledBet(
+                    bet_type, selection, amount, REFUNDED, None, float(amount), False,
+                    "place_not_sold",
+                )
+            if place.state == "complete":
+                yen = place.yen_by_horse.get(n, 0)
+                gross = Decimal(amount) * Decimal(yen) / Decimal(100)
+                return SettledBet(
+                    bet_type, selection, amount, SETTLED_REAL, yen > 0, float(gross), False
+                )
+        rank = ctx["finish"].get(n)
+        yen = ctx.get("official_place_yen", {}).get(n)
+        if yen is None and place is None:
+            yen = ctx.get("legacy_place_yen", {}).get(n)
+        if yen is not None and rank is not None and rank <= 3:
+            gross = Decimal(amount) * Decimal(yen) / Decimal(100)
+            return SettledBet(bet_type, selection, amount, SETTLED_REAL, True, float(gross), False)
+        started, declared = ctx["n_started"], len(ctx["entry_statuses"])
+        if (place is not None or started <= 4
+                or (rank == 3 and started <= 7 < declared)):
+            return unresolved(UNSETTLEABLE, "place_payout_unverified")
     if not ctx["has_results"]:
         return unresolved(PENDING, "results_pending")
     if any(ctx["statuses"][n] is None for n in selection):
         return unresolved(PENDING, "results_incomplete")
     hit = is_hit(bet_type, selection, ctx["finish"], ctx["n_started"])
-    if hit is None:   # place with <=4 starters — not on sale; treat as refunded
+    if hit is None:
         return SettledBet(bet_type, selection, amount, REFUNDED, None, float(amount), False)
     if not hit:
         return SettledBet(bet_type, selection, amount, SETTLED_REAL, False, 0.0, False)

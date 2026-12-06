@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Link, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { MarketEvAvailable } from "../api/types";
 import { happyHandlers, http, HttpResponse, marketEvAvailable, predictionResponse, raceDetail } from "../tests/fixtures";
 import { server } from "../tests/server";
 import { renderWithProviders } from "../tests/utils";
@@ -10,6 +11,18 @@ import { RaceDetailPage } from "./RaceDetailPage";
 
 const RACE = "200806010111";
 const KEY = `horseracing:forecast-marks:v1:${RACE}`;
+const forecastMarket: MarketEvAvailable = {
+  ...marketEvAvailable,
+  independent_heads: {
+    status: "available", model_version: "independent-place-test", reason: null,
+    computed_at: marketEvAvailable.computed_at, basis: "accuracy_display",
+    roi_validation: "not_confirmed", activation_sha256: null,
+  },
+  horses: [...marketEvAvailable.horses].reverse().map((horse) => ({
+    ...horse, top2_prob: horse.horse_id === "h1" ? .55 : .65,
+    top3_prob: horse.horse_id === "h1" ? .7 : .8, heads_reason: null,
+  })),
+};
 
 function renderForecast() {
   return renderWithProviders(<>
@@ -33,15 +46,16 @@ beforeEach(() => {
   } satisfies Storage);
   server.use(
     http.get("*/api/v1/purchase-records", () => HttpResponse.json({ records: [] })),
-    http.get("*/api/v1/races/:id", () => HttpResponse.json({
+    http.get("*/api/v1/races/:id", ({ params }) => HttpResponse.json({
       ...raceDetail,
+      race_id: String(params.id),
       horses: [
-        { horse_id: "h2", horse_number: 2, entry_status: "started", horse_name: "ニ", odds: 5.4 },
-        { horse_id: "h1", horse_number: 1, entry_status: "started", horse_name: "イチ", odds: 3.1 },
+        { horse_id: "h2", horse_number: 2, entry_status: "started", horse_name: "ニ", odds: 1 },
+        { horse_id: "h1", horse_number: 1, entry_status: "started", horse_name: "イチ", odds: 2 },
         { horse_id: "h3", horse_number: 3, entry_status: "scratched", horse_name: "取消馬" },
       ],
     })),
-    http.get("*/api/v1/races/:id/market-ev", () => HttpResponse.json(marketEvAvailable)),
+    http.get("*/api/v1/races/:id/market-ev", ({ params }) => HttpResponse.json({ ...forecastMarket, race_id: String(params.id) })),
     http.get("*/api/v1/races/:id/predictions", () => HttpResponse.json({
       ...predictionResponse,
       horses: [
@@ -60,26 +74,44 @@ afterEach(() => {
 });
 
 describe("main forecast table", () => {
-  it("compares probabilities and ROI by horse identity, sorts each rate descending and keeps marks attached", async () => {
+  it("uses the stable time-slot ROI when the legacy endpoint also has a prediction", async () => {
+    const version = "jrdb-stable-pl-600-pace-workout-v2";
+    server.use(http.get("*/api/v1/races/:id/purchase-candidates", ({ params }) => HttpResponse.json({
+      race_id: String(params.id), slots: [],
+      market_ev: {
+        ...forecastMarket, race_id: String(params.id), model_version: version,
+        logic_version: "jrdb-stable-slot-v1;t30;oddsobs=quote",
+      },
+    })));
+    renderForecast();
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent(version));
+    expect(screen.getByText(/連対率・3着以内率も同じモデル/)).toBeInTheDocument();
+  });
+
+  it("uses stored ROI probabilities and independent heads by identity, sorts win descending and keeps marks attached", async () => {
     renderForecast();
     const table = await screen.findByRole("table", { name: "予想の出走表" });
-    await within(table).findByText("32.0%");
+    await within(table).findByText("39.9%");
     const firstHorse = within(table).getByRole("link", { name: "イチ" }).closest("tr")!;
-    // 連対/複勝 are stacked under the 勝率 in ONE column (same cell as the comparison tab)
-    expect(within(firstHorse).getByText("連対 55%")).toBeInTheDocument();
-    expect(within(firstHorse).getByText("複勝 70%")).toBeInTheDocument();
-    expect(within(table).queryByRole("columnheader", { name: /^(連対率|複勝率)/ })).toBeNull();
+    // Both independent heads share the ROI win cell; probabilities use saved odds, not current odds.
+    const winCell = firstHorse.querySelector('[data-pseudo-kind="roi_win_prob"]')!.closest("td")!;
+    expect(winCell.querySelector('[data-pseudo-kind="independent_top2_prob"]')).toHaveTextContent("55.0%");
+    expect(winCell.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toHaveTextContent("70.0%");
+    expect(within(table).queryByRole("columnheader", { name: /^(2着以内|3着以内)/ })).toBeNull();
     expect(await within(firstHorse).findByText("123.7%")).toBeInTheDocument();
-    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("lgbm-006");
+    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("mev-binary-v2");
     expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("計算日時");
     expect(within(table).queryByText(/市場評価|市場との差|寄与/)).toBeNull();
 
     await userEvent.selectOptions(within(firstHorse).getByRole("combobox"), "◎");
-    await userEvent.click(within(table).getByRole("button", { name: /^モデル勝率/ }));
+    await userEvent.click(within(table).getByRole("button", { name: /^ROI勝率/ }));
     expect(within(within(table).getAllByRole("row")[1]).getByRole("link", { name: "イチ" })).toBeInTheDocument();
-    expect(within(table).getByRole("columnheader", { name: /^モデル勝率/ })).toHaveAttribute("aria-sort", "descending");
+    expect(within(table).getByRole("columnheader", { name: /^ROI勝率/ })).toHaveAttribute("aria-sort", "descending");
     expect(within(table).getByRole("combobox", { name: "1番 イチの自分の印" })).toHaveValue("◎");
     expect(within(table).getByRole("combobox", { name: "3番 取消馬の自分の印" })).toBeDisabled();
+    const cancelled = within(table).getByRole("link", { name: "取消馬" }).closest("tr")!;
+    expect(cancelled.querySelector('[data-pseudo-kind="roi_win_prob"]')).toBeNull();
+    expect(cancelled.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toBeNull();
     expect(within(table).queryByText("90.0%")).toBeNull();
   });
 
@@ -99,28 +131,37 @@ describe("main forecast table", () => {
     expect(JSON.parse(window.localStorage.getItem(KEY)!).marks).toEqual({});
   });
 
-  it.each([404, 503])("keeps ROI, probability columns and mark editing available when predictions return %i", async (status) => {
-    server.use(http.get("*/api/v1/races/:id/predictions", () => HttpResponse.json(
+  it.each([404, 503])("never requests the retired prediction API even if it would return %i", async (status) => {
+    const legacyRequest = vi.fn(() => HttpResponse.json(
       { status, code: "prediction_unavailable", detail: "unavailable" }, { status },
-    )));
+    ));
+    server.use(http.get("*/api/v1/races/:id/predictions", legacyRequest));
     renderForecast();
-    await screen.findByText(status === 404 ? /確率予測は未生成/ : /確率予測を取得できませんでした（HTTP/);
-    const table = screen.getByRole("table", { name: "予想の出走表" });
+    const table = await screen.findByRole("table", { name: "予想の出走表" });
     expect(await within(table).findByText("123.7%")).toBeInTheDocument();
-    expect(within(table).getByRole("columnheader", { name: /^モデル勝率/ })).toBeInTheDocument();
+    expect(within(table).getByText("39.9%")).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: /^ROI勝率/ })).toBeInTheDocument();
+    expect(screen.queryByTestId("model-select")).toBeNull();
+    expect(screen.queryByRole("button", { name: "予測する" })).toBeNull();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "1番 イチの自分の印" }), "☆");
     expect(JSON.parse(window.localStorage.getItem(KEY)!).marks.h1).toBe("☆");
+    expect(legacyRequest).not.toHaveBeenCalled();
   });
 
-  it("preserves the user's mark when refreshed prediction values change", async () => {
+  it("preserves the user's mark when refreshed ROI probabilities and independent heads change", async () => {
     const { queryClient } = renderForecast();
     await userEvent.selectOptions(await screen.findByRole("combobox", { name: "1番 イチの自分の印" }), "▲");
-    server.use(http.get("*/api/v1/races/:id/predictions", () => HttpResponse.json({
-      ...predictionResponse,
-      horses: [{ ...predictionResponse.horses[0], win: 0.45 }],
+    server.use(http.get("*/api/v1/races/:id/market-ev", () => HttpResponse.json({
+      ...forecastMarket,
+      horses: forecastMarket.horses.map((horse) => horse.horse_id === "h1"
+        ? { ...horse, expected_return: 1.395, top2_prob: .6, top3_prob: .75 } : horse),
     })));
-    await queryClient.invalidateQueries({ queryKey: ["predictions", RACE] });
-    await within(screen.getByRole("table", { name: "予想の出走表" })).findByText("45.0%");
+    await queryClient.invalidateQueries({ queryKey: ["market-ev", RACE] });
+    const table = screen.getByRole("table", { name: "予想の出走表" });
+    await within(table).findByText("45.0%");
+    const row = within(table).getByRole("link", { name: "イチ" }).closest("tr")!;
+    expect(row.querySelector('[data-pseudo-kind="independent_top2_prob"]')).toHaveTextContent("60.0%");
+    expect(row.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toHaveTextContent("75.0%");
     expect(screen.getByRole("combobox", { name: "1番 イチの自分の印" })).toHaveValue("▲");
   });
 

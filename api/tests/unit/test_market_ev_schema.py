@@ -125,7 +125,7 @@ def test_openapi_never_exposes_win_prob():
     from horseracing_api.app import app
 
     schemas = app.openapi()["components"]["schemas"]
-    for name in ("HorseMarketEv", "MarketEvAvailable", "MarketEvUnavailable"):
+    for name in ("HorseMarketEv", "SourceMarketEvAvailable", "SourceMarketEvUnavailable"):
         assert "win_prob" not in schemas[name]["properties"]
         assert schemas[name]["additionalProperties"] is False
 

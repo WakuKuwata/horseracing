@@ -1,5 +1,4 @@
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
@@ -247,12 +246,8 @@ describe("RaceChaosPanel", () => {
     await screen.findByRole("table", { name: "予想の出走表" });
     const roi = screen.getByRole("region", { name: "予想・出走表" });
     expect(await within(roi).findByTestId("race-chaos")).toHaveTextContent("13%");
-    expect(predictions).toBeGreaterThan(0);
-    // the comparison tab no longer repeats the readout (one place on the page)
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
-    const comparison = screen.getByRole("tabpanel", { name: "予測モデルとの比較" });
-    expect(await within(comparison).findByTestId("no-predictions-cta")).toBeInTheDocument();
-    expect(within(comparison).queryByTestId("race-chaos")).toBeNull();
+    expect(predictions).toBe(0);
+    expect(screen.queryByRole("tab", { name: "予測モデルとの比較" })).toBeNull();
     expect(screen.getAllByTestId("race-chaos")).toHaveLength(1);
   });
 

@@ -1,31 +1,24 @@
-import { useState } from "react";
-import type { KeyboardEvent } from "react";
-
 import { Link, useParams } from "react-router-dom";
 
-import { useAttention, useMarketEv, usePredictions, useRace, useRaceChaos } from "../api/queries";
+import { useAttention, useMarketEv, usePurchaseCandidates, useRace, useRaceChaos } from "../api/queries";
 import { AttentionNote } from "../components/AttentionNote";
 import { AttentionRulesPanel } from "../components/AttentionRulesPanel";
+import { EveForecastPanel } from "../components/EveForecastPanel";
 import { ExpectedReturnNote } from "../components/ExpectedReturnNote";
 import { ForecastSummary } from "../components/ForecastSummary";
 import { HorseEntriesTable } from "../components/HorseEntriesTable";
-import { LegacyPredictionComparison } from "../components/LegacyPredictionComparison";
 import { OddsPanel } from "../components/OddsPanel";
-import { PredictButton } from "../components/PredictButton";
+import { PurchaseCandidatesPanel } from "../components/PurchaseCandidatesPanel";
 import { RaceChaosPanel } from "../components/RaceChaosPanel";
 import { RefreshButton } from "../components/RefreshButton";
 import { RoiPurchaseRecord } from "../components/RoiPurchaseRecord";
+import { StableForecastPanel } from "../components/StableForecastPanel";
 import { QueryStateView } from "../components/StateView";
 import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
+import { useBeforePurchaseCutoff } from "../lib/useBeforePurchaseCutoff";
 import { useForecastMarks } from "../lib/useForecastMarks";
 import { useForecastLiveRefresh } from "../lib/useForecastLiveRefresh";
 import { venueName } from "../lib/venues";
-
-type Tab = "odds" | "comparison";
-const TABS: { key: Tab; label: string }[] = [
-  { key: "odds", label: "オッズ" },
-  { key: "comparison", label: "予測モデルとの比較" },
-];
 
 export function RaceDetailPage() {
   const { raceId = "" } = useParams();
@@ -34,43 +27,50 @@ export function RaceDetailPage() {
 
 function RaceDetailContent({ raceId }: { raceId: string }) {
   const raceQuery = useRace(raceId);
+  const track = raceQuery.data?.track_type;
+  const obstacle = track === "障" || track === "障害";
+  const flatReady = !!raceQuery.data && !obstacle;
   useForecastLiveRefresh(raceId, raceQuery.data);
-  const marketEvQuery = useMarketEv(raceId);
-  const attentionQuery = useAttention(raceId);
-  const predictionQuery = usePredictions(raceId);
+  const purchaseCandidates = usePurchaseCandidates(raceId, flatReady);
+  const selection = !purchaseCandidates.isError && purchaseCandidates.data?.race_id === raceId
+    ? purchaseCandidates.data.win_rank_selection
+    : undefined;
+  const beforeCutoff = useBeforePurchaseCutoff(selection?.expires_at);
+  const rankCandidatesActive = beforeCutoff && selection?.status === "evaluated" && !raceQuery.data?.has_results;
+  const marketEvQuery = useMarketEv(raceId, flatReady);
+  const slotMarketEv = purchaseCandidates.data?.market_ev;
+  const effectiveMarketEv = slotMarketEv ?? marketEvQuery.data;
+  const marketEvError = slotMarketEv ? null : marketEvQuery.error;
+  const marketEvLoading = !slotMarketEv && marketEvQuery.isLoading;
+  const storedRoi = effectiveMarketEv?.status === "available" ? effectiveMarketEv : null;
+  const started = raceQuery.data?.horses.filter((h) => h.entry_status === "started") ?? [];
+  const storedById = new Map(storedRoi?.horses.map((h) => [h.horse_id, h]) ?? []);
+  const fieldMatches = !!storedRoi && storedRoi.race_id === raceId
+    && started.length > 0 && storedRoi.horses.length === started.length
+    && storedById.size === started.length && new Set(started.map((h) => h.horse_id)).size === started.length
+    && started.every((h) => storedById.has(h.horse_id)
+      && (storedById.get(h.horse_id)?.horse_number ?? null) === (h.horse_number ?? null));
+  const currentRoi = !marketEvError && fieldMatches ? storedRoi : null;
+  const stableRoi = currentRoi?.logic_version.startsWith("jrdb-stable-slot-v1;") === true;
+  const attentionQuery = useAttention(raceId, flatReady);
   const { marks, error: marksError, setMark } = useForecastMarks(raceId);
-  const prediction = predictionQuery.data;
-  const predictionUnavailable = (predictionQuery.error?.status === 404
-    && predictionQuery.error.code === "prediction_unavailable") || prediction?.horses.length === 0;
-  const model = prediction?.available_models?.find((item) => item.is_selected);
   // B9: the 084 chaos readout (market-only) comes from its own endpoint, so the ROI view shows it
   // without touching the legacy /predictions response.
-  const chaosQuery = useRaceChaos(raceId);
-  const [tab, setTab] = useState<Tab>("odds");
-  const [comparisonOpened, setComparisonOpened] = useState(false);
-
-  function selectTab(next: Tab) {
-    setTab(next);
-    if (next === "comparison") setComparisonOpened(true);
-  }
-
-  function navigateTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    let next: number;
-    if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
-    else if (event.key === "ArrowLeft") next = (index + TABS.length - 1) % TABS.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = TABS.length - 1;
-    else return;
-    event.preventDefault();
-    selectTab(TABS[next].key);
-    document.getElementById(`detail-tab-${TABS[next].key}`)?.focus();
-  }
+  const chaosQuery = useRaceChaos(raceId, flatReady);
+  const marksNote = (
+    <p className="note forecast-storage-note">
+      自分の印はこのブラウザに自動保存されます。他の端末とは共有されません。
+      ◎ 本命 ／ ○ 対抗 ／ ▲ 単穴 ／ △ 連下 ／ ☆ 注目 ／ 消 見送り
+    </p>
+  );
 
   return (
     <section>
       <div className="detail-topbar">
         <Link to="/">← レース一覧</Link>
-        <div className="detail-actions"><RefreshButton raceId={raceId} /></div>
+        <div className="detail-actions">
+          <RefreshButton raceId={raceId} raceDate={raceQuery.data?.race_date} disabled={raceQuery.isLoading} />
+        </div>
       </div>
 
       <div className="panel">
@@ -97,36 +97,59 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
         </QueryStateView>
       </div>
 
-      <section className="panel roi-overview" aria-labelledby="roi-overview-title">
+      {obstacle && raceQuery.data && (
+        <>
+          {raceQuery.data.race_date && (
+            <StableForecastPanel raceId={raceId} raceDate={raceQuery.data.race_date}
+              entries={raceQuery.data.horses} modelVersionPrefix="jrdb-stable-pl-obstacle-" />
+          )}
+          <section className="panel" aria-labelledby="obstacle-entries-title">
+            <h2 id="obstacle-entries-title">出走表・自分の印</h2>
+            {marksNote}
+            {marksError && <p className="note" role="status">{marksError}</p>}
+            <HorseEntriesTable variant="forecast" entriesOnly entries={raceQuery.data.horses}
+              predictions={[]} marks={marks} onMarkChange={setMark} />
+          </section>
+        </>
+      )}
+
+      {flatReady && raceQuery.data && (
+        <PurchaseCandidatesPanel
+          race={raceQuery.data}
+          selection={selection}
+          isActive={rankCandidatesActive}
+          isLoading={purchaseCandidates.isLoading}
+          failed={purchaseCandidates.isError}
+        />
+      )}
+
+      {!obstacle && <section className="panel roi-overview" aria-labelledby="roi-overview-title">
         <div className="roi-overview__heading">
           <h2 id="roi-overview-title">予想・出走表</h2>
           <span className="badge">期待回収率は検証中</span>
         </div>
         <p className="note">
-          勝率・連対率（2着以内）・複勝率（3着以内）と期待回収率を見比べ、自分の印を付けて予想できます。
-          勝率順は勝つ可能性の順です。期待回収率は別の市場連動モデルで計算しています。
+          {stableRoi
+            ? "JRDBモデルの勝率と判定時のJRA公式オッズから単勝の期待回収率を表示します。連対率・3着以内率も同じモデルで計算しています。"
+            : "ROI勝率と単勝の期待回収率を見比べ、自分の印を付けて予想できます。2着以内・3着以内は、それぞれ別に学習した独立モデルの推定です。着内予測の回収率は検証中です。"}
         </p>
         <div className="forecast-toolbar">
           <div className="forecast-model-status" aria-live="polite">
-            {predictionQuery.isLoading && <p className="note">確率予測を読み込み中…</p>}
-            {predictionUnavailable && <p className="note">確率予測は未生成です。「予測する」で採用モデルの予測を生成できます。</p>}
-            {predictionQuery.error && !predictionUnavailable && (
-              <p className="note">確率予測を取得できませんでした（HTTP {predictionQuery.error.status}）。出走表と印付けは引き続き使えます。</p>
+            {marketEvLoading && <p className="note">ROI予測を読み込み中…</p>}
+            {effectiveMarketEv?.status === "unavailable" && <p className="note">当日のROI予測は未計算または再計算待ちです。</p>}
+            {marketEvError && (
+              <p className="note">ROI予測を取得できませんでした（HTTP {marketEvError.status}）。出走表と印付けは引き続き使えます。</p>
             )}
-            {prediction && !predictionUnavailable && (
+            {currentRoi && (
               <p className="note" data-testid="forecast-model-info">
-                確率予測: {model?.display_name ?? prediction.run?.model_version ?? PLACEHOLDER}
-                {model?.display_name && prediction.run && !model.display_name.includes(prediction.run.model_version) && ` (${prediction.run.model_version})`}
-                {" ／ 計算日時: "}{formatJstDateTime(prediction.run?.computed_at) ?? PLACEHOLDER}
+                ROI勝率: {currentRoi.model_version}
+                {" ／ 計算日時: "}{formatJstDateTime(currentRoi.computed_at) ?? PLACEHOLDER}
               </p>
             )}
+            {storedRoi && !marketEvError && !fieldMatches && <p className="note" data-testid="roi-field-pending">出走構成が変わったため、ROI予測の再計算待ちです。</p>}
           </div>
-          <PredictButton raceId={raceId} />
         </div>
-        <p className="note forecast-storage-note">
-          自分の印はこのブラウザに自動保存されます。他の端末とは共有されません。
-          ◎ 本命 ／ ○ 対抗 ／ ▲ 単穴 ／ △ 連下 ／ ☆ 注目 ／ 消 見送り
-        </p>
+        {marksNote}
         {marksError && <p className="note" role="status">{marksError}</p>}
         <QueryStateView
           isLoading={raceQuery.isLoading}
@@ -138,44 +161,63 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
         >
           {(r) => (
             <>
-              <ForecastSummary
-                raceId={raceId}
-                entries={r.horses}
-                prediction={prediction}
-                marketEv={marketEvQuery.data}
-                predictionLoading={predictionQuery.isLoading}
-                predictionFailed={!!predictionQuery.error}
-                marketEvLoading={marketEvQuery.isLoading}
-                marketEvFailed={!!marketEvQuery.error}
-              />
-              <details className="forecast-notes" open={marketEvQuery.data?.status !== "available" || !!marketEvQuery.error || !!attentionQuery.error}>
-                <summary>期待回収率・注目条件の説明と計算時刻</summary>
-                <ExpectedReturnNote
-                  marketEv={marketEvQuery.data}
-                  isLoading={marketEvQuery.isLoading}
-                  error={marketEvQuery.error ?? null}
-                />
-                <p className="note" data-testid="prospective-link">
-                  <Link to="/market-ev/prospective">発走前オッズでの前向き現況(公式払戻で精算)を見る</Link>
-                </p>
-                <AttentionNote error={attentionQuery.error ?? null} isLoading={attentionQuery.isLoading} />
-              </details>
-              <HorseEntriesTable
-                variant="forecast"
-                entries={r.horses}
-                predictions={prediction?.horses ?? []}
-                marketEv={marketEvQuery.data}
-                attention={attentionQuery.data}
-                marks={marks}
-                onMarkChange={setMark}
-              />
+              <EveForecastPanel
+                raceId={raceId} raceDate={r.race_date ?? null} entries={r.horses}
+                currentRoiReady={!!currentRoi}
+              >
+                {(eveHorses) => (
+                  <>
+                    <ForecastSummary
+                      raceId={raceId}
+                      entries={r.horses}
+                      marketEv={effectiveMarketEv}
+                      eveHorses={eveHorses}
+                      marketEvLoading={marketEvLoading}
+                      marketEvFailed={!!marketEvError}
+                    />
+                    <details className="forecast-notes" open={effectiveMarketEv?.status !== "available" || !!marketEvError || !!attentionQuery.error}>
+                      <summary>期待回収率・注目条件の説明と計算時刻</summary>
+                      {eveHorses && !currentRoi ? (
+                        <p className="note">
+                          {eveHorses.some((horse) => horse.win_odds != null)
+                            ? "期待回収率は、モデルの勝率に予測時のJRA単勝オッズを掛けた推定値です。"
+                            : "期待回収率は、JRA単勝オッズを使った予測の計算後に表示します。"}
+                        </p>
+                      ) : (
+                        <ExpectedReturnNote
+                          marketEv={storedRoi && !fieldMatches
+                            ? { status: "unavailable", race_id: raceId, reason: "field_changed", threshold: storedRoi.threshold }
+                            : effectiveMarketEv}
+                          isLoading={marketEvLoading}
+                          error={marketEvError ?? null}
+                        />
+                      )}
+                      <p className="note" data-testid="prospective-link">
+                        <Link to="/market-ev/prospective">発走前オッズでの前向き現況(公式払戻で精算)を見る</Link>
+                      </p>
+                      {!stableRoi && <AttentionNote error={attentionQuery.error ?? null} isLoading={attentionQuery.isLoading} />}
+                    </details>
+                    <HorseEntriesTable
+                      variant="forecast"
+                      entries={r.horses}
+                      predictions={[]}
+                      eveHorses={eveHorses}
+                      marketEv={currentRoi}
+                      attention={stableRoi ? undefined : attentionQuery.data}
+                      winRankCandidates={rankCandidatesActive ? selection.candidates : undefined}
+                      marks={marks}
+                      onMarkChange={setMark}
+                    />
+                  </>
+                )}
+              </EveForecastPanel>
               <p className="table-hint">
-                初期表示は単勝オッズの低い順（オッズがない場合は馬番順）です。
-                列見出しで並び替えできます。勝率・連対率・複勝率は最初のクリックで高い順に表示します。
+                初期表示は表示中の単勝オッズの低い順（オッズがない場合は馬番順）です。
+                列見出しで並び替えできます。勝率・期待回収率は最初のクリックで高い順に表示します。
                 狭い画面では表を横にスクロールできます。
                 {attentionQuery.data?.status === "available" && "注目条件の「▸」で注目条件の内訳を表示。"}
               </p>
-              <AttentionRulesPanel />
+              {!stableRoi && <AttentionRulesPanel />}
               {/* B9: 上位3着の荒れ度(084・市場 q のみ)— 予測モデルとは無関係なので主画面に置く。
                   注目条件の一覧は表のヒントの直後(138 FR)なので、その後ろに置く。 */}
               <RaceChaosPanel
@@ -184,13 +226,13 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                 error={chaosQuery.error ?? null}
               />
               <p className="table-hint" data-testid="roi-odds-context">
-                単勝欄は現在保存されているオッズです。期待回収率は計算時のオッズが基準です。
+                期待回収率は{stableRoi ? "判定枠で取得したJRA公式単勝オッズ" : "予測に使った単勝オッズ"}が基準です。
                 計算済みの場合、使用したオッズの取得時刻と計算時刻を上の注記に表示しています。
               </p>
             </>
           )}
         </QueryStateView>
-      </section>
+      </section>}
 
       {/* B6: record the actual purchase/skip from the ROI view (106 stream; no recommendation). */}
       {raceQuery.data && (
@@ -204,35 +246,9 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
         />
       )}
 
-      <div className="tabbar" role="tablist" aria-label="詳細情報">
-        {TABS.map((item, index) => (
-          <button
-            key={item.key}
-            id={`detail-tab-${item.key}`}
-            type="button"
-            role="tab"
-            aria-controls={`detail-panel-${item.key}`}
-            aria-selected={tab === item.key}
-            tabIndex={tab === item.key ? 0 : -1}
-            onClick={() => selectTab(item.key)}
-            onKeyDown={(event) => navigateTab(event, index)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <div id="detail-panel-odds" role="tabpanel" aria-labelledby="detail-tab-odds" hidden={tab !== "odds"}>
+      <section aria-label="オッズ">
         <OddsPanel raceId={raceId} />
-      </div>
-      <div
-        id="detail-panel-comparison"
-        role="tabpanel"
-        aria-labelledby="detail-tab-comparison"
-        hidden={tab !== "comparison"}
-      >
-        {/* Keep controls mounted after first visit: hidden tabs still track active jobs. */}
-        {comparisonOpened && <LegacyPredictionComparison raceId={raceId} race={raceQuery.data} />}
-      </div>
+      </section>
     </section>
   );
 }

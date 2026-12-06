@@ -33,6 +33,92 @@ const unavailable = (reason: MarketEvUnavailable["reason"]): MarketEvUnavailable
   status: "unavailable", race_id: "202609270511", reason, threshold: 1.2,
 });
 
+describe("JRDB/JRA exclusive source presentation", () => {
+  it.each(["mev-ens15-jrdb-v5", "mev-ens15-native180-77-v1"])(
+    "identifies historical stored predictions without current quality claims: %s", (modelVersion) => {
+      render(<ExpectedReturnNote marketEv={{ ...AVAILABLE, model_version: modelVersion,
+        source: { status: "legacy_historical", source_contract_version: null, allowed_sources: [],
+          effective_model_version: modelVersion, reason: "BEFORE_SOURCE_ONLY_CUTOVER_NOT_REQUALIFIED" } }}
+        isLoading={false} error={null} />);
+      expect(screen.getByTestId("legacy-historical-source")).toHaveTextContent("切替前の保存予測です");
+      expect(screen.getByTestId("legacy-historical-source")).toHaveTextContent("再認定していません");
+      expect(screen.getByTestId("expected-return-definition")).toHaveTextContent(modelVersion);
+      expect(screen.getByTestId("expected-return-times")).toHaveTextContent("2026/09/27");
+      expect(screen.queryByTestId("native180-source")).toBeNull();
+      expect(screen.queryByTestId("expected-return-validation")).toBeNull();
+      expect(screen.queryByTestId("expected-return-mix-validation")).toBeNull();
+      expect(screen.queryByTestId("jrdb179-adoption")).toBeNull();
+      expect(screen.getByTestId("expected-return-note")).not.toHaveTextContent("BEFORE_SOURCE_ONLY_CUTOVER");
+    },
+  );
+  it("explains the rejected top2 while retaining independently qualified top3", () => {
+    render(<ExpectedReturnNote marketEv={{ ...AVAILABLE, model_version: "mev-ens15-native180-t2m1-v1",
+      independent_heads: { status: "partial", reason: "top2_quality_not_pass", model_version: "native180-independent-place-v1",
+        computed_at: AVAILABLE.computed_at, basis: "accuracy_display", roi_validation: "not_confirmed", activation_sha256: "native-proof" } }}
+      isLoading={false} error={null} />);
+    expect(screen.getByTestId("independent-heads-note")).toHaveTextContent("2着以内は検証基準を満たしていない");
+    expect(screen.getByTestId("independent-heads-note")).toHaveTextContent("3着以内は検証を通過した保存値だけ");
+    expect(screen.getByTestId("expected-return-note")).not.toHaveTextContent("top2_quality_not_pass");
+  });
+  it.each([
+    ["mev-ens15-native180-t2m1-v1", "調教・入厩休養を含む100特徴量"],
+    ["mev-ens15-native180-77-v1", "77特徴量"],
+  ])("shows the actual native head %s without legacy validation figures", (modelVersion, label) => {
+    render(<ExpectedReturnNote marketEv={{ ...AVAILABLE, model_version: modelVersion,
+      source: { status: "exclusive", effective_model_version: modelVersion,
+        source_contract_version: "jrdb-jra-native180-v1", allowed_sources: ["jrdb", "jra_official"],
+        history_through: "2026-11-15", reason: "INTERNAL_REASON_NOT_FOR_DISPLAY" } }}
+      isLoading={false} error={null} />);
+    expect(screen.getByTestId("native180-source")).toHaveTextContent("JRDB・JRA公式だけ");
+    expect(screen.getByTestId("native180-source")).toHaveTextContent("既存DBの対応表は使用していません");
+    expect(screen.getByTestId("native180-feature-head")).toHaveTextContent(label);
+    expect(screen.getByTestId("native180-feature-head")).toHaveTextContent("追加入力と取得証跡");
+    expect(screen.getByTestId("native180-history-through")).toHaveTextContent("2026/11/15");
+    const note = screen.getByTestId("expected-return-note");
+    expect(note).not.toHaveTextContent("101.1%");
+    expect(note).not.toHaveTextContent("105.0%");
+    expect(note).not.toHaveTextContent("INTERNAL_REASON_NOT_FOR_DISPLAY");
+    expect(screen.queryByTestId("expected-return-mix-validation")).toBeNull();
+    expect(screen.queryByTestId("jrdb179-adoption")).toBeNull();
+    expect(note.textContent).not.toMatch(EXPECTED_RETURN_SCOPE);
+  });
+
+  it("maps source unavailability to a public explanation and hides internal reasons", () => {
+    render(<ExpectedReturnNote marketEv={{ ...unavailable("source_unavailable"),
+      source: { status: "unavailable", reason: "PRIVATE_RUNTIME_SOURCE_DETAIL",
+        source_contract_version: "jrdb-jra-native180-v1", allowed_sources: ["jrdb", "jra_official"] } }}
+      isLoading={false} error={null} />);
+    expect(screen.getByTestId("expected-return-unavailable")).toHaveTextContent(
+      "JRDB・JRA公式の入力または検証済みモデルがそろわないため表示していません",
+    );
+    expect(screen.getByTestId("expected-return-note")).not.toHaveTextContent("PRIVATE_RUNTIME_SOURCE_DETAIL");
+    expect(screen.queryByTestId("expected-return-validation")).toBeNull();
+  });
+});
+
+describe("JRDB179 production adoption provenance", () => {
+  const preferred = "mev-ens15-jrdb179-t2m1-v1";
+  it("shows the actual V5 fallback without presenting it as a 179 calculation", () => {
+    render(<ExpectedReturnNote marketEv={{ ...AVAILABLE, model_version: "mev-ens15-jrdb-v5",
+      adoption: { preferred_model_version: preferred, effective_model_version: "mev-ens15-jrdb-v5",
+        status: "fallback", reason: "qualified_input_unavailable", basis: "user_exception",
+        prospective_validation: "pending" } }} isLoading={false} error={null} />);
+    expect(screen.getByTestId("jrdb179-adoption")).toHaveTextContent("従来のV5モデルで表示");
+    expect(screen.getByTestId("expected-return-definition")).toHaveTextContent("mev-ens15-jrdb-v5");
+    expect(screen.queryByText("このレースは179モデルで計算しています。", { exact: false })).toBeNull();
+  });
+  it("does not attribute V5 validation or mixed coefficients to the adopted 179 output", () => {
+    render(<ExpectedReturnNote marketEv={{ ...AVAILABLE, model_version: preferred,
+      adoption: { preferred_model_version: preferred, effective_model_version: preferred,
+        status: "adopted", reason: null, basis: "user_exception", prospective_validation: "pending" } }}
+      isLoading={false} error={null} />);
+    expect(screen.getByTestId("jrdb179-adoption")).toHaveTextContent("前向き検証と回収率改善の確認は未完了");
+    expect(screen.getByTestId("expected-return-validation")).not.toHaveTextContent("101.1%");
+    expect(screen.queryByTestId("expected-return-mix-validation")).toBeNull();
+    expect(screen.getByTestId("independent-heads-note")).toHaveTextContent("未確認のため表示していません");
+  });
+});
+
 // Feature 138 (T038): the column is the 15-seed average — the summary is the refrozen S3 values
 // (2026-11-10: refrozen for mev-ens15-jrdb-v5).
 const VALIDATION =
@@ -45,7 +131,7 @@ describe("ExpectedReturnNote (137)", () => {
     const note = screen.getByTestId("expected-return-note");
     expect(note).toHaveTextContent("期待回収率について");
     expect(screen.getByTestId("expected-return-definition").textContent).toBe(
-      "期待回収率は、出走表の勝率とは別の市場連動モデル(mev-ens15-v1)が、単勝オッズと各馬の過去成績から推定した勝率 × 単勝オッズです。",
+      "期待回収率は、出走表のROI勝率を推定する市場連動モデル(mev-ens15-v1)の推定勝率 × 計算時の単勝オッズです。",
     );
     expect(screen.getByTestId("expected-return-times").textContent).toBe(
       "オッズ取得 2026/09/27 09:10 ・計算 2026/09/27 09:15",

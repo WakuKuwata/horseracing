@@ -927,6 +927,15 @@ export const happyHandlers = [
   http.get(`${BASE}/races/:id/odds`, () => HttpResponse.json(oddsResponse)),
   http.get(`${BASE}/races/:id/recommendations`, () => HttpResponse.json(recommendationResponse)),
   http.get(`${BASE}/races/:id/market-ev`, () => HttpResponse.json(marketEvNotComputed)),
+  http.get(`${BASE}/races/:id/stable-forecast`, ({ params }) => HttpResponse.json({
+    status: "unavailable", race_id: String(params.id), race_date: raceDetail.race_date, reason: "not_saved",
+  })),
+  http.get(`${BASE}/races/:id/purchase-candidates`, ({ params }) => HttpResponse.json({
+    race_id: String(params.id),
+    slots: ["ten_am", "t90", "t60", "t30", "t15", "t5"].map((slot) => ({
+      slot, status: "unavailable", reason: "no_saved_decision", official_at: null, decided_at: null, candidates: [],
+    })),
+  })),
   // B7: an empty day (no computed race) that echoes the requested date and the board's size.
   http.get(`${BASE}/market-ev/day`, ({ request }) =>
     HttpResponse.json(

@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
 
-import type { HorseEntry, HorseMarketEv, HorsePrediction, MarketEvResponse, PredictionResponse } from "../api/types";
+import type { EveForecastHorse, HorseEntry, HorseMarketEv, MarketEvResponse } from "../api/types";
+import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatJstDateTime, formatPct, PLACEHOLDER } from "../lib/format";
+import { isNative180Version, native180PlaceHeads } from "../lib/sourceExclusive";
 import { PseudoValue } from "./PseudoValue";
 
-type SummaryHorse = HorseEntry & { prediction?: HorsePrediction; roi?: HorseMarketEv };
-const PROBABILITY_TOLERANCE = 1e-6;
+type SummaryHorse = HorseEntry & { roi?: HorseMarketEv; roiWin: number | null; roiReturn: number | null };
 
 function probability(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
@@ -15,23 +16,25 @@ function expectedReturn(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
-function sameField(rows: { horse_id: string }[], started: HorseEntry[]) {
-  const ids = new Set(rows.map((horse) => horse.horse_id));
-  return ids.size === rows.length && rows.length === started.length
+function roiWin(roi: HorseMarketEv | undefined): number | null {
+  if (!roi || !expectedReturn(roi.expected_return) || !Number.isFinite(roi.odds_used) || roi.odds_used < 1) return null;
+  const value = roi.expected_return / roi.odds_used;
+  return probability(value) ? value : null;
+}
+
+function sameField(rows: Pick<HorseMarketEv, "horse_id" | "horse_number">[], started: HorseEntry[]) {
+  const byId = new Map(rows.map((horse) => [horse.horse_id, horse]));
+  return byId.size === rows.length && rows.length === started.length
     && new Set(started.map((horse) => horse.horse_id)).size === started.length
-    && started.every((horse) => ids.has(horse.horse_id));
+    && started.every((horse) => byId.has(horse.horse_id)
+      && (byId.get(horse.horse_id)?.horse_number ?? null) === (horse.horse_number ?? null));
 }
 
-function headsConsistent(prediction: HorsePrediction | undefined) {
-  if (!probability(prediction?.win)) return false;
-  const { win, top2, top3 } = prediction;
-  if (top2 != null && (!probability(top2) || win > top2 + PROBABILITY_TOLERANCE)) return false;
-  if (top3 != null && (!probability(top3) || win > top3 + PROBABILITY_TOLERANCE)) return false;
-  return top2 == null || top3 == null || top2 <= top3 + PROBABILITY_TOLERANCE;
-}
-
-function sumMatches(values: number[], total: number) {
-  return Math.abs(values.reduce((sum, value) => sum + value, 0) - total) <= PROBABILITY_TOLERANCE;
+function headsConsistent(horse: SummaryHorse) {
+  const { roi, roiWin: win } = horse;
+  return win !== null && roi?.heads_reason == null
+    && probability(roi?.top2_prob) && probability(roi?.top3_prob)
+    && win <= roi.top2_prob && roi.top2_prob <= roi.top3_prob;
 }
 
 function horseOrder(a: SummaryHorse, b: SummaryHorse) {
@@ -39,131 +42,116 @@ function horseOrder(a: SummaryHorse, b: SummaryHorse) {
     || a.horse_id.localeCompare(b.horse_id);
 }
 
-function HorseFacts({ horse, rate, showRoi = true }: { horse: SummaryHorse; rate?: "win" | "top3"; showRoi?: boolean }) {
-  const value = rate ? horse.prediction?.[rate] : null;
+function HorseFacts({ horse, rate, showRoi = true, stable = false }: {
+  horse: SummaryHorse; rate?: "win" | "top3"; showRoi?: boolean; stable?: boolean;
+}) {
+  const value = rate === "win" ? horse.roiWin : horse.roi?.top3_prob;
   return (
     <>
       <Link className="forecast-summary__horse" to={`/horses/${horse.horse_id}`}>
         {horse.horse_number ?? PLACEHOLDER}番 {horse.horse_name ?? horse.horse_id}
       </Link>
       <span className="forecast-summary__values">
-        {rate && probability(value) && <span>{rate === "win" ? "勝率" : "3着以内率"} {formatPct(value)}</span>}
-        {showRoi && expectedReturn(horse.roi?.expected_return) && (
-          <span>期待回収率 <PseudoValue kind="expected_return">{formatPct(horse.roi.expected_return)}</PseudoValue></span>
+        {rate && probability(value) && <span>
+          {rate === "win" ? "ROI勝率" : stable ? "3着以内率" : "3着以内率（独立モデル）"}{" "}
+          <PseudoValue kind={rate === "win" ? "roi_win_prob" : "independent_top3_prob"}>
+            {formatPct(value)}
+          </PseudoValue>
+        </span>}
+        {showRoi && expectedReturn(horse.roiReturn) && (
+          <span>期待回収率 <PseudoValue kind="expected_return">{formatPct(horse.roiReturn)}</PseudoValue></span>
         )}
       </span>
     </>
   );
 }
 
-function timestamp(value: string | null | undefined): number | null {
-  if (!value) return null;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-/** Read-only summaries of saved outputs. No probability blending or betting-policy inference. */
+/** Read-only summaries of the ROI snapshot and its independently learned place heads. */
 export function ForecastSummary({
   raceId,
   entries,
-  prediction,
   marketEv,
-  predictionLoading = false,
-  predictionFailed = false,
+  eveHorses,
   marketEvLoading = false,
   marketEvFailed = false,
 }: {
   raceId: string;
   entries: HorseEntry[];
-  prediction?: PredictionResponse | null;
   marketEv?: MarketEvResponse | null;
-  predictionLoading?: boolean;
-  predictionFailed?: boolean;
+  eveHorses?: EveForecastHorse[] | null;
   marketEvLoading?: boolean;
   marketEvFailed?: boolean;
 }) {
-  const validPrediction = !predictionFailed && prediction?.race_id === raceId ? prediction : null;
   const validRoi = !marketEvFailed && marketEv?.race_id === raceId && marketEv.status === "available" ? marketEv : null;
-  const predictions = new Map(validPrediction?.horses.map((horse) => [horse.horse_id, horse]) ?? []);
+  const stable = validRoi?.logic_version.startsWith("jrdb-stable-slot-v1;") === true;
   const rois = new Map(validRoi?.horses.map((horse) => [horse.horse_id, horse]) ?? []);
   const started = entries.filter((horse) => horse.entry_status === "started");
-  const horses: SummaryHorse[] = started.map((horse) => ({
-    ...horse,
-    prediction: predictions.get(horse.horse_id),
-    roi: rois.get(horse.horse_id),
-  }));
-  const win = horses.filter((horse) => probability(horse.prediction?.win)).sort((a, b) =>
-    b.prediction!.win! - a.prediction!.win! || horseOrder(a, b),
+  const liveFieldMatches = validRoi != null && sameField(validRoi.horses, started);
+  const useEve = !liveFieldMatches && !!eveHorses?.length && sameField(eveHorses, started);
+  const eveById = new Map(useEve ? eveHorses.map((horse) => [horse.horse_id, horse]) : []);
+  const horses: SummaryHorse[] = started.map((horse) => {
+    if (useEve) {
+      const eve = eveById.get(horse.horse_id);
+      return { ...horse, roiWin: eve?.win_probability ?? null, roiReturn: eveExpectedReturn(eve) };
+    }
+    const roi = rois.get(horse.horse_id);
+    return { ...horse, roi, roiWin: roiWin(roi), roiReturn: roi?.expected_return ?? null };
+  });
+  const win = horses.filter((horse) => horse.roiWin !== null).sort((a, b) =>
+    b.roiWin! - a.roiWin! || horseOrder(a, b),
   );
-  const top3 = horses.filter((horse) => probability(horse.prediction?.top3)).sort((a, b) =>
-    b.prediction!.top3! - a.prediction!.top3! || horseOrder(a, b),
+  const native = !!validRoi && validRoi.source?.status !== "legacy_historical" && isNative180Version(validRoi.model_version);
+  const top3 = horses.filter((horse) => native
+    ? native180PlaceHeads(horse.roiWin, horse.roi?.top2_prob, horse.roi?.top3_prob,
+      horse.roi?.heads_reason ?? validRoi?.independent_heads?.reason).top3 !== null
+    : headsConsistent(horse)).sort((a, b) =>
+    b.roi!.top3_prob! - a.roi!.top3_prob! || horseOrder(a, b),
   );
-  const roi = horses.filter((horse) => expectedReturn(horse.roi?.expected_return)).sort((a, b) =>
-    b.roi!.expected_return - a.roi!.expected_return || horseOrder(a, b),
+  const roi = horses.filter((horse) => expectedReturn(horse.roiReturn)).sort((a, b) =>
+    b.roiReturn! - a.roiReturn! || horseOrder(a, b),
   );
-  // The API can filter a saved run to today's started entries without recomputing its old
-  // probabilities. Coverage alone is therefore insufficient after a scratch: check field,
-  // probability masses and ordering before deriving any candidate or cross-model category.
-  const knownTop2 = horses.map((horse) => horse.prediction?.top2).filter(probability);
-  const top2MassValid = knownTop2.length !== horses.length
-    || sumMatches(knownTop2, Math.min(2, horses.length));
-  const top3MassValid = top3.length === 0 || (top3.length === horses.length
-    && sumMatches(top3.map((horse) => horse.prediction!.top3!), Math.min(3, horses.length)));
-  const fullWin = horses.length > 0 && !!validPrediction
-    && sameField(validPrediction.horses, started)
-    && horses.every((horse) => headsConsistent(horse.prediction))
-    && sumMatches(win.map((horse) => horse.prediction!.win!), 1)
-    && top2MassValid && top3MassValid;
-  const fullTop3 = fullWin && top3.length === horses.length
-    && sumMatches(top3.map((horse) => horse.prediction!.top3!), Math.min(3, horses.length));
-  const fullRoi = horses.length > 0 && !!validRoi && sameField(validRoi.horses, started)
+  const fullRoi = horses.length > 0 && (liveFieldMatches || useEve)
     && roi.length === horses.length;
+  // These are raw binary estimates, not a joint probability model with fixed 1/2/3 masses.
+  const fullWin = (fullRoi || useEve) && win.length === horses.length;
+  const headsAvailable = validRoi?.independent_heads?.status === "available"
+    || validRoi?.independent_heads?.status === "partial";
+  const fullTop3 = fullWin && headsAvailable && top3.length === horses.length;
   const winLeaders = new Set(win.slice(0, 3).map((horse) => horse.horse_id));
-  // These are transparent display categories, not newly selected buy conditions or a score.
-  const leaderBelowPar = fullWin && fullRoi ? win.slice(0, 3).find((horse) =>
-    expectedReturn(horse.roi?.expected_return) && horse.roi.expected_return <= 1,
+  const leaderBelowPar = fullWin && fullRoi ? win.slice(0, 3).find((horse) => horse.roiReturn! <= 1) : undefined;
+  const otherAbovePar = fullWin ? roi.find((horse) =>
+    !winLeaders.has(horse.horse_id) && horse.roiReturn! > 1,
   ) : undefined;
-  const otherAbovePar = fullWin && fullRoi ? roi.find((horse) =>
-    !winLeaders.has(horse.horse_id) && horse.roi!.expected_return > 1,
-  ) : undefined;
-  const predictionState = predictionLoading ? "確率予測を読み込み中です。"
-    : predictionFailed ? "確率予測を取得できませんでした。"
-      : "確率予測はまだありません。生成後に候補を表示します。";
-  const roiState = marketEvLoading ? "期待回収率を読み込み中です。"
-    : marketEvFailed ? "期待回収率を取得できませんでした。"
-      : validRoi ? "有効な期待回収率がありません。"
-        : "期待回収率は未計算または再計算待ちです。";
-  const predictionPending = !!validPrediction?.horses.length && !fullWin;
-  const roiPending = !!validRoi && !fullRoi;
-  const predictionTime = timestamp(validPrediction?.run?.computed_at);
-  const roiTime = timestamp(validRoi?.computed_at);
-  const predictionOddsTime = timestamp(validPrediction?.odds_as_of);
-  const roiOddsTime = timestamp(validRoi?.odds_observed_at);
-  const timesKnown = [predictionTime, roiTime, predictionOddsTime, roiOddsTime].every((time) => time !== null);
-  const differentTimes = timesKnown && (predictionTime !== roiTime || predictionOddsTime !== roiOddsTime);
+  const roiState = useEve ? "期待回収率は単勝オッズの取得後に表示します。"
+    : marketEvLoading ? "ROI予測を読み込み中です。"
+    : marketEvFailed ? "ROI予測を取得できませんでした。"
+      : validRoi ? "出走構成に対応するROI予測の再計算待ちです。全頭の保存値の整合性を確認できません。"
+        : "ROI予測は未計算または再計算待ちです。";
+  const headsState = useEve ? "独立した着内予測は当日の計算後に表示します。"
+    : !fullWin ? roiState
+    : headsAvailable ? "独立した着内予測の全頭・確率の整合性を確認できないため、候補表示を保留しています。"
+      : "独立した3着以内予測は未計算または再計算待ちです。";
 
   return (
     <section className="forecast-summary" aria-label="自動予想サマリー">
       <h3>自動予想サマリー</h3>
-      <p className="forecast-summary__note">保存済みの予測から、勝つ可能性・上位入着・配当との関係を整理しています。</p>
+      <p className="forecast-summary__note">{stable
+        ? "JRDBモデルの勝率・着内率と判定枠の期待回収率を表示します。"
+        : "保存済みのROI勝率・独立した着内予測・期待回収率を整理しています。"}</p>
       <div className="forecast-summary__grid">
         <section className="forecast-summary__card" aria-label="勝利候補">
           <h4>勝利候補</h4>
-          <p className="forecast-summary__note">勝率が高い順に最大3頭</p>
+          <p className="forecast-summary__note">ROI勝率が高い順に最大3頭</p>
           {fullWin ? <ol className="forecast-summary__list">
-            {win.slice(0, 3).map((horse) => <li key={horse.horse_id}><HorseFacts horse={horse} rate="win" showRoi={fullRoi} /></li>)}
-          </ol> : <p className="forecast-summary__note">{predictionPending
-            ? "出走構成に対応する確率の再計算待ちです。保存予測の全頭・確率の整合性を確認できません。"
-            : predictionState}</p>}
+            {win.slice(0, 3).map((horse) => <li key={horse.horse_id}><HorseFacts horse={horse} rate="win" /></li>)}
+          </ol> : <p className="forecast-summary__note">{roiState}</p>}
         </section>
         <section className="forecast-summary__card" aria-label="上位入着候補">
           <h4>上位入着候補</h4>
-          <p className="forecast-summary__note">3着以内率が高い順に最大3頭</p>
+          <p className="forecast-summary__note">{stable ? "3着以内率が高い順に最大3頭" : "独立モデルの3着以内率が高い順に最大3頭"}</p>
           {fullTop3 ? <ol className="forecast-summary__list">
-            {top3.slice(0, 3).map((horse) => <li key={horse.horse_id}><HorseFacts horse={horse} rate="top3" showRoi={fullRoi} /></li>)}
-          </ol> : <p className="forecast-summary__note">{predictionPending || (fullWin && top3.length > 0)
-            ? "出走構成に対応する3着以内確率の再計算待ちです。保存予測の全頭・確率の整合性を確認できません。"
-            : fullWin ? "3着以内の予測はまだありません。" : predictionState}</p>}
+            {top3.slice(0, 3).map((horse) => <li key={horse.horse_id}><HorseFacts horse={horse} rate="top3" stable={stable} /></li>)}
+          </ol> : <p className="forecast-summary__note">{headsState}</p>}
         </section>
         <section className="forecast-summary__card" aria-label="配当との比較">
           <h4>配当との比較</h4>
@@ -173,29 +161,35 @@ export function ForecastSummary({
               <div className="forecast-summary__comparison"><HorseFacts horse={roi[0]} /></div>
             </>}
             {leaderBelowPar && <div className="forecast-summary__comparison">
-              <p className="forecast-summary__note" title="勝率上位3頭・期待回収率100%以下のうち勝率が最も高い馬">勝率上位の配当評価（期待回収率100%以下）</p>
+              <p className="forecast-summary__note" title="ROI勝率上位3頭・期待回収率100%以下のうちROI勝率が最も高い馬">ROI勝率上位の配当評価（期待回収率100%以下）</p>
               <HorseFacts horse={leaderBelowPar} rate="win" />
             </div>}
             {otherAbovePar && <div className="forecast-summary__comparison">
-              <p className="forecast-summary__note" title="勝率上位3頭以外・期待回収率100%超のうち期待回収率が最も高い馬">勝率上位3頭以外の配当評価（期待回収率100%超）</p>
+              <p className="forecast-summary__note" title="ROI勝率上位3頭以外・期待回収率100%超のうち期待回収率が最も高い馬">ROI勝率上位3頭以外の配当評価（期待回収率100%超）</p>
               <HorseFacts horse={otherAbovePar} rate="win" />
             </div>}
-            {!fullWin && <p className="forecast-summary__note">全頭の勝率の整合性を確認できると、勝率の順位と期待回収率を比較できます。</p>}
-            {fullWin && fullRoi && !leaderBelowPar && !otherAbovePar && <p className="forecast-summary__note">今回の表示条件に該当する比較対象はありません。</p>}
-          </> : <p className="forecast-summary__note">{roiPending
-            ? "出走構成に対応する期待回収率の再計算待ちです。全頭の保存値の整合性を確認できません。"
-            : roiState}</p>}
+            {!fullWin && <p className="forecast-summary__note">全頭のROI勝率の整合性を確認できると、勝率の順位と期待回収率を比較できます。</p>}
+            {fullWin && !leaderBelowPar && !otherAbovePar && <p className="forecast-summary__note">今回の表示条件に該当する比較対象はありません。</p>}
+          </> : <p className="forecast-summary__note">{roiState}</p>}
         </section>
       </div>
       <p className="forecast-summary__note">
-        勝率・3着以内率と期待回収率は別モデルの推定です。100%は配当比較の表示上の区切りで、購入推奨ではありません。
+        {stable ? "勝率・連対率・3着以内率は朝の同じ予測を使い、期待回収率を枠ごとのJRA公式オッズで計算します。" : "ROI勝率はモデルの推定値で、全頭合計を100%に調整していません。"}
+        {!stable && (native
+          ? "2着以内・3着以内は、それぞれ検証を通過した保存値だけを表示します。回収率の改善は未確認です。"
+          : "着内予測は精度改善で表示採用・回収率は検証中です。")}
+        100%は配当比較の表示上の区切りで、購入推奨ではありません。
       </p>
-      {validPrediction && validRoi && <p className="forecast-summary__note" data-testid="forecast-summary-timing">
-        確率計算: {formatJstDateTime(validPrediction.run?.computed_at) ?? PLACEHOLDER}
-        {" ／ 期待回収率計算: "}{formatJstDateTime(validRoi.computed_at) ?? PLACEHOLDER}
-        {differentTimes && "。計算時刻またはオッズ時点が異なるため、同時点の評価ではありません。"}
-        {!timesKnown && "。計算時刻・オッズ時点がそろっているか確認できません。"}
-        {validRoi.odds_changed_after_compute && " 計算後に単勝オッズが更新されています。"}
+      {native && validRoi?.independent_heads?.reason === "top2_quality_not_pass" && (
+        <p className="forecast-summary__note" data-testid="native180-top2-quality">
+          2着以内は検証基準を満たしていないため表示していません。3着以内は確認できた値だけを表示しています。
+        </p>
+      )}
+      {validRoi && <p className="forecast-summary__note" data-testid="forecast-summary-timing">
+        ROI予測計算: {formatJstDateTime(validRoi.computed_at) ?? PLACEHOLDER}
+        {" ／ オッズ取得: "}{formatJstDateTime(validRoi.odds_observed_at) ?? PLACEHOLDER}
+        {validRoi.independent_heads?.computed_at && <> ／ 着内予測計算: {formatJstDateTime(validRoi.independent_heads.computed_at) ?? PLACEHOLDER}</>}
+        {validRoi.odds_changed_after_compute && "。計算後に単勝オッズが更新されています。"}
       </p>}
     </section>
   );

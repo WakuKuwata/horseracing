@@ -22,8 +22,11 @@ from ..queries import (
     race_ids_with_results,
 )
 from ..schemas import HorseEntry, Page, RaceDetail, RaceSummary
+from . import eve_forecast, stable_forecast
 
 router = APIRouter()
+router.include_router(eve_forecast.router)
+router.include_router(stable_forecast.router)
 
 _RACE_ID = re.compile(r"^[0-9]{12}$")
 _MAX_PAGE_SIZE = 200
@@ -134,4 +137,5 @@ def race_detail(race_id: str, session: Session = Depends(get_session)):
         for h in race_horses(session, race_id)
     ]
     summary = _summary(r, has_results=race_has_results(session, race_id))
-    return RaceDetail(**summary.model_dump(), horses=horses)
+    detail = {**summary.model_dump(), "track_type": stable_forecast.race_track_type(r, race_id)}
+    return RaceDetail(**detail, horses=horses)

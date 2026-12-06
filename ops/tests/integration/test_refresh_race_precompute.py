@@ -88,9 +88,16 @@ def _succeed(session, job):
     session.commit()
 
 
+def test_roi_refresh_continues_when_legacy_prediction_is_disabled(session, future_race, monkeypatch):
+    monkeypatch.setattr(runner, "CONFIG", replace(runner.CONFIG, predict_on_refresh=False,
+                                                expected_return_on_refresh=True))
+    refresh = _refresh(session)
+    assert _jobs(session) == []
+    assert refresh.summary.get("expected_return_job_id")
+
+
 def test_refresh_tracks_prediction_job_independently_of_roi(session, future_race, client, monkeypatch):
-    assert runner.CONFIG.predict_on_refresh is True
-    monkeypatch.setattr(runner, "CONFIG", replace(runner.CONFIG, expected_return_on_refresh=True))
+    monkeypatch.setattr(runner, "CONFIG", replace(runner.CONFIG, predict_on_refresh=True, expected_return_on_refresh=True))
     refresh = _refresh(session)
     predict = _jobs(session)[0]
     assert predict.summary["predict_origin"] == "manual_ui"

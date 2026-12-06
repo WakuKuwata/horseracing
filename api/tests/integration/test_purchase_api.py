@@ -8,6 +8,7 @@ computed at read time from seeded append-only rows.
 from __future__ import annotations
 
 import datetime
+import json
 import uuid
 
 import pytest
@@ -20,6 +21,9 @@ from horseracing_db.models import (
     RaceHorse,
     RaceResult,
 )
+from horseracing_eval import source_exclusive180 as native_contract
+
+from horseracing_api import place_payouts
 
 pytestmark = pytest.mark.integration
 
@@ -87,6 +91,79 @@ def _seed_compact_record(session, *, results, payouts, numbers=(1, 2, 3)):
     _record(session, R1, kind="as_presented", bets=bets,
             snapshot={"bets": [{**b, "odds_used": 999.9} for b in bets]})
     session.commit()
+
+
+def test_purchase_endpoints_settle_third_from_native_place_receipt(
+    client, session, tmp_path, monkeypatch
+):
+    day = "2026-06-01"
+    paid = {1: 100, 2: 100, 3: 150}
+    _seed_race(session, R1, 1, results={n: n for n in range(1, 8)},
+               odds_by_number=dict.fromkeys(range(1, 9), 9.9))
+    session.flush()
+    session.get(RaceHorse, (R1, f"H{R1[-4:]}08")).entry_status = EntryStatus.EXCLUDED
+    _record(session, R1, kind="freeform", bets=[
+        {"bet_type": "place", "selection": [3], "amount_yen": 300},
+        {"bet_type": "place", "selection": [4], "amount_yen": 100},
+    ])
+    session.commit()
+
+    monkeypatch.setattr(place_payouts, "ARTIFACTS", tmp_path.resolve())
+    out = tmp_path.resolve() / "service" / day / "automatic184" / f"results-{R1}-proof-45"
+    out.mkdir(parents=True)
+
+    def write(name, record, key):
+        record[key] = native_contract.digest(record)
+        path = out / name
+        path.write_text(json.dumps(record))
+        return str(path), native_contract.file_sha(path)
+
+    native = {"source_contract_version": native_contract.VERSION,
+              "source_contract_sha": native_contract.CONTRACT_SHA}
+    payouts = {
+        **native, "source": "jra_official", "kind": "payouts", "block_state": "published",
+        "race_id": R1, "race_date": day, "observed_at": _TS.isoformat(),
+        "source_policy_sha256": "a" * 64,
+        "payouts": {"by_bet_type": {"place": {
+            "bet_type": "place", "state": "complete", "refunds": [8],
+            "lines": [{"numbers": [n], "payout_yen": y} for n, y in paid.items()],
+        }}},
+    }
+    official = [{"kind": "results"}, payouts]
+    pins = {"official_receipt_shas": [native_contract.digest(r) for r in official],
+            "source_policy_sha256": "a" * 64, "entry_receipt_sha": "b" * 64}
+    common = {**native, "day": day}
+    field = [
+        {"horse_id": f"H{R1[-4:]}{n:02d}", "race_id": R1, "horse_number": n,
+         "result_status": "excluded" if n == 8 else "finished",
+         "finish_order": None if n == 8 else n}
+        for n in range(1, 9)
+    ]
+    source_path, source_sha = write("settlement-source.json", {
+        **common, **pins, "kind": "SOURCE_EXCLUSIVE180_SETTLEMENT_SOURCE_V1",
+        "status": "PREPARED", "race_id": R1, "official_receipts": official,
+    }, "receipt_sha")
+    receipt = {
+        **common, **pins, "kind": "SOURCE_EXCLUSIVE180_SETTLEMENT_WRITE_V1",
+        "status": "STAGED", "race_ids": [R1], "field": field, "payout_unit": "JPY_PER_100_YEN",
+    }
+    receipt_path, receipt_sha = write("settlement-receipt.json", receipt, "receipt_sha")
+    write("settlement-receipt.committed.json", {
+        **common, "kind": "SOURCE_EXCLUSIVE180_SETTLEMENT_COMMIT_V1", "status": "COMMITTED",
+        "race_id": R1, "committed_at": _TS.isoformat(), "receipt_sha": receipt["receipt_sha"],
+        "receipt_path": receipt_path, "receipt_file_sha": receipt_sha,
+        "source_path": source_path, "source_file_sha": source_sha,
+    }, "commit_sha")
+
+    third, fourth = _records(client)[0]["bets"]
+    assert (third["status"], third["hit"], third["payout_yen"]) == ("settled_real", True, 450)
+    assert (fourth["status"], fourth["hit"], fourth["payout_yen"]) == ("settled_real", False, 0)
+    comparison = _comparison(client)
+    assert comparison["series"]["actual"][0]["net_yen"] == 50
+
+    (out / "settlement-source.json").write_text("{}")
+    for bet in _records(client)[0]["bets"]:
+        assert (bet["status"], bet["hit"], bet["payout_yen"]) == ("unsettleable", None, None)
 
 
 def _seed_all(session):

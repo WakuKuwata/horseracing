@@ -34,6 +34,7 @@ from . import (
 from . import capture_window as cw
 from .config import CONFIG
 from .deps import create_ops_engine
+from .eve_forecast import JOB_TYPE_EVE_FORECAST, run_eve_forecast
 from .runner import (
     CalibrationConfigurationError,
     make_fetcher,
@@ -49,7 +50,7 @@ from .runner import (
 #: the serving model for one race — Feature 028; recommend generates buy-ups — Feature 043;
 #: expected_return recomputes one date's 期待回収率 via the training CLI — Feature 137).
 _CLAIMABLE = (JOB_TYPE_RACE, JOB_TYPE_DAY, JOB_TYPE_PREDICT, JOB_TYPE_RECOMMEND,
-              JOB_TYPE_REFRESH_RANGE, JOB_TYPE_EXPECTED_RETURN)
+              JOB_TYPE_REFRESH_RANGE, JOB_TYPE_EXPECTED_RETURN, JOB_TYPE_EVE_FORECAST)
 
 #: job types that request pages from netkeiba (refresh_day discovers races, refresh_race scrapes).
 #: predict's 086 chaos snapshot is the one other request and run_predict gates it itself.
@@ -63,7 +64,7 @@ FETCHING_JOB_TYPES = (JOB_TYPE_RACE, JOB_TYPE_DAY)
 #: interactive work first. refresh_range is CPU, not IO (codex review): its payload is the live
 #: CLI = predict+recommend backfill with NO scrape, so in the IO lane it would both hog a
 #: politeness slot it doesn't need and run heavy compute outside the CPU lane's memory budget.
-_IO_LANE = (JOB_TYPE_RACE, JOB_TYPE_DAY)
+_IO_LANE = (JOB_TYPE_RACE, JOB_TYPE_DAY, JOB_TYPE_EVE_FORECAST)
 #: expected_return (Feature 137) is CPU for the same reason: a training-CLI subprocess, no scrape.
 _CPU_LANE = (JOB_TYPE_PREDICT, JOB_TYPE_RECOMMEND, JOB_TYPE_REFRESH_RANGE,
              JOB_TYPE_EXPECTED_RETURN)
@@ -273,7 +274,7 @@ class WorkerSingleton:
 #: CPU-lane runners shell out (`uv run …`) and those children are NOT reaped by the parent dying,
 #: so "no thread of mine owns this row" does not yet mean "nothing is running it" (codex). Until a
 #: child-lifecycle fix exists, these types keep an age floor at least as large as the subprocess
-#: timeout that bounds them. IO-lane jobs (refresh_race / refresh_day) are absent on purpose: they
+#: timeout that bounds them. Legacy IO jobs (refresh_race / refresh_day) are absent on purpose: they
 #: spawn nothing, so their work genuinely dies with the process and they can be reclaimed at once —
 #: which matters, because refresh_race is the type that actually stranded.
 _DETACHED_CHILD_GRACE_S = {
@@ -283,6 +284,35 @@ _DETACHED_CHILD_GRACE_S = {
     JOB_TYPE_EXPECTED_RETURN: 660,  # runner._MARKET_EV_TIMEOUT_S = 600, + margin
 }
 
+# Native refreshes run in detached service children. The positive launcher marker,
+# rather than a mutable policy lookup, preserves their grace even if policy breaks.
+_NATIVE_CHILD_GRACE_S = {
+    JOB_TYPE_RACE: 660,
+    JOB_TYPE_EVE_FORECAST: 660,
+    JOB_TYPE_DAY: 3660,
+    JOB_TYPE_EXPECTED_RETURN: 3660,
+}
+
+
+def _native_child_grace(job_type):
+    if os.environ.get("HORSERACING_SOURCE_CONTRACT") == "jrdb-jra-native180-v1":
+        return _NATIVE_CHILD_GRACE_S.get(job_type)
+    return None
+
+
+def _detached_child_grace(job_type):
+    native = _native_child_grace(job_type)
+    return native if native is not None else _DETACHED_CHILD_GRACE_S.get(job_type)
+
+
+def _within_child_grace(job, now, grace):
+    if grace is None or job.started_at is None:
+        return False
+    started = job.started_at
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=datetime.UTC)
+    return (now - started).total_seconds() < grace
+
 
 def recover_orphaned(session: Session, *, inflight: set[uuid.UUID] | None = None) -> int:
     """Re-queue RUNNING rows that no live runner owns. Returns the count.
@@ -290,8 +320,8 @@ def recover_orphaned(session: Session, *, inflight: set[uuid.UUID] | None = None
     Caller must have established that this process is the only worker (see `WorkerSingleton`);
     without that, "not in `inflight`" would also match another worker's healthy job.
 
-    Unlike `recover_stale` this has NO age condition for IO jobs — age was only ever a proxy for
-    liveness, and a bad one: measured here, a legitimate refresh_race has run for 1246s against a
+    Unlike `recover_stale` this has NO age condition for legacy IO jobs — age was only ever a
+    proxy for liveness, and a bad one: a legitimate refresh_race has run for 1246s against a
     900s window, so an age rule applied periodically would re-queue live work and scrape twice.
     """
     inflight = inflight_ids() if inflight is None else inflight
@@ -307,13 +337,8 @@ def recover_orphaned(session: Session, *, inflight: set[uuid.UUID] | None = None
     for job in rows:
         if job.ingestion_job_id in inflight:
             continue  # a thread of this process is running it
-        grace = _DETACHED_CHILD_GRACE_S.get(job.job_type)
-        if grace is not None and job.started_at is not None:
-            started = job.started_at
-            if started.tzinfo is None:
-                started = started.replace(tzinfo=datetime.UTC)
-            if (now - started).total_seconds() < grace:
-                continue  # a detached child of a dead parent could still be writing
+        if _within_child_grace(job, now, _detached_child_grace(job.job_type)):
+            continue  # a detached child of a dead parent could still be writing
         _demote(job, reason="orphaned running job (no live runner)")
         n += 1
     session.commit()
@@ -338,6 +363,7 @@ def requeue_inflight(session: Session) -> int:
     Called as the LAST thing before the process exits, so the demoted runner gets no chance to keep
     writing after the row has been handed on (there is no fencing token — leaving no window is what
     substitutes for one).
+    Native service children can survive this process; their rows stay RUNNING during their grace.
     """
     ids = inflight_ids()
     if not ids:
@@ -348,10 +374,15 @@ def requeue_inflight(session: Session) -> int:
         .where(IngestionJob.status == JobStatus.RUNNING)
         .with_for_update()
     ).all()
+    n = 0
+    now = _now()
     for job in rows:
+        if _within_child_grace(job, now, _native_child_grace(job.job_type)):
+            continue  # native detached child survives this worker's shutdown
         _demote(job, reason="worker shut down while this job was running")
+        n += 1
     session.commit()
-    return len(rows)
+    return n
 
 
 def recover_stale(session: Session, *, stale_seconds: int = STALE_RUNNING_SECONDS) -> int:
@@ -375,10 +406,14 @@ def recover_stale(session: Session, *, stale_seconds: int = STALE_RUNNING_SECOND
             )
         )
     ).all()
+    n = 0
     for job in stale:
+        if _within_child_grace(job, now, _native_child_grace(job.job_type)):
+            continue
         _demote(job, reason="stale running job exceeded max_retry")
+        n += 1
     session.commit()
-    return len(stale)
+    return n
 
 
 def claim_one(
@@ -472,7 +507,30 @@ def claim_one(
     return job
 
 
+def _fail_native_dispatch_state(session, job):
+    from .source_exclusive180 import CONTRACT_SHA, VERSION
+
+    reason = "NATIVE_DISPATCH_STATE_UNAVAILABLE"
+    try:
+        session.rollback()
+        job.status = JobStatus.FAILED
+        job.completed_at = _now()
+        job.error_message, job.error_count = reason, 1
+        job.summary = {
+            "source_contract_version": VERSION,
+            "source_contract_sha": CONTRACT_SHA,
+            "native_status": "FAILED",
+            "reason": reason,
+        }
+        session.add(job)
+        session.commit()
+    except Exception:
+        # The lane may log this failure. Hide the original connection/driver text.
+        raise RuntimeError(reason) from None
+
+
 def _run_claimed(session: Session, job: IngestionJob, *, fetcher=None) -> None:
+    native_dispatch = os.environ.get("HORSERACING_SOURCE_CONTRACT") == "jrdb-jra-native180-v1"
     if job.job_type == JOB_TYPE_DAY:
         runner = run_day
     elif job.job_type == JOB_TYPE_PREDICT:
@@ -486,8 +544,21 @@ def _run_claimed(session: Session, job: IngestionJob, *, fetcher=None) -> None:
     else:
         runner = run_one
     try:
+        if job.job_type == JOB_TYPE_EVE_FORECAST:
+            run_eve_forecast(session, job)
+            return
+        from .native_spool206 import launcher_for
+        from .source_exclusive180 import allow_legacy_fetcher, dispatch_claimed
+
+        native_dispatch = native_dispatch or not allow_legacy_fetcher()
+        # Spec 206 phase 1b: a manual race click may run in the resident native service.
+        if dispatch_claimed(session, job, launch=launcher_for(job)):
+            return
         runner(session, job, fetcher=fetcher)
     except CalibrationConfigurationError as exc:
+        if native_dispatch:
+            _fail_native_dispatch_state(session, job)
+            return
         session.rollback()
         job.status = JobStatus.FAILED
         job.completed_at = _now()
@@ -495,6 +566,9 @@ def _run_claimed(session: Session, job: IngestionJob, *, fetcher=None) -> None:
         session.add(job)
         session.commit()
     except Exception as exc:  # noqa: BLE001 — one bad job must not kill the worker
+        if native_dispatch:
+            _fail_native_dispatch_state(session, job)
+            return
         session.rollback()
         _demote(job, reason=str(exc))  # error_message is set only when retries are exhausted
         session.add(job)
@@ -695,6 +769,10 @@ def main() -> None:  # pragma: no cover — daemon entrypoint
             return cw.active_hold(session)
 
     def guarded_fetcher():
+        from .source_exclusive180 import allow_legacy_fetcher
+
+        if not allow_legacy_fetcher():
+            return None
         # 2026-11-02: the near-post capture's per-race hold (~35 s): the fetcher waits it out
         # before every slot reservation (never refuses), so refresh jobs keep running on capture
         # days and the T−3 record still gets the slot at its instant.
@@ -723,7 +801,9 @@ def main() -> None:  # pragma: no cover — daemon entrypoint
     for t in threads:
         t.join(timeout=max(0.0, deadline - time.monotonic()))
 
-    # Last thing before the process ends: whatever is still held goes back to the queue. Doing it
+    # Last thing before the process ends: legacy work goes back to the queue; native detached
+    # service work stays RUNNING during its grace so a replacement worker cannot duplicate it.
+    # Doing the legacy handoff
     # here, immediately before exiting, is what keeps the demoted runner from writing after the row
     # has been handed on. os._exit skips interpreter teardown for the same reason — a daemon thread
     # must not get another scheduling slot once its job belongs to someone else.

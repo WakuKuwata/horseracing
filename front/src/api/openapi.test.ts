@@ -35,12 +35,17 @@ describe("openapi snapshot", () => {
         "/api/v1/races",
         "/api/v1/races/{race_id}",
         "/api/v1/races/{race_id}/odds",
+        "/api/v1/races/{race_id}/morning8-odds",
+        "/api/v1/races/{race_id}/eve-forecast",
+        "/api/v1/races/{race_id}/stable-forecast",
         "/api/v1/races/{race_id}/predictions",
         "/api/v1/races/{race_id}/recommendations",
         // Feature 137: market-aware expected return (read-only, separate from the win model)
         "/api/v1/races/{race_id}/market-ev",
+        "/api/v1/races/{race_id}/purchase-candidates",
         // B7 (2026-10-28): the race day's 期待回収率 at a glance
         "/api/v1/market-ev/day",
+        "/api/v1/purchase-candidates/day",
         // B8 (2026-10-28): the columns' prospective record
         "/api/v1/market-ev/prospective",
         // B9 (2026-10-28): the 084 chaos readout on its own path
@@ -85,5 +90,13 @@ describe("openapi snapshot", () => {
         ).toBe(false);
       }
     }
+  });
+
+  it("includes the native source contract and typed source-unavailable state", () => {
+    const components = spec.components as { schemas: Record<string, { properties: Record<string, { enum?: string[] }> }> };
+    for (const name of ["SourceMarketEvAvailable", "SourceMarketEvUnavailable", "SourceMarketEvDayResponse", "SourceMarketEvDayItem", "ExclusiveSourceInfo"]) {
+      expect(components.schemas[name]).toBeDefined();
+    }
+    expect(components.schemas.SourceMarketEvUnavailable.properties.reason.enum).toContain("source_unavailable");
   });
 });

@@ -301,7 +301,7 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
 
   function rowOf(container: HTMLElement, name: string): HTMLTableRowElement {
     const row = Array.from(container.querySelectorAll<HTMLTableRowElement>("tbody tr")).find(
-      (tr) => tr.querySelector("td:nth-child(2) .cell-main")?.textContent?.startsWith(name),
+      (tr) => tr.querySelector("td .cell-main")?.textContent?.startsWith(name),
     );
     if (!row) throw new Error(`row ${name} not found`);
     return row;
@@ -345,12 +345,97 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
     assertPseudoLabelCoverage(container, ["124.3%", "120.0%"]);
   });
 
+  it("shows stored ROI win and independent heads in one sortable probability column", async () => {
+    const withHeads: MarketEvAvailable = { ...marketEv,
+      independent_heads: { status: "available", model_version: "independent-place-v1",
+        reason: null, computed_at: marketEv.computed_at, basis: "accuracy_display",
+        roi_validation: "not_confirmed", activation_sha256: "abc" },
+      horses: marketEv.horses.map((h) => ({ ...h, top2_prob: 0.5, top3_prob: 0.7, heads_reason: null })),
+    };
+    const { container } = renderWithProviders(<HorseEntriesTable
+      entries={evEntries.map((e) => ({ ...e, odds: 1.5 }))} predictions={predictions}
+      variant="forecast" marketEv={withHeads} />);
+    const row = rowOf(container, "本登録馬");
+    const win = row.querySelector('[data-pseudo-kind="roi_win_prob"]');
+    expect(win).toHaveTextContent("31.9%");
+    const cell = win?.closest("td");
+    expect(cell).toContainElement(row.querySelector('[data-pseudo-kind="independent_top2_prob"]'));
+    expect(cell).toContainElement(row.querySelector('[data-pseudo-kind="independent_top3_prob"]'));
+    expect(cell).toHaveTextContent("2着以内");
+    expect(cell).toHaveTextContent("3着以内");
+    expect(row.querySelector(".ev-cell .ev-win")).toBeNull();
+    expect(rowOf(container, "取消馬").querySelector('[data-pseudo-kind="roi_win_prob"]')).toBeNull();
+    const header = screen.getByRole("columnheader", { name: /ROI勝率/ });
+    await userEvent.click(header);
+    expect(header).toHaveAttribute("aria-sort", "descending");
+    await userEvent.click(header);
+    expect(header).toHaveAttribute("aria-sort", "ascending");
+    expect(container.querySelectorAll('tbody tr.entry-row')[0]).toHaveTextContent("サロゲート馬");
+    expect(screen.queryByRole("columnheader", { name: /モデル勝率/ })).toBeNull();
+  });
+
+  it("withholds inconsistent or unavailable heads without substituting legacy probabilities", () => {
+    const withHeads: MarketEvAvailable = { ...marketEv,
+      independent_heads: { status: "partial", model_version: "independent-place-v1",
+        reason: null, computed_at: marketEv.computed_at, basis: "accuracy_display",
+        roi_validation: "not_confirmed", activation_sha256: "abc" },
+      horses: marketEv.horses.map((h) => ({ ...h, top2_prob: 0.8, top3_prob: 0.7, heads_reason: null })),
+    };
+    const { container, rerender } = renderWithProviders(<HorseEntriesTable
+      entries={evEntries} predictions={predictions} variant="forecast" marketEv={withHeads} />);
+    expect(container.querySelector('[data-pseudo-kind="independent_top2_prob"]')).toBeNull();
+    expect(container.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toBeNull();
+    expect(rowOf(container, "本登録馬")).toHaveTextContent("着内率 —");
+    expect(rowOf(container, "本登録馬")).toHaveTextContent("31.9%");
+    rerender(<HorseEntriesTable entries={evEntries} predictions={predictions}
+      variant="forecast" marketEv={marketEv} />);
+    expect(container.querySelector('[data-pseudo-kind="independent_top2_prob"]')).toBeNull();
+    expect(screen.queryByText("連対 55%")).toBeNull();
+  });
+
+  it("shows qualified native top3 without the separately rejected top2", () => {
+    const native: MarketEvAvailable = { ...marketEv, model_version: "mev-ens15-native180-t2m1-v1",
+      independent_heads: { status: "partial", model_version: "native180-independent-place-v1",
+        reason: "top2_quality_not_pass", computed_at: marketEv.computed_at, basis: "accuracy_display",
+        roi_validation: "not_confirmed", activation_sha256: "native-proof" },
+      horses: marketEv.horses.map((h) => ({ ...h, top2_prob: null, top3_prob: .7, heads_reason: "top2_quality_not_pass" })),
+    };
+    const { container, rerender } = renderWithProviders(<HorseEntriesTable entries={evEntries}
+      predictions={predictions} variant="forecast" marketEv={native} />);
+    const row = rowOf(container, "本登録馬");
+    expect(row.querySelector('[data-pseudo-kind="independent_top2_prob"]')).toBeNull();
+    expect(row.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toHaveTextContent("70.0%");
+    expect(row).not.toHaveTextContent("着内率 —");
+    expect(row.querySelector('[data-pseudo-kind="roi_win_prob"]')).toHaveTextContent("31.9%");
+
+    rerender(<HorseEntriesTable entries={evEntries} predictions={predictions} variant="forecast"
+      marketEv={{ ...native, horses: native.horses.map((h) => ({ ...h, top3_prob: .1 })) }} />);
+    expect(rowOf(container, "本登録馬").querySelector('[data-pseudo-kind="independent_top3_prob"]')).toBeNull();
+    expect(rowOf(container, "本登録馬")).toHaveTextContent("着内率 —");
+    expect(rowOf(container, "本登録馬")).toHaveTextContent("31.9%");
+  });
+
+  it("does not extend native single-head permission to a legacy model", () => {
+    const { container } = renderWithProviders(<HorseEntriesTable entries={evEntries}
+      predictions={predictions} variant="forecast" marketEv={{ ...marketEv,
+        independent_heads: { status: "partial", model_version: "legacy-place-v1", reason: "top2_quality_not_pass",
+          computed_at: marketEv.computed_at, basis: "accuracy_display", roi_validation: "not_confirmed", activation_sha256: "legacy-proof" },
+        horses: marketEv.horses.map((h) => ({ ...h, top2_prob: null, top3_prob: .7, heads_reason: "top2_quality_not_pass" })),
+      }} />);
+    expect(container.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toBeNull();
+  });
+
   it("renders every value as a badged pseudo 推定 figure (coverage, not a spot-check)", () => {
     const { container } = renderWithProviders(
-      <HorseEntriesTable entries={evEntries} predictions={predictions}
+      <HorseEntriesTable entries={evEntries.map((e) => ({ ...e, odds: 2.0 }))} predictions={predictions}
         canonicalConsistent={true} marketEv={marketEv} />,
     );
-    assertPseudoLabelCoverage(container, ["124.3%", "120.0%"]);
+    // ROI probabilities use the stored 3.9/6.0 odds, not the current 2.0 or model 32%/18%.
+    assertPseudoLabelCoverage(container, ["124.3%", "120.0%", "31.9%", "20.0%"]);
+    expect(rowOf(container, "本登録馬").querySelector(".ev-cell .ev-win"))
+      .toHaveTextContent("31.9%");
+    expect(rowOf(container, "サロゲート馬").querySelector(".ev-cell .ev-win"))
+      .toHaveTextContent("20.0%");
     const nodes = container.querySelectorAll('[data-pseudo-kind="expected_return"]');
     expect(nodes).toHaveLength(2);
     nodes.forEach((n) => expect(n.querySelector("[data-pseudo-badge]")).toHaveTextContent("推定"));
@@ -380,11 +465,13 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
     );
     const cancelled = rowOf(container, "取消馬");
     expect(evCell(cancelled).textContent).toBe("—");
+    expect(cancelled.querySelector(".ev-win, .ev-win-mix")).toBeNull();
     expect(cancelled.className).not.toContain("entry--ev-over");
     expect(evCell(cancelled).querySelector("[data-pseudo]")).toBeNull();
 
     const missing = rowOf(container, "騎手なし馬");
     expect(evCell(missing).textContent).toBe("—");
+    expect(missing.querySelector(".ev-win, .ev-win-mix")).toBeNull();
     container.querySelectorAll("td.ev-cell").forEach((td) => {
       expect(td.textContent).not.toMatch(/NaN|undefined/);
       expect(td.textContent).not.toMatch(/^0\.0%/);
@@ -401,7 +488,7 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
     const evHeader = screen.getByText("期待回収率").closest("th");
     expect(evHeader?.className).toContain("sortable");
     expect(evHeader?.getAttribute("aria-sort")).toBe("none");
-    expect(evHeader?.getAttribute("title")).toMatch(/別の市場連動モデル/);
+    expect(evHeader?.getAttribute("title")).toMatch(/ROI勝率 × 計算時の単勝オッズ/);
     // the default (no odds in this fixture) is still モデル勝率 DESC, not 期待回収率
     const winHeader = screen.getByText(/^モデル勝率/).closest("th");
     expect(winHeader?.getAttribute("aria-sort")).toBe("descending");
@@ -423,9 +510,9 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
     const headers = headerTexts(container);
     expect(headers).not.toContain("モデル勝率");
     expect(headers[headers.indexOf("単勝") + 1]).toBe("期待回収率");
-    // 141: the parallel 市場混合 column follows 期待回収率 (never replaces it)
-    expect(headers[headers.length - 2]).toBe("期待回収率");
-    expect(headers[headers.length - 1]).toBe("期待回収率(市場混合)");
+    expect(headers.slice(-2)).toEqual([
+      "期待回収率", "期待回収率(市場混合)",
+    ]);
     expect(screen.getByText("124.3%")).toBeInTheDocument();
   });
 
@@ -451,6 +538,9 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
       .toEqual(["108.7%", "100.0%", undefined]);
     // horse 3 has no stored row → "—"
     expect(cells[2].textContent).toBe("—");
+    expect(cells.map((c) => c.querySelector('.ev-win-mix [data-pseudo-kind="roi_win_prob_mix"]')
+      ?.textContent?.replace(/\s*推定$/, "")))
+      .toEqual(["27.9%", "16.7%", undefined]);
     // the mark only where the API says so (strict > 1.0), plain text, no emphasis classes
     const marks = container.querySelectorAll(".mix-mark");
     expect(marks).toHaveLength(1);
@@ -476,7 +566,7 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
       expect(a).not.toMatch(EXPECTED_RETURN_SCOPE);
     }
     expect(container.querySelector(`${PROFIT_COLOUR_SELECTOR}, .up, .down`)).toBeNull();
-    assertPseudoLabelCoverage(container, ["108.7%", "100.0%", "124.3%"]);
+    assertPseudoLabelCoverage(container, ["108.7%", "100.0%", "124.3%", "27.9%", "16.7%"]);
   });
 
   it("141: mix unavailable → the column shows — for every horse (never the unmixed value)", () => {
@@ -486,6 +576,7 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
     const cells = Array.from(container.querySelectorAll('[data-testid="ev-mix-cell"]'));
     expect(cells.length).toBeGreaterThan(0);
     expect(cells.every((c) => c.textContent === "—")).toBe(true);
+    expect(container.querySelector(".ev-win-mix")).toBeNull();
   });
 
   it.each([
@@ -499,6 +590,7 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
     );
     expect(screen.queryByText("期待回収率")).toBeNull();
     expect(container.querySelector("td.ev-cell")).toBeNull();
+    expect(container.querySelector(".ev-win, .ev-win-mix")).toBeNull();
     expect(container.querySelector("tr.entry--ev-over")).toBeNull();
   });
 
@@ -606,7 +698,7 @@ describe("HorseEntriesTable 注目条件 (138)", () => {
 
   function rowOf(container: HTMLElement, name: string): HTMLTableRowElement {
     const row = Array.from(container.querySelectorAll<HTMLTableRowElement>("tbody tr")).find(
-      (tr) => tr.querySelector("td:nth-child(2) .cell-main")?.textContent?.startsWith(name),
+      (tr) => tr.querySelector("td .cell-main")?.textContent?.startsWith(name),
     );
     if (!row) throw new Error(`row ${name} not found`);
     return row;

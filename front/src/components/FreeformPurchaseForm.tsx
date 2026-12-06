@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 export type FreeformBet = {
   betType: "win" | "place" | "quinella" | "exacta" | "wide" | "trio" | "trifecta";
@@ -24,6 +24,7 @@ export type FreeformPurchaseFormProps = {
   horseNumbers: number[];
   submit: (payload: FreeformPayload) => Promise<unknown>;
   disabled?: boolean;
+  correction?: boolean;
 };
 
 type BetType = FreeformBet["betType"];
@@ -143,7 +144,9 @@ export function FreeformPurchaseForm({
   horseNumbers,
   submit,
   disabled = false,
+  correction = false,
 }: FreeformPurchaseFormProps) {
+  const formId = useId();
   const nextRowId = useRef(0);
   const [rows, setRows] = useState<EditorRow[]>([]);
   const [submission, setSubmission] = useState<SubmissionState>({ phase: "idle" });
@@ -247,14 +250,15 @@ export function FreeformPurchaseForm({
   }
 
   return (
-    <section className="purchase-actions" aria-label="提示にない購入内容の記録">
+    <section className="purchase-actions" aria-label={correction ? "購入内容の訂正入力" : "提示にない購入内容の記録"}>
       <p className="note">
-        実際に購入した内容を入力してください。提示内容がないため、この記録では政策の比較線は動きません。
+        {correction ? "訂正後の購入内容をすべて入力してください。元の記録を残して追記します。"
+          : "実際に購入した内容を入力してください。提示内容がないため、この記録では政策の比較線は動きません。"}
       </p>
 
       <form
         className="purchase-actions__editor"
-        aria-label="自由入力フォーム"
+        aria-label={correction ? "訂正入力フォーム" : "自由入力フォーム"}
         onSubmit={(event) => event.preventDefault()}
       >
         {rows.map((row, rowIndex) => {
@@ -270,9 +274,9 @@ export function FreeformPurchaseForm({
             >
               <legend>買い目 {displayIndex}</legend>
 
-              <label htmlFor={`freeform-bet-type-${row.id}`}>券種</label>
+              <label htmlFor={`${formId}-freeform-bet-type-${row.id}`}>券種</label>
               <select
-                id={`freeform-bet-type-${row.id}`}
+                id={`${formId}-freeform-bet-type-${row.id}`}
                 aria-label={`${displayIndex}行目 券種`}
                 value={row.betType}
                 disabled={controlsDisabled}
@@ -287,9 +291,9 @@ export function FreeformPurchaseForm({
 
               {config.selectionLabels.map((label, selectionIndex) => (
                 <span key={`${row.id}-${label}`}>
-                  <label htmlFor={`freeform-selection-${row.id}-${selectionIndex}`}>{label}</label>
+                  <label htmlFor={`${formId}-freeform-selection-${row.id}-${selectionIndex}`}>{label}</label>
                   <select
-                    id={`freeform-selection-${row.id}-${selectionIndex}`}
+                    id={`${formId}-freeform-selection-${row.id}-${selectionIndex}`}
                     aria-label={`${displayIndex}行目 ${label}`}
                     value={row.selection[selectionIndex]}
                     disabled={controlsDisabled}
@@ -307,9 +311,9 @@ export function FreeformPurchaseForm({
                 </span>
               ))}
 
-              <label htmlFor={`freeform-amount-${row.id}`}>金額</label>
+              <label htmlFor={`${formId}-freeform-amount-${row.id}`}>金額</label>
               <input
-                id={`freeform-amount-${row.id}`}
+                id={`${formId}-freeform-amount-${row.id}`}
                 aria-label={`${displayIndex}行目 金額`}
                 type="number"
                 inputMode="numeric"
@@ -364,16 +368,16 @@ export function FreeformPurchaseForm({
             onClick={() => record("freeform")}
             disabled={controlsDisabled || formError !== null}
           >
-            自由入力として記録
+            {correction ? "入力内容を訂正として記録" : "自由入力として記録"}
           </button>
-          <button
+          {!correction && (          <button
             className="purchase-actions__button"
             type="button"
             onClick={() => record("presentation_unavailable")}
             disabled={controlsDisabled || formError !== null}
           >
             提示が確認できなかったが購入した
-          </button>
+          </button>)}
         </div>
       </form>
 

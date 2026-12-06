@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { ATTENTION_NOTE_TEXT } from "../components/AttentionNote";
 import { server } from "../tests/server";
@@ -14,8 +14,6 @@ import {
   HttpResponse,
   marketEvAvailable,
   raceDetail,
-  predictionResponse,
-  recommendationResponse,
 } from "../tests/fixtures";
 import { assertPseudoLabelCoverage } from "../tests/pseudo";
 import { renderWithProviders } from "../tests/utils";
@@ -35,179 +33,183 @@ beforeEach(() => {
 });
 
 describe("RaceDetailPage", () => {
-  it("compares existing probabilities and ROI on the main table without fetching recommendations", async () => {
-    let predictions = 0;
-    let recommendations = 0;
+  it("shows the dedicated JRDB forecast for an obstacle race", async () => {
+    let flatRequests = 0;
+    const horses = [1, 2, 3].map((number) => ({
+      ...raceDetail.horses[0], horse_id: `h${number}`, horse_number: number,
+      entry_status: "started" as const,
+    }));
     server.use(
-      http.get("*/api/v1/races/:id", () => HttpResponse.json({ ...raceDetail,
-        horses: [
-          { horse_id: "h2", horse_number: 2, entry_status: "started", horse_name: "ニ" },
-          { horse_id: "h1", horse_number: 1, entry_status: "started", horse_name: "イチ" },
-        ],
+      http.get("*/api/v1/races/:id", () => HttpResponse.json({ ...raceDetail, track_type: "障", horses })),
+      http.get("*/api/v1/races/:id/stable-forecast", ({ params }) => HttpResponse.json({
+        status: "ready", race_id: String(params.id), race_date: raceDetail.race_date,
+        model_version: "jrdb-stable-pl-obstacle-v1", place_depth: null,
+        horses: horses.map(({ horse_id, horse_number }) => ({
+          horse_id, horse_number, win_probability: 1 / 3, top2_probability: 2 / 3,
+          top3_probability: 1, place_probability: null,
+        })),
       })),
-      http.get("*/api/v1/races/:id/market-ev", () => HttpResponse.json(marketEvAvailable)),
-      http.get("*/api/v1/races/:id/predictions", () => {
-        predictions += 1;
-        return HttpResponse.json(predictionResponse);
+      http.get("*/api/v1/races/:id/market-ev", () => {
+        flatRequests++;
+        return HttpResponse.json(marketEvAvailable);
       }),
-      http.get("*/api/v1/races/:id/recommendations", () => {
-        recommendations += 1;
-        return HttpResponse.json(recommendationResponse);
+      http.get("*/api/v1/races/:id/purchase-candidates", () => {
+        flatRequests++;
+        return HttpResponse.json({ slots: [] });
       }),
       ...happyHandlers,
     );
     renderDetail();
-    const roiTable = await screen.findByRole("table", { name: "予想の出走表" });
-    expect(await within(roiTable).findByText("123.7%")).toBeInTheDocument();
-    const rows = within(roiTable).getAllByRole("row").slice(1);
-    expect(within(rows[0]).getByText("イチ")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("ニ")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "オッズ" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("button", { name: "予測する" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "買い目生成" })).toBeNull();
-    // the 予想 table shows モデル勝率 (連対/複勝 stacked in that one cell); the comparison-only
-    // columns (市場との差/寄与) must not appear on first render
-    expect(screen.queryByRole("columnheader", { name: /市場との差|寄与/ })).toBeNull();
-    expect(screen.queryByRole("heading", { name: /旧予測モデルの買い目/ })).toBeNull();
-    expect(await within(roiTable).findByText("32.0%")).toBeInTheDocument();
-    expect(within(roiTable).getByText("連対 55%")).toBeInTheDocument();
-    expect(within(roiTable).getByText("複勝 70%")).toBeInTheDocument();
-    expect(predictions).toBeGreaterThan(0);
-    expect(recommendations).toBe(0);
-    expect(screen.getByRole("button", { name: "データ更新" })).toBeInTheDocument();
-    // B6: the purchase record (skip / free-form) is reachable from the ROI view without opening
-    // the comparison tab, and it is not a recommendation.
+    const panel = await screen.findByRole("region", { name: "JRDB予測（当日オッズなし）" });
+    expect(within(panel).getByText(/jrdb-stable-pl-obstacle-v1/)).toBeInTheDocument();
+    expect(within(panel).getByRole("table", { name: "JRDB予測の出走表" })).toBeInTheDocument();
+    const entries = screen.getByRole("region", { name: "出走表・自分の印" });
+    expect(within(entries).getAllByRole("combobox")).toHaveLength(3);
+    expect(within(entries).queryByRole("columnheader", { name: /ROI勝率/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "予想・出走表" })).toBeNull();
+    expect(flatRequests).toBe(0);
+  });
+
+  it("shows the qualifying T15 horse above and in the entries table", async () => {
+    let hiddenPanelRequests = 0;
+    server.use(
+      http.get("*/api/v1/races/:id", () => HttpResponse.json({ ...raceDetail, has_results: false,
+        horses: raceDetail.horses.map((horse) => ({ ...horse, entry_status: "started" })),
+      })),
+      http.get("*/api/v1/races/:id/morning8-odds", () => {
+        hiddenPanelRequests++;
+        return HttpResponse.json({});
+      }),
+      http.get("*/api/v1/races/:id/stable-forecast", () => {
+        hiddenPanelRequests++;
+        return HttpResponse.json({});
+      }),
+      http.get("*/api/v1/races/:id/purchase-candidates", ({ params }) => HttpResponse.json({
+        race_id: String(params.id),
+        slots: [{ slot: "ten_am", status: "historical", reason: "race_started",
+          official_at: "2008-06-01T10:00:00+09:00", decided_at: "2008-06-01T10:02:00+09:00",
+          candidates: [{ horse_id: "h1", horse_number: 1, morning_rank: 5, win_probability: 0.3,
+            official_win_odds: 4.2, estimated_payout_yen: 470, score: 1.41, threshold: 1.2 }],
+        }],
+        win_rank_selection: {
+          status: "evaluated", expires_at: new Date(Date.now() + 60_000).toISOString(),
+          candidates: [{ horse_id: "h1", horse_number: 1, win_probability: 0.15,
+            official_win_odds: 10, expected_return: 1.5, model_rank: 2, market_rank: 6 }],
+        },
+      })),
+      ...happyHandlers,
+    );
+    renderDetail();
+    const panel = await screen.findByRole("region", { name: "単勝候補" });
+    expect(await within(panel).findByText("150.0%")).toBeInTheDocument();
+    expect(within(panel).queryByText("470円")).not.toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: "購入記録へ" })).toHaveAttribute("href", "#roi-purchase-title");
+    const forecast = screen.getByRole("region", { name: "予想・出走表" });
+    expect(panel.compareDocumentPosition(forecast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(forecast).getByText("単勝候補").closest("tr")).toHaveTextContent("h1");
+    expect(screen.queryByText("朝8時台に保存したJRA公式オッズ")).not.toBeInTheDocument();
+    expect(screen.queryByText("JRDB予測（当日オッズなし）")).not.toBeInTheDocument();
+    expect(hiddenPanelRequests).toBe(0);
+  });
+
+  it("uses ROI probabilities and independent heads without fetching the retired model", async () => {
+    let legacyRequests = 0;
+    server.use(
+      http.get("*/api/v1/races/:id", () => HttpResponse.json({ ...raceDetail,
+        horses: [
+          { horse_id: "h2", horse_number: 2, entry_status: "started", horse_name: "ニ", odds: 2 },
+          { horse_id: "h1", horse_number: 1, entry_status: "started", horse_name: "イチ", odds: 1 },
+        ],
+      })),
+      http.get("*/api/v1/races/:id/market-ev", () => HttpResponse.json({ ...marketEvAvailable,
+        independent_heads: { status: "available", model_version: "place-independent-v1",
+          reason: null, computed_at: marketEvAvailable.computed_at, basis: "accuracy_display",
+          roi_validation: "not_confirmed", activation_sha256: "abc" },
+        horses: marketEvAvailable.horses.map((h) => ({ ...h,
+          top2_prob: 0.55, top3_prob: 0.7, heads_reason: null })),
+      })),
+      http.get("*/api/v1/races/:id/predictions", () => { legacyRequests++; return HttpResponse.json({}); }),
+      http.get("*/api/v1/races/:id/recommendations", () => { legacyRequests++; return HttpResponse.json({}); }),
+      ...happyHandlers,
+    );
+    renderDetail();
+    const table = await screen.findByRole("table", { name: "予想の出走表" });
+    await within(table).findByText("123.7%");
+    expect(within(table).getByRole("columnheader", { name: /ROI勝率/ })).toBeInTheDocument();
+    expect(within(table).queryByRole("columnheader", { name: /モデル勝率/ })).toBeNull();
+    const row = within(table).getByText("イチ").closest("tr")!;
+    expect(row.querySelector('[data-pseudo-kind="roi_win_prob"]')).toHaveTextContent("39.9%");
+    expect(row.querySelector('[data-pseudo-kind="independent_top2_prob"]')).toHaveTextContent("55.0%");
+    expect(row.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toHaveTextContent("70.0%");
+    expect(screen.queryByRole("button", { name: "予測する" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "予測モデルとの比較" })).toBeNull();
+    expect(legacyRequests).toBe(0);
+    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("mev-binary-v2");
+    expect(screen.getByText(/着内予測の回収率は検証中/)).toBeInTheDocument();
     const record = screen.getByTestId("roi-purchase-record");
     expect(within(record).getByRole("button", { name: "見送りを記録" })).toBeInTheDocument();
     expect(within(record).getByRole("button", { name: "買い目を追加" })).toBeInTheDocument();
-    expect(record.textContent).toContain("ここに買い目の提案はありません");
-    // B9: the 084 chaos readout sits on the ROI view (typed unavailable here = no snapshot)
-    expect(screen.getByTestId("race-chaos")).toHaveTextContent("発走前の市場スナップショットがないため");
   });
 
-  it("resets comparison and fetches only main probabilities for the next race", async () => {
-    const legacyRaces: string[] = [];
+  it("keeps race navigation independent of the retired prediction API", async () => {
+    let legacyRequests = 0;
     server.use(
-      http.get("*/api/v1/races/:id/predictions", ({ params }) => {
-        legacyRaces.push(String(params.id));
-        return HttpResponse.json(predictionResponse);
-      }),
-      http.get("*/api/v1/races/:id/recommendations", ({ params }) => {
-        legacyRaces.push(`recommendations:${params.id}`);
-        return HttpResponse.json(recommendationResponse);
-      }),
+      http.get("*/api/v1/races/:id/predictions", () => { legacyRequests++; return HttpResponse.json({}); }),
       ...happyHandlers,
     );
     renderWithProviders(<>
       <Link to="/races/200806010112">次のレースへ</Link>
       <Routes><Route path="/races/:raceId" element={<RaceDetailPage />} /></Routes>
     </>, { route: "/races/200806010111" });
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
-    await screen.findByText("run-abc");
-    await userEvent.click(screen.getByRole("link", { name: "次のレースへ" }));
     await screen.findByRole("table", { name: "予想の出走表" });
-    expect(screen.getByRole("tab", { name: "オッズ" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("button", { name: "予測する" })).toBeInTheDocument();
-    await waitFor(() => expect(legacyRaces).toContain("200806010112"));
-    expect(legacyRaces).not.toContain("recommendations:200806010112");
+    await userEvent.click(screen.getByRole("link", { name: "次のレースへ" }));
+    await screen.findByRole("columnheader", { name: /ROI勝率/ });
+    expect(legacyRequests).toBe(0);
+    expect(screen.getByRole("button", { name: "データ更新" })).toBeInTheDocument();
   });
 
-  it("keeps recommendation job tracking and refetch when comparison is hidden", async () => {
-    const jobId = "33333333-3333-3333-3333-333333333333";
-    let status = "running";
+  it("keeps entries and marks available when ROI fetching fails", async () => {
     server.use(
-      http.post("*/ops/v1/races/:id/recommend", () => HttpResponse.json({
-        job_id: jobId, status: "queued", reused: false, scope: "race", scope_value: "200806010111",
-        poll_url: `/ops/v1/jobs/${jobId}`,
-      }, { status: 202 })),
-      http.get("*/ops/v1/jobs/:id", () => HttpResponse.json({
-        job_id: jobId, job_type: "recommend", status, scope: "race", scope_value: "200806010111", retry_count: 0,
-      })),
+      http.get("*/api/v1/races/:id/market-ev", () => HttpResponse.json(
+        { status: 503, code: "market_ev_unavailable", detail: "down" }, { status: 503 })),
+      ...happyHandlers,
+    );
+    renderDetail();
+    await screen.findByText(/出走表と印付けは引き続き使えます/);
+    const table = screen.getByRole("table", { name: "予想の出走表" });
+    expect(within(table).getByText("h1")).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: /ROI勝率/ })).toBeInTheDocument();
+    expect(table.querySelector('[data-pseudo-kind="roi_win_prob"]')).toBeNull();
+    expect(within(table).getAllByRole("combobox").length).toBeGreaterThan(0);
+  });
+
+  it("withholds a cached ROI snapshot after field changes or a failed refetch", async () => {
+    let failRoi = false;
+    const startedRace = { ...raceDetail, horses: raceDetail.horses.map((h) => ({ ...h, entry_status: "started" as const })) };
+    server.use(
+      http.get("*/api/v1/races/:id", () => HttpResponse.json(startedRace)),
+      http.get("*/api/v1/races/:id/market-ev", () => failRoi
+        ? HttpResponse.json({ code: "unavailable", detail: "down" }, { status: 503 })
+        : HttpResponse.json(marketEvAvailable)),
       ...happyHandlers,
     );
     const { queryClient } = renderDetail();
-    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
-    await userEvent.click(screen.getByRole("button", { name: "買い目生成" }));
-    await screen.findByText("買い目生成中…");
-    await userEvent.click(screen.getByRole("tab", { name: "オッズ" }));
-    expect(screen.queryByRole("button", { name: "生成中…" })).toBeNull();
-    status = "succeeded";
-    await queryClient.refetchQueries({ queryKey: ["opsJob", jobId] });
-    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["recommendations", "200806010111"] }));
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
-    expect(await screen.findByText("生成完了")).toBeVisible();
-  });
-
-  it("renders predictions and the prediction-run audit", async () => {
-    server.use(...happyHandlers);
-    renderDetail();
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
-    // win probability rendered as percentage in the entries table.
-    expect((await screen.findAllByText("32.0%")).length).toBeGreaterThan(0);
-    // run audit surfaces which prediction_run was selected (constitution V)
-    expect(screen.getByText("run-abc")).toBeInTheDocument();
-    // model_version appears in the run audit and the calibration panel
-    expect(screen.getAllByText("lgbm-006").length).toBeGreaterThan(0);
-  });
-
-  it("surfaces prediction API errors without hiding the race entries", async () => {
-    server.use(...happyHandlers);
-    server.use(
-      http.get("*/api/v1/races/:id/predictions", () =>
-        HttpResponse.json(
-          { status: 503, code: "prediction_unavailable", detail: "prediction fetch failed" },
-          { status: 503 },
-        ),
-      ),
-      http.get("*/api/v1/races/:id/market-ev", () => HttpResponse.json(marketEvAvailable)),
-      http.get("*/api/v1/races/:id", () => HttpResponse.json({ ...raceDetail,
-        horses: raceDetail.horses.map((horse) => ({ ...horse, entry_status: "started" })),
-      })),
-    );
-    renderDetail();
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
-
-    const comparison = await screen.findByRole("region", { name: "予測モデルとの比較" });
-    expect(await within(comparison).findByRole("alert")).toHaveTextContent("prediction_unavailable");
-    expect(within(comparison).getByText("prediction fetch failed")).toBeInTheDocument();
-    expect(within(screen.getByRole("table", { name: "予想の出走表" })).getByText("h1")).toBeInTheDocument();
-    expect(within(screen.getByRole("table", { name: "予想の出走表" })).getByText("123.7%")).toBeInTheDocument();
-  });
-
-  // Feature 087 (T013A, codex C1): the betting-slip horse names/frames come from the RACE
-  // DETAIL response — the prediction response has no horse_name/frame at all, so a slip that
-  // renders names proves the wiring uses raceQuery, not predQuery.
-  it("feeds the betting slip from the race-detail entries (names + frame colors)", async () => {
-    server.use(
-      http.get("*/api/v1/races/:id", () =>
-        HttpResponse.json({
-          ...raceDetail,
-          horses: [
-            { horse_id: "h1", horse_number: 1, entry_status: "active", horse_name: "サンプルホース", frame: 3 },
-            { horse_id: "h2", horse_number: 2, entry_status: "active", horse_name: null, frame: null },
-          ],
-        }),
-      ),
-      http.get("*/api/v1/races/:id/recommendations", () =>
-        HttpResponse.json({
-          ...recommendationResponse,
-          items: [
-            { ...recommendationResponse.items[1], recommendation_id: "rec-w1", settled: false,
-              hit: undefined, counterfactual_snapshot_gross_return: undefined,
-              counterfactual_snapshot_net_return: undefined },
-          ],
-        }),
-      ),
-      // overrides FIRST — MSW resolves handlers first-match-wins
-      ...happyHandlers,
-    );
-    renderDetail();
-    await userEvent.click(screen.getByRole("tab", { name: "予測モデルとの比較" }));
-
-    const card = await screen.findByTestId("bet-slip-card-rec-w1");
-    expect(within(card).getByText("サンプルホース")).toBeInTheDocument();
-    expect(card.querySelector(".frame-chip--3")).toHaveTextContent("1");
+    const table = await screen.findByRole("table", { name: "予想の出走表" });
+    await within(table).findByText("123.7%");
+    await act(async () => { queryClient.setQueryData(["race", raceDetail.race_id], {
+      ...startedRace, horses: startedRace.horses.map((h) => h.horse_id === "h2" ? { ...h, horse_number: 3 } : h),
+    }); });
+    await waitFor(() => expect(table.querySelector('[data-pseudo-kind="roi_win_prob"]')).toBeNull());
+    expect(screen.getByTestId("roi-field-pending")).toBeInTheDocument();
+    expect(screen.queryByTestId("forecast-model-info")).toBeNull();
+    expect(screen.getByTestId("expected-return-note")).toHaveTextContent("出走馬が変わったため再計算待ち");
+    await act(async () => { queryClient.setQueryData(["race", raceDetail.race_id], startedRace); });
+    await within(table).findByText("123.7%");
+    failRoi = true;
+    await act(async () => { await queryClient.refetchQueries({ queryKey: ["market-ev", raceDetail.race_id] }); });
+    await waitFor(() => expect(table.querySelector('[data-pseudo-kind="roi_win_prob"]')).toBeNull());
+    expect(screen.queryByTestId("forecast-model-info")).toBeNull();
+    expect(table.querySelector('[data-pseudo-kind="expected_return"]')).toBeNull();
   });
 
   // Feature 137: the page fetches the market-aware expected return on its own (no model_version),

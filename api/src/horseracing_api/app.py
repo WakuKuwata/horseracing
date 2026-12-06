@@ -18,7 +18,7 @@ from horseracing_db.session import create_db_engine, create_session_factory
 from horseracing_probability.market_odds import MarketOddsError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import API_PREFIX, API_VERSION
+from . import API_PREFIX, API_VERSION, purchase_candidates, source_exclusive180
 from .routers import (
     attention,
     calibration,
@@ -29,7 +29,6 @@ from .routers import (
     importance,
     jobs,
     jockeys,
-    market_ev,
     models,
     odds,
     predictions,
@@ -102,6 +101,7 @@ app.include_router(shadow_log.router, prefix=API_PREFIX)
 app.include_router(horses.router, prefix=API_PREFIX)
 app.include_router(jockeys.router, prefix=API_PREFIX)
 app.include_router(purchase.router, prefix=API_PREFIX)
-app.include_router(market_ev.router, prefix=API_PREFIX)
+app.include_router(source_exclusive180.router, prefix=API_PREFIX)
+app.include_router(purchase_candidates.router, prefix=API_PREFIX)
 app.include_router(attention.router, prefix=API_PREFIX)
 app.include_router(chaos.router, prefix=API_PREFIX)

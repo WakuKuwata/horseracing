@@ -208,10 +208,79 @@ describe("DayRefreshButton", () => {
       http.get(`${BASE}/batches/${TRACE}`, () =>
         batch("failed", 0, 0, { total: 0, discovered: null, enqueued: null }),
       ),
+      http.get(`${BASE}/jobs/${TRACE}`, () => HttpResponse.json({ status: "failed" })),
     );
     renderWithProviders(<DayRefreshButton date={DATE} pollMs={10} />);
     await userEvent.click(screen.getByRole("button", { name: "この日を更新" }));
-    const status = await screen.findByText(/更新失敗: 対象レースを取得できませんでした/);
+    const status = await screen.findByText(/更新失敗: 日次更新を完了できませんでした/);
     expect(status.className).toContain("refresh__status--error");
+  });
+
+  it("shows the source failure and updates that committed before a native batch stopped", async () => {
+    server.use(
+      http.post(`${BASE}/days/${DATE}/refresh`, () => accept()),
+      http.get(`${BASE}/batches/${TRACE}`, () => batch("failed", 4, 0, {
+        total: 6, skipped: 2, enqueued: null, discovered: null,
+      })),
+      http.get(`${BASE}/jobs/${TRACE}`, () => HttpResponse.json({
+        status: "failed", reason: "OFFICIAL_PAGE_PARSE_FAILED",
+      })),
+    );
+    const { queryClient } = renderWithProviders(<DayRefreshButton date={DATE} pollMs={10} />);
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    await userEvent.click(screen.getByRole("button", { name: "この日を更新" }));
+    expect(await screen.findByText("更新中断: JRA公式ページの読み取りに失敗しました（4レース確認済み）"))
+      .toBeInTheDocument();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["races"] });
+  });
+
+  it.each([
+    ["NATIVE_ENTRY_RECEIPT_NOT_REGISTERED", "この日の出馬表データが未登録です"],
+    ["LIVE_PRICE_REQUIRES_CURRENT_DAY", "オッズなどの当日データは開催日に取得できます"],
+    ["SOURCE_SCHEDULED_HISTORY_MISSING", "前開催日までの結果データを準備中です"],
+    ["ENTRY_SOURCE_NOT_PUBLISHED", "JRDBの出馬表はまだ公開されていません"],
+    ["UNAVAILABLE", "この日のデータをまだ更新できません"],
+  ])("explains a skipped day using the parent job reason %s", async (reason, message) => {
+    server.use(
+      http.post(`${BASE}/days/${DATE}/refresh`, () => accept()),
+      http.get(`${BASE}/batches/${TRACE}`, () => batch("skipped", 0, 0, { total: 0 })),
+      http.get(`${BASE}/jobs/${TRACE}`, () => HttpResponse.json({ status: "skipped", reason })),
+    );
+    renderWithProviders(<DayRefreshButton date={DATE} pollMs={10} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "この日を更新" }));
+
+    expect(await screen.findByText(`更新保留: ${message}`)).toBeInTheDocument();
+    expect(screen.queryByText(/このレース日には対象レースがありません/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["entries", "出馬表を取り込みました"],
+    ["entries_reused", "出馬表は登録済みです"],
+  ])("refreshes the day list when the parent completes %s", async (kind, message) => {
+    server.use(
+      http.post(`${BASE}/days/${DATE}/refresh`, () => accept()),
+      http.get(`${BASE}/batches/${TRACE}`, () => batch("succeeded", 0, 0, { total: 0, discovered: 24 })),
+      http.get(`${BASE}/jobs/${TRACE}`, () => HttpResponse.json({ status: "succeeded", kind })),
+    );
+    const { queryClient } = renderWithProviders(<DayRefreshButton date={DATE} pollMs={10} />);
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    await userEvent.click(screen.getByRole("button", { name: "この日を更新" }));
+
+    expect(await screen.findByText(`${message}（24レース）`)).toBeInTheDocument();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["races"] });
+  });
+
+  it("still reports no races when discovery succeeded with zero races", async () => {
+    server.use(
+      http.post(`${BASE}/days/${DATE}/refresh`, () => accept()),
+      http.get(`${BASE}/batches/${TRACE}`, () => batch("succeeded", 0, 0, { total: 0, discovered: 0 })),
+    );
+    renderWithProviders(<DayRefreshButton date={DATE} pollMs={10} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "この日を更新" }));
+
+    expect(await screen.findByText(/このレース日には対象レースがありません/)).toBeInTheDocument();
   });
 });

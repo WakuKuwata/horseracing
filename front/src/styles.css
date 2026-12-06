@@ -273,7 +273,7 @@ th.colgroup {
 }
 .race-card {
   display: flex;
-  flex-wrap: wrap; /* B7: the 期待回収率 hint takes a full-width last row */
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.3rem 0.6rem;
   padding: 0.55rem 0.7rem;
@@ -310,12 +310,29 @@ th.colgroup {
   font-size: 0.78rem;
   color: var(--muted);
 }
-.race-card__ev {
+.race-card__forecast {
   flex-basis: 100%;
   font-size: 0.74rem;
   line-height: 1.3;
   color: var(--muted);
   white-space: normal;
+}
+.race-card__candidates {
+  flex-basis: 100%;
+}
+.win-rank-badge {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--border));
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg));
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+td .win-rank-badge {
+  margin-inline-start: 0.4rem;
 }
 .day-ev-summary {
   margin: 0 0 0.6rem;
@@ -989,6 +1006,55 @@ th.colgroup {
 }
 .forecast-storage-note {
   line-height: 1.8;
+}
+.purchase-candidates__header,
+.purchase-candidates__timing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.85rem;
+}
+.purchase-candidates__header { justify-content: space-between; }
+.purchase-candidates__header h2 { margin: 0; }
+.purchase-candidates__timing {
+  margin-top: 0.65rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.purchase-candidates__count { margin: 0.7rem 0 0.4rem; font-weight: 700; }
+.purchase-candidates__list {
+  display: grid;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.purchase-candidates__row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 0.45rem 1rem;
+  padding: 0.6rem 0.75rem;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  border: 1px solid var(--border);
+  border-inline-start: 0.2rem solid var(--accent);
+  border-radius: 0.35rem;
+  overflow-wrap: anywhere;
+}
+.purchase-candidates__horse { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.45rem; }
+.purchase-candidates__metrics dt { color: var(--muted); font-size: 0.75rem; }
+.purchase-candidates__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.8rem, 1fr));
+  gap: 0.4rem 0.75rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.purchase-candidates__metrics dd { margin: 0.14rem 0 0; font-size: 0.9rem; }
+.purchase-candidates__evidence { margin-top: 0.75rem; font-size: 0.85rem; }
+.purchase-candidates__evidence summary { cursor: pointer; }
+@media (max-width: 720px) {
+  .purchase-candidates__row { grid-template-columns: 1fr; }
 }
 .forecast-summary {
   margin: 0.75rem 0 1.25rem;

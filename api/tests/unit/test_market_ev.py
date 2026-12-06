@@ -71,6 +71,41 @@ def _current(rows=None, **over):
     return odds
 
 
+def test_independent_heads_attach_to_existing_ev_without_changing_win_or_return():
+    rows = _rows()
+    stored = [(row.win_prob, row.expected_return) for row in rows]
+    heads = {"info": {"status": "available", "model_version": "independent-place-v1",
+                      "reason": None},
+             "horses": {row.horse_id: {"top2_prob": .5, "top3_prob": .7,
+                                        "heads_reason": None} for row in rows}}
+    response = build_market_ev("202609270511", rows, _current(), independent_head_record=heads)
+    assert response.independent_heads.status == "available"
+    assert response.independent_heads.roi_validation == "not_confirmed"
+    assert all(horse.top2_prob == .5 and horse.top3_prob == .7 for horse in response.horses)
+    assert [(row.win_prob, row.expected_return) for row in rows] == stored
+    for horse in response.horses:
+        row = next(row for row in rows if row.horse_id == horse.horse_id)
+        assert horse.expected_return == float(row.expected_return)
+
+
+def test_missing_independent_heads_remain_null_without_probability_fallback():
+    response = build_market_ev("202609270511", _rows(), _current())
+    assert response.independent_heads.status == "unavailable"
+    assert response.independent_heads.reason == "not_computed"
+    assert all(horse.top2_prob is None and horse.top3_prob is None for horse in response.horses)
+
+
+@pytest.mark.parametrize(("p2", "p3"), [(.2, .7), (.7, .5), (None, .7)])
+def test_assembly_defensively_masks_crossed_or_incomplete_heads(p2, p3):
+    heads = {"info": {"status": "partial", "model_version": "independent-place-v1",
+                      "reason": "inconsistent_probabilities"},
+             "horses": {"H1": {"top2_prob": p2, "top3_prob": p3}}}
+    response = build_market_ev("202609270511", _rows(), _current(), independent_head_record=heads)
+    horse = next(horse for horse in response.horses if horse.horse_id == "H1")
+    assert horse.top2_prob is None and horse.top3_prob is None
+    assert horse.heads_reason == "inconsistent_probabilities"
+
+
 def test_threshold_constant_is_one_point_two_and_strict():
     assert MARKET_EV_THRESHOLD == 1.2
     assert exceeds_threshold(1.2) is False

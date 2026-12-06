@@ -21,7 +21,9 @@ import type {
   RaceChaosResponse,
   RaceDetail,
   RacePage,
+  RacePurchaseCandidates,
   RecommendationResponse,
+  WinRankDay,
 } from "./types";
 
 // openapi-fetch returns { data, error, response }. We normalize the error branch into ErrorInfo
@@ -154,9 +156,10 @@ export function useRecommendations(raceId: string) {
 // --- Feature 137: market-aware expected return (期待回収率) ---------------------
 // Independent of the win-model selection (the endpoint takes no model_version). Every non-error
 // answer is a typed 200 (available / unavailable), so retrying cannot change the outcome.
-export function useMarketEv(raceId: string) {
+export function useMarketEv(raceId: string, enabled = true) {
   return useQuery<MarketEvResponse, ErrorInfo>({
     queryKey: ["market-ev", raceId],
+    enabled,
     retry: false,
     queryFn: async () =>
       unwrap(
@@ -167,14 +170,38 @@ export function useMarketEv(raceId: string) {
   });
 }
 
+export function usePurchaseCandidates(raceId: string, enabled: boolean) {
+  return useQuery<RacePurchaseCandidates, ErrorInfo>({
+    queryKey: ["purchase-candidates", raceId],
+    enabled,
+    retry: false,
+    queryFn: async () => unwrap(await api.GET("/api/v1/races/{race_id}/purchase-candidates", {
+      params: { path: { race_id: raceId } },
+    })),
+  });
+}
+
+export function useWinRankDay(date: string, enabled: boolean) {
+  return useQuery<WinRankDay, ErrorInfo>({
+    queryKey: ["win-rank-day", date],
+    enabled,
+    retry: false,
+    refetchInterval: 30_000,
+    queryFn: async () => unwrap(await api.GET("/api/v1/purchase-candidates/day", {
+      params: { query: { date } },
+    })),
+  });
+}
+
 /** B7: the day's races that have a stored 期待回収率 (state + counts above the thresholds), in
  *  board order. `date` is required by the API (an empty one is a 422), so the query waits for it.
  *  Every non-error answer is a typed 200, so retrying cannot change the outcome. */
-export function useMarketEvDay(date: string) {
+export function useMarketEvDay(date: string, refetchInterval: number | false = false) {
   return useQuery<MarketEvDayResponse, ErrorInfo>({
     queryKey: ["market-ev-day", date],
     enabled: !!date,
     retry: false,
+    refetchInterval,
     queryFn: async () =>
       unwrap(
         await api.GET("/api/v1/market-ev/day", {
@@ -196,9 +223,10 @@ export function useMarketEvProspective() {
 // --- B9: Feature 084 chaos readout on its own endpoint ------------------------
 // Market-only (frozen pre-race snapshot), independent of any prediction run, so the ROI view can
 // show it without the legacy /predictions response. Typed 200 on every state → no retry.
-export function useRaceChaos(raceId: string) {
+export function useRaceChaos(raceId: string, enabled = true) {
   return useQuery<RaceChaosResponse, ErrorInfo>({
     queryKey: ["race-chaos", raceId],
+    enabled,
     retry: false,
     queryFn: async () =>
       unwrap(
@@ -213,9 +241,10 @@ export function useRaceChaos(raceId: string) {
 // The chips are judgment-time (frozen at the race's first computation) and decided by the API;
 // the front only renders them. Every non-error answer is a typed 200 (available / unavailable),
 // so retrying cannot change the outcome — settle immediately (same as useMarketEv).
-export function useAttention(raceId: string) {
+export function useAttention(raceId: string, enabled = true) {
   return useQuery<AttentionResponse, ErrorInfo>({
     queryKey: ["attention", raceId],
+    enabled,
     retry: false,
     queryFn: async () =>
       unwrap(

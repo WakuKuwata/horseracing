@@ -102,8 +102,16 @@ def get_batch(trace_id: str, session: Session = Depends(get_session)):
         else {}
     race_ids = parent_summary.get("race_ids")
     race_ids = [r for r in race_ids if isinstance(r, str)] if isinstance(race_ids, list) else None
+    # The source-exclusive service records verified outcomes inside one parent job.
+    native_commits = parent_summary.get("native_receipts") or []
+    native_refusals = parent_summary.get("native_race_failures") or []
+    native_day_progress = bool(native_commits or native_refusals)
 
-    if race_ids is not None:
+    if native_day_progress:
+        children = []
+        statuses = [JobStatus.SUCCEEDED] * len(native_commits) + [JobStatus.SKIPPED] * len(native_refusals)
+        total = len(statuses)
+    elif race_ids is not None:
         latest = _latest_jobs_by_race(session, race_ids)
         children = [latest[r] for r in sorted(race_ids) if r in latest]
         # A discovered race with no job at all is not yet accounted for. Count it as still running
@@ -134,7 +142,9 @@ def get_batch(trace_id: str, session: Session = Depends(get_session)):
 
     # with members, aggregate them; before discovery, reflect the parent's own status (queued/
     # running) so a not-yet-discovered batch isn't reported done prematurely.
-    if statuses:
+    if native_day_progress:
+        status = parent.status
+    elif statuses:
         status = batch_status(statuses)
     else:
         status = parent.status if parent is not None else JobStatus.SUCCEEDED

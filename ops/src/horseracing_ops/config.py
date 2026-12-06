@@ -94,9 +94,9 @@ class OpsConfig:
     #: of that race date's 期待回収率 (the value is win_prob × the odds it was computed from, so
     #: new odds make the stored one stale). Off-switch for the operator; default on.
     expected_return_on_refresh: bool = _bool("OPS_EXPECTED_RETURN_ON_REFRESH", True)
-    #: Forecasts now appear in the main table: refresh changed pre-race inputs automatically.
-    #: Target-input receipts suppress unchanged work; historical races remain manual-only.
-    predict_on_refresh: bool = _bool("OPS_PREDICT_ON_REFRESH", True)
+    #: The primary display uses ROI probabilities. Legacy ability prediction refresh is opt-in;
+    #: ROI recomputation remains independently enabled above.
+    predict_on_refresh: bool = _bool("OPS_PREDICT_ON_REFRESH", False)
     #: 2026-11-07: a race refresh asks the JRA official site (176) for the win/place odds FIRST and
     #: falls back to netkeiba only when the official route wrote nothing (unconfigured, refused,
     #: no page for the race, 前日最終, or the shared writer declined for a reason netkeiba could

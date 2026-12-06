@@ -172,6 +172,9 @@ class RaceResult(TimestampMixin, Base):
     last_3f: Mapped[Decimal | None] = mapped_column(Numeric)
     #: Feature 056: テン3F (first 3F seconds). Result-derived → as-of features only (II).
     first_3f: Mapped[Decimal | None] = mapped_column(Numeric)
+    # The published rider at the finish, independent of the prospective JRDB identity.
+    jra_jockey_name: Mapped[str | None] = mapped_column(Text)
+    jra_jockey_weight: Mapped[Decimal | None] = mapped_column(Numeric)
     result_status: Mapped[str] = mapped_column(
         Text, nullable=False, server_default=text(f"'{ResultStatus.FINISHED}'")
     )

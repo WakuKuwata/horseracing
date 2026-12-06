@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -43,7 +43,7 @@ describe("RoiPurchaseRecord", () => {
     expect(screen.getByRole("button", { name: "見送りを記録" })).toBeDisabled();
   });
 
-  it("shows the existing record and locks every control (corrections live in the comparison tab)", async () => {
+  it("keeps new recording locked and allows an append-only correction without the retired model", async () => {
     server.use(http.get("*/api/v1/purchase-records", () => HttpResponse.json({
       n_races_recorded: 1,
       records: [{
@@ -54,10 +54,46 @@ describe("RoiPurchaseRecord", () => {
           hit: null, payout_yen: null, is_estimated: false, settlement_reason: null }],
       }],
     })));
+    let correction: Record<string, unknown> | null = null;
+    server.use(http.post("*/ops/v1/purchase-records", async ({ request }) => {
+      correction = await request.json() as Record<string, unknown>;
+      return HttpResponse.json({ purchase_record_id: "corrected", recorded_at: "2026-10-25T04:00:00Z" }, { status: 201 });
+    }));
     render();
     expect(await screen.findByTestId("roi-purchase-existing")).toHaveTextContent("記録済み: 自由入力・1点・合計 ¥500");
     expect(screen.getByRole("button", { name: "見送りを記録" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "買い目を追加" })).toBeDisabled();
+    expect(within(screen.getByRole("form", { name: "自由入力フォーム" })).getByRole("button", { name: "買い目を追加" })).toBeDisabled();
+    await userEvent.click(screen.getByText("購入記録の訂正", { selector: "summary" }));
+    await userEvent.click(screen.getByRole("button", { name: "見送りを訂正として記録" }));
+    await screen.findByTestId("purchase-record-success");
+    expect(correction).toMatchObject({ kind: "correction", corrects_record_id: "rec-9",
+      bets: [], presented_snapshot: null });
+
+  });
+
+  it("corrects an empty skip into a purchase with a different selection through free input", async () => {
+    server.use(http.get("*/api/v1/purchase-records", () => HttpResponse.json({
+      n_races_recorded: 1, records: [{ record_id: "skip-old", race_id: RID, race_date: DAY,
+        kind: "presentation_unavailable", n_corrections: 0, recorded_at: "2026-10-25T03:00:00Z",
+        result_pending_at_record: true, was_voided: false, anomalies: [], note: null, bets: [] }],
+    })));
+    let body: Record<string, unknown> | null = null;
+    server.use(http.post("*/ops/v1/purchase-records", async ({ request }) => {
+      body = await request.json() as Record<string, unknown>;
+      return HttpResponse.json({ purchase_record_id: "corrected", recorded_at: "2026-10-25T04:00:00Z" }, { status: 201 });
+    }));
+    render();
+    await screen.findByTestId("roi-purchase-existing");
+    await userEvent.click(screen.getByText("購入記録の訂正", { selector: "summary" }));
+    const form = screen.getByRole("form", { name: "訂正入力フォーム" });
+    await userEvent.click(within(form).getByRole("button", { name: "買い目を追加" }));
+    await userEvent.selectOptions(within(form).getByLabelText("1行目 券種"), "place");
+    await userEvent.selectOptions(within(form).getByLabelText("1行目 馬番"), "3");
+    await userEvent.type(within(form).getByLabelText("1行目 金額"), "500");
+    await userEvent.click(within(form).getByRole("button", { name: "入力内容を訂正として記録" }));
+    await screen.findByTestId("freeform-record-success");
+    expect(body).toMatchObject({ kind: "correction", corrects_record_id: "skip-old",
+      bets: [{ bet_type: "place", selection: [3], amount_yen: 500 }], presented_snapshot: null });
   });
 
   it("surfaces a rejected skip with a retry and no silent success", async () => {
