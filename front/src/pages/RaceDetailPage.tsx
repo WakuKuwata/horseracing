@@ -15,6 +15,7 @@ import { RoiPurchaseRecord } from "../components/RoiPurchaseRecord";
 import { StableForecastPanel } from "../components/StableForecastPanel";
 import { QueryStateView } from "../components/StateView";
 import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
+import type { MarketEvAvailable, MarketEvResponse } from "../api/types";
 import { useBeforePurchaseCutoff } from "../lib/useBeforePurchaseCutoff";
 import { useForecastMarks } from "../lib/useForecastMarks";
 import { useForecastLiveRefresh } from "../lib/useForecastLiveRefresh";
@@ -23,6 +24,28 @@ import { venueName } from "../lib/venues";
 export function RaceDetailPage() {
   const { raceId = "" } = useParams();
   return <RaceDetailContent key={raceId} raceId={raceId} />;
+}
+
+/** A stored ROI prediction that belongs to this race and names exactly today's started horses
+ *  (id and number, no duplicates). Anything else cannot be shown as the current prediction. */
+function isCurrentForField(
+  ev: MarketEvResponse | undefined,
+  raceId: string,
+  started: { horse_id: string; horse_number?: number | null }[],
+): ev is MarketEvAvailable {
+  if (ev?.status !== "available" || ev.race_id !== raceId || started.length === 0) return false;
+  const byId = new Map(ev.horses.map((h) => [h.horse_id, h]));
+  return ev.horses.length === started.length && byId.size === started.length
+    && new Set(started.map((h) => h.horse_id)).size === started.length
+    && started.every((h) => byId.has(h.horse_id)
+      && (byId.get(h.horse_id)?.horse_number ?? null) === (h.horse_number ?? null));
+}
+
+/** Where the shown ROI prediction came from: an automatic time slot, or the stored prediction. */
+function roiSourceLabel(logicVersion: string): string {
+  const slot = /^jrdb-stable-slot-v1;(ten_am|t(\d+));/.exec(logicVersion);
+  if (!slot) return "保存済みの市場連動予測";
+  return slot[1] === "ten_am" ? "自動予測(10時)" : `自動予測(発走${slot[2]}分前)`;
 }
 
 function RaceDetailContent({ raceId }: { raceId: string }) {
@@ -38,18 +61,21 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
   const beforeCutoff = useBeforePurchaseCutoff(selection?.expires_at);
   const rankCandidatesActive = beforeCutoff && selection?.status === "evaluated" && !raceQuery.data?.has_results;
   const marketEvQuery = useMarketEv(raceId, flatReady);
-  const slotMarketEv = purchaseCandidates.data?.market_ev;
-  const effectiveMarketEv = slotMarketEv ?? marketEvQuery.data;
-  const marketEvError = slotMarketEv ? null : marketEvQuery.error;
-  const marketEvLoading = !slotMarketEv && marketEvQuery.isLoading;
-  const storedRoi = effectiveMarketEv?.status === "available" ? effectiveMarketEv : null;
   const started = raceQuery.data?.horses.filter((h) => h.entry_status === "started") ?? [];
-  const storedById = new Map(storedRoi?.horses.map((h) => [h.horse_id, h]) ?? []);
-  const fieldMatches = !!storedRoi && storedRoi.race_id === raceId
-    && started.length > 0 && storedRoi.horses.length === started.length
-    && storedById.size === started.length && new Set(started.map((h) => h.horse_id)).size === started.length
-    && started.every((h) => storedById.has(h.horse_id)
-      && (storedById.get(h.horse_id)?.horse_number ?? null) === (h.horse_number ?? null));
+  // Two candidates: the automatic time-slot record (10 o'clock / T-90…T-5) and the stored market
+  // prediction (`/market-ev`, rewritten by データ更新). Each is checked against today's field before
+  // choosing, so a missing or stale slot record no longer hides a valid stored prediction.
+  const slotMarketEv = !purchaseCandidates.isError && purchaseCandidates.data?.race_id === raceId
+    ? purchaseCandidates.data.market_ev ?? undefined : undefined;
+  const storedMarketEv = !marketEvQuery.isError ? marketEvQuery.data : undefined;
+  const slotValid = isCurrentForField(slotMarketEv, raceId, started);
+  const storedValid = isCurrentForField(storedMarketEv, raceId, started);
+  const effectiveMarketEv = slotValid ? slotMarketEv : storedValid ? storedMarketEv : (slotMarketEv ?? storedMarketEv);
+  const marketEvError = slotValid || storedValid ? null : (marketEvQuery.error ?? null);
+  const marketEvLoading = !slotValid && !storedValid && !effectiveMarketEv
+    && (marketEvQuery.isLoading || purchaseCandidates.isLoading);
+  const storedRoi = effectiveMarketEv?.status === "available" ? effectiveMarketEv : null;
+  const fieldMatches = isCurrentForField(storedRoi ?? undefined, raceId, started);
   const currentRoi = !marketEvError && fieldMatches ? storedRoi : null;
   const stableRoi = currentRoi?.logic_version.startsWith("jrdb-stable-slot-v1;") === true;
   const attentionQuery = useAttention(raceId, flatReady);
@@ -143,6 +169,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
             {currentRoi && (
               <p className="note" data-testid="forecast-model-info">
                 ROI勝率: {currentRoi.model_version}
+                {" ／ 種別: "}{roiSourceLabel(currentRoi.logic_version)}
                 {" ／ 計算日時: "}{formatJstDateTime(currentRoi.computed_at) ?? PLACEHOLDER}
               </p>
             )}

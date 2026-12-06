@@ -148,6 +148,7 @@ def check(*, today=None, allow_meeting_day=False):
         "policy_interval": policy[INTERVAL_KEY],
         "model_activation_sha": model["activation_sha"],
         "settings_sha": settings["settings_sha"],
+        "ten_am_policy_pin": _ten_am_pin(),
     }
 
 
@@ -483,7 +484,158 @@ def rollback(out, *, today=None, allow_meeting_day=False):
                 _move_day_state(path, release["settings_sha_after"], release["settings_sha"])
         C.require(_matches(base), "RELEASE206_ROLLBACK_NOT_AT_BASE")
         C.load_settings(SETTINGS)
+    # A phase-0 rollback puts the 10 s policy back: the 10 o'clock pin then needs `tenam --mode remove`
+    # (`check` reports it as ten_am_policy_pin).
     return {"status": "ROLLED_BACK"}
+
+
+#: The 10 o'clock purchase job pins the source policy's sha in its sealed release and stops with
+#: TEN_AM_SOURCE_POLICY_CHANGED once phase 0 rewrote the policy (12/06 lost its 10 o'clock run).
+TEN_AM_RELEASE = ROOT / "artifacts/sk-10am-purchase-live/release.json"
+RELEASE206_OUT = ROOT / "artifacts/native-refresh206"
+#: launchd starts the job at 09:57 every day and it reads the release before any lock of its own:
+#: a re-pin stays outside this window and holds the lock the winner-release updater holds.
+TEN_AM_QUIET = (dt.time(9, 40), dt.time(10, 45))
+TEN_AM_KIND = "NATIVE_REFRESH206_TEN_AM_REPIN_V1"
+
+
+def _ten_am_lock():
+    return TEN_AM_RELEASE.parent / "winner-release.lock"
+
+
+def _ten_am_pin():
+    """'current' / 'stale' / 'absent': whether the 10 o'clock release pins today's policy bytes."""
+    if not TEN_AM_RELEASE.is_file():
+        return "absent"
+    pinned = C.read(TEN_AM_RELEASE).get("source_policy", {})
+    return "current" if pinned == {"path": str(POLICY), "sha256": C.file_sha(POLICY)} else "stale"
+
+
+def _phase0_policy_before(pinned_sha, current_sha):
+    """The policy a sealed phase-0 release replaced (its before copy is the 10 o'clock pin) and
+    left in place (its after sha is today's policy). A before copy without its record is not proof."""
+    for record_path in sorted(RELEASE206_OUT.glob("*/release.json"), reverse=True):
+        try:
+            record = C.sealed(C.read(record_path), "release_sha")
+        except (C.AutomationNotReady, OSError, ValueError):
+            continue
+        before = record_path.parent / "policy.before.json"
+        if (record.get("kind") == "NATIVE_REFRESH206_RELEASE_V1" and before.is_file()
+                and C.file_sha(before) == pinned_sha
+                and record.get("after_file_shas", {}).get("policy") == current_sha):
+            return C.read(before), record_path
+    C.require(False, "RELEASE206_TEN_AM_POLICY_NOT_FROM_206")
+
+
+def _ten_am_guard(today, now):
+    _no_meeting(today, C.read(POLICY), C.read(MODEL))
+    clock = (now or dt.datetime.now(JST)).astimezone(JST).time()
+    C.require(not TEN_AM_QUIET[0] <= clock < TEN_AM_QUIET[1], "RELEASE206_TEN_AM_JOB_WINDOW")
+
+
+def _put(path, raw):
+    """Write once, or accept an earlier complete write of the same bytes (a retried archive)."""
+    if path.exists():
+        C.require(path.read_bytes() == raw, "RELEASE206_TEN_AM_ARCHIVE_DIFFERS")
+    else:
+        _write_bytes(path, raw, immutable=True)
+
+
+def ten_am(out, *, mode, today=None, now=None):
+    """Re-pin (install) or restore (remove) the 10 o'clock release's source policy pin.
+
+    Non-meeting days only, outside the job's 09:40-10:45 window, under the winner-release lock.
+    install moves only a pin a sealed phase-0 release broke (the pinned bytes are its before copy,
+    today's policy is its after sha, and the two differ in the JRA interval alone). The plan with
+    both release bytes is fixed in ``out`` before the switch, so a re-run with the same ``out``
+    finishes an interrupted one. remove only restores once the policy is back at the old pin."""
+    out = Path(out).absolute()
+    today = _today(today)
+    _ten_am_guard(today, now)
+    with C.lock(_ten_am_lock()):
+        if mode == "remove":
+            return _ten_am_remove(out)
+        return _ten_am_install(out, today)
+
+
+def _ten_am_install(out, today):
+    plan_path = out / "plan.json"
+    if plan_path.exists():
+        plan = C.sealed(C.read(plan_path), "plan_sha")
+        before_raw = (out / "ten-am-release.before.json").read_bytes()
+        after_raw = (out / "ten-am-release.after.json").read_bytes()
+        C.require(C.file_sha(out / "ten-am-release.before.json") == plan["before_file_sha"]
+                  and C.file_sha(out / "ten-am-release.after.json") == plan["after_file_sha"],
+                  "RELEASE206_TEN_AM_PLAN_DIFFERS")
+    else:
+        C.require(not out.exists(), "RELEASE206_OUTPUT_EXISTS")
+        before_raw = TEN_AM_RELEASE.read_bytes()
+        release = C.sealed(C.read(TEN_AM_RELEASE), "release_sha")
+        pinned = release["source_policy"]
+        C.require(release["status"] == "ACTIVE" and pinned["path"] == str(POLICY),
+                  "RELEASE206_TEN_AM_RELEASE_UNEXPECTED")
+        C.require(_ten_am_pin() == "stale", "RELEASE206_TEN_AM_PIN_ALREADY_CURRENT")
+        settings = C.sealed(C.read(SETTINGS), "settings_sha")
+        policy_sha = C.file_sha(POLICY)
+        C.require(settings["policy_file_sha"] == policy_sha
+                  and settings.get("policy_path", str(POLICY)) == str(POLICY), "RELEASE206_POLICY_NOT_RELEASED")
+        before, evidence = _phase0_policy_before(pinned["sha256"], policy_sha)
+        now_policy = C.read(POLICY)
+        C.require(
+            {k: v for k, v in before.items() if k != INTERVAL_KEY}
+            == {k: v for k, v in now_policy.items() if k != INTERVAL_KEY}
+            and before.get(INTERVAL_KEY) == BEFORE_INTERVAL and now_policy.get(INTERVAL_KEY) == AFTER_INTERVAL,
+            "RELEASE206_TEN_AM_POLICY_DIFFERS_BEYOND_INTERVAL",
+        )
+        code = Path(release["implementation"]["path"])
+        C.require(C.file_sha(code) == release["implementation"]["sha256"], "RELEASE206_TEN_AM_CODE_CHANGED")
+        archive = TEN_AM_RELEASE.parent / "revisions" / release["release_sha"]
+        _put(archive / "release.json", before_raw)
+        _put(archive / code.name, code.read_bytes())
+        body = {k: v for k, v in release.items() if k != "release_sha"}
+        body.update(
+            source_policy={"path": str(POLICY), "sha256": policy_sha},
+            previous_release={"path": str(archive / "release.json"), "sha256": C.file_sha(archive / "release.json")},
+            previous_implementation={"path": str(archive / code.name), "sha256": C.file_sha(archive / code.name)},
+        )
+        after_raw = C.canonical(C.seal(body, "release_sha")) + b"\n"
+        _write_bytes(out / "ten-am-release.before.json", before_raw, immutable=True)
+        _write_bytes(out / "ten-am-release.after.json", after_raw, immutable=True)
+        plan = C.seal({
+            "kind": TEN_AM_KIND, "today": today.isoformat(), "evidence": str(evidence),
+            "before_file_sha": C.file_sha(out / "ten-am-release.before.json"),
+            "after_file_sha": C.file_sha(out / "ten-am-release.after.json"),
+            "release_sha_before": release["release_sha"],
+            "release_sha_after": json.loads(after_raw)["release_sha"],
+            "policy_sha_before": pinned["sha256"], "policy_sha_after": policy_sha,
+        }, "plan_sha")
+        C.write(plan_path, plan, immutable=True)
+    current = C.file_sha(TEN_AM_RELEASE)
+    C.require(current in {plan["before_file_sha"], plan["after_file_sha"]}, "RELEASE206_TEN_AM_RELEASE_MOVED")
+    if current == plan["before_file_sha"]:
+        _write_bytes(TEN_AM_RELEASE, after_raw)
+    C.sealed(C.read(TEN_AM_RELEASE), "release_sha")
+    C.require(_ten_am_pin() == "current", "RELEASE206_TEN_AM_PIN_STILL_STALE")
+    record = {k: v for k, v in plan.items() if k != "plan_sha"}
+    record["applied_at"] = dt.datetime.now(dt.UTC).isoformat()
+    if not (out / "release.json").exists():
+        C.write(out / "release.json", C.seal(record, "release_sha"), immutable=True)
+    return record
+
+
+def _ten_am_remove(out):
+    record = C.sealed(C.read(out / "release.json"), "release_sha")
+    C.require(record["kind"] == TEN_AM_KIND, "RELEASE206_NOT_A_TEN_AM_REPIN")
+    backup = out / "ten-am-release.before.json"
+    C.require(C.file_sha(backup) == record["before_file_sha"], "RELEASE206_TEN_AM_BACKUP_DIFFERS")
+    old = C.sealed(C.read(backup), "release_sha")
+    C.require(old["release_sha"] == record["release_sha_before"], "RELEASE206_TEN_AM_BACKUP_DIFFERS")
+    C.require(C.file_sha(TEN_AM_RELEASE) == record["after_file_sha"], "RELEASE206_CHANGED_SINCE_APPLY")
+    # Restoring the old pin while the policy is still at 5 s would break the job again.
+    C.require(C.file_sha(POLICY) == old["source_policy"]["sha256"], "RELEASE206_TEN_AM_POLICY_NOT_RESTORED")
+    _write_bytes(TEN_AM_RELEASE, backup.read_bytes())
+    C.require(C.file_sha(TEN_AM_RELEASE) == record["before_file_sha"], "RELEASE206_ROLLBACK_DIFFERS")
+    return {"status": "ROLLED_BACK", "ten_am_pin": _ten_am_pin()}
 
 
 LAUNCHD_LABEL = "jp.horseracing.jrdb-morning184"
@@ -715,7 +867,7 @@ def server(out, *, mode, worker_pid=None, launchctl=_launchctl, environment=None
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=("check", "apply", "rollback", "verify", "amend", "amend2", "phase1", "launchd", "phase1b", "server", "phase2")
+        "action", choices=("check", "apply", "rollback", "verify", "amend", "amend2", "phase1", "launchd", "phase1b", "server", "phase2", "tenam")
     )
     parser.add_argument("--day", type=dt.date.fromisoformat)
     parser.add_argument("--out", type=Path)
@@ -738,6 +890,10 @@ def main(argv=None):
     elif args.action == "phase2":
         C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
         result = phase2(args.out, allow_meeting_day=args.allow_meeting_day)
+    elif args.action == "tenam":
+        C.require(args.out is not None and args.mode in {"install", "remove"}, "RELEASE206_OUT_REQUIRED")
+        C.require(not args.allow_meeting_day, "RELEASE206_TEN_AM_NEVER_ON_A_MEETING_DAY")
+        result = ten_am(args.out, mode=args.mode)
     elif args.action == "phase1":
         C.require(args.out is not None, "RELEASE206_OUT_REQUIRED")
         result = phase1(args.out, allow_meeting_day=args.allow_meeting_day)

@@ -72,6 +72,8 @@ def tree(tmp_path, monkeypatch):
         "ROOT": root, "PATCH": root / "spec/phase0.patch", "BASE_SHAS": root / "spec/base.txt",
         "AFTER_SHAS": root / "spec/after.txt", "POLICY": policy, "MODEL": model_path,
         "SETTINGS": settings_path, "MODEL_LOCK": root / "config/model.lock",
+        # Never the real 10 o'clock release.
+        "TEN_AM_RELEASE": root / "tenam/release.json", "RELEASE206_OUT": root,
     }.items():
         monkeypatch.setattr(X, name, value)
     monkeypatch.setattr(X.contract, "load_policy", lambda p: json.loads(p.read_text()))
@@ -622,3 +624,127 @@ def test_phase2_patches_repins_both_configs_and_rolls_back(tree, monkeypatch):
     assert X.check(today=MONDAY)["tree"] == "patched"  # phase 2's bytes supersede phase 0's
     assert X.rollback(root / "phase2", today=MONDAY) == {"status": "ROLLED_BACK"}
     assert sha(code) == applied and X.check(today=MONDAY)["tree"] == "patched"
+
+
+
+NOON = dt.datetime(2026, 12, 7, 12, 0, tzinfo=X.JST)
+
+
+def _ten_am_release(root, policy_sha):
+    impl = root / "tenam_code.py"
+    impl.write_text("TEN = 10\n")
+    release = C.seal({
+        "status": "ACTIVE", "first_day": "2026-11-28", "last_day": "2026-12-31",
+        "source_policy": {"path": str(X.POLICY), "sha256": policy_sha},
+        "implementation": {"path": str(impl), "sha256": sha(impl)},
+        "purchase_rule": {"default_threshold": 1.2},
+    }, "release_sha")
+    C.write(X.TEN_AM_RELEASE, release)
+    return release
+
+
+def _phase0_then_ten_am(tree):
+    root, _code, _snapshot = tree
+    before_sha = sha(X.POLICY)
+    X.apply(root / "out", today=MONDAY)
+    return root, _ten_am_release(root, before_sha)
+
+
+def test_ten_am_repin_moves_only_the_policy_pin_phase0_broke_and_rolls_back(tree):
+    root, old = _phase0_then_ten_am(tree)
+    raw = X.TEN_AM_RELEASE.read_bytes()
+    assert X.check(today=MONDAY)["ten_am_policy_pin"] == "stale"
+    record = X.ten_am(root / "t", mode="install", today=MONDAY, now=NOON)
+    new = C.sealed(C.read(X.TEN_AM_RELEASE), "release_sha")
+    assert new["source_policy"] == {"path": str(X.POLICY), "sha256": sha(X.POLICY)}
+    moved = {"source_policy", "previous_release", "previous_implementation", "release_sha"}
+    assert {k: v for k, v in new.items() if k not in moved} == {k: v for k, v in old.items() if k not in moved}
+    archive = X.TEN_AM_RELEASE.parent / "revisions" / old["release_sha"]
+    assert (archive / "release.json").read_bytes() == raw
+    assert new["previous_release"]["sha256"] == sha(archive / "release.json")
+    assert record["release_sha_before"] == old["release_sha"] != record["release_sha_after"]
+    assert record["evidence"] == str(root / "out/release.json")
+    assert X.check(today=MONDAY)["ten_am_policy_pin"] == "current"
+    with pytest.raises(C.AutomationNotReady, match="RELEASE206_OUTPUT_EXISTS|RELEASE206_TEN_AM_PIN_ALREADY_CURRENT"):
+        X.ten_am(root / "t2", mode="install", today=MONDAY, now=NOON)
+    # The policy is still at 5 s: restoring the old pin would break the job again.
+    with pytest.raises(C.AutomationNotReady, match="RELEASE206_TEN_AM_POLICY_NOT_RESTORED"):
+        X.ten_am(root / "t", mode="remove", today=MONDAY, now=NOON)
+    X.rollback(root / "out", today=MONDAY)
+    assert X.check(today=MONDAY)["ten_am_policy_pin"] == "stale"
+    assert X.ten_am(root / "t", mode="remove", today=MONDAY, now=NOON)["ten_am_pin"] == "current"
+    assert X.TEN_AM_RELEASE.read_bytes() == raw
+
+
+def test_ten_am_repin_is_refused_on_a_meeting_day_and_in_the_job_window(tree):
+    root, _old = _phase0_then_ten_am(tree)
+    raw = X.TEN_AM_RELEASE.read_bytes()
+    with pytest.raises(C.AutomationNotReady, match="RELEASE206_MEETING_DAY"):
+        X.ten_am(root / "t1", mode="install", today=SATURDAY, now=NOON)
+    with pytest.raises(C.AutomationNotReady, match="RELEASE206_TEN_AM_JOB_WINDOW"):
+        X.ten_am(root / "t2", mode="install", today=MONDAY, now=NOON.replace(hour=9, minute=57))
+    with pytest.raises(C.AutomationNotReady, match="RELEASE206_TEN_AM_NEVER_ON_A_MEETING_DAY"):
+        X.main(["tenam", "--mode", "install", "--out", str(root / "t3"), "--allow-meeting-day"])
+    assert X.TEN_AM_RELEASE.read_bytes() == raw and not (root / "t1").exists() and not (root / "t2").exists()
+
+
+def test_ten_am_repin_refuses_a_policy_changed_beyond_the_interval(tree):
+    root, _old = _phase0_then_ten_am(tree)
+    raw = X.TEN_AM_RELEASE.read_bytes()
+    policy = json.loads(X.POLICY.read_text())
+    X.POLICY.write_text(json.dumps({**policy, "collection_paused": True}))
+    settings = C.read(X.SETTINGS)
+    C.write(X.SETTINGS, C.seal({**settings, "policy_file_sha": sha(X.POLICY)}, "settings_sha"))
+    # Today's policy is no longer the one the phase-0 record left, so no record vouches for the pin.
+    with pytest.raises(C.AutomationNotReady, match="RELEASE206_TEN_AM_POLICY_NOT_FROM_206"):
+        X.ten_am(root / "t", mode="install", today=MONDAY, now=NOON)
+    assert X.TEN_AM_RELEASE.read_bytes() == raw and not (root / "t").exists()
+
+
+def test_ten_am_repin_refuses_unproven_pins_unreleased_policy_and_changed_code(tree):
+    root, _old = _phase0_then_ten_am(tree)
+    stray = root / "stray"
+    stray.mkdir()
+    (stray / "policy.before.json").write_bytes(X.POLICY.read_bytes() + b" ")
+    _ten_am_release(root, sha(stray / "policy.before.json"))
+    with pytest.raises(C.AutomationNotReady, match="RELEASE206_TEN_AM_POLICY_NOT_FROM_206"):
+        X.ten_am(root / "t1", mode="install", today=MONDAY, now=NOON)
+    release = _ten_am_release(root, sha(root / "out/policy.before.json"))
+    Path(release["implementation"]["path"]).write_text("TEN = 11\n")
+    with pytest.raises(C.AutomationNotReady, match="RELEASE206_TEN_AM_CODE_CHANGED"):
+        X.ten_am(root / "t2", mode="install", today=MONDAY, now=NOON)
+    _ten_am_release(root, sha(root / "out/policy.before.json"))
+    X.POLICY.write_text(X.POLICY.read_text() + " ")
+    with pytest.raises(C.AutomationNotReady, match="RELEASE206_POLICY_NOT_RELEASED"):
+        X.ten_am(root / "t3", mode="install", today=MONDAY, now=NOON)
+
+
+def test_an_interrupted_ten_am_repin_is_finished_by_a_rerun(tree, monkeypatch):
+    root, _old = _phase0_then_ten_am(tree)
+    write = X.C.write
+
+    def crash_on_record(path, value, **kwargs):
+        if Path(path).name == "release.json" and Path(path).parent == root / "t":
+            raise KeyboardInterrupt
+        return write(path, value, **kwargs)
+
+    monkeypatch.setattr(X.C, "write", crash_on_record)
+    with pytest.raises(KeyboardInterrupt):
+        X.ten_am(root / "t", mode="install", today=MONDAY, now=NOON)
+    assert X.check(today=MONDAY)["ten_am_policy_pin"] == "current" and not (root / "t/release.json").exists()
+    monkeypatch.setattr(X.C, "write", write)
+    record = X.ten_am(root / "t", mode="install", today=MONDAY, now=NOON)
+    assert C.sealed(C.read(root / "t/release.json"), "release_sha")["after_file_sha"] == record["after_file_sha"]
+
+
+def test_ten_am_remove_checks_the_backup_before_writing(tree):
+    root, _old = _phase0_then_ten_am(tree)
+    X.ten_am(root / "t", mode="install", today=MONDAY, now=NOON)
+    X.rollback(root / "out", today=MONDAY)
+    current = X.TEN_AM_RELEASE.read_bytes()
+    backup = root / "t/ten-am-release.before.json"
+    backup.chmod(0o600)
+    backup.write_bytes(backup.read_bytes().replace(b"ACTIVE", b"PAUSED"))
+    with pytest.raises(C.AutomationNotReady, match="RELEASE206_TEN_AM_BACKUP_DIFFERS"):
+        X.ten_am(root / "t", mode="remove", today=MONDAY, now=NOON)
+    assert X.TEN_AM_RELEASE.read_bytes() == current

@@ -4,7 +4,9 @@ import { Link, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { MarketEvAvailable } from "../api/types";
-import { happyHandlers, http, HttpResponse, marketEvAvailable, predictionResponse, raceDetail } from "../tests/fixtures";
+import {
+  happyHandlers, http, HttpResponse, marketEvAvailable, marketEvNotComputed, predictionResponse, raceDetail,
+} from "../tests/fixtures";
 import { server } from "../tests/server";
 import { renderWithProviders } from "../tests/utils";
 import { RaceDetailPage } from "./RaceDetailPage";
@@ -85,7 +87,61 @@ describe("main forecast table", () => {
     })));
     renderForecast();
     await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent(version));
+    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 自動予測(発走30分前)");
     expect(screen.getByText(/連対率・3着以内率も同じモデル/)).toBeInTheDocument();
+  });
+
+  it("shows the stored prediction, labelled, when the time-slot record is missing", async () => {
+    server.use(http.get("*/api/v1/races/:id/purchase-candidates", ({ params }) => HttpResponse.json({
+      race_id: String(params.id), slots: [],
+      market_ev: { ...marketEvNotComputed, race_id: String(params.id), source: { status: "unavailable" } },
+    })));
+    renderForecast();
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("mev-binary-v2"));
+    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 保存済みの市場連動予測");
+    expect(screen.queryByText("当日のROI予測は未計算または再計算待ちです。")).toBeNull();
+    expect(await within(screen.getByRole("table", { name: "予想の出走表" })).findByText("123.7%")).toBeInTheDocument();
+  });
+
+  it("a time-slot record for another field does not hide a valid stored prediction", async () => {
+    server.use(http.get("*/api/v1/races/:id/purchase-candidates", ({ params }) => HttpResponse.json({
+      race_id: String(params.id), slots: [],
+      market_ev: {
+        ...forecastMarket, race_id: String(params.id), model_version: "jrdb-stable-old-field",
+        logic_version: "jrdb-stable-slot-v1;t60;oddsobs=quote", horses: forecastMarket.horses.slice(0, 1),
+      },
+    })));
+    renderForecast();
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("mev-binary-v2"));
+    expect(screen.getByTestId("forecast-model-info")).not.toHaveTextContent("jrdb-stable-old-field");
+    expect(screen.queryByTestId("roi-field-pending")).toBeNull();
+  });
+
+  it("データ更新 brings the rewritten stored prediction onto the page while no slot record exists", async () => {
+    const job = "11111111-1111-1111-1111-111111111111";
+    let refreshed = false;
+    server.use(
+      http.get("*/api/v1/races/:id/purchase-candidates", ({ params }) => HttpResponse.json({
+        race_id: String(params.id), slots: [],
+        market_ev: { ...marketEvNotComputed, race_id: String(params.id), source: { status: "unavailable" } },
+      })),
+      http.get("*/api/v1/races/:id/market-ev", ({ params }) => HttpResponse.json(refreshed
+        ? { ...forecastMarket, race_id: String(params.id), model_version: "mev-after-refresh" }
+        : { ...marketEvNotComputed, race_id: String(params.id) })),
+      http.post("*/ops/v1/races/:id/refresh", ({ params }) => {
+        refreshed = true;
+        return HttpResponse.json({ job_id: job, status: "queued", reused: false, scope: "race",
+          scope_value: String(params.id), poll_url: `/ops/v1/jobs/${job}` }, { status: 202 });
+      }),
+      http.get(`*/ops/v1/jobs/${job}`, () => HttpResponse.json({ job_id: job, job_type: "refresh_race",
+        status: "succeeded", scope: "race", scope_value: RACE, retry_count: 0 })),
+    );
+    renderForecast();
+    expect(await screen.findByText("当日のROI予測は未計算または再計算待ちです。")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "データ更新" }));
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("mev-after-refresh"));
+    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 保存済みの市場連動予測");
+    expect(screen.queryByText("当日のROI予測は未計算または再計算待ちです。")).toBeNull();
   });
 
   it("uses stored ROI probabilities and independent heads by identity, sorts win descending and keeps marks attached", async () => {

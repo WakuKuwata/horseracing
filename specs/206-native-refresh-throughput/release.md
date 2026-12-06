@@ -179,3 +179,41 @@
 - パッチ済みでの実行: `PYTHONPATH=.:specs/206-native-refresh-throughput live/.venv/bin/python -m pytest -p phase2_pytest_plugin scripts/tests/test_native_refresh206_phase2_odds.py`
 - 既存の関連テスト(scripts の source_exclusive180・jrdb_morning184・native_refresh206・10 時購入など 558 件、scrape の JRA 158 件、live の source_probe 14 件)は、パッチ前後とも全件成功(パッチ後の scripts は新規込みで 584 件)。
 - release の `phase2` の適用・固定の張り替え・巻き戻しのテストを追加した。
+
+# 10 時ジョブの固定の張り替え(非開催日・12/07 に Phase 2 の後)
+
+## 経緯(2026-12-06)
+
+- 10 時の購入判断ジョブ(launchd `jp.horseracing.jrdb-10am-purchase`、毎日 09:57 起動)は、封印付きの `artifacts/sk-10am-purchase-live/release.json` に取得設定 `config/source-operations.json` の sha を固定している。一致しないと `TEN_AM_SOURCE_POLICY_CHANGED` で止まる。
+- 12/05 11:18 の Phase 0 v2(`20261205c`)でこの設定の `jra_official_interval_seconds` を 10→5 にしたが、10 時の release は張り替えていなかった。12/05 の 10 時ジョブは書き換え前(10:08)に済んでいたので成功し、12/06 09:57 のジョブは全レース分が失敗した(`automatic1000` が作られない)。
+- 影響: 12/06 は 10 時の判断が全レースで無い。詳細画面は自動予測の記録だけを見ていたので、データ更新しても「未計算」のままに見えた(画面は 12/06 に直した。spec の「12/06 の不具合」を参照)。朝 8 時のオッズ取得と、発走前の各時点の予測は正常だった。
+
+## 手順
+
+1. 事前確認: `release check` の `ten_am_policy_pin` が `stale` であること。09:40〜10:45 の外であること(10 時ジョブの起動時刻を避ける。範囲内なら `RELEASE206_TEN_AM_JOB_WINDOW` で拒否される)。
+2. `live/.venv/bin/python -m scripts.native_refresh206.release tenam --mode install --out artifacts/native-refresh206/<日付>-tenam`
+   - 次の条件をすべて満たすときだけ張り替える。
+     - 固定されている sha が、封印済みの Phase 0 の記録(`NATIVE_REFRESH206_RELEASE_V1`)の `policy.before.json` と一致する。
+     - その記録の適用後の設定 sha が、今の設定と一致する。
+     - 差が取得間隔(10→5)の 1 か所だけである。
+     - スケジューラ設定の `policy_file_sha`・`policy_path` が、今の設定と一致する。
+     - 10 時ジョブの実装ファイルの sha が、記録どおりである。
+   - 古い release を `revisions/<release_sha>/` に保存し(release 本体と実装のコピー)、`source_policy`・`previous_release`・`previous_implementation` だけを差し替えて封印し直す。winner 更新と同じ `winner-release.lock` の下で行う。
+   - 切り替える前に、旧と新のバイト列と計画(`plan.json`)を out に保存する。途中で止まったら、同じ `--out` で実行し直せば完了する。
+   - `--allow-meeting-day` は受け付けない。
+3. 確認
+   - `release check` の `ten_am_policy_pin` が `current` になる。
+   - `live/.venv/bin/python -m scripts.jrdb_10am_purchase_live`(`--send` なし)が `TEN_AM_SOURCE_POLICY_CHANGED` を出さずに計画だけを返す。
+   - 次の開催日(12/12)の 10 時に、`artifacts/source-exclusive180/service/<日付>/automatic1000/status.json` が作られる。
+
+## 巻き戻し
+
+- `release tenam --mode remove --out <上の out>` で戻す。
+- 設定が 5 秒のままだと、古い固定に戻した時点で同じ失敗が起きる。そのため、設定が古い固定の sha に戻っているとき(Phase 0 を巻き戻した後)だけ戻す。それ以外は `RELEASE206_TEN_AM_POLICY_NOT_RESTORED` で拒否する。
+- バックアップの sha・封印・release_sha は、書き込む前に照合する。
+- Phase 2 だけを巻き戻すときは、10 時の固定は張り替えたままでよい(設定は 5 秒のまま)。
+
+## 残る点
+
+- 共有の設定を書き換える処理と、その設定を固定しているすべての利用者の張り替えは、1 つの手順にはまとまっていない。いま設定を書き換えるのは Phase 0 の apply・rollback だけで、どちらも適用済みか予定がない。`check` が `ten_am_policy_pin` を表示するだけで、成功の条件には入れていない。
+- 年次準備の `serving-draft.json` は 10 時 release のファイル sha を `active_2026_reference` に保存している。年次準備で今の参照として使うときは作り直す。
