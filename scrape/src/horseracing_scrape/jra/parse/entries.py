@@ -40,8 +40,27 @@ def _status_and_number(cell: Tag) -> tuple[str, int | None]:
     return EntryStatus.STARTED, n
 
 
+def _header_of(table: Tag) -> Tag | None:
+    """The race header of one 出馬表 table.
+
+    Until 2026-12-06 JRA put ``div.race_header`` inside the table's ``<caption>``. From 2026-12-12
+    (css version=202612) it sits in a ``div.simple`` just before the table, inside the same
+    ``li#syutsuba_<n>R``. Outside the table the header is accepted only when that ``li`` holds
+    exactly one table and exactly one header, so a header is never borrowed from another race."""
+    inside = table.select_one(".race_header")
+    if inside is not None:
+        return inside
+    unit = table.find_parent("li")
+    if unit is None:
+        return None
+    if len(unit.select("table.basic")) != 1:
+        return None
+    headers = unit.select(".race_header")
+    return headers[0] if len(headers) == 1 else None
+
+
 def _parse_block(table: Tag, *, expected_date: datetime.date) -> JraEntry:
-    header = table.select_one(".race_header")
+    header = _header_of(table)
     if header is None:
         raise ParseError("race_header missing")
     race = parse_race_header(header, expected_date=expected_date)
@@ -89,7 +108,7 @@ def _parse_block(table: Tag, *, expected_date: datetime.date) -> JraEntry:
 def parse_entries_day(html: str, *, expected_date: datetime.date) -> JraDayPage[JraEntry]:
     """One venue's 出馬表 page (all races). Each race is judged on its own (FR-008)."""
     doc = soup(html)
-    tables = [t for t in doc.select("table.basic") if t.select_one(".race_header") is not None]
+    tables = [t for t in doc.select("table.basic") if _header_of(t) is not None]
     if not tables:
         raise ParseError("entries page: no race tables")
     blocks: list[JraRaceBlock[JraEntry]] = []

@@ -205,6 +205,17 @@
       "race_date": "2026-11-01",
       "venue_code": null,
       "note": "cname 改変時の HTTP 200 パラメータエラー画面"
+    },
+    {
+      "kind": "entries",
+      "file": "entries_hanshin_20261212.sjis.html",
+      "url": "https://www.jra.go.jp/JRADB/accessD.html",
+      "fetched_at": "2026-12-12T08:52:07+09:00",
+      "raw_sha256": "3cb5edaac855ecad6bad606902bc201dc2f612074dcff989b923b144fa3ac455",
+      "charset": "shift_jis",
+      "race_date": "2026-12-12",
+      "venue_code": "09",
+      "note": "出馬表の 2026-12 改修後(css version=202612): race_header が table の caption から外の div.simple へ移動"
     }
   ],
   "derived": [

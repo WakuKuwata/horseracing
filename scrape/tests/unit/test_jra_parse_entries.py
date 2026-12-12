@@ -98,3 +98,43 @@ def test_other_day_heading_is_rejected():
 def test_not_an_entries_page():
     with pytest.raises(ParseError):
         parse_entries_day("<html><body>nothing</body></html>", expected_date=D)
+
+
+# --- 2026-12 改修後のレイアウト(race_header が table の外・同じ li の div.simple 内) ----------
+D_1212 = datetime.date(2026, 12, 12)
+FIX_1212 = "entries_hanshin_20261212.sjis.html"
+
+
+def test_redesigned_page_header_outside_table_parses_all_races():
+    page = parse_entries_day(jra_text(FIX_1212), expected_date=D_1212)
+    assert (page.venue_code, page.kai, page.nichime) == ("09", 5, 3)
+    assert page.state_counts()["races_published"] == 12
+    assert page.state_counts()["races_parse_failed"] == 0
+    assert [b.race_id for b in page.races] == [f"2026090503{n:02d}" for n in range(1, 13)]
+    r = page.races[0].payload.race
+    assert r.race_name == "2歳未勝利"
+    assert r.post_time == datetime.datetime(2026, 12, 12, 9, 45, tzinfo=JST)
+    assert (r.distance, r.track_type, r.prize_money) == (1800, "芝", 590)
+
+
+def test_redesigned_page_header_is_never_borrowed_from_another_race():
+    """Two headers in one li → ambiguous → that race is dropped (never takes a neighbour's)."""
+    import copy
+
+    from horseracing_scrape.jra.parse._common import soup
+
+    doc = soup(jra_text(FIX_1212))
+    li1 = doc.select_one("li#syutsuba_1R")
+    h2 = doc.select_one("li#syutsuba_2R .race_header")
+    li1.select_one("table.basic").insert_before(copy.copy(h2))
+    doubled = str(doc)
+    page = parse_entries_day(doubled, expected_date=D_1212)
+    # race 1 is left out (→ OFFICIAL_RACE_NOT_PUBLISHED downstream), never published as race 2
+    assert [b.race_id for b in page.races] == [f"2026090503{n:02d}" for n in range(2, 13)]
+    assert page.state_counts()["races_published"] == 11
+
+
+def test_redesigned_page_without_any_header_still_refused():
+    html = jra_text(FIX_1212).replace('class="race_header"', 'class="race_header_gone"')
+    with pytest.raises(ParseError, match="no race tables"):
+        parse_entries_day(html, expected_date=D_1212)
