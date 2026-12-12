@@ -10,3 +10,4 @@
 {"advance": ["W", "WM"], "at": "2026-12-12T17:34:58+09:00", "kind": "new_info_screen_result", "result_sha256": "5bdbfdec074623c4922e9a8612c0081d1e9cd098f9ead389444c88681c4a93ae"}
 {"M": 1, "alpha": 0.004166666666666667, "at": "2026-12-12T17:45:11+09:00", "kind": "past_cycle_prereg", "prereg_sha256": "de93c6c4c61f4f5a35d6334beb1daed42747364a705424cb9ddffa35e337e4c5", "round": 3}
 {"addendum_sha256": "dfbdf13a7f356a198b27cafadc48f1afe96b9477735eafad4ae4900a87faf045", "at": "2026-12-12T18:13:51+09:00", "kind": "past_cycle_addendum", "round": 3}
+{"at": "2026-12-12T18:16:08+09:00", "kind": "past_cycle_result", "result_sha256": "66a8330ed026071d1a1c4a4500e638456ec0032eecdb1baf1350e63fbbc1a41a", "round": 3, "verdict": "ADOPT_LIMITED"}
