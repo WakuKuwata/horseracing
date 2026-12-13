@@ -1,0 +1,451 @@
+{
+ "groups": {
+  "F0": [
+   "log_q",
+   "q_rank",
+   "field_n",
+   "q_rel_max",
+   "distance",
+   "track_type"
+  ],
+  "F1": [
+   "k_idm",
+   "k_jockey_index",
+   "k_info_index",
+   "k_sogo_index",
+   "k_ninki_index",
+   "k_chokyo_index",
+   "k_kyusha_index",
+   "k_gekiso_index",
+   "k_manken_index",
+   "k_jockey_exp_win",
+   "k_jockey_exp_rentai",
+   "k_jockey_exp_show",
+   "k_josho",
+   "k_rotation",
+   "k_chokyo_arrow",
+   "k_kyusha_hyoka",
+   "k_distance_aptitude",
+   "k_omo_aptitude",
+   "k_turf_aptitude",
+   "k_dirt_aptitude",
+   "k_predicted_style",
+   "k_pred_ten_index",
+   "k_pred_pace_index",
+   "k_pred_agari_index",
+   "k_pred_ichi_index",
+   "k_pred_mid_rank",
+   "k_pred_mid_diff",
+   "k_pred_late3f_rank",
+   "k_pred_late3f_diff",
+   "k_pred_goal_rank",
+   "k_pred_goal_diff",
+   "k_start_index",
+   "k_deokure_rate",
+   "k_tokutei_honmei",
+   "k_tokutei_taikou",
+   "k_tokutei_tanana",
+   "k_tokutei_renka",
+   "k_tokutei_batsu",
+   "k_sogo_honmei",
+   "k_sogo_taikou",
+   "k_sogo_tanana",
+   "k_sogo_renka",
+   "k_sogo_batsu",
+   "k_gekiso_rank",
+   "k_ls_rank",
+   "k_ten_rank",
+   "k_pace_rank",
+   "k_agari_rank",
+   "k_ichi_rank",
+   "k_pred_pace"
+  ],
+  "F1b": [
+   "k_kijun_odds",
+   "k_kijun_popularity",
+   "k_kijun_place_odds"
+  ],
+  "F2": [
+   "weight",
+   "weight_diff",
+   "age",
+   "sex"
+  ],
+  "F3": [
+   "jrdb197_s_prev_idm",
+   "jrdb197_s_prev_soten",
+   "jrdb197_s_prev_pace_adj",
+   "jrdb197_s_prev_deokure",
+   "jrdb197_s_prev_ichidori",
+   "jrdb197_s_prev_furi",
+   "jrdb197_s_prev_race_adj",
+   "jrdb197_s_prev_ten_index",
+   "jrdb197_s_prev_agari_index",
+   "jrdb197_s_prev_pace_index",
+   "jrdb197_s_prev_first3f_lead_diff",
+   "jrdb197_s_prev_last3f_lead_diff",
+   "jrdb197_s_mean3_idm",
+   "jrdb197_s_mean3_soten",
+   "jrdb197_s_mean3_pace_adj",
+   "jrdb197_s_mean3_deokure",
+   "jrdb197_s_mean3_ichidori",
+   "jrdb197_s_mean3_furi",
+   "jrdb197_s_mean3_race_adj",
+   "jrdb197_s_mean3_ten_index",
+   "jrdb197_s_mean3_agari_index",
+   "jrdb197_s_mean3_pace_index",
+   "jrdb197_s_mean3_first3f_lead_diff",
+   "jrdb197_s_mean3_last3f_lead_diff",
+   "jrdb197_s_max5_idm",
+   "jrdb197_s_prev_course_tori",
+   "jrdb197_s_prev_corner4_course",
+   "jrdb197_s_prev_josho",
+   "jrdb197_s_prev_race_pace",
+   "jrdb197_s_prev_uma_minus_race_pace"
+  ],
+  "F4": [
+   "jrdb197_b_sire_log1p_n",
+   "jrdb197_b_sire_exc_all",
+   "jrdb197_b_sire_wr_all",
+   "jrdb197_b_sire_exc_surface",
+   "jrdb197_b_sire_log1p_n_surface",
+   "jrdb197_b_sire_exc_distband",
+   "jrdb197_b_sire_log1p_n_distband",
+   "jrdb197_b_sire_exc_wet",
+   "jrdb197_b_sire_exc_debut",
+   "jrdb197_b_sire_exc_age",
+   "jrdb197_b_damsire_log1p_n",
+   "jrdb197_b_damsire_exc_all",
+   "jrdb197_b_damsire_exc_surface",
+   "jrdb197_b_damsire_exc_distband",
+   "jrdb197_b_damsire_exc_wet",
+   "jrdb197_b_dam_log1p_n",
+   "jrdb197_b_dam_exc_all",
+   "jrdb197_b_dam_wr_all"
+  ],
+  "F6": [
+   "tyb_weight_diff",
+   "tyb_odds_mark",
+   "tyb_paddock_mark",
+   "tyb_sogo_mark",
+   "tyb_batai",
+   "tyb_kehai"
+  ]
+ },
+ "win": {
+  "F0": {
+   "rounds": 103,
+   "loss": 1.9080940817399437,
+   "top_gain": {
+    "log_q": 3697.1,
+    "q_rel_max": 2129.6,
+    "q_rank": 962.4,
+    "distance": 606.6,
+    "field_n": 516.9,
+    "track_type": 107.5
+   },
+   "vs": "market",
+   "diff_per_race": -0.001752114460731961,
+   "lo": -0.0029028833178455092,
+   "hi": -0.0006512105504513681,
+   "by_year": {
+    "2023": -0.00515,
+    "2024": -0.00088,
+    "2025": -0.00221,
+    "2026": -0.00168
+   }
+  },
+  "F1": {
+   "rounds": 292,
+   "loss": 1.9040336879511135,
+   "top_gain": {
+    "k_ninki_index": 2330.8,
+    "k_pred_ten_index": 2223.9,
+    "k_sogo_taikou": 2141.3,
+    "k_rotation": 2066.9,
+    "log_q": 1785.4,
+    "k_pred_agari_index": 1782.0,
+    "k_sogo_renka": 1606.1,
+    "k_pred_pace_index": 1534.3
+   },
+   "vs": "F0",
+   "diff_per_race": -0.0040603937888301885,
+   "lo": -0.006214321848711966,
+   "hi": -0.0018825050194305921,
+   "by_year": {
+    "2023": -0.01135,
+    "2024": -0.0054,
+    "2025": -0.00217,
+    "2026": -0.00352
+   }
+  },
+  "F1b": {
+   "rounds": 52,
+   "loss": 1.9080162932735911,
+   "top_gain": {
+    "log_q": 2333.2,
+    "q_rel_max": 1019.2,
+    "k_kijun_place_odds": 651.4,
+    "k_kijun_odds": 569.3,
+    "k_kijun_popularity": 517.3,
+    "q_rank": 366.5,
+    "distance": 243.6,
+    "field_n": 182.2
+   },
+   "vs": "F0",
+   "diff_per_race": -7.778846635267079e-05,
+   "lo": -0.0006610970101398365,
+   "hi": 0.0005035247292044587,
+   "by_year": {
+    "2023": 0.00038,
+    "2024": -0.0002,
+    "2025": 0.00054,
+    "2026": -0.00072
+   }
+  },
+  "F2": {
+   "rounds": 93,
+   "loss": 1.9074348515865962,
+   "top_gain": {
+    "log_q": 2950.3,
+    "weight": 1694.9,
+    "q_rel_max": 1639.2,
+    "weight_diff": 1498.9,
+    "age": 856.8,
+    "q_rank": 743.7,
+    "distance": 589.3,
+    "field_n": 343.0
+   },
+   "vs": "F0",
+   "diff_per_race": -0.0006592301533471582,
+   "lo": -0.0015731976835910127,
+   "hi": 0.00028127991302559957,
+   "by_year": {
+    "2023": 0.00026,
+    "2024": -0.00148,
+    "2025": 0.00022,
+    "2026": -0.00087
+   }
+  },
+  "F3": {
+   "rounds": 203,
+   "loss": 1.9047966299049706,
+   "top_gain": {
+    "jrdb197_s_prev_ten_index": 2750.5,
+    "log_q": 2595.8,
+    "jrdb197_s_mean3_ten_index": 1942.2,
+    "jrdb197_s_prev_agari_index": 1850.7,
+    "jrdb197_s_prev_pace_index": 1463.5,
+    "q_rel_max": 1403.2,
+    "jrdb197_s_mean3_first3f_lead_diff": 1318.7,
+    "jrdb197_s_mean3_pace_index": 1318.2
+   },
+   "vs": "F0",
+   "diff_per_race": -0.0032974518349725415,
+   "lo": -0.004943366034321586,
+   "hi": -0.0017018871563144202,
+   "by_year": {
+    "2023": -0.00424,
+    "2024": -0.00495,
+    "2025": -0.00216,
+    "2026": -0.00254
+   }
+  },
+  "F4": {
+   "rounds": 155,
+   "loss": 1.9069635988050415,
+   "top_gain": {
+    "log_q": 2616.4,
+    "jrdb197_b_sire_exc_age": 1573.6,
+    "jrdb197_b_sire_exc_surface": 1420.6,
+    "jrdb197_b_damsire_exc_wet": 1337.1,
+    "jrdb197_b_dam_wr_all": 1281.5,
+    "q_rel_max": 1262.9,
+    "jrdb197_b_sire_exc_distband": 1153.9,
+    "jrdb197_b_sire_exc_wet": 1044.3
+   },
+   "vs": "F0",
+   "diff_per_race": -0.0011304829349022484,
+   "lo": -0.0024780908300727216,
+   "hi": 0.00014023641718708852,
+   "by_year": {
+    "2023": 0.00064,
+    "2024": -0.00074,
+    "2025": -0.00153,
+    "2026": -0.00139
+   }
+  },
+  "F5": {
+   "rounds": 374,
+   "loss": 1.8992680135736197,
+   "top_gain": {
+    "jrdb197_s_prev_ten_index": 2208.6,
+    "k_ninki_index": 2028.7,
+    "k_sogo_taikou": 2013.7,
+    "k_rotation": 1890.5,
+    "weight": 1755.2,
+    "jrdb197_s_prev_agari_index": 1738.8,
+    "jrdb197_s_mean3_ten_index": 1686.3,
+    "jrdb197_b_sire_exc_age": 1465.7
+   },
+   "vs": "F0",
+   "diff_per_race": -0.008826068166323696,
+   "lo": -0.011210423532717964,
+   "hi": -0.006433752198511538,
+   "by_year": {
+    "2023": -0.01379,
+    "2024": -0.00984,
+    "2025": -0.00801,
+    "2026": -0.0078
+   }
+  },
+  "_races": 10383,
+  "_market_loss": 1.9098461962006759
+ },
+ "place": {
+  "F0": {
+   "rounds": 127,
+   "loss": 0.4085271215716245,
+   "top_gain": {
+    "log_pm": 16792.6,
+    "log_q": 5932.2,
+    "q_rank": 5649.6,
+    "q_rel_max": 2107.5,
+    "field_n": 947.6,
+    "distance": 526.0,
+    "track_type": 171.8
+   },
+   "vs": "market",
+   "diff_per_race": -0.0011686666445964596,
+   "lo": -0.001399375015234408,
+   "hi": -0.0009371215510585645,
+   "by_year": {
+    "2023": -0.0018,
+    "2024": -0.00094,
+    "2025": -0.00129,
+    "2026": -0.00119
+   }
+  },
+  "F5": {
+   "rounds": 643,
+   "loss": 0.4068357092949639,
+   "top_gain": {
+    "log_pm": 12586.9,
+    "k_pred_goal_diff": 6685.5,
+    "k_ninki_index": 5801.2,
+    "q_rank": 3879.8,
+    "k_rotation": 3736.8,
+    "log_q": 3573.5,
+    "weight": 3308.7,
+    "k_pred_goal_rank": 2942.1
+   },
+   "vs": "F0",
+   "diff_per_race": -0.0016914122766605983,
+   "lo": -0.002011185775262433,
+   "hi": -0.0013812171517216872,
+   "by_year": {
+    "2023": -0.00071,
+    "2024": -0.00198,
+    "2025": -0.00149,
+    "2026": -0.00175
+   }
+  },
+  "_races": 10023,
+  "_market_loss": 0.40969578821622094
+ },
+ "tyb_coverage": 0.4108066804933959,
+ "win_tyb": {
+  "F0": {
+   "rounds": 1,
+   "loss": 1.7708958063016322,
+   "top_gain": {
+    "log_q": 16.6,
+    "q_rel_max": 2.3,
+    "q_rank": 0.0,
+    "field_n": 0.0,
+    "distance": 0.0,
+    "track_type": 0.0
+   },
+   "vs": "market",
+   "diff_per_race": 5.055208049745794e-05,
+   "lo": -0.00010118885229272321,
+   "hi": 0.00020876000639449786,
+   "by_year": {
+    "2024": 0.00036,
+    "2025": 7e-05,
+    "2026": -2e-05
+   }
+  },
+  "F6": {
+   "rounds": 48,
+   "loss": 1.77017304436263,
+   "top_gain": {
+    "log_q": 184.0,
+    "q_rel_max": 151.5,
+    "tyb_odds_mark": 68.4,
+    "tyb_kehai": 60.4,
+    "tyb_paddock_mark": 57.4,
+    "track_type": 44.6,
+    "q_rank": 41.6,
+    "tyb_sogo_mark": 35.2
+   },
+   "vs": "F0",
+   "diff_per_race": -0.0007227619390019574,
+   "lo": -0.00339894177178322,
+   "hi": 0.002046051414588892,
+   "by_year": {
+    "2024": 0.0053,
+    "2025": -0.00129,
+    "2026": -0.00088
+   }
+  },
+  "F5": {
+   "rounds": 6,
+   "loss": 1.770516985749901,
+   "top_gain": {
+    "jrdb197_b_sire_exc_wet": 44.7,
+    "jrdb197_s_prev_first3f_lead_diff": 32.0,
+    "k_tokutei_honmei": 25.6,
+    "jrdb197_s_prev_course_tori": 25.2,
+    "jrdb197_b_sire_log1p_n_distband": 20.5,
+    "jrdb197_b_damsire_log1p_n": 18.3,
+    "k_info_index": 14.8,
+    "k_rotation": 11.8
+   },
+   "vs": "F0",
+   "diff_per_race": -0.0003788205517310811,
+   "lo": -0.0010906203486758124,
+   "hi": 0.0003485793789648857,
+   "by_year": {
+    "2024": 0.00061,
+    "2025": 0.00024,
+    "2026": -0.00126
+   }
+  },
+  "F5+F6": {
+   "rounds": 4,
+   "loss": 1.7704765612509645,
+   "top_gain": {
+    "jrdb197_b_sire_exc_wet": 35.4,
+    "jrdb197_b_sire_log1p_n_distband": 20.5,
+    "k_info_index": 14.7,
+    "k_pred_ichi_index": 12.4,
+    "jrdb197_b_sire_exc_debut": 10.3,
+    "k_chokyo_index": 10.1,
+    "jrdb197_s_prev_agari_index": 9.9,
+    "jrdb197_s_prev_course_tori": 9.8
+   },
+   "vs": "F0",
+   "diff_per_race": -0.00041924505066763844,
+   "lo": -0.0009467178964389978,
+   "hi": 7.676595504319653e-05,
+   "by_year": {
+    "2024": 0.00062,
+    "2025": -0.0001,
+    "2026": -0.00095
+   }
+  },
+  "_races": 2047,
+  "_market_loss": 1.7708452542211344
+ }
+}

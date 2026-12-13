@@ -1,0 +1,49 @@
+{
+ "title": "forward-v1 の規則を 2013〜2022 年に 1 回だけ当てる(過去データだけで本番採用を決める)",
+ "decided_by_user": "2026-12-12「過去のレースのみから未来を予測したい・検証もすべて過去レースの情報と結果から本番採用を判断したい」「その条件で当てる」",
+ "written_at": "2026-12-12T09:46:43+09:00",
+ "rule": "forward-v1.json の主(馬体重なしの補正・seed 1〜5 の raw score 平均・p = softmax(log q_TYB + f̄)・p × TYB 単勝オッズ > 1.0 を 100 円・公式払戻で精算)",
+ "period": "2013-01-01〜2022-12-31(暦年 10 年)。直前時点の回収率はこの期間で一度も計算していない",
+ "folds": "年 Y: 学習 = 2010-01-01〜(Y−2)-12-31、早期停止 = Y−1 年、予測 = Y 年。PARAMS は研究の new_info_study.PARAMS(seed だけ変える)。F0 も同じ折りで seed 1",
+ "price": "JRDB TYB 年度パック(archive200 保存・sha は tyb.parquet に記録)の単勝オッズ。発走時刻は研究 DB の races.post_time。全出走馬にオッズ > 0・取消でない・オッズ取得時刻が発走の 3〜30 分前のレースだけ",
+ "gates": {
+  "G1_day_block_lower_gt": 1.0,
+  "G2_years_above_1_min": 7,
+  "G3_top10_zeroed_gt": 1.0,
+  "G4_prediction_ci_hi_lt": 0.0,
+  "G5_week_block_lower_gt": 1.0
+ },
+ "gate_definitions": {
+  "G1": "10 年通しの回収率の、開催日ブロック(同日全場まとめ)bootstrap 2000 回の 5% 分位点(片側 95% 下限)> 1.0",
+  "G2": "暦年ごとの回収率 > 1.0 の年が 7 年以上",
+  "G3": "払戻の大きい上位 10 点の払戻を 0 にし(購入は残す)回収率 > 1.0",
+  "G4": "確定市場をオフセットにしたレース単位の対数損失差(f̄ − F0)の開催日 bootstrap 95% 区間の上端 < 0",
+  "G5": "ISO 週ブロック bootstrap の 5% 分位点 > 1.0"
+ },
+ "verdict": "全部満たせば ADOPT_LIMITED(本番で推奨として使う・お金は動かさない・損失上限と停止規則つきの限定運用。前向き記録は監視に回す)。1 つでも落ちれば NOT_ADOPTED で、この期間を使って規則を作り直さない",
+ "sensitivity_reported_only": [
+  "seed ごとの回収率",
+  "オッズ取得時刻が発走 11 分以上前のレースだけ(掲載の遅れ約 8 分を見込む)",
+  "TYB オッズ帯別"
+ ],
+ "known_limits": [
+  "過去走・血統の特徴は D(2010〜2023-11)の予測精度で選んだ(回収率では選んでいない)ので完全に独立ではない",
+  "TYB が発走 3 分前までに配信されていたかは過去分では確かめられない(取得時刻の中央値は 16〜21 分前)",
+  "古い年ほど市場の効率が今と違いうる"
+ ],
+ "input_checks": {
+  "scoring_equals_research_on_V": "4,970 点で同じ馬",
+  "year_pack_equals_research_daily_2023": "47,493 頭でオッズ一致",
+  "year_pack_equals_intraday_2026-12-05_06": "936 頭でオッズ・取得時刻・馬体重一致",
+  "tyb_lead_in_3_30": 0.9919
+ },
+ "code_sha256": {
+  "scripts/roi_loop/past_test.py": "96d69ca44b923e147f160cff7c79e45e4e304fe05048058061ed51936380e0b9",
+  "scripts/roi_loop/new_info_study.py": "4058703e453a1add3791bff5888fd0abab07f951082977a670c25710c6b75fa9",
+  "scripts/roi_loop/core.py": "91f7e215df9854368a8741ace4ec5c3cd6db839edecb632a1a0720c9b1b4c8c5"
+ },
+ "inputs_sha256": {
+  "tyb.parquet": "f7edb4e76740c32585a38484012ba9591be9ef1491fb907e12686ba83c0728a8",
+  "forward-v1.json": "887398d52a51a6cc81f0306b2646cf3620b6e3df4ce482ebc18af8a29c3259bf"
+ }
+}

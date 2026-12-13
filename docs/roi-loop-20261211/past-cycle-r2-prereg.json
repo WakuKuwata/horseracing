@@ -1,0 +1,78 @@
+{
+ "round": 2,
+ "alpha": 0.008333333333333333,
+ "M": 25,
+ "protocol": "docs/roi-loop-20261211/past-cycle-protocol.md",
+ "written_at": "2026-12-12T10:41:39+09:00",
+ "model": "forward-v1 の主(馬体重なしの補正・seed 1〜5 の raw score 平均)。年 Y: 学習 2010-01-01〜(Y−2) 年末・早期停止 Y−1 年・予測 Y 年(2026 は 11/08 まで)",
+ "period": "2013-01-01〜2026-11-08",
+ "price": "TYB 単勝。2013〜2022 = 年度パック(past/tyb.parquet・発走時刻は研究 DB の予定時刻・取消は除外)、2023〜2026 = 研究パネル odds_tyb・x_tyb_min(2023 年は年度パックと一致確認済み)",
+ "population": "確定時点の出走馬 5 頭以上・勝ち馬の公式払戻ありのレース(研究の load)。全出走馬に価格 > 0・取得が発走 3〜30 分前・5 seed の補正がそろうレースだけ(1 頭でも欠ければレースごと除く)。払戻が無い馬は 0(出走馬のみなので返還は発生しない)",
+ "candidates": [
+  "ev1.00_capnone_all",
+  "ev1.00_capnone_top1",
+  "ev1.00_cap50.0_all",
+  "ev1.00_cap50.0_top1",
+  "ev1.00_cap20.0_all",
+  "ev1.00_cap20.0_top1",
+  "ev1.05_capnone_all",
+  "ev1.05_capnone_top1",
+  "ev1.05_cap50.0_all",
+  "ev1.05_cap50.0_top1",
+  "ev1.05_cap20.0_all",
+  "ev1.05_cap20.0_top1",
+  "ev1.10_capnone_all",
+  "ev1.10_capnone_top1",
+  "ev1.10_cap50.0_all",
+  "ev1.10_cap50.0_top1",
+  "ev1.10_cap20.0_all",
+  "ev1.10_cap20.0_top1",
+  "ev1.20_capnone_all",
+  "ev1.20_capnone_top1",
+  "ev1.20_cap50.0_all",
+  "ev1.20_cap50.0_top1",
+  "ev1.20_cap20.0_all",
+  "ev1.20_cap20.0_top1",
+  "nested"
+ ],
+ "candidate_definitions": {
+  "ev": "p × TYB オッズ > 閾値(厳密に >・float64)",
+  "cap": "TYB オッズ ≤ 上限",
+  "all": "条件を満たす全馬",
+  "top1": "レース内で期待値 1 位の馬(上限適用前の順位・同値は馬番の小さい方)が条件を満たすときだけ買う。1 位が上限超過なら買わない",
+  "nested": "年 Y(2014〜)は 2013〜Y−1 年の通し回収率が最大の候補(購入 200 点以上・同値は候補一覧の順で先)を Y に使う。2013 年は買わない"
+ },
+ "main_gate": "M = 25 候補の同時下限 > 1.0。開催日(同日全場)ブロックを全候補共通に 10,000 回再標本化し、t = (ROI* − ROI)/se の最大値の 1 − α 分位を臨界値として ROI − 臨界値 × se(単一段階)。入れ子は実データで選んだ年別の候補に固定した近似(再標本化の中で選び直さない)",
+ "aux": {
+  "years": "購入があった年のうち過半で > 1.0(2026 は途中年として 1 年に数える・購入 0 の年は数えない)",
+  "recent3": "2023-11-09〜2026-11-08 の回収率 > 1.0(購入 0 なら不合格)",
+  "top10": "払戻の大きい上位 10 点を 0(購入は残す)にして > 1.0"
+ },
+ "adopt": "主判定と補助 3 つを全部満たす候補のうち同時下限が最大のもの(ADOPT_LIMITED)。無ければ NOT_ADOPTED",
+ "sensitivity_reported_only": [
+  "週(ISO 週)ブロックの同時下限"
+ ],
+ "selftest": {
+  "null_truth_1.0_alpha_0.05_false_adopt": 0.045,
+  "trials": 400,
+  "power_truth_1.15_alpha_0.0083": 1.0,
+  "m": 25,
+  "days": 1500
+ },
+ "power_note": "約 1,300 開催日・約 2.4 万点の 1 候補で、真の回収率 1.05 なら合格 7.5%・1.10 なら 70%(合成・40 回)。上乗せ 8〜10% 未満は通らない設計",
+ "limits": [
+  "全期間は既に見ている(第 1 回と V の 9 ラウンド)。α の配分は適応的な再利用を完全には補えない",
+  "入れ子の選択は近似(選び直さない再標本化)",
+  "日をまたぐ依存は保たない(週ブロックを感度として併記)",
+  "特徴の時点(as-of)は研究のリーク検査(ラウンド 1〜10)に依拠する"
+ ],
+ "code_sha256": {
+  "scripts/roi_loop/past_cycle.py": "41d0aa92d4a770352586c89d3d3e2d27c9514c1cdafe4d65590dd9ce82c571a1",
+  "scripts/roi_loop/new_info_study.py": "4058703e453a1add3791bff5888fd0abab07f951082977a670c25710c6b75fa9",
+  "scripts/roi_loop/core.py": "91f7e215df9854368a8741ace4ec5c3cd6db839edecb632a1a0720c9b1b4c8c5"
+ },
+ "inputs_sha256": {
+  "past/tyb.parquet": "f7edb4e76740c32585a38484012ba9591be9ef1491fb907e12686ba83c0728a8",
+  "panel/timed_odds.parquet": "cd63da059196c7333d247b21b0e2abc3f89d5df422c28ffac759e294b57df5f3"
+ }
+}

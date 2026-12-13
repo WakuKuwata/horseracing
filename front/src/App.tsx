@@ -13,6 +13,7 @@ export default function App() {
           <Link to="/">レース</Link>
           <Link to="/attention">注目条件</Link>
           <Link to="/market-ev/prospective">期待回収率の前向き現況</Link>
+          <Link to="/limited">参考候補(限定運用)</Link>
           <Link to="/purchases">購入記録</Link>
           <Link to="/purchase-comparison">三者比較</Link>
         </nav>

@@ -1,0 +1,32 @@
+{
+ "version": "forward-v1",
+ "addendum": 1,
+ "status": "FINAL(記録開始前に台帳へ push)",
+ "written_at": "2026-12-12T10:27:55+09:00",
+ "base_manifest_sha256": "887398d52a51a6cc81f0306b2646cf3620b6e3df4ce482ebc18af8a29c3259bf",
+ "clarifications": {
+  "tyb_source": "archive200 の保存庫の TYB zip 版と、自前の取得 capture.py の保存(artifacts/roi_loop/forward/tyb/<日>/receipts.jsonl・行の sha を前の行がつなぐ)の両方。受領時刻は GET の本文を受け取り終えた時計(archive200 は受領記録の acquired_at)。夜の lzh 版は判断に使わない",
+  "version_choice": "レースごとに、acquired_at が [版のそのレースの予定時刻−30 分, −3 分](両端を含む)の版を受領時刻の順(両方の保存を合わせて・同時刻は受領記録 sha 順)に見て、最初に次を全部満たす版で確定し、以後選び直さない: 版のそのレースの馬番の集合が朝の KYI と一致・予定時刻が全レコードで同じ・取消でない馬の単勝オッズがすべて > 0・取消でない馬の JRDB オッズ取得時刻が予定時刻の 3〜30 分前・その取得時刻が受領時刻より 1 分超あとでない",
+  "cancelled": "版で取消の馬は外して続ける(研究の確定時点の出走馬と同じ)",
+  "missing_f": "選んだ版の馬に朝の f̄ が無ければ、そのレースを除外して終える(次の版は探さない)",
+  "incremental": "判断は当日中に繰り返し呼び、予定時刻−3 分を過ぎたレースから順に確定して追記する。その時点で見えた版の一覧(受領記録 sha と時刻)を tyb_seen.jsonl に残し、判断の束の sha と一緒に台帳ブランチへ push する",
+  "numerics": "q と softmax は研究と同じく pandas の groupby の合計で正規化。期待値は float64 で厳密に > 1.0",
+  "A": "確定時点の出走馬 5 頭以上・全頭の確定オッズ > 0・公式単勝払戻があるレース(研究の load と同じ)。勝ち馬に 1/勝ち馬数ずつ。差 = NLL(log q + f̄) − NLL(log q + f0)。F0 の入力は研究と同じ列を確定オッズから作る(研究の行列とビット一致を確認)。出走馬に f̄ が無いレースは除外して件数を報告",
+  "B": "買った馬ごとに、その馬が取消・除外なら返還(分子・分母から外す)。中止・失格は払戻 0。払戻はDB の公式単勝払戻をそのまま(同着も)。払戻が DB にまだ無いレースは未精算",
+  "sed_gaps": "正式 SED が無い日の走りは過去走に入らないだけで、対象日の除外にはしない。欠けた日は毎回の報告に件数で出す(利用者の確認待ち)",
+  "own_capture": "開催日・本番の登録の発走時刻だけを使う。自前の保存に『判断に使える版』(版の選び方の条件を本番の登録の馬番で満たすもの)が無く、発走まで 3.25〜12 分のレースがあれば GET 1 回。いずれかのレースの発走 4〜6 分前・14〜16 分前は送らない(送る直前にも再判定)。自前の送信は 60 秒以上空け、1 日 240 リクエストまで。401/403/429/503 で停止ファイルを書き、手で消すまで送らない。取れなかった版を後から補わない。毎回の判断は ticks.jsonl・送ったものは attempts.jsonl に残し、報告で空白(スリープ等)と原因別の未判断を全対象レースを母数に出す",
+  "schedule": "cycle.py を launchd から 5 分ごと(training/.venv・nice)。朝の固定は当日の朝のファイル(KYI・BAC・UKC)がそろい、最初の発走の 10 分前より前に 1 回だけ。間に合わない日は MISSED_BUILD を残して記録しない(後から作らない)。判断は毎回呼び、新しく確定したレースがあるときだけ push。精算はその日の 21 時以降、毎時 0〜4 分の回に 14 日以内の未精算の日を行い、新しく精算したら settle.jsonl の sha を push",
+  "verify": "再現検査は朝の f を同じ入力から作り直してビット一致、判断は tyb_seen.jsonl に残った当日の呼び出し時刻を同じ順に再生して全レース一致を確かめる",
+  "role_after_past_test": "2013〜2022 の一発判定(past-test.json)が NOT_ADOPTED だったため、前向き記録は forward-v1.json の判定(主 A → 主 B)をそのまま採否の判定に使う",
+  "first_day": "2026-12-12 は朝のファイルが無く記録しない。最初の記録日は朝の固定ができた最初の開催日"
+ },
+ "code_sha256": {
+  "scripts/roi_loop/forward/daily.py": "f2b47d9fa1c51272e4c48cab194a862da492887f59471b2cf16b029d14989bce",
+  "scripts/roi_loop/forward/decide.py": "29c11d6307896cb640a8a99110fa172ac3e8188ba149fffe137e68ab1721f483",
+  "scripts/roi_loop/forward/settle.py": "333b0747ad5ff9b944859ed5800c4783e95a83fa1db17e2568ef13b96ce07c47",
+  "scripts/roi_loop/forward/ledger.py": "5ebdcc91c1f20a3c6a0722ec8c118f5f0c3b368cd6dc2c648fc573a569ce2ce1",
+  "scripts/roi_loop/forward/capture.py": "4286916253d9f13e236d764458c2a62480fd9c8e649706a2fd50ac95507ffb69",
+  "scripts/roi_loop/forward/cycle.py": "d598d2c87198f1d609099fb36cb0bff21b97719cb68ee4a5fee3bde44a2be5cd"
+ },
+ "past_test_result_sha256": "8f34b2b522ffca9aefb6fc880b3fae5f0ed9f91931313104a20eed15bf4c99ec"
+}

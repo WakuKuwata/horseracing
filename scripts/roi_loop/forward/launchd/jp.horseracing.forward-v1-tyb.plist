@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 雛形。利用者の承認後に ~/Library/LaunchAgents へ複製して launchctl bootstrap する(まだ登録しない)。 -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>jp.horseracing.forward-v1-tyb</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/kuwatawaku/workspace/horseracing/live/.venv/bin/python</string>
+    <string>-m</string><string>scripts.roi_loop.forward.capture</string><string>--send</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/kuwatawaku/workspace/horseracing</string>
+  <key>StartInterval</key><integer>60</integer>
+  <key>RunAtLoad</key><true/>
+  <key>EnvironmentVariables</key>
+  <dict><key>PYTHONDONTWRITEBYTECODE</key><string>1</string><key>PYTHONUNBUFFERED</key><string>1</string></dict>
+  <key>StandardOutPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/roi_loop/forward/tyb/stdout.log</string>
+  <key>StandardErrorPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/roi_loop/forward/tyb/stderr.log</string>
+</dict>
+</plist>

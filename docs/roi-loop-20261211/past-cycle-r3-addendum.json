@@ -1,0 +1,510 @@
+{
+ "round": 3,
+ "kind": "addendum_before_scoring",
+ "written_at": "2026-12-12T18:13:51+09:00",
+ "spec_changes": "なし(実装の固定のみ)",
+ "data_source_note": "1999〜2011 の KYI/SED/UKC/BAC/HJC は年度パックを取得せず、研究用の生ファイル(artifacts/jrdb/<種別>/<日>/・1999-01-05〜)を使った。TYB は年度パック(1999〜2011・archive200)",
+ "parity": {
+  "result": "再現できた(VOID ではない)",
+  "horses_2012_2013": "99,680 行・k_* を含む全列一致",
+  "base_2007_2013": "335,946 行・2008-02-03 京都 5R・7R の芝/ダ 24 行だけ差(SED=ダ・DB=芝)",
+  "S": "96,390 行一致",
+  "B": "上の 2 レースを DB の値にすると 96,390 行完全一致(差はコードでなく元データ)",
+  "TYB_2013": "50,044 頭・オッズ・取消・取得時刻・発走時刻(BAC=DB)・リード一致",
+  "W_2012_2013": "99,676 行一致",
+  "payout": "HJC と SED の単勝払戻が 1999〜2013 の 727,807 行で一致。精算は HJC(登録どおり)",
+  "files": {
+   "parity.json": "c699482ca53baf42b82aaf13334ae2e5f9bf4d5715bab95a845ef18c623cb2a3",
+   "parity2.json": "4431268fc8ce71976c45c929629bbfa3d0a43cc72a9b06e20dda1f2a0d8a6462"
+  }
+ },
+ "features": [
+  "k_idm",
+  "k_jockey_index",
+  "k_info_index",
+  "k_sogo_index",
+  "k_ninki_index",
+  "k_chokyo_index",
+  "k_kyusha_index",
+  "k_gekiso_index",
+  "k_manken_index",
+  "k_jockey_exp_win",
+  "k_jockey_exp_rentai",
+  "k_jockey_exp_show",
+  "k_josho",
+  "k_rotation",
+  "k_chokyo_arrow",
+  "k_kyusha_hyoka",
+  "k_distance_aptitude",
+  "k_omo_aptitude",
+  "k_turf_aptitude",
+  "k_dirt_aptitude",
+  "k_predicted_style",
+  "k_pred_ten_index",
+  "k_pred_pace_index",
+  "k_pred_agari_index",
+  "k_pred_ichi_index",
+  "k_pred_mid_rank",
+  "k_pred_mid_diff",
+  "k_pred_late3f_rank",
+  "k_pred_late3f_diff",
+  "k_pred_goal_rank",
+  "k_pred_goal_diff",
+  "k_start_index",
+  "k_deokure_rate",
+  "k_tokutei_honmei",
+  "k_tokutei_taikou",
+  "k_tokutei_tanana",
+  "k_tokutei_renka",
+  "k_tokutei_batsu",
+  "k_sogo_honmei",
+  "k_sogo_taikou",
+  "k_sogo_tanana",
+  "k_sogo_renka",
+  "k_sogo_batsu",
+  "k_gekiso_rank",
+  "k_ls_rank",
+  "k_ten_rank",
+  "k_pace_rank",
+  "k_agari_rank",
+  "k_ichi_rank",
+  "k_pred_pace",
+  "k_kijun_odds",
+  "k_kijun_popularity",
+  "k_kijun_place_odds",
+  "age",
+  "sex",
+  "jrdb197_s_prev_idm",
+  "jrdb197_s_prev_soten",
+  "jrdb197_s_prev_pace_adj",
+  "jrdb197_s_prev_deokure",
+  "jrdb197_s_prev_ichidori",
+  "jrdb197_s_prev_furi",
+  "jrdb197_s_prev_race_adj",
+  "jrdb197_s_prev_ten_index",
+  "jrdb197_s_prev_agari_index",
+  "jrdb197_s_prev_pace_index",
+  "jrdb197_s_prev_first3f_lead_diff",
+  "jrdb197_s_prev_last3f_lead_diff",
+  "jrdb197_s_mean3_idm",
+  "jrdb197_s_mean3_soten",
+  "jrdb197_s_mean3_pace_adj",
+  "jrdb197_s_mean3_deokure",
+  "jrdb197_s_mean3_ichidori",
+  "jrdb197_s_mean3_furi",
+  "jrdb197_s_mean3_race_adj",
+  "jrdb197_s_mean3_ten_index",
+  "jrdb197_s_mean3_agari_index",
+  "jrdb197_s_mean3_pace_index",
+  "jrdb197_s_mean3_first3f_lead_diff",
+  "jrdb197_s_mean3_last3f_lead_diff",
+  "jrdb197_s_max5_idm",
+  "jrdb197_s_prev_course_tori",
+  "jrdb197_s_prev_corner4_course",
+  "jrdb197_s_prev_josho",
+  "jrdb197_s_prev_race_pace",
+  "jrdb197_s_prev_uma_minus_race_pace",
+  "jrdb197_b_sire_log1p_n",
+  "jrdb197_b_sire_exc_all",
+  "jrdb197_b_sire_wr_all",
+  "jrdb197_b_sire_exc_surface",
+  "jrdb197_b_sire_log1p_n_surface",
+  "jrdb197_b_sire_exc_distband",
+  "jrdb197_b_sire_log1p_n_distband",
+  "jrdb197_b_sire_exc_wet",
+  "jrdb197_b_sire_exc_debut",
+  "jrdb197_b_sire_exc_age",
+  "jrdb197_b_damsire_log1p_n",
+  "jrdb197_b_damsire_exc_all",
+  "jrdb197_b_damsire_exc_surface",
+  "jrdb197_b_damsire_exc_distband",
+  "jrdb197_b_damsire_exc_wet",
+  "jrdb197_b_dam_log1p_n",
+  "jrdb197_b_dam_exc_all",
+  "jrdb197_b_dam_wr_all",
+  "weight",
+  "weight_diff",
+  "w_dev5",
+  "w_rate"
+ ],
+ "feature_audit": "確定オッズ由来の列なし(q 系はオフセットのみ)。k_kijun_* は JRDB の前日基準オッズ",
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "params": "new_info_study.PARAMS(seed だけ変更・num_threads=3)",
+ "folds": {
+  "1": [
+   {
+    "year": 2003,
+    "train_rows": 137514,
+    "rounds": 171
+   },
+   {
+    "year": 2004,
+    "train_rows": 186434,
+    "rounds": 196
+   },
+   {
+    "year": 2005,
+    "train_rows": 235487,
+    "rounds": 276
+   },
+   {
+    "year": 2006,
+    "train_rows": 283016,
+    "rounds": 237
+   },
+   {
+    "year": 2007,
+    "train_rows": 330951,
+    "rounds": 389
+   },
+   {
+    "year": 2008,
+    "train_rows": 379929,
+    "rounds": 188
+   },
+   {
+    "year": 2009,
+    "train_rows": 428717,
+    "rounds": 470
+   },
+   {
+    "year": 2010,
+    "train_rows": 478932,
+    "rounds": 541
+   },
+   {
+    "year": 2011,
+    "train_rows": 529249,
+    "rounds": 416
+   }
+  ],
+  "2": [
+   {
+    "year": 2003,
+    "train_rows": 137514,
+    "rounds": 158
+   },
+   {
+    "year": 2004,
+    "train_rows": 186434,
+    "rounds": 137
+   },
+   {
+    "year": 2005,
+    "train_rows": 235487,
+    "rounds": 306
+   },
+   {
+    "year": 2006,
+    "train_rows": 283016,
+    "rounds": 269
+   },
+   {
+    "year": 2007,
+    "train_rows": 330951,
+    "rounds": 666
+   },
+   {
+    "year": 2008,
+    "train_rows": 379929,
+    "rounds": 249
+   },
+   {
+    "year": 2009,
+    "train_rows": 428717,
+    "rounds": 490
+   },
+   {
+    "year": 2010,
+    "train_rows": 478932,
+    "rounds": 605
+   },
+   {
+    "year": 2011,
+    "train_rows": 529249,
+    "rounds": 504
+   }
+  ],
+  "3": [
+   {
+    "year": 2003,
+    "train_rows": 137514,
+    "rounds": 168
+   },
+   {
+    "year": 2004,
+    "train_rows": 186434,
+    "rounds": 178
+   },
+   {
+    "year": 2005,
+    "train_rows": 235487,
+    "rounds": 342
+   },
+   {
+    "year": 2006,
+    "train_rows": 283016,
+    "rounds": 393
+   },
+   {
+    "year": 2007,
+    "train_rows": 330951,
+    "rounds": 447
+   },
+   {
+    "year": 2008,
+    "train_rows": 379929,
+    "rounds": 260
+   },
+   {
+    "year": 2009,
+    "train_rows": 428717,
+    "rounds": 545
+   },
+   {
+    "year": 2010,
+    "train_rows": 478932,
+    "rounds": 415
+   },
+   {
+    "year": 2011,
+    "train_rows": 529249,
+    "rounds": 340
+   }
+  ],
+  "4": [
+   {
+    "year": 2003,
+    "train_rows": 137514,
+    "rounds": 158
+   },
+   {
+    "year": 2004,
+    "train_rows": 186434,
+    "rounds": 246
+   },
+   {
+    "year": 2005,
+    "train_rows": 235487,
+    "rounds": 244
+   },
+   {
+    "year": 2006,
+    "train_rows": 283016,
+    "rounds": 329
+   },
+   {
+    "year": 2007,
+    "train_rows": 330951,
+    "rounds": 303
+   },
+   {
+    "year": 2008,
+    "train_rows": 379929,
+    "rounds": 171
+   },
+   {
+    "year": 2009,
+    "train_rows": 428717,
+    "rounds": 641
+   },
+   {
+    "year": 2010,
+    "train_rows": 478932,
+    "rounds": 470
+   },
+   {
+    "year": 2011,
+    "train_rows": 529249,
+    "rounds": 309
+   }
+  ],
+  "5": [
+   {
+    "year": 2003,
+    "train_rows": 137514,
+    "rounds": 263
+   },
+   {
+    "year": 2004,
+    "train_rows": 186434,
+    "rounds": 186
+   },
+   {
+    "year": 2005,
+    "train_rows": 235487,
+    "rounds": 261
+   },
+   {
+    "year": 2006,
+    "train_rows": 283016,
+    "rounds": 425
+   },
+   {
+    "year": 2007,
+    "train_rows": 330951,
+    "rounds": 548
+   },
+   {
+    "year": 2008,
+    "train_rows": 379929,
+    "rounds": 323
+   },
+   {
+    "year": 2009,
+    "train_rows": 428717,
+    "rounds": 590
+   },
+   {
+    "year": 2010,
+    "train_rows": 478932,
+    "rounds": 565
+   },
+   {
+    "year": 2011,
+    "train_rows": 529249,
+    "rounds": 426
+   }
+  ]
+ },
+ "pre_scoring_check": {
+  "note": "登録済みの適格性判定(払戻のある勝ち馬・5 頭以上)以外に結果は使わず、回収率・勝率は計算しない",
+  "scored_races_by_year": {
+   "2003": 1665,
+   "2004": 2402,
+   "2005": 2776,
+   "2006": 3226,
+   "2007": 3228,
+   "2008": 3234,
+   "2009": 3265,
+   "2010": 3239,
+   "2011": 2964
+  },
+  "bets_by_year": {
+   "2003": 1298,
+   "2004": 1723,
+   "2005": 2655,
+   "2006": 3194,
+   "2007": 3937,
+   "2008": 2726,
+   "2009": 4288,
+   "2010": 4078,
+   "2011": 2875
+  },
+  "race_exclusion_by_year": {
+   "2003": {
+    "races": 3450,
+    "scored": 1665,
+    "no_price": 0,
+    "out_window": 1785
+   },
+   "2004": {
+    "races": 3451,
+    "scored": 2402,
+    "no_price": 0,
+    "out_window": 1049
+   },
+   "2005": {
+    "races": 3446,
+    "scored": 2776,
+    "no_price": 0,
+    "out_window": 670
+   },
+   "2006": {
+    "races": 3452,
+    "scored": 3226,
+    "no_price": 0,
+    "out_window": 226
+   },
+   "2007": {
+    "races": 3453,
+    "scored": 3228,
+    "no_price": 1,
+    "out_window": 224
+   },
+   "2008": {
+    "races": 3452,
+    "scored": 3234,
+    "no_price": 0,
+    "out_window": 218
+   },
+   "2009": {
+    "races": 3453,
+    "scored": 3265,
+    "no_price": 0,
+    "out_window": 188
+   },
+   "2010": {
+    "races": 3454,
+    "scored": 3239,
+    "no_price": 0,
+    "out_window": 215
+   },
+   "2011": {
+    "races": 3453,
+    "scored": 2964,
+    "no_price": 0,
+    "out_window": 489
+   }
+  },
+  "lead_median": {
+   "2003": 31.0,
+   "2004": 28.0,
+   "2005": 27.0,
+   "2006": 25.0,
+   "2007": 23.0,
+   "2008": 23.0,
+   "2009": 22.0,
+   "2010": 21.0,
+   "2011": 20.0
+  },
+  "scored_rate_by_race_number": {
+   "1": 0.881,
+   "2": 0.919,
+   "3": 0.923,
+   "4": 0.908,
+   "5": 0.903,
+   "6": 0.902,
+   "7": 0.893,
+   "8": 0.845,
+   "9": 0.724,
+   "10": 0.733,
+   "11": 0.709,
+   "12": 0.703
+  },
+  "main_bets_total": 19821
+ },
+ "era_note": "旧期間の TYB は発走 31 分前(2003)〜22 分前(2009)に取得。登録どおり 3〜30 分前・全頭そろうレースだけ採点するため、2003 年は 48%・後半の 9〜12R は約 7 割だけが対象。合格しても対象は「各年の取得条件を満たす部分」で、除外レースや現在へは一般化しない。窓の拡大・重み変更・時刻帯別の選別はしない",
+ "bootstrap_note": "臨界値は登録の式どおり(全反復で同じ se を使う=実質 basic bootstrap)",
+ "codex": "r3_out.txt(照合の厳格化・TYB/体重/払戻の照合・停止条件・追補の固定を採用。母集団の odds>0 前処理は第 2 回と同じ規則なので変更しない)",
+ "code_sha256": {
+  "scripts/roi_loop/past_r3.py": "bfdd6842642265156fc968bcaea9325d65d9e6a9d061e7d9377556136b70888f",
+  "scripts/roi_loop/old_period.py": "5b8627357f8e537acc1747159572588b4bc0236343ae84aeb0b5f950bce59efc",
+  "scripts/roi_loop/r3_checks.py": "97c241ac0601a5cef7532edb83dcc2c9c68fef7e7149b18b3e508e29b9c488d5",
+  "scripts/roi_loop/past_cycle.py": "41d0aa92d4a770352586c89d3d3e2d27c9514c1cdafe4d65590dd9ce82c571a1",
+  "scripts/roi_loop/new_info_study.py": "4058703e453a1add3791bff5888fd0abab07f951082977a670c25710c6b75fa9",
+  "scripts/roi_loop/forward/daily.py": "f2b47d9fa1c51272e4c48cab194a862da492887f59471b2cf16b029d14989bce",
+  "scripts/jrdb_loop_probe197/common.py": "58909a59524ace3f7557f0aaea2c40cef1edd5877bd4b659166b42bb4daa26bd",
+  "scripts/jrdb_loop_probe197/features_s.py": "fd1167646ea4b4e288091e8791e2bcdef2c083905ffea934f0758c026fd1be7a",
+  "scripts/jrdb_loop_probe197/features_b.py": "1675c1df5a9618a8ae479f8b9abbe66842a24645a516616e2178c4c445f7022a",
+  "scripts/jrdb_loop_probe197/features_k.py": "d4c063e88b514cd989e2824d99dc8e01dfb8a5d2fccd46d553011d003129ca42"
+ },
+ "data_sha256": {
+  "artifacts/roi_loop/old_period/horses.parquet": "84b1fc86faf87fb5e8403148a690174c8b94a35a39a56f9771ded4d496e0e376",
+  "artifacts/roi_loop/old_period/S_1999.parquet": "786b42fadec4bbfb37b010866bd6ea923ccee61ac340cd5a1509afd2f430b73a",
+  "artifacts/roi_loop/old_period/B_1999.parquet": "b0ee2dc7daee597f2755068d2cc699db5662248429458a2eaf5a2148ff76c695",
+  "artifacts/roi_loop/old_period/hjc_win.parquet": "4c46b1b1b1d27033778c9508e30024a18fe200bc5362e75c33c5ef98d2011493",
+  "artifacts/roi_loop/old_period/r3/tyb.parquet": "a46febd089b37703b646c6c2b7af72e352baf1dbec0237ff0bda00eff1fab0f9",
+  "artifacts/roi_loop/old_period/r3/f_1.parquet": "f3048bfc9366872e30963c563835dbc8097f54d0f0b3dfa3507cce5af1107a2a",
+  "artifacts/roi_loop/old_period/r3/f_2.parquet": "2c1a6fcb2ac2690467c778226f410c8c2cfc0c847511d69167ef2630b0ed8edf",
+  "artifacts/roi_loop/old_period/r3/f_3.parquet": "cecc4aed3368092fdc6222a119c8c263c9309fbaea7830c5bc0583c0f3250868",
+  "artifacts/roi_loop/old_period/r3/f_4.parquet": "3221bd562cb7809263c54d415e0cfaeae696d71adc1f02410808ef31053fccfc",
+  "artifacts/roi_loop/old_period/r3/f_5.parquet": "07b30229eea02b275ba51ed6de72e7afeebd2166593cfc12cdd6d7e1a7577212"
+ }
+}

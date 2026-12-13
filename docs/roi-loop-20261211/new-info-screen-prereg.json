@@ -1,0 +1,36 @@
+{
+ "kind": "new_info_screen",
+ "role": "探索(採否には使わない。期間 2013〜2026-11 は既読)",
+ "written_at": "2026-12-12T17:00:23+09:00",
+ "base": "forward-v1 の主(past_cycle f_nw seed 1〜5 平均)",
+ "arms": {
+  "W": [
+   "weight",
+   "weight_diff",
+   "w_dev5",
+   "w_rate"
+  ],
+  "M": [
+   "tyb_odds_mark",
+   "tyb_paddock_mark",
+   "tyb_sogo_mark"
+  ],
+  "WM": "W+M"
+ },
+ "fit": "各 arm × seed 1〜5・年 Y: 学習 2010〜Y−2・早期停止 Y−1・予測 Y(2013〜2026-11-08)",
+ "population": "past_cycle.panel(第 2 回と同じ 47,568 レース)",
+ "metric": "直前 TYB 市場オフセットのレース単位の勝ち馬 −log p の平均の差(arm − 基準)・開催日ブロック 2,000 回の 95% 区間",
+ "advance": "差 < 0・区間上端 < 0・14 年中 10 年以上で負",
+ "not_used_for_selection": "期待値 > 1.0 の回収率(記述のみ)",
+ "timing": "TYB の印・馬体重・オッズは同じ記録に同時に書かれ、当日中に書き換わらない(12/05・06・12 の全版で取消フラグ以外のバイト差 0)。年度パックの印は研究の日次と 191,003 頭で一致(2023〜25)",
+ "next_if_advance": "2010 年以前の JRDB 年度パックの取得(利用者承認が要る)→ 1999〜で毎年学び直しの保留期間で 1 回だけ判定(時代をまたぐ再現性の確認として)",
+ "code_sha256": {
+  "scripts/roi_loop/new_info_screen.py": "3fc1bfede03b3f1f81277edbdccb6c7da299ce89adce3bc98381725fc146e353",
+  "scripts/roi_loop/past_cycle.py": "41d0aa92d4a770352586c89d3d3e2d27c9514c1cdafe4d65590dd9ce82c571a1",
+  "scripts/roi_loop/new_info_study.py": "4058703e453a1add3791bff5888fd0abab07f951082977a670c25710c6b75fa9"
+ },
+ "inputs_sha256": {
+  "tyb_marks.parquet": "d3fa4b233fb6416f183cc7fab02315bab4e60bb75f7b09ac6c41261606874f7d"
+ },
+ "codex": "/private/tmp/claude-501/s/697995593190/scratchpad/codex/b_out.txt(時点の固定・損失差で選別・旧期間は時代移植性の確認扱い)"
+}

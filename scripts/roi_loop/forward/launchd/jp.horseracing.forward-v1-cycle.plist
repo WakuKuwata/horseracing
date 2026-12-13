@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- forward-v1 の記録(朝の固定・判断・精算)を 5 分ごと。2026-12-12 利用者の「続ける」で登録。 -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>jp.horseracing.forward-v1-cycle</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/kuwatawaku/workspace/horseracing/training/.venv/bin/python</string>
+    <string>scripts/roi_loop/forward/cycle.py</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/kuwatawaku/workspace/horseracing</string>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+  <key>Nice</key><integer>15</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>PYTHONDONTWRITEBYTECODE</key><string>1</string><key>PYTHONUNBUFFERED</key><string>1</string>
+        <key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin</string></dict>
+  <key>StandardOutPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/roi_loop/forward/cycle.stdout.log</string>
+  <key>StandardErrorPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/roi_loop/forward/cycle.stderr.log</string>
+</dict>
+</plist>
