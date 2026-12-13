@@ -443,6 +443,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/races/{race_id}/morning-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Morning Forecast */
+        get: operations["morning_forecast_api_v1_races__race_id__morning_forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/races/{race_id}/morning8-odds": {
         parameters: {
             query?: never;
@@ -2278,6 +2295,76 @@ export interface components {
             weight_diff?: number | null;
             /** Win Odds */
             win_odds: number | null;
+        };
+        /**
+         * MorningForecastAvailable
+         * @description ``computed_at`` is the saved forecast's own computation time (never the request time).
+         */
+        MorningForecastAvailable: {
+            adoption?: components["schemas"]["JrdbAdoptionInfo"] | null;
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** Horses */
+            horses: components["schemas"]["HorseMarketEv"][];
+            independent_heads?: components["schemas"]["IndependentHeadsInfo"] | null;
+            /**
+             * Is Pseudo
+             * @constant
+             */
+            is_pseudo: true;
+            /** Logic Version */
+            logic_version: string;
+            /** Mix */
+            mix: components["schemas"]["MarketMixAvailable"] | components["schemas"]["MarketMixUnavailable"];
+            /** Model Version */
+            model_version: string;
+            /** Odds Changed After Compute */
+            odds_changed_after_compute: boolean;
+            /**
+             * Odds Observed At
+             * Format: date-time
+             */
+            odds_observed_at: string;
+            /**
+             * Odds Official At
+             * Format: date-time
+             */
+            odds_official_at: string;
+            /** Race Id */
+            race_id: string;
+            /** Result Pending At Compute */
+            result_pending_at_compute: boolean;
+            source?: components["schemas"]["ExclusiveSourceInfo"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "available";
+            /** Threshold */
+            threshold: number;
+        };
+        /** MorningForecastUnavailable */
+        MorningForecastUnavailable: {
+            /** Race Id */
+            race_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "not_flat" | "post_passed" | "forecast_unavailable" | "forecast_invalid" | "snapshot_unavailable" | "win_odds_incomplete" | "field_changed" | "forecast_after_odds";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "unavailable";
+            /**
+             * Threshold
+             * @default 1.2
+             */
+            threshold: number;
         };
         /**
          * OddsBandReasonComponent
@@ -4616,6 +4703,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceMarketEvAvailable"] | components["schemas"]["SourceMarketEvUnavailable"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    morning_forecast_api_v1_races__race_id__morning_forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                race_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MorningForecastAvailable"] | components["schemas"]["MorningForecastUnavailable"];
                 };
             };
             /** @description Validation Error */

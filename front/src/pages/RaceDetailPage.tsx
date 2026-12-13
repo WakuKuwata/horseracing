@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 
-import { useAttention, useMarketEv, usePurchaseCandidates, useRace, useRaceChaos } from "../api/queries";
+import { useAttention, useMarketEv, useMorningForecast, usePurchaseCandidates, useRace, useRaceChaos } from "../api/queries";
 import { AttentionNote } from "../components/AttentionNote";
 import { AttentionRulesPanel } from "../components/AttentionRulesPanel";
 import { EveForecastPanel } from "../components/EveForecastPanel";
@@ -15,7 +15,8 @@ import { RoiPurchaseRecord } from "../components/RoiPurchaseRecord";
 import { StableForecastPanel } from "../components/StableForecastPanel";
 import { QueryStateView } from "../components/StateView";
 import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
-import type { MarketEvAvailable, MarketEvResponse } from "../api/types";
+import type { MarketEvAvailable, MarketEvResponse, MorningForecastResponse } from "../api/types";
+import { isMorning8, isStableForecast } from "../lib/roiSource";
 import { useBeforePurchaseCutoff } from "../lib/useBeforePurchaseCutoff";
 import { useForecastMarks } from "../lib/useForecastMarks";
 import { useForecastLiveRefresh } from "../lib/useForecastLiveRefresh";
@@ -29,7 +30,7 @@ export function RaceDetailPage() {
 /** A stored ROI prediction that belongs to this race and names exactly today's started horses
  *  (id and number, no duplicates). Anything else cannot be shown as the current prediction. */
 function isCurrentForField(
-  ev: MarketEvResponse | undefined,
+  ev: MarketEvResponse | MorningForecastResponse | undefined,
   raceId: string,
   started: { horse_id: string; horse_number?: number | null }[],
 ): ev is MarketEvAvailable {
@@ -41,8 +42,10 @@ function isCurrentForField(
       && (byId.get(h.horse_id)?.horse_number ?? null) === (h.horse_number ?? null));
 }
 
-/** Where the shown ROI prediction came from: an automatic time slot, or the stored prediction. */
+/** Where the shown ROI prediction came from: an automatic time slot, the eight-o'clock view
+ *  (Feature 208, display only), or the stored prediction. */
 function roiSourceLabel(logicVersion: string): string {
+  if (isMorning8(logicVersion)) return "自動予測(8時)";
   const slot = /^jrdb-stable-slot-v1;(ten_am|t(\d+));/.exec(logicVersion);
   if (!slot) return "保存済みの市場連動予測";
   return slot[1] === "ten_am" ? "自動予測(10時)" : `自動予測(発走${slot[2]}分前)`;
@@ -68,16 +71,25 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
   const slotMarketEv = !purchaseCandidates.isError && purchaseCandidates.data?.race_id === raceId
     ? purchaseCandidates.data.market_ev ?? undefined : undefined;
   const storedMarketEv = !marketEvQuery.isError ? marketEvQuery.data : undefined;
+  // Feature 208: the eight-o'clock view comes last — only when neither a slot record nor a stored
+  // prediction is valid for today's field. It is display only and never a judgment record.
+  const morningQuery = useMorningForecast(raceId, flatReady);
+  const morningForecast = !morningQuery.isError ? morningQuery.data : undefined;
   const slotValid = isCurrentForField(slotMarketEv, raceId, started);
   const storedValid = isCurrentForField(storedMarketEv, raceId, started);
-  const effectiveMarketEv = slotValid ? slotMarketEv : storedValid ? storedMarketEv : (slotMarketEv ?? storedMarketEv);
-  const marketEvError = slotValid || storedValid ? null : (marketEvQuery.error ?? null);
-  const marketEvLoading = !slotValid && !storedValid && !effectiveMarketEv
-    && (marketEvQuery.isLoading || purchaseCandidates.isLoading);
+  const morningValid = isCurrentForField(morningForecast, raceId, started);
+  const effectiveMarketEv: MarketEvResponse | undefined = slotValid ? slotMarketEv : storedValid ? storedMarketEv
+    : morningValid ? morningForecast : (slotMarketEv ?? storedMarketEv);
+  const marketEvError = slotValid || storedValid || morningValid ? null : (marketEvQuery.error ?? null);
+  const marketEvLoading = !slotValid && !storedValid && !morningValid && !effectiveMarketEv
+    && (marketEvQuery.isLoading || purchaseCandidates.isLoading || morningQuery.isLoading);
   const storedRoi = effectiveMarketEv?.status === "available" ? effectiveMarketEv : null;
   const fieldMatches = isCurrentForField(storedRoi ?? undefined, raceId, started);
   const currentRoi = !marketEvError && fieldMatches ? storedRoi : null;
-  const stableRoi = currentRoi?.logic_version.startsWith("jrdb-stable-slot-v1;") === true;
+  // The JRDB stable forecast (a sealed slot or the 8時 view): attention conditions come from another
+  // prediction, so they are never laid over it.
+  const stableRoi = isStableForecast(currentRoi?.logic_version);
+  const morningRoi = isMorning8(currentRoi?.logic_version);
   const attentionQuery = useAttention(raceId, flatReady);
   const { marks, error: marksError, setMark } = useForecastMarks(raceId);
   // B9: the 084 chaos readout (market-only) comes from its own endpoint, so the ROI view shows it
@@ -155,7 +167,9 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
           <span className="badge">期待回収率は検証中</span>
         </div>
         <p className="note">
-          {stableRoi
+          {morningRoi
+            ? "発走前の自動予測がまだないため、JRDBモデルの勝率と8時に取得したJRA公式オッズから単勝の期待回収率を表示します。連対率・3着以内率も同じモデルで計算しています。"
+            : stableRoi
             ? "JRDBモデルの勝率と判定時のJRA公式オッズから単勝の期待回収率を表示します。連対率・3着以内率も同じモデルで計算しています。"
             : "ROI勝率と単勝の期待回収率を見比べ、自分の印を付けて予想できます。2着以内・3着以内は、それぞれ別に学習した独立モデルの推定です。着内予測の回収率は検証中です。"}
         </p>
@@ -171,6 +185,8 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                 ROI勝率: {currentRoi.model_version}
                 {" ／ 種別: "}{roiSourceLabel(currentRoi.logic_version)}
                 {" ／ 計算日時: "}{formatJstDateTime(currentRoi.computed_at) ?? PLACEHOLDER}
+                {morningRoi && "odds_official_at" in currentRoi && typeof currentRoi.odds_official_at === "string"
+                  && <>{" ／ オッズ: "}{formatJstDateTime(currentRoi.odds_official_at) ?? PLACEHOLDER}時点</>}
               </p>
             )}
             {storedRoi && !marketEvError && !fieldMatches && <p className="note" data-testid="roi-field-pending">出走構成が変わったため、ROI予測の再計算待ちです。</p>}
@@ -221,6 +237,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                       )}
                       <p className="note" data-testid="prospective-link">
                         <Link to="/market-ev/prospective">発走前オッズでの前向き現況(公式払戻で精算)を見る</Link>
+                        {morningRoi && "(8時の表示は集計の対象外です)"}
                       </p>
                       {!stableRoi && <AttentionNote error={attentionQuery.error ?? null} isLoading={attentionQuery.isLoading} />}
                     </details>
@@ -242,7 +259,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                 初期表示は表示中の単勝オッズの低い順（オッズがない場合は馬番順）です。
                 列見出しで並び替えできます。勝率・期待回収率は最初のクリックで高い順に表示します。
                 狭い画面では表を横にスクロールできます。
-                {attentionQuery.data?.status === "available" && "注目条件の「▸」で注目条件の内訳を表示。"}
+                {!stableRoi && attentionQuery.data?.status === "available" && "注目条件の「▸」で注目条件の内訳を表示。"}
               </p>
               {!stableRoi && <AttentionRulesPanel />}
               {/* B9: 上位3着の荒れ度(084・市場 q のみ)— 予測モデルとは無関係なので主画面に置く。
@@ -253,7 +270,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                 error={chaosQuery.error ?? null}
               />
               <p className="table-hint" data-testid="roi-odds-context">
-                期待回収率は{stableRoi ? "判定枠で取得したJRA公式単勝オッズ" : "予測に使った単勝オッズ"}が基準です。
+                期待回収率は{morningRoi ? "8時に取得したJRA公式単勝オッズ" : stableRoi ? "判定枠で取得したJRA公式単勝オッズ" : "予測に使った単勝オッズ"}が基準です。
                 計算済みの場合、使用したオッズの取得時刻と計算時刻を上の注記に表示しています。
               </p>
             </>

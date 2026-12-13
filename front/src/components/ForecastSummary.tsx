@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { EveForecastHorse, HorseEntry, HorseMarketEv, MarketEvResponse } from "../api/types";
 import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatJstDateTime, formatPct, PLACEHOLDER } from "../lib/format";
+import { isMorning8, isStableForecast } from "../lib/roiSource";
 import { isNative180Version, native180PlaceHeads } from "../lib/sourceExclusive";
 import { PseudoValue } from "./PseudoValue";
 
@@ -83,7 +84,8 @@ export function ForecastSummary({
   marketEvFailed?: boolean;
 }) {
   const validRoi = !marketEvFailed && marketEv?.race_id === raceId && marketEv.status === "available" ? marketEv : null;
-  const stable = validRoi?.logic_version.startsWith("jrdb-stable-slot-v1;") === true;
+  const stable = isStableForecast(validRoi?.logic_version);
+  const morning = isMorning8(validRoi?.logic_version);
   const rois = new Map(validRoi?.horses.map((horse) => [horse.horse_id, horse]) ?? []);
   const started = entries.filter((horse) => horse.entry_status === "started");
   const liveFieldMatches = validRoi != null && sameField(validRoi.horses, started);
@@ -135,7 +137,9 @@ export function ForecastSummary({
   return (
     <section className="forecast-summary" aria-label="自動予想サマリー">
       <h3>自動予想サマリー</h3>
-      <p className="forecast-summary__note">{stable
+      <p className="forecast-summary__note">{morning
+        ? "JRDBモデルの勝率・着内率と、8時に取得したJRA公式オッズでの期待回収率を表示します。"
+        : stable
         ? "JRDBモデルの勝率・着内率と判定枠の期待回収率を表示します。"
         : "保存済みのROI勝率・独立した着内予測・期待回収率を整理しています。"}</p>
       <div className="forecast-summary__grid">
@@ -174,7 +178,9 @@ export function ForecastSummary({
         </section>
       </div>
       <p className="forecast-summary__note">
-        {stable ? "勝率・連対率・3着以内率は朝の同じ予測を使い、期待回収率を枠ごとのJRA公式オッズで計算します。" : "ROI勝率はモデルの推定値で、全頭合計を100%に調整していません。"}
+        {morning
+          ? "勝率・連対率・3着以内率は朝の同じ予測を使い、期待回収率は8時に取得したJRA公式オッズで計算します。発走前の自動予測ができると、そちらに切り替わります。"
+          : stable ? "勝率・連対率・3着以内率は朝の同じ予測を使い、期待回収率を枠ごとのJRA公式オッズで計算します。" : "ROI勝率はモデルの推定値で、全頭合計を100%に調整していません。"}
         {!stable && (native
           ? "2着以内・3着以内は、それぞれ検証を通過した保存値だけを表示します。回収率の改善は未確認です。"
           : "着内予測は精度改善で表示採用・回収率は検証中です。")}

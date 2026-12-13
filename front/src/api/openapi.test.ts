@@ -38,6 +38,8 @@ describe("openapi snapshot", () => {
         "/api/v1/races/{race_id}/morning8-odds",
         "/api/v1/races/{race_id}/eve-forecast",
         "/api/v1/races/{race_id}/stable-forecast",
+        // Feature 208: saved stable forecast × saved 08:00 quote (display only)
+        "/api/v1/races/{race_id}/morning-forecast",
         "/api/v1/races/{race_id}/predictions",
         "/api/v1/races/{race_id}/recommendations",
         // Feature 137: market-aware expected return (read-only, separate from the win model)

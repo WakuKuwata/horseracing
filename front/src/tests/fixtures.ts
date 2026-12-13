@@ -930,6 +930,10 @@ export const happyHandlers = [
   http.get(`${BASE}/races/:id/stable-forecast`, ({ params }) => HttpResponse.json({
     status: "unavailable", race_id: String(params.id), race_date: raceDetail.race_date, reason: "not_saved",
   })),
+  // Feature 208: no eight-o'clock view by default.
+  http.get(`${BASE}/races/:id/morning-forecast`, ({ params }) => HttpResponse.json({
+    status: "unavailable", race_id: String(params.id), reason: "snapshot_unavailable", threshold: 1.2,
+  })),
   http.get(`${BASE}/races/:id/purchase-candidates`, ({ params }) => HttpResponse.json({
     race_id: String(params.id),
     slots: ["ten_am", "t90", "t60", "t30", "t15", "t5"].map((slot) => ({

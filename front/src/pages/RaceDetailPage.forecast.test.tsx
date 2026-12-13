@@ -251,3 +251,81 @@ describe("main forecast table", () => {
     expect(JSON.parse(window.localStorage.getItem(KEY)!).marks).toEqual({ h1: "◎", h2: "○" });
   });
 });
+
+// Feature 208: the saved stable forecast × the saved 08:00 quote, shown only when nothing better is valid.
+describe("eight-o'clock view", () => {
+  const MORNING_VERSION = "jrdb-stable-pl-flat-annual-exposure-specialist-v24";
+  const morning = (raceId: string, horses = forecastMarket.horses) => ({
+    ...forecastMarket, race_id: raceId, model_version: MORNING_VERSION,
+    logic_version: "jrdb-stable-morning8-v1;morning8;oddsobs=quote",
+    computed_at: "2008-05-31T22:34:00Z", odds_observed_at: "2008-05-31T23:03:00Z",
+    odds_official_at: "2008-05-31T22:59:00Z",
+    mix: { status: "unavailable", reason: "disabled", threshold: 1.0 }, horses,
+  });
+  const noSlot = http.get("*/api/v1/races/:id/purchase-candidates", ({ params }) => HttpResponse.json({
+    race_id: String(params.id), slots: [],
+    market_ev: { ...marketEvNotComputed, race_id: String(params.id), source: { status: "unavailable" } },
+  }));
+  const noStored = http.get("*/api/v1/races/:id/market-ev", ({ params }) =>
+    HttpResponse.json({ ...marketEvNotComputed, race_id: String(params.id) }));
+  const morningHandler = (horses = forecastMarket.horses) =>
+    http.get("*/api/v1/races/:id/morning-forecast", ({ params }) => HttpResponse.json(morning(String(params.id), horses)));
+
+  it("shows the 8時 view, labelled, with no attention conditions, when no slot or stored prediction exists", async () => {
+    const attention = vi.fn(() => HttpResponse.json({ status: "unavailable", race_id: RACE, reason: "not_computed" }));
+    server.use(noSlot, noStored, morningHandler(), http.get("*/api/v1/races/:id/attention", attention));
+    renderForecast();
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent(MORNING_VERSION));
+    const info = screen.getByTestId("forecast-model-info");
+    expect(info).toHaveTextContent("種別: 自動予測(8時)");
+    expect(info).toHaveTextContent("オッズ: 2008/06/01 07:59時点");
+    expect(screen.getByText(/発走前の自動予測がまだないため/)).toBeInTheDocument();
+    expect(screen.getByTestId("morning8-scope")).toHaveTextContent("前向き集計の対象外");
+    expect(screen.getByTestId("morning8-timing")).toHaveTextContent("オッズ公式時刻 2008/06/01 07:59");
+    expect(screen.getByText(/8時に取得したJRA公式オッズでの期待回収率を表示します/)).toBeInTheDocument();
+    expect(screen.getByTestId("prospective-link")).toHaveTextContent("8時の表示は集計の対象外です");
+    expect(screen.getByTestId("roi-odds-context")).toHaveTextContent("8時に取得したJRA公式単勝オッズ");
+    expect(screen.queryByTestId("attention-note")).toBeNull();
+    expect(screen.queryByTestId("attention-rules-panel")).toBeNull();
+    const table = screen.getByRole("table", { name: "予想の出走表" });
+    expect(await within(table).findByText("123.7%")).toBeInTheDocument();
+  });
+
+  it("a sealed time-slot record wins over the 8時 view", async () => {
+    server.use(
+      http.get("*/api/v1/races/:id/purchase-candidates", ({ params }) => HttpResponse.json({
+        race_id: String(params.id), slots: [],
+        market_ev: { ...forecastMarket, race_id: String(params.id), model_version: "jrdb-stable-slot-model",
+          logic_version: "jrdb-stable-slot-v1;t90;oddsobs=quote" },
+      })),
+      noStored, morningHandler(),
+    );
+    renderForecast();
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("jrdb-stable-slot-model"));
+    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 自動予測(発走90分前)");
+    expect(screen.queryByTestId("morning8-scope")).toBeNull();
+  });
+
+  it("a valid stored prediction wins over the 8時 view", async () => {
+    server.use(noSlot, morningHandler());
+    renderForecast();
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("mev-binary-v2"));
+    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 保存済みの市場連動予測");
+  });
+
+  it("a failing stored-prediction request does not hide a valid 8時 view", async () => {
+    server.use(noSlot, morningHandler(), http.get("*/api/v1/races/:id/market-ev", () => HttpResponse.json(
+      { status: 503, code: "unavailable", detail: "down" }, { status: 503 })));
+    renderForecast();
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 自動予測(8時)"));
+    expect(screen.queryByTestId("expected-return-error")).toBeNull();
+  });
+
+  it("an 8時 view for another field is not shown", async () => {
+    server.use(noSlot, noStored, morningHandler(forecastMarket.horses.slice(0, 1)));
+    renderForecast();
+    expect(await screen.findByText("当日のROI予測は未計算または再計算待ちです。")).toBeInTheDocument();
+    expect(screen.queryByText(MORNING_VERSION)).toBeNull();
+    expect(screen.queryByTestId("morning8-scope")).toBeNull();
+  });
+});

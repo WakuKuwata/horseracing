@@ -22,11 +22,12 @@ from ..queries import (
     race_ids_with_results,
 )
 from ..schemas import HorseEntry, Page, RaceDetail, RaceSummary
-from . import eve_forecast, stable_forecast
+from . import eve_forecast, morning_forecast, stable_forecast
 
 router = APIRouter()
 router.include_router(eve_forecast.router)
 router.include_router(stable_forecast.router)
+router.include_router(morning_forecast.router)
 
 _RACE_ID = re.compile(r"^[0-9]{12}$")
 _MAX_PAGE_SIZE = 200

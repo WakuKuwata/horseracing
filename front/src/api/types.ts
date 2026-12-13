@@ -42,6 +42,9 @@ export type HorseMarketEv = S["HorseMarketEv"];
 export type MarketEvAvailable = S["SourceMarketEvAvailable"];
 export type MarketEvUnavailable = S["SourceMarketEvUnavailable"];
 export type MarketEvResponse = MarketEvAvailable | MarketEvUnavailable;
+// Feature 208: the eight-o'clock view (display only, never a judgment record)
+export type MorningForecastAvailable = S["MorningForecastAvailable"];
+export type MorningForecastResponse = MorningForecastAvailable | S["MorningForecastUnavailable"];
 // B7 (2026-10-28): the race day's 期待回収率 at a glance (counts + state per computed race)
 export type MarketEvDayResponse = S["SourceMarketEvDayResponse"];
 export type MarketEvDayItem = S["SourceMarketEvDayItem"];

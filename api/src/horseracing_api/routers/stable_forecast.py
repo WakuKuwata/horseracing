@@ -112,6 +112,42 @@ def _verify_inputs(path, value):
         )
 
 
+def load_verified_forecast(race, race_id, *, now, obstacle):
+    """The saved forecast this race's active release names, fully verified, or why there is none.
+
+    Returns ``(value, None)`` or ``(None, "not_saved" | "invalid_snapshot")``. Shared with the
+    eight-o'clock view so both read exactly the same forecast under the same checks."""
+    day = race.race_date
+    model_version = saved.MODEL
+    active_sha = None
+    try:
+        if obstacle:
+            active = saved.obstacle_release_for(ROOT, day, now=now)
+            if active is None:
+                return None, "not_saved"
+        else:
+            active = saved.release_for(ROOT, day, now=now, post=race.post_time)
+        if active is not None:
+            model_version = active["model_version"]
+            active_sha = active["release_sha"]
+        path = saved.forecast_path(ROOT, day, race_id, model=model_version)
+        value = saved.read_forecast(path, day, race_id, now=now)
+    except FileNotFoundError:
+        return None, "not_saved"
+    except (OSError, KeyError, TypeError, ValueError):
+        return None, "invalid_snapshot"
+    try:
+        _verify_inputs(path, value)
+        require(value["model_version"] == model_version
+                and (active_sha is None or value["release_sha"] == active_sha),
+                "STABLE_RELEASE_BINDING_INVALID")
+        require(race.post_time is None or dt.datetime.fromisoformat(value["computed_at"]) < race.post_time,
+                "STABLE_POST_TIME_CHANGED")
+    except (OSError, KeyError, TypeError, ValueError):
+        return None, "invalid_snapshot"
+    return value, None
+
+
 @router.get("/races/{race_id}/stable-forecast", response_model=StableForecast)
 def stable_forecast(race_id: str, session: Session = Depends(get_session)):
     if not saved.RACE_ID.fullmatch(race_id):
@@ -121,35 +157,10 @@ def stable_forecast(race_id: str, session: Session = Depends(get_session)):
         raise HTTPException(status_code=404, detail="race not found")
     day = race.race_date
     now = dt.datetime.now(dt.UTC)
-    model_version = saved.MODEL
-    active_sha = None
-    try:
-        if saved.is_obstacle(race_track_type(race, race_id)):
-            active = saved.obstacle_release_for(ROOT, day, now=now)
-            if active is None:
-                return StableForecast(status="unavailable", race_id=race_id, race_date=day, reason="not_saved")
-        else:
-            active = saved.release_for(ROOT, day, now=now, post=race.post_time)
-        if active is not None:
-            model_version = active["model_version"]
-            active_sha = active["release_sha"]
-        path = saved.forecast_path(ROOT, day, race_id, model=model_version)
-        value = saved.read_forecast(path, day, race_id, now=now)
-    except FileNotFoundError:
-        reason = "not_saved"
-    except (OSError, KeyError, TypeError, ValueError):
-        reason = "invalid_snapshot"
-    else:
-        try:
-            _verify_inputs(path, value)
-            require(value["model_version"] == model_version
-                    and (active_sha is None or value["release_sha"] == active_sha),
-                    "STABLE_RELEASE_BINDING_INVALID")
-            require(race.post_time is None or dt.datetime.fromisoformat(value["computed_at"]) < race.post_time,
-                    "STABLE_POST_TIME_CHANGED")
-        except (OSError, KeyError, TypeError, ValueError):
-            return StableForecast(status="unavailable", race_id=race_id, race_date=day,
-                                  reason="invalid_snapshot")
+    value, reason = load_verified_forecast(
+        race, race_id, now=now, obstacle=saved.is_obstacle(race_track_type(race, race_id)),
+    )
+    if value is not None:
         field = {(r["horse_id"], r["horse_number"]) for r in value["horses"]}
         if field == current_entry_keys(session, race_id):
             depth = value["place_depth"]

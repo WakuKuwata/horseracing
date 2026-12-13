@@ -14,6 +14,7 @@ import type {
   MarketEvDayResponse,
   MarketEvProspectiveResponse,
   MarketEvResponse,
+  MorningForecastResponse,
   OddsResponse,
   PredictionResponse,
   PurchaseComparisonResponse,
@@ -167,6 +168,19 @@ export function useMarketEv(raceId: string, enabled = true) {
           params: { path: { race_id: raceId } },
         }),
       ),
+  });
+}
+
+/** Feature 208: the saved stable forecast priced at the saved 08:00 quote. Display only — it is
+ *  never a judgment record and feeds no candidates, purchases, attention or tallies. */
+export function useMorningForecast(raceId: string, enabled: boolean) {
+  return useQuery<MorningForecastResponse, ErrorInfo>({
+    queryKey: ["morning-forecast", raceId],
+    enabled,
+    retry: false,
+    queryFn: async () => unwrap(await api.GET("/api/v1/races/{race_id}/morning-forecast", {
+      params: { path: { race_id: raceId } },
+    })),
   });
 }
 
