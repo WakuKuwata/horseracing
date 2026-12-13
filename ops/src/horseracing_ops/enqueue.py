@@ -14,7 +14,7 @@ from typing import Literal
 from horseracing_db.enums import JobStatus, Source
 from horseracing_db.models import IngestionJob, Race, RaceResult
 from horseracing_db.validation import is_valid_race_id
-from sqlalchemy import func, select, text
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from . import (
@@ -31,6 +31,12 @@ from .config import CONFIG
 DEFAULT_FRESH_SECONDS = CONFIG.fresh_seconds
 
 _ACTIVE = (JobStatus.QUEUED, JobStatus.RUNNING)
+#: a RUNNING refresh_day whose ``started_at`` is older than this is not reused by a second press.
+#: The worker stamps ``started_at`` at claim and then launches the native day child, which the
+#: worker kills at 3600 s (source_exclusive180.DAY_SERVICE_TIMEOUT_SECONDS) and which stops itself
+#: 3590 s after its own start. Twice that leaves room for the launch and the child's start-up even
+#: when the worker died and nothing kills the child, so a row this old is stranded, not fetching.
+DAY_RUNNING_REUSE_SECONDS = 7200
 PredictOrigin = Literal["manual_ui", "auto_after_refresh"]
 RefreshOrigin = Literal["manual_ui", "daily_bulk", "corner_backfill"]
 ExpectedReturnSource = Literal["manual_ui", "auto_after_refresh"]
@@ -304,7 +310,50 @@ def enqueue_day_parent(session: Session, date: datetime.date, *,
     only consumed later, in the worker, when ``run_day`` fans the children out. Without it the
     endpoint accepted ``force`` from the published contract and silently dropped it: every child
     fell into the 600s freshness reuse, so re-pressing 「この日を更新」 inside that window issued
-    no netkeiba request at all while the batch still reported done."""
+    no netkeiba request at all while the batch still reported done.
+
+    In-flight dedup per date (advisory lock ``refresh_day:{date}``), like ``enqueue_refresh_range``:
+    a second press while the day's parent is QUEUED or RUNNING returns THAT parent, so the caller
+    polls the batch already under way. On 2026-12-13 two presses four minutes apart ran two
+    36-race native refreshes side by side; together they held the shared JRA official slot for 37
+    minutes and the pre-post predictions missed their windows. A finished parent is never reused
+    (a press after it means "run again now"). ``force`` on a QUEUED parent is raised onto it (the
+    worker has not read it yet); a RUNNING parent already consumed its flag and is fetching now.
+    A RUNNING parent started more than ``DAY_RUNNING_REUSE_SECONDS`` ago is not reused, so a row
+    stranded by a dead worker cannot block the button for good. A RUNNING row with no
+    ``started_at`` (the claim always stamps one) is reused: its age cannot be told, and a second
+    36-race run is the worse failure; worker start-up recovery re-queues it."""
+    scope_value = date.isoformat()
+    session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"),
+                    {"k": f"refresh_day:{scope_value}"})
+    started_after = _now() - datetime.timedelta(seconds=DAY_RUNNING_REUSE_SECONDS)
+    active = session.scalars(
+        select(IngestionJob)
+        .where(IngestionJob.job_type == JOB_TYPE_DAY)
+        .where(IngestionJob.scope_value == scope_value)
+        .where(
+            or_(
+                IngestionJob.status == JobStatus.QUEUED,
+                and_(
+                    IngestionJob.status == JobStatus.RUNNING,
+                    or_(
+                        IngestionJob.started_at.is_(None),
+                        IngestionJob.started_at >= started_after,
+                    ),
+                ),
+            )
+        )
+        .order_by(IngestionJob.created_at.desc())
+        .limit(1)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).first()
+    if active is not None:
+        if force and active.status == JobStatus.QUEUED:
+            active.summary = {**(active.summary or {}), "force": True}
+            session.flush()
+        return active
+
     parent = IngestionJob(
         source=Source.NETKEIBA, job_type=JOB_TYPE_DAY, scope="day",
         scope_value=date.isoformat(), status=JobStatus.QUEUED,
