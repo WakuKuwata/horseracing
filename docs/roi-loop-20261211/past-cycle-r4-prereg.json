@@ -1,0 +1,72 @@
+{
+ "round": 4,
+ "registered_at": "2026-12-13",
+ "alpha": 0.0025,
+ "alpha_rule": "α_r = 0.05/(r(r+1))(past-cycle-protocol.md)",
+ "question": "本番の土台 v2 と今の単勝購入条件は、見ていない条件の過去期間で回収率 100% を偶然でなく超えるか(利用者選択 B・2026-12-13)",
+ "candidates": 1,
+ "model": {
+  "recipe": "jrdb-stable-pl-600-pace-workout-v2 と同じ(refine_stable_search._fit・pace_and_workout・reference_residual・deep・seed 20261130・1 本)",
+  "start": 2007,
+  "rule": "年 Y は 2007〜Y−2 年で学習・Y−1 年で温度・Y を予測(本番は起点 2016。起点だけ 9 年前へ)",
+  "parity": "同じ呼び出しで 2018 年(起点 2016)を再学習し、既存の予測と 44,219 頭で差 0.0"
+ },
+ "years": [
+  2010,
+  2011,
+  2012,
+  2013,
+  2014,
+  2015
+ ],
+ "price": {
+  "source": "JRDB TYB 年度パックの単勝(purchase-volume-replay の older-prices.parquet)",
+  "slot": "t30 = 取得が発走の 15 分超〜30 分以内",
+  "why": "今の条件の判断時点(15〜5 分前)の TYB は 2010〜15 年に年 100〜200 レースしかない。判断時点を 30〜15 分前に変えた別の購入条件として判定する(合格しても採用できるのは 30〜15 分前の判断)"
+ },
+ "population": "平地・2010〜2015 年・v2 の予測があり、t30 の TYB が出走全馬そろい、全頭のオッズ > 0・horse_id 一致のレース(15,440 レース前後・予測のあるレースの約 82%)。価格表(read_older_prices.py)は次のレースを落としている: 取消・除外(SED 異常コード 1・2)のあるレース、TYB の取得時刻が 1 つに決まらないレース、TYB の取消フラグがあるレース、BAC の発走時刻と食い違うレース、HJC の払戻と勝ち馬が照合できないレース。予測の表は 1〜3 着が一意のレースだけ(3 着までの同着を除く)。",
+ "rule": {
+  "ev": "p × O > 1.20(等号なし)",
+  "model_rank": "1 + p がより高い馬の数 ≤ 3",
+  "gap": "人気順位(1 + O がより低い馬の数) − モデル順位 ≥ 3",
+  "stake": "100 円",
+  "settle": "JRDB HJC の公式単勝払戻"
+ },
+ "main": "総払戻 ÷ 総購入額。開催日ブロックの復元抽出(10,000 回・seed 20261213)で studentized 下限 = ROI − crit × se(crit は (boot − ROI)/se の上側 1−α 分位点)が 1.0 を超えたら合格",
+ "aux": [
+  "6 年中 4 年以上で > 1.0",
+  "2013〜2015 年 > 1.0",
+  "払戻上位 10 点を 0 にして > 1.0"
+ ],
+ "verdict": "主判定と補助をすべて満たせば ADOPT_LIMITED(お金を動かさない参考表示の候補)、それ以外は NOT_ADOPTED。採点は 1 回だけ。結果を見てから期間・条件・判定を変えるなら新しい回",
+ "known_limits": [
+  "v24 そのものではない(v24 は 2016 年以降の特徴に依存し過去に作り直せない)",
+  "2007〜09 年の学習行は朝のオッズ由来の過去走列が欠ける(2010-01-12 より前は欠測)・CHA は 2007 年欠・2008 年一部欠(元の表のまま)",
+  "期間 2010〜2015 年は、別のモデル・別の条件で第 1 回(2013〜)と第 3 回の参考(2010〜11)に使った。この条件では未採点",
+  "学習の評価指標(勝ち馬の対数損失など)は _fit の内部で計算されるが、保存・表示しない"
+ ],
+ "describe_only": [
+  "TYB の価格のまま払われたとした回収率",
+  "年別の点数",
+  "週ブロックの下限(感度)"
+ ],
+ "code_sha256": {
+  "scripts/roi_loop/v2_past/fit.py": "4aaedfe9d6a57f8e80762f59b328aea5922a1cf2cb5a25c02c49f69991632355",
+  "scripts/roi_loop/v2_past/score.py": "180c91fde776dfa1c07b7b8fab032f82c8c43ebeb2356aabfce3b795d63f6070",
+  "scripts/jrdb_archive200/refine_stable_search.py": "9825ac962aab26f66bffc81e695829b954b087e9e99406d40371383923cbdd10",
+  "scripts/jrdb_archive200/morning_model.py": "7ce8dda1477549d49cc8bc84ec5c22d82c853620805545c71922caba9ea3efbe"
+ },
+ "data_sha256": {
+  "artifacts/jrdb-morning-dataset/stable-goal-flat-long-window-20261205-v2/older-training.parquet": "f941081f6413a4276cdc9103231cf2df9baf3c501684620572ea7e304e4199c7",
+  "artifacts/jrdb-morning-dataset/purchase-volume-replay-20261205-v1/older-prices.parquet": "cc320e535bf5fed3f1d6933eaf0c880644ac58472af389f925ff4874c1566186",
+  "artifacts/jrdb-morning-dataset/stable-refinement300-20261130-v1/registration.json": "476833843ec90eca0cfc8aa80ad124cd1c28da037c1b68dfb1ffc01c82e45f5d"
+ },
+ "population_limit": "取消・除外・同着の除外には発走後に分かる情報が含まれる。合格は「取消・除外・3 着までの同着のないレース」という条件付きの母集団での結論。本番で使うなら「判断時点で取消・除外のあるレースは見送る」規則を併せて持つ(判断後の取消は防げない)。",
+ "failure_rules": [
+  "学習(fit old)は 1 回。予測とモデルの sha を fits.json に記録し、採点時に照合する。一致しなければ採点しない",
+  "購入 300 点未満は判定不能=NOT_ADOPTED。期間・条件を足して救わない",
+  "エラー・bootstrap 不能・年に購入 0 は NOT_ADOPTED(新しい回として登録し直すまで)",
+  "check(勝敗・払戻を読まない確認)の結果で期間・条件・判定を変えない"
+ ],
+ "codex_review": "2026-12-13 Codex レビュー 1 回: 母集団の事後除外の明記・着順空の扱い・予測 sha の照合・点数不足の規則・週ブロック感度・取得時刻の計算を反映"
+}
