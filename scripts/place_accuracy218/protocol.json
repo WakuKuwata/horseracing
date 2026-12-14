@@ -1,0 +1,65 @@
+{
+  "version": "place-accuracy-v1",
+  "frozen_at": "2026-12-14",
+  "scope": "Research on past data only. No production model, binding, database row or quality.json is changed, and the registered top2=FAIL verdict is not re-read.",
+  "targets": {
+    "win": "winner NLL; existing gates unchanged (eval contract v4, small-gains-v1)",
+    "top2": "all-horse raw BCE of the 2-or-better head",
+    "top3": "all-horse raw BCE of the 3-or-better head"
+  },
+  "metric": {
+    "primary": "ALL_HORSE_RAW_BCE",
+    "definition": "sum of per-horse binary cross entropy / starters over the window; probabilities are not normalised within a race",
+    "label": "result_status == finished and finish_order <= k (stopped / disqualified = 0)",
+    "population": "horseracing_training.source_exclusive180.runner._eligible (results known, whole field present, exactly one winner)",
+    "clip": 1e-15,
+    "through": "2026-11-08"
+  },
+  "baseline": {
+    "arm": "BASE",
+    "recipe": "registered place head of source_exclusive180: 77 columns, FIXED_PARAMS, 300 rounds, mean of 3 seeds, yearly walk-forward (train 2007..Y-1, predict Y)",
+    "parity": "BASE seeds 1..3 must equal the registered predictions exactly for every year and both heads"
+  },
+  "estimand": "expected BCE difference (candidate - baseline, negative = better) of the 3-seed training procedure; the registered seeds 1..3 alone are reported next to it",
+  "bundles": [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15]],
+  "windows": {"dev": [2019, 2023], "primary": [2024, 2026], "recent": [2026, 2026]},
+  "candidates": {
+    "C1": "100 columns = BASE + T2 mid-week workouts (17) + M1 stable entry / rest (6): the registered win100 recipe",
+    "C2": "112 columns = C1 + T1 final workout conditions (12): the production binary recipe",
+    "C3": "200 columns = C2 + S past-run JRDB ratings (30, lag 7 days) + K race-morning JRDB indices (58)"
+  },
+  "exploratory_only": {
+    "N2": "rescale top2 so that each race sums to 2 (cap 1). Already seen on 2020-2026, so it is reported but never submitted."
+  },
+  "screening": {
+    "window": "dev",
+    "seeds": [1, 2, 3],
+    "rule": "per head, submit the arm with the most negative pooled dev difference among arms whose pooled dev difference is < 0 and whose yearly difference is < 0 in at least 4 of the 5 dev years; if none qualifies, nothing is submitted for that head",
+    "max_submissions": 2,
+    "rounds": 1
+  },
+  "confirmation": {
+    "window": "primary",
+    "min_effect_delta": 0.0,
+    "one_sided_alpha": 0.00625,
+    "annual_budget": {
+      "max_submissions_per_year": 8,
+      "annual_one_sided_alpha": 0.05,
+      "shared_by": ["top2", "top3"],
+      "policy_ref": "specs/112-small-gain-adoption/policy.json (error budget allocated directly to the interval; no point-effect floor)"
+    },
+    "estimator": "mean over the 5 bundles of the seed-paired pooled BCE difference",
+    "interval": "race-day block bootstrap (b=20000, seed 20261214, days resampled identically for every bundle) of the bundle-mean daily differences at two-sided alpha 0.0125; each arm is widened by hypot with t(4, 1-0.00625) * SD(bundle differences) / sqrt(5)",
+    "rule": "CONFIRMED when the upper end of the total interval is < 0 and no guard is FAIL; guards that are INCONCLUSIVE are disclosed, not read as PASS"
+  },
+  "guards": {
+    "margin": 0.0005,
+    "three_way": "95% total interval of the difference: upper < margin = PASS, lower > margin = FAIL, otherwise INCONCLUSIVE",
+    "recent": "the 2026 rows alone",
+    "field_size": {"veto": ["5-7", "8+"], "reported_only": ["<=4"]},
+    "ece": "equal-mass 10 bins, mean over bundles on the primary window: candidate - baseline <= 0.001 and candidate < 0.05",
+    "order": "share of races where top2 <= top3 holds for every horse and registered win100 <= top2 holds for every horse (the other head is BASE unless submitted from the same arm): candidate >= baseline - 0.005"
+  },
+  "limits": {"max_fit_starts": 450, "parallel": 4},
+  "claims": "Every year was already read for the registered heads, so a pass means 'improved on already-read past data under a rule fixed before the candidate was scored', not an unseen confirmation. K (and revisions of S) are not proven to be the as-of version before 2026. Applying a pass to production is a separate decision (2027 model registration)."
+}

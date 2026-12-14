@@ -1,0 +1,88 @@
+{
+ "version": "place-accuracy-v1+order-win-v2",
+ "amends_protocol_sha": "afb0fa50ffebdb4b3379630ccf651fc0b22e82d920ced6ebe6e57e65e62e649e",
+ "frozen_at": "2026-12-15",
+ "decided_after": "Both v1 submissions (C3, top2 and top3) were NOT_CONFIRMED by the order guard alone, and the post-verdict diagnosis (order-diagnosis.json: against the conditional S+K half alone, BASE 0.38% / C3 0.12% of races violating) had been read. The user authorised this resubmission on 2026-12-15. It is a change made after seeing results, not a rule fixed before scoring.",
+ "changes": [
+  "guards.order.win: the win model the place heads are compared with"
+ ],
+ "unchanged": "metric, estimand, bundles, windows, candidates, the screening result, the confirmation rule and its one-sided alpha, every other guard and every threshold including the order threshold (candidate >= baseline - 0.005, each 3-seed bundle scored by race and the 5 bundles averaged); no new fit. run.py refuses the result unless everything outside the order guard equals the v1 verdict file.",
+ "arms": {
+  "top2": "C3",
+  "top3": "C3"
+ },
+ "guards": {
+  "order": {
+   "win": {
+    "what": "yearly past predictions of the blend recipe adopted in source-adoption201 (release-v1/promotion.json: weights win112 0.5 / winSK 0.5, no renormalisation): final-odds input, uncalibrated, 3 seeds. A proxy of the adopted recipe, not a replay of today's serving.",
+    "source": "0.5 x artifacts/jrdb-feature-probe182 C112 + 0.5 x artifacts/jrdb-loop-probe197 S+K per seed (jrdb_clr_probe192.evaluate.weighted_raw), then the mean over seeds (jrdb_feature_probe181.evaluate.ensemble); the same frame for every bundle",
+    "arm": "S+K",
+    "weights": {
+     "native112": 0.5,
+     "parent": 0.5
+    },
+    "seeds": [
+     1,
+     2,
+     3
+    ],
+    "renormalised": false,
+    "not_included": "later serving stages that need decision-time inputs: the early conditional head and market correction, sk_time_blend_policy (conditional weight 0.648 more than one hour before post) and jrdb_sk_market_calibration (power 1.045513). 2026 also has 15 seeds; they are not used so that every year is built the same way.",
+    "files": {
+     "artifacts/jrdb-feature-probe182/training/attempts/000016/fit/predictions.parquet": "e05947b3f57db04fc7e876964c8185d45d42f4826aa6fd2efcbc6ea8c55c6484",
+     "artifacts/jrdb-feature-probe182/training/attempts/000017/fit/predictions.parquet": "53c8c01898120892981c3ca6d9d20cd2e3a2e8bc2213fd75cc6165cc7a1361c3",
+     "artifacts/jrdb-feature-probe182/training/attempts/000018/fit/predictions.parquet": "2dc5ad28324b79cc520c316d859549c5662a3ad7035779def3057aa2a2b88d85",
+     "artifacts/jrdb-feature-probe182/training/attempts/000019/fit/predictions.parquet": "3eded8c4e68fb87395392ab8e95c8825c21656acf82695f2d66c55466699feea",
+     "artifacts/jrdb-feature-probe182/training/attempts/000020/fit/predictions.parquet": "5237ef73f73b62d0333b9a7ca334ae67b69898457461840afbd838162e17afed",
+     "artifacts/jrdb-feature-probe182/training/attempts/000021/fit/predictions.parquet": "2504759de8504efef4a31770f115234b09085a44fe8236570e6869337430e207",
+     "artifacts/jrdb-feature-probe182/training/attempts/000022/fit/predictions.parquet": "3037f38672d30f10fc4535573619eefd7993e9c4e69982841cd18dec5b20f15f",
+     "artifacts/jrdb-feature-probe182/training/attempts/000023/fit/predictions.parquet": "5aa214d839e339650a0511a7eab302ac7427de7a9617ca78707d7ccd092dae7c",
+     "artifacts/jrdb-feature-probe182/training/attempts/000024/fit/predictions.parquet": "a685c4b2eb0a15bc4281ead31e831dbbba460a12dd13a0637a698061b4fc7725",
+     "artifacts/jrdb-feature-probe182/training/completed/C112/year=2024/seed=1.json": "bfbadd20fd34ef04042cc0fe7a06d64650fcaa616da46e66ba71901171e73205",
+     "artifacts/jrdb-feature-probe182/training/completed/C112/year=2024/seed=2.json": "63d1085f8d8e2e1bd35c91c70ee08bdaa9bf8f5c5d518684e9ef8a7f384c2197",
+     "artifacts/jrdb-feature-probe182/training/completed/C112/year=2024/seed=3.json": "a7c00e272339e1e00af93e647fb26da4fbe9ed8564a4cb8f69e1168934e65c0b",
+     "artifacts/jrdb-feature-probe182/training/completed/C112/year=2025/seed=1.json": "2a93a6cc3ba138a6f779d790ed700f3917690808b58865055813ca0ac3612f86",
+     "artifacts/jrdb-feature-probe182/training/completed/C112/year=2025/seed=2.json": "dea6fb44e444bbe5e607f8820603e86f6f3d14ce856348a6c83a2a9ba12d333e",
+     "artifacts/jrdb-feature-probe182/training/completed/C112/year=2025/seed=3.json": "89664321cb810cc12d87003b445c3ebd72bfa4659813d4f21f86b327349612aa",
+     "artifacts/jrdb-feature-probe182/training/completed/C112/year=2026/seed=1.json": "4e947f0db0f8aadc4f146604d103defed382bf903f17cb81aa4e76de69da99fb",
+     "artifacts/jrdb-feature-probe182/training/completed/C112/year=2026/seed=2.json": "b28e7253e430c70b2d98300d888f2dd413087a9fc8f62c2bb7e20ca31c637fe0",
+     "artifacts/jrdb-feature-probe182/training/completed/C112/year=2026/seed=3.json": "8a5ae45a3229dab2d9f5173f3d1f6e61b4589244478d47b4928805462a6c7db7",
+     "artifacts/jrdb-loop-probe197/fits/S+K/year=2024/seed=1/predictions.parquet": "6211fdd7a0a980ff7110ead6ffcceb8de1134836f66658dbf4c5c5db7948ab4c",
+     "artifacts/jrdb-loop-probe197/fits/S+K/year=2024/seed=2/predictions.parquet": "874e37d3a87710e3ff066d598f53996ce68c5daba18e95bbbe373d2ff2b027c7",
+     "artifacts/jrdb-loop-probe197/fits/S+K/year=2024/seed=3/predictions.parquet": "faadcffb00a27c0d76b22d043aad136afccc8ea2a5993703caf1ad5ac0b746c5",
+     "artifacts/jrdb-loop-probe197/fits/S+K/year=2025/seed=1/predictions.parquet": "316da3394421c09b85cd47525ee7965a081f56d262f0ed46b5b76f014cda2c93",
+     "artifacts/jrdb-loop-probe197/fits/S+K/year=2025/seed=2/predictions.parquet": "cb4ab567dc97bd0482de346390bd3034bde240c0632b0501b08b7ce5ff910a61",
+     "artifacts/jrdb-loop-probe197/fits/S+K/year=2025/seed=3/predictions.parquet": "3ea6ac92ff02fef4d6b7c3e3c1c78ce6b237aea75b7b843c84408e8443e782c3",
+     "artifacts/jrdb-loop-probe197/fits/S+K/year=2026/seed=1/predictions.parquet": "f2bc0c2efbaec3f77ffa10790a0f5e2e4be9e277b5bfedba988131f43c5451ba",
+     "artifacts/jrdb-loop-probe197/fits/S+K/year=2026/seed=2/predictions.parquet": "7b0f23c69495523d7d0507ff07c01868d38847d08e5b9d52d2ad4f636a52b69c",
+     "artifacts/jrdb-loop-probe197/fits/S+K/year=2026/seed=3/predictions.parquet": "40603cb593ee6329cff29d88a4f324c19404dd866e84ae28865a1133f69f1680"
+    },
+    "code_when_fixed": {
+     "scripts/jrdb_loop_probe197/evaluate.py": "ba592019d6a155417d721d17a4f21f62ab691d062871958f9552696077b6c49c",
+     "scripts/jrdb_clr_probe192/evaluate.py": "a372475840006a764c66700673a8e5f4257dbf7c273f36a07ea5355ae6b9c35d",
+     "scripts/jrdb_feature_probe181/evaluate.py": "d3e8726e0ab3cc9498df6f8d21c621fd63a3b2d0116b8da99981ad08141beb61"
+    }
+   },
+   "rule": "as v1, against this win model for both sides: share of races where win <= top2 <= top3 holds for every horse (rows joined by key; missing, surplus, duplicated or non-finite rows are refused), candidate >= baseline - 0.005, baseline = BASE top2 with BASE top3"
+  }
+ },
+ "state_when_fixed": "row identity with the 218 rows had been checked (125,481 horses, 9,115 races, no missing or surplus key); no rate against this blended win model had been computed",
+ "submissions": {
+  "used_before": 2,
+  "this_amendment": {
+   "top2": 3,
+   "top3": 4
+  },
+  "annual_max": 8,
+  "note": "counted as two re-examinations. The BCE evidence is the v1 evidence reused (same fits, same bootstrap draws), not new or independent evidence. Re-running with identical inputs rewrites identical bytes and is not another submission. The annual alpha covers the BCE interval only, not the order guard or fitness for serving."
+ },
+ "prior_verdicts": {
+  "confirm-top2-C3.json": "2a642f29a1d2c3bc6c222ce84231d7787372430e5390d3f82de37bde4a1bac0d",
+  "confirm-top3-C3.json": "ffce302145c9200afba7d3c5f123dc01264d875ba2844670334a9ed75f8b112e"
+ },
+ "read_before": {
+  "screening.json": "f37ca670f6e0ecb21d2f970ce55df16941fc6cfe683b0feb74986fc662e52b9c",
+  "order-diagnosis.json": "6bd1bfb6db2a72136505cdd394af756a230cdbd641fce4215255f00f89aa57b7"
+ },
+ "claims": "A pass means: on past data that had all been read, the rule is met after the order guard was re-pointed, post hoc and with the user's approval, at the adopted win blend. The v1 verdicts stay on record as NOT_CONFIRMED. The order guard is read for both place heads from the same arm together; it says nothing about replacing one head alone. Not a claim about serving parity, a forward look (specs/112 is cited for the error-budget allocation only) or future performance. S / K as-of versions before 2026 remain unproven. Applying a pass to production is a separate decision."
+}
