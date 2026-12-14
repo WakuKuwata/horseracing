@@ -1,0 +1,27 @@
+{
+ "checked_at": "2026-12-14",
+ "days": 109,
+ "bit_identical_days": 107,
+ "horses_bit_identical": 46723,
+ "not_identical": {
+  "2025-12-13": {
+   "horses_live": 499,
+   "horses_table": 499,
+   "col_mismatch": {
+    "sex": 309
+   },
+   "raw_max_abs_diff": 0.09817348582653705,
+   "note": "研究の保存庫に BAC が 2 本(途中版と取り直しの完全版)。照合では後で取り直した完全版を使った"
+  },
+  "2025-12-14": {
+   "horses_live": 493,
+   "horses_table": 493,
+   "col_mismatch": {
+    "sex": 288
+   },
+   "raw_max_abs_diff": 0.10405491277508513,
+   "note": "研究の保存庫に BAC が 2 本(途中版と取り直しの完全版)。照合では後で取り直した完全版を使った"
+  }
+ },
+ "how": "scripts/roi_loop/limited/live.py の replay を 2025 年の TYB がある全開催日で実行(学習表の読み込みだけ 1 回にまとめた)"
+}

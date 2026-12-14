@@ -10,6 +10,8 @@ spec: specs/207-limited-display/spec.md。forward-v1 とはプロセス・ロッ
 - 夜: 公式単勝払戻で精算し、仮想記録(監視用)を更新する。前向きの結果では表示を止めない・変えない
   (採否・継続は過去データだけで決める。利用者が 2026-12-11〜13 に 3 回明言)。
 公開の前に、lock.json の期待 sha と現物を照合する。1 つでも違えば判断を書かず、状態を停止にする。
+入力の整合: 当日の UKC(性別の出どころ)が KYI の出走馬を 1 頭でも欠けば、朝の特徴を作らず状態を停止にする
+(2026-12-14 追加。欠けると性別が「不明」として黙って点数が出るため。普段は欠け 0 頭)。
 """
 from __future__ import annotations
 
@@ -126,13 +128,45 @@ def read_version(v: dict, day: dt.date) -> pd.DataFrame:
     return t.merge(wdf, on=["race_id", "horse_number"], how="left", validate="one_to_one")
 
 
+# ---------- 入力の整合 ----------
+def ukc_gap(day: dt.date) -> dict | None:
+    """当日の KYI の出走馬のうち、当日の UKC に無い頭数。KYI・UKC のどちらかが未着なら None(待つ)。"""
+    paths = {k: D.day_file(k, day) for k in ("KYI", "UKC")}
+    if not all(paths.values()):
+        return None
+    kyi = set(D.read_kyi_day(paths["KYI"], day).horse_id.dropna())
+    ukc = set(D.read_ukc_rows(paths["UKC"], day).horse_id.dropna())
+    return {"kyi": len(kyi), "missing": len(kyi - ukc), "kyi_path": str(paths["KYI"]), "ukc_path": str(paths["UKC"]),
+            "kyi_sha256": sha(paths["KYI"]), "ukc_sha256": sha(paths["UKC"])}
+
+
+def input_reasons(day: dt.date, root: Path) -> list[str]:
+    """朝の特徴を作る前の入力検査。凍結済み(morning.json あり)の日は再検査しない。"""
+    if (root / "morning.json").exists():
+        return []
+    g = ukc_gap(day)
+    if g is None:
+        return []
+    if g["kyi"] == 0:
+        return ["INPUT_KYI_EMPTY"]
+    if g["missing"]:
+        return [f"INPUT_UKC_INCOMPLETE:{g['missing']}/{g['kyi']}"]
+    return []
+
+
 # ---------- 朝 ----------
 def morning(day: dt.date, out: Path = OUT) -> dict:
     man = L.manifest()
     J.require(day.year == man["predict_year"], f"PREDICT_YEAR_MISMATCH:{man['predict_year']}")
     root = out / day.isoformat()
+    J.require(not (root / "morning.json").exists(), "MORNING_ALREADY_FROZEN")  # 判断済みの日を上書きしない
     root.mkdir(parents=True, exist_ok=True)
+    gap = ukc_gap(day)
+    J.require(gap is not None and gap["kyi"] > 0, "INPUT_KYI_OR_UKC_MISSING")
+    J.require(gap["missing"] == 0, f"INPUT_UKC_INCOMPLETE:{gap['missing']}/{gap['kyi']}")
     feats = L.main_features(day, cut_history=CUT_HISTORY)
+    J.require(ukc_gap(day) == gap, "INPUT_CHANGED_DURING_MORNING")  # 検査と特徴の生成が同じ版を読んだこと
+    J.require(len(feats) > 0 and feats.sex.notna().all(), f"INPUT_SEX_MISSING:{int(feats.sex.isna().sum())}")
     hist, info = L.history_for(day)
     hist = hist[hist.race_date < pd.Timestamp(day)]
     hist = hist[hist.horse_id.isin(feats.horse_id)].sort_values(["horse_id", "race_date", "race_id"])
@@ -146,7 +180,8 @@ def morning(day: dt.date, out: Path = OUT) -> dict:
     prior5.to_parquet(root / "prior5.parquet", index=False)
     row = {"date": day.isoformat(), "at": now_jst().isoformat(timespec="seconds"),
            "features_sha256": sha(root / "features.parquet"), "prior5_sha256": sha(root / "prior5.parquet"),
-           "horses": int(len(feats)), "history": info, "manifest_sha256": sha(L.MANIFEST)}
+           "horses": int(len(feats)), "history": info, "manifest_sha256": sha(L.MANIFEST),
+           "inputs": {k: gap[k] for k in ("kyi_path", "kyi_sha256", "ukc_path", "ukc_sha256", "kyi")}}
     _write_atomic(root / "morning.json", row)
     return row
 
@@ -335,11 +370,13 @@ def cycle(now: dt.datetime | None = None, out: Path = OUT) -> dict:
 def _cycle(now: dt.datetime, out: Path) -> dict:
     day = now.date()
     did = {}
+    root = out / day.isoformat()
     reasons = integrity()
+    if not reasons:
+        reasons = input_reasons(day, root)  # 最初の状態を書く前に入力も検査する(表示が一瞬戻らないように)
     rec = record(out)
     # 判断の前に表示の可否を確定する(整合違反なら判断を書かない)
     st = state(out, reasons, rec, now)
-    root = out / day.isoformat()
     try:
         if st["display"]:
             if not (root / "morning.json").exists() and all(D.day_file(k, day) for k in ("KYI", "BAC", "UKC")):

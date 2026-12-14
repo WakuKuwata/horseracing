@@ -174,3 +174,92 @@ def test_matrix_rejects_unknown_category():
         L.matrix(feats, w, man)
     feats["sex"] = ["牝"]
     assert L.matrix(feats, w, man).sex.iloc[0] == 1
+
+
+# ---------- 入力の整合(UKC の欠け・2026-12-14) ----------
+def _gap(missing, kyi=10):
+    return {"kyi": kyi, "missing": missing, "kyi_path": "k", "kyi_sha256": "a", "ukc_path": "u", "ukc_sha256": "b"}
+
+
+def test_ukc_gap_counts_kyi_horses_missing_from_ukc(monkeypatch):
+    monkeypatch.setattr(RN.D, "day_file", lambda k, d: Path(f"/x/{k}"))
+    monkeypatch.setattr(RN.D, "read_kyi_day", lambda p, d: pd.DataFrame({"horse_id": ["a", "b", "c", None]}))
+    monkeypatch.setattr(RN.D, "read_ukc_rows", lambda p, d: pd.DataFrame({"horse_id": ["a", "z"]}))
+    monkeypatch.setattr(RN, "sha", lambda p: "s")
+    g = RN.ukc_gap(dt.date(2026, 12, 19))
+    assert (g["kyi"], g["missing"]) == (3, 2)
+    monkeypatch.setattr(RN.D, "day_file", lambda k, d: None if k == "UKC" else Path("/x/KYI"))
+    assert RN.ukc_gap(dt.date(2026, 12, 19)) is None  # 未着は待つ(停止しない)
+
+
+@pytest.mark.parametrize("gap,want", [(None, []), (_gap(0), []), (_gap(1), ["INPUT_UKC_INCOMPLETE:1/10"]),
+                                      (_gap(0, kyi=0), ["INPUT_KYI_EMPTY"])])
+def test_input_reasons(tmp_path, monkeypatch, gap, want):
+    monkeypatch.setattr(RN, "ukc_gap", lambda d: gap)
+    assert RN.input_reasons(dt.date(2026, 12, 19), tmp_path) == want
+
+
+def test_input_reasons_skip_frozen_day(tmp_path, monkeypatch):
+    (tmp_path / "morning.json").write_text("{}")
+    monkeypatch.setattr(RN, "ukc_gap", lambda d: _gap(5))
+    assert RN.input_reasons(dt.date(2026, 12, 19), tmp_path) == []  # 凍結後に原本が変わっても再検査しない
+
+
+def test_cycle_incomplete_ukc_never_displays_and_skips_morning(tmp_path, monkeypatch):
+    now = dt.datetime(2026, 12, 19, 8, 0, tzinfo=RN.JST)
+    RN.state(tmp_path, [], RN.record(tmp_path), now - dt.timedelta(minutes=1))  # 直前は表示可
+    seen = []
+    real_state = RN.state
+    monkeypatch.setattr(RN, "state", lambda *a, **k: seen.append(real_state(*a, **k)) or seen[-1])
+    monkeypatch.setattr(RN, "integrity", lambda: [])
+    monkeypatch.setattr(RN, "ukc_gap", lambda d: _gap(3))
+    monkeypatch.setattr(RN.D, "day_file", lambda k, d: Path("/x"))
+    monkeypatch.setattr(RN, "morning", lambda *a, **k: pytest.fail("morning must not run"))
+    r = RN.cycle(now, tmp_path)
+    assert r["display"] is False and r["integrity"] == ["INPUT_UKC_INCOMPLETE:3/10"]
+    assert seen and all(s["display"] is False for s in seen)  # 途中で一瞬でも表示可を書かない
+    assert not (tmp_path / "2026-12-19" / "morning.json").exists()
+
+
+def test_cycle_complete_ukc_runs_morning(tmp_path, monkeypatch):
+    now = dt.datetime(2026, 12, 19, 8, 0, tzinfo=RN.JST)
+    called = []
+    monkeypatch.setattr(RN, "integrity", lambda: [])
+    monkeypatch.setattr(RN, "ukc_gap", lambda d: _gap(0))
+    monkeypatch.setattr(RN.D, "day_file", lambda k, d: Path("/x"))
+    monkeypatch.setattr(RN, "morning", lambda d, out: called.append(d) or {"horses": 10})
+    r = RN.cycle(now, tmp_path)
+    assert r["display"] is True and called == [now.date()]
+
+
+def test_morning_refuses_incomplete_ukc_before_features(tmp_path, monkeypatch):
+    monkeypatch.setattr(RN, "ukc_gap", lambda d: _gap(1))
+    monkeypatch.setattr(RN.L, "main_features", lambda *a, **k: pytest.fail("features must not be built"))
+    with pytest.raises(ValueError, match="INPUT_UKC_INCOMPLETE"):
+        RN.morning(dt.date(2026, 12, 19), tmp_path)
+    assert not (tmp_path / "2026-12-19" / "morning.json").exists()
+
+
+def test_morning_refuses_missing_sex(tmp_path, monkeypatch):
+    monkeypatch.setattr(RN, "ukc_gap", lambda d: _gap(0))
+    monkeypatch.setattr(RN.L, "main_features", lambda *a, **k: pd.DataFrame({"horse_id": ["a", "b"], "sex": ["牝", None]}))
+    with pytest.raises(ValueError, match="INPUT_SEX_MISSING:1"):
+        RN.morning(dt.date(2026, 12, 19), tmp_path)
+    assert not (tmp_path / "2026-12-19" / "morning.json").exists()
+
+
+def test_morning_refuses_input_changed_during_build(tmp_path, monkeypatch):
+    gaps = iter([_gap(0), {**_gap(0), "ukc_sha256": "changed"}])
+    monkeypatch.setattr(RN, "ukc_gap", lambda d: next(gaps))
+    monkeypatch.setattr(RN.L, "main_features", lambda *a, **k: pd.DataFrame({"horse_id": ["a"], "sex": ["牝"]}))
+    with pytest.raises(ValueError, match="INPUT_CHANGED_DURING_MORNING"):
+        RN.morning(dt.date(2026, 12, 19), tmp_path)
+
+
+def test_morning_refuses_to_overwrite_frozen_day(tmp_path, monkeypatch):
+    root = tmp_path / "2026-12-19"
+    root.mkdir()
+    (root / "morning.json").write_text("{}")
+    monkeypatch.setattr(RN, "ukc_gap", lambda d: pytest.fail("must refuse first"))
+    with pytest.raises(ValueError, match="MORNING_ALREADY_FROZEN"):
+        RN.morning(dt.date(2026, 12, 19), tmp_path)
