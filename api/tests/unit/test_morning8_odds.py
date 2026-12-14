@@ -44,3 +44,10 @@ def test_missing_snapshot_reports_status_without_writing_database(tmp_path,monke
  p=tmp_path/'artifacts/source-exclusive180/morning8'/str(DAY)/'odds-status.json';p.parent.mkdir(parents=True,exist_ok=True)
  v={'day':str(DAY),'races':{RID:{'status':'CURRENT_ODDS_UNAVAILABLE','reason':'PREVIOUS_DAY_FINAL'}}};p.write_text(json.dumps({**v,'status_sha':m.C.digest(v)}))
  assert m.read_snapshot(RACE,now=POST).reason=='PREVIOUS_DAY_FINAL'
+
+def test_duplicate_horse_or_number_fails_closed(tmp_path,monkeypatch):
+ monkeypatch.setattr(m,'ROOT',tmp_path)
+ v=body();v['rows'][1]['horse_id']=v['rows'][0]['horse_id'];write(tmp_path,v)
+ assert m.read_snapshot(RACE,now=POST).reason=='invalid_snapshot'
+ v=body();v['rows'][1]['horse_number']=v['rows'][0]['horse_number'];write(tmp_path,v)
+ assert m.read_snapshot(RACE,now=POST).reason=='invalid_snapshot'

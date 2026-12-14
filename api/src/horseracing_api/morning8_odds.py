@@ -75,7 +75,7 @@ def read_snapshot(race, *, now=None):
         for row in data['rows']:
             horse,n,state=row['horse_id'],row['horse_number'],row['entry_status']
             if not isinstance(horse,str) or not HORSE_ID.fullmatch(horse) or type(n) is not int or not 1<=n<=18 or horse in horses or n in numbers or state not in ('started','cancelled','excluded'):raise ValueError('field')
-            horses.add(horse);numbers.add(n)
+            horses|={horse};numbers|={n}
             win=_number(row['win_odds']);lo=_number(row['place_low']);hi=_number(row['place_high'])
             if lo is None or hi is None or lo>hi:lo=hi=None
             weight=row.get('weight');diff=row.get('weight_diff');jockey=row.get('jockey_weight')
