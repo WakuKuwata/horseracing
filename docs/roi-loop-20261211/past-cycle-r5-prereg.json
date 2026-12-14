@@ -1,0 +1,85 @@
+{
+ "round": 5,
+ "registered_at": "2026-12-14",
+ "alpha": 0.0016666666666666668,
+ "alpha_rule": "α_r = 0.05/(r(r+1))(past-cycle-protocol.md)。第 1〜4 回で 0.05・0.0083・0.0042・0.0025 を使った。この配分は回の数に対する補正で、12/05 の研究で約 100 通りから条件を選んだことの補正にはならない",
+ "question": "本番の土台 v2 と今の単勝購入条件を、画面と同じ判断時点(発走 15〜5 分前の TYB)で、条件選びに使っていない過去期間に当てるとどうなるか(利用者選択「第 5 回で採点」・2026-12-14)",
+ "decided_before_outcomes": "勝敗・払戻を読まない確認で、購入は 245 点(1,218 レース・2010〜2017 年)と分かっている。事前の規則(300 点未満は NOT_ADOPTED)により、判定は『証拠不足による NOT_ADOPTED』で確定している。これは『利益がない』という結論ではない。数字は記述として残す。主判定と補助を満たしても採用しない",
+ "candidates": 1,
+ "model": {
+  "recipe": "第 4 回と同じ(refine_stable_search._fit・pace_and_workout・reference_residual・deep・seed 20261130・1 本・起点 2007・年 Y は 2007..Y−2 で学習・Y−1 で温度)",
+  "years_2010_2015": "第 4 回の予測をそのまま使う(fits.json の sha で照合)",
+  "years_2016_2017": "旧期間の表(2007〜2015)と現行の表(2016〜2017)をつないで作る(fit_r5.py)。2016 年は 2 つの作り方で 73 列一致の証跡あり。つないだ表で 2015 年を作り直し、第 4 回の予測と 45,596 頭で差 0.0 を確認済み。2017 年の接続(温度は 2016 年の現行表)は別の一致確認がない"
+ },
+ "years": [
+  2010,
+  2011,
+  2012,
+  2013,
+  2014,
+  2015,
+  2016,
+  2017
+ ],
+ "excluded_periods": "2018〜2026 年(この条件を選んだ期間)",
+ "price": {
+  "source": "JRDB TYB 年度パックの単勝(older-prices.parquet)",
+  "slot": "t15 = 発走予定時刻(BAC・事前公表)− TYB データ時刻(分単位)が 5 分超〜15 分以下。画面の判断窓 [発走−15 分, 発走−5 分) と同じ",
+  "lead_counts": "15 分 655・14 分 325・13 分 139・12 分以下 121(勝敗非参照で確認済み)",
+  "one_slot_per_race": "各レースは TYB の時点を 1 つだけ持つ(t15 か t30 など)"
+ },
+ "population": "平地・2010〜2017 年・v2 の予測があり、t15 の TYB が出走全馬そろい、全頭のオッズ > 0・horse_id 一致のレース(1,218 レース)。t15 の価格がある 1,240 レースのうち 22 レースは予測がない(障害戦・3 着までの同着)ため外れる。価格表は取消・除外(SED 異常コード 1・2)のあるレース・TYB 取消フラグのあるレース・BAC の発走時刻と食い違うレースを落としている(第 4 回と同じ)。競走中止は除かず、着外=不的中として精算",
+ "capture_bias": "t15 の価格は一部のレースにだけある(2010〜2017 年の価格付き 23,321 レース中 1,240)。捕捉率はレース番号で大きく違う(2R 15.2%・5R 12.8%・3R 7.9%・9〜11R 0.6〜1.2%)、発走 10 時台 11.2%・12 時台 10.2%・14〜15 時台 0.6〜1.3%、場では 04 が 11.2%・09 が 1.4%、8 月 10.1%。t15 が 50% 以上の日はない。遅く取れた理由は分からない(取得ログなし)。結論は『当時 t15 が保存されたレース群』に限られ、午前の未勝利戦などに偏る。日・週ブロックの再標本化はこの偏りを補正しない",
+ "rule": {
+  "ev": "p × O > 1.20(等号なし・O は t15 の TYB 単勝)",
+  "model_rank": "1 + p がより高い馬の数 ≤ 3(同値は同順位=rank min)",
+  "gap": "人気順位(1 + O がより低い馬の数・同じ t15 の TYB)− モデル順位 ≥ 3",
+  "stake": "100 円",
+  "settle": "JRDB HJC の公式単勝払戻(合計受取額 ÷ 合計購入額。年別回収率の単純平均ではない)"
+ },
+ "main": "開催日ブロックの復元抽出(10,000 回・seed 20261213)で studentized 下限 = ROI − crit × se(se は復元 ROI の標準偏差 ddof=1、crit は (boot − ROI)/se の上側 1−α 分位点)。復元に非有限値やゼロ se があればエラー=NOT_ADOPTED。週ブロック(月曜始まり)は感度として併記",
+ "aux": [
+  "8 年中 5 年以上で > 1.0(購入 0 の年は > 1.0 に数えない)",
+  "2015〜2017 年 > 1.0",
+  "払戻上位 10 点を 0 にして(購入額は残す)> 1.0"
+ ],
+ "aux_note": "補助は頑健性の確認で、独立の証拠ではなく、採用を救わない",
+ "verdict": "300 点未満のため NOT_ADOPTED(証拠不足)で確定。300 点以上だった場合のみ、主判定と補助をすべて満たせば ADOPT_LIMITED。採点は 1 回だけ。結果を見てから期間・条件・判定を変えるなら新しい回",
+ "describe_only": [
+  "回収率・的中数・開催日数・年別の点数と回収率",
+  "払戻上位 10 点を 0 にした回収率と週ブロック下限",
+  "TYB の価格のまま払われた仮想の回収率(公式精算との差の記述)",
+  "同じレースで全馬に 100 円ずつ買った回収率(このレース群の目安)",
+  "購入馬の平均 TYB オッズ"
+ ],
+ "interpretation_limits": [
+  "第 4 回(t30)とはレースが違うので、t15−t30 の差を『判断時刻を変えた効果』とは解釈しない",
+  "未使用の t15 は第 1・3・4 回と同じ日・同じ期間を共有するため、完全に独立した確認ではない",
+  "約 250 点では片側 99.83% の下限は不安定。反復を増やしても少標本は解消しない",
+  "2016・2017 年の特徴量が当時利用可能だったことは、作り方の証跡(73 列一致)以上には確認していない"
+ ],
+ "known_limits": [
+  "v24 そのものではない",
+  "t15 の古い年の捕捉の偏り(capture_bias)",
+  "取消・除外・3 着までの同着の除外には発走後に分かる情報が含まれる"
+ ],
+ "code_sha256": {
+  "scripts/roi_loop/v2_past/fit.py": "4aaedfe9d6a57f8e80762f59b328aea5922a1cf2cb5a25c02c49f69991632355",
+  "scripts/roi_loop/v2_past/fit_r5.py": "b40b8c29fb4e9800a5b10b3ad2747421464ba2cb3d171c4a2763b8843dd75331",
+  "scripts/roi_loop/v2_past/score.py": "180c91fde776dfa1c07b7b8fab032f82c8c43ebeb2356aabfce3b795d63f6070",
+  "scripts/roi_loop/v2_past/score_r5.py": "0bd7c88392bfa5bf7432385a406a66df4837d7f29751dd0f0592bcd518d54696",
+  "scripts/jrdb_archive200/refine_stable_search.py": "9825ac962aab26f66bffc81e695829b954b087e9e99406d40371383923cbdd10",
+  "scripts/jrdb_archive200/morning_model.py": "7ce8dda1477549d49cc8bc84ec5c22d82c853620805545c71922caba9ea3efbe"
+ },
+ "data_sha256": {
+  "artifacts/jrdb-morning-dataset/stable-goal-flat-long-window-20261205-v2/older-training.parquet": "f941081f6413a4276cdc9103231cf2df9baf3c501684620572ea7e304e4199c7",
+  "artifacts/jrdb-morning-dataset/stable-goal-flat-long-window-20261205-v2/projection-audit.json": "c3e009edc0279f4b102642fd1006e7efcbe48f7deb52d604b8dceb576466209a",
+  "artifacts/jrdb-morning-dataset/stable-refinement300-20261130-v1/features.parquet": "4bfafc1c6ec468e6ff4df2a84a9ff03dcf468dbb0dca0306e8498b62cc433edd",
+  "artifacts/jrdb-morning-dataset/stable-refinement300-20261130-v1/registration.json": "476833843ec90eca0cfc8aa80ad124cd1c28da037c1b68dfb1ffc01c82e45f5d",
+  "artifacts/jrdb-morning-dataset/purchase-volume-replay-20261205-v1/older-prices.parquet": "cc320e535bf5fed3f1d6933eaf0c880644ac58472af389f925ff4874c1566186",
+  "artifacts/jrdb-morning-dataset/purchase-volume-replay-20261205-v1/older-price-evidence.parquet": "12d4478fd2088a2e0c843ef7b0335d996d71be77a136563866959ca4b945a213",
+  "artifacts/roi_loop/v2_past/fits.json": "50c44a221abc6beee31355e3498bd107d0d363c0601c543da4d19b830ae556c4",
+  "artifacts/roi_loop/v2_past/fits-r5.json": "9b960db65300437e8ea3765d64753a918e61dab33c6cf582fedc553181178b16"
+ },
+ "codex_review": "2026-12-14 Codex レビュー 1 回(13 項目): 証拠不足の不採用と『利益なし』の区別・競走中止を除かないこと(確認済み)・発走予定時刻基準の lead と分単位の明記・捕捉率の表(勝敗非参照)・結論を保存されたレース群に限定・α の配分と独立性の限界・計算仕様(合計受取/合計購入・同順位・購入 0 年・上位 10 点で購入額を残す)・t15−t30 を時刻変更の効果としない・TYB 価格精算は仮想値、を反映。代替案①(採点せず監査だけで終える)は利用者が採点を選んだため採らない。代替案②(過去原本から t15 を系統的に復元する別研究)は今回は行わない"
+}

@@ -263,8 +263,8 @@ PY
 ### 残っていること
 
 - **v24そのものの判定**。全段を2016年以前に作り直すには、数週間かかる。
-- **発走15〜5分前判断での判定**。過去にその時点の価格がほとんどない。
+- **発走15〜5分前判断での判定**。第5回(2026年12月14日)で、条件選びに使っていない2010〜2017年の15分前の価格(1,218レース・245点)に当てた。回収率101.0%、下限39.6%で、300点未満のため不採用(証拠不足)。年別は52〜162%とばらつく。払戻上位10点を0にすると44.6%。15分前の価格が残っているのは午前の未勝利戦などに偏ったレースだけで、これ以上は過去データで判定できない。詳しくは [past-cycle-protocol.md](../roi-loop-20261211/past-cycle-protocol.md) の第5回。
 - **群ごとの寄与**。展開・脚質、距離変更、TYBの直前情報は、群ごとの寄与を測っていない。TYBの直前情報は、学習量が足りず判定不能だった。
 - **KYIの版**。当時配信された版かどうかは未証明。後日の改訂によるリークの兆候は見えていない。
 
-再計算は `scripts/roi_loop/v2_past/fit.py` と `score.py` で行う。事前登録と結果は `docs/roi-loop-20261211/past-cycle-r4-prereg.json` と `past-cycle-r4.json` にあり、両方の sha は台帳ブランチ `forward-v1-ledger` にある。
+再計算は `scripts/roi_loop/v2_past/fit.py` と `score.py`(第5回は `fit_r5.py` と `score_r5.py`)で行う。事前登録と結果は `docs/roi-loop-20261211/past-cycle-r4-prereg.json` と `past-cycle-r4.json`(第5回は `past-cycle-r5-prereg.json` と `past-cycle-r5.json`)にあり、両方の sha は台帳ブランチ `forward-v1-ledger` にある。
