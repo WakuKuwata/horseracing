@@ -102,6 +102,14 @@ function EveForecastContent({
             )}
           </div>
           <p className="note">前日時点のJRDB出馬表と履歴を使った暫定の1着率です。</p>
+          <p className="note" data-testid="eve-model-note">
+            当日の自動予測とは別のモデル(単勝のみ)で計算しているため、当日は数字が変わります。
+          </p>
+          {onEve && !saved && (
+            <p className="note" data-testid="eve-auto-schedule">
+              平地レースの前日予測は 19:00・20:00・21:30 に自動で計算します。
+            </p>
+          )}
           <div aria-live="polite">
             {onEve && paused && <p className="note">データ更新は一時停止中です。</p>}
             {forecast.isLoading && <p className="note">前日予測を読み込み中…</p>}

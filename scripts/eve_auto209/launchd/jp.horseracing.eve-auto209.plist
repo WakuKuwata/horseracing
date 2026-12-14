@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>jp.horseracing.eve-auto209</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/kuwatawaku/workspace/horseracing/live/.venv/bin/python</string>
+    <string>-m</string>
+    <string>scripts.eve_auto209.run</string>
+    <string>--send</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/kuwatawaku/workspace/horseracing</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HORSERACING_SOURCE180_DATABASE_PROFILE</key>
+    <string>/Users/kuwatawaku/workspace/horseracing/artifacts/source-exclusive180/private/operations.env</string>
+    <key>HORSERACING_SOURCE_POLICY_PATH</key>
+    <string>/Users/kuwatawaku/workspace/horseracing/config/source-operations.json</string>
+    <key>HORSERACING_SOURCE180_MODEL_CONFIG</key>
+    <string>/Users/kuwatawaku/workspace/horseracing/config/source-exclusive-model180.json</string>
+    <key>PYTHONDONTWRITEBYTECODE</key>
+    <string>1</string>
+    <key>PYTHONUNBUFFERED</key>
+    <string>1</string>
+  </dict>
+  <!-- first 19:00 / retry 20:00 (+20:30 if a long first skipped it) / update 21:30 (+22:30, 23:00).
+       Extra fires are harmless: the state file decides what is still due; rounds end by 23:30. -->
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Hour</key><integer>19</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>20</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>20</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Hour</key><integer>21</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Hour</key><integer>23</integer><key>Minute</key><integer>0</integer></dict>
+  </array>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>Nice</key>
+  <integer>10</integer>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StandardOutPath</key>
+  <string>/Users/kuwatawaku/workspace/horseracing/artifacts/eve-auto209/launchd/stdout.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/kuwatawaku/workspace/horseracing/artifacts/eve-auto209/launchd/stderr.log</string>
+</dict>
+</plist>

@@ -126,6 +126,26 @@ describe("EveForecastPanel", () => {
     expect(screen.getByText(/JRA前日オッズで計算/)).toHaveTextContent("22:33");
   });
 
+  it("explains the different model and the automatic schedule only while nothing is saved on the eve", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-28T10:30:00Z"));
+    let saved = false;
+    server.use(
+      http.get("*/ops/v1/status", () => HttpResponse.json({ collection_paused: false })),
+      http.get(READ, () => HttpResponse.json(saved ? ready : { status: "unavailable", reason: "not_saved" })),
+    );
+    const first = renderWithProviders(entriesWithEve());
+    expect(await screen.findByText("前日予測は未計算です。")).toBeInTheDocument();
+    expect(screen.getByTestId("eve-model-note")).toHaveTextContent("当日の自動予測とは別のモデル(単勝のみ)");
+    expect(screen.getByTestId("eve-auto-schedule")).toHaveTextContent("19:00・20:00・21:30");
+    first.unmount();
+
+    saved = true;
+    renderWithProviders(entriesWithEve());
+    expect(await screen.findByText(/JRA前日オッズで計算/)).toBeInTheDocument();
+    expect(screen.getByTestId("eve-model-note")).toBeInTheDocument();
+    expect(screen.queryByTestId("eve-auto-schedule")).not.toBeInTheDocument();
+  });
+
   it("keeps the saved JRDB reference preview available on race day without showing JRA prices", async () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-28T15:00:00Z"));
     server.use(
