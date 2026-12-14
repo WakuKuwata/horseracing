@@ -15,3 +15,4 @@
 {"alpha": 0.0025, "at": "2026-12-13T17:33:24+09:00", "kind": "past_cycle_prereg", "prereg_sha256": "7605079d98c942a6327b2cc0c4e14c032725738414225fa5166da9037a6b1993", "round": 4}
 {"at": "2026-12-13T17:34:34+09:00", "kind": "past_cycle_result", "result_sha256": "5d88387a41b87797220b3ac5ee14fa4f8006f85a745876a13a17d791c1e0f51f", "round": 4, "verdict": "NOT_ADOPTED"}
 {"at": "2026-12-13T21:01:58+09:00", "date": "2026-12-13", "kind": "settle", "settle_sha256": "d90729cc6379f96bcd7b6ae3cfe250b5b32d7874c5f2b5039615c9249b81a0b8", "settled_new": 36, "unsettled": 0, "version": "forward-v1"}
+{"alpha": 0.0016666666666666668, "at": "2026-12-14T09:08:52+09:00", "kind": "past_cycle_prereg", "prereg_sha256": "b4b61aeff2cb125173fa9860865a02031db08c5f8be3c747f804c9be9207f79f", "round": 5}
