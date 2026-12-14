@@ -22,11 +22,12 @@ sys.path.insert(0, str(HERE.parents[0] / "forward"))
 sys.path.insert(0, str(HERE.parents[0]))
 sys.path.insert(0, str(HERE))
 import daily as D  # noqa: E402
-import table as T  # noqa: E402
+import years as Y  # noqa: E402
 
 J = D.J
 ROOT = D.ROOT
-MANIFEST = ROOT / "docs/roi-loop-20261211/limited-v1.json"
+FIRST = Y.staged(Y.FIRST)  # 2026 年の束(引数を省いたときの既定)
+MANIFEST = FIRST.manifest
 W = ["weight", "weight_diff", "w_dev5", "w_rate"]
 
 
@@ -34,8 +35,8 @@ def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def manifest() -> dict:
-    return json.loads(MANIFEST.read_text())
+def manifest(b: Y.Bundle | None = None) -> dict:
+    return json.loads((b or FIRST).manifest.read_text())
 
 
 # ---------- TYB の体重 ----------
@@ -69,18 +70,18 @@ def population(h: pd.DataFrame) -> pd.DataFrame:
     return h[(wins >= 1) & (n_all >= 5)]
 
 
-_HIST: pd.DataFrame | None = None
+_HIST: dict[Path, pd.DataFrame] = {}
 
 
-def weight_history() -> pd.DataFrame:
-    """学習表(〜2025)の母集団の体重(300〜700 の外は NaN)。2026 年分は継ぎ足し(add_history)で入れる。"""
-    global _HIST
-    if _HIST is None:
-        h = pd.read_parquet(T.OUT / "horses.parquet", columns=["race_id", "horse_id", "race_date", "odds", "win_payout", "weight"])
+def weight_history(b: Y.Bundle | None = None) -> pd.DataFrame:
+    """学習表(〜束の table_end)の母集団の体重(300〜700 の外は NaN)。その後は継ぎ足し(history_for)で入れる。キャッシュは表ごと。"""
+    b = b or FIRST
+    if b.table not in _HIST:
+        h = pd.read_parquet(b.table / "horses.parquet", columns=["race_id", "horse_id", "race_date", "odds", "win_payout", "weight"])
         h = population(h)
         h = h.assign(weight=h.weight.where(h.weight.between(300, 700)))[["race_id", "horse_id", "race_date", "weight"]]
-        _HIST = h.reset_index(drop=True)
-    return _HIST
+        _HIST[b.table] = h.reset_index(drop=True)
+    return _HIST[b.table]
 
 
 DSN = "postgresql://aiuma:aiuma@localhost:15432/horseracing"
@@ -135,9 +136,11 @@ def sed_history(files: list[tuple[dt.date, Path]]) -> pd.DataFrame:
     return h[["race_id", "horse_id", "race_date", "weight"]].reset_index(drop=True)
 
 
-def history_for(day: dt.date, table_end: dt.date = dt.date(2025, 12, 31)) -> tuple[pd.DataFrame, dict]:
-    """学習表(〜table_end)+ SED(研究の保存庫・正式 SED)+ DB(SED がまだ無い日だけ)。履歴は当日より前。"""
-    t = weight_history()
+def history_for(day: dt.date, table_end: dt.date | None = None, b: Y.Bundle | None = None) -> tuple[pd.DataFrame, dict]:
+    """学習表(〜table_end・既定は束の table_end)+ SED(研究の保存庫・正式 SED)+ DB(SED がまだ無い日だけ)。履歴は当日より前。"""
+    b = b or FIRST
+    table_end = table_end or b.table_end
+    t = weight_history(b)
     t = t[t.race_date <= pd.Timestamp(table_end)]
     start, end = table_end + dt.timedelta(days=1), day - dt.timedelta(days=1)
     info = {"table_end": str(table_end), "sed_days": [], "db_days": []}
@@ -183,24 +186,25 @@ def w4(target: pd.DataFrame, day: dt.date, history: pd.DataFrame) -> pd.DataFram
 
 
 # ---------- 主の列 ----------
-_BASE: pd.DataFrame | None = None
+_BASE: dict[Path, pd.DataFrame] = {}
 
 
-def base_rows() -> pd.DataFrame:
-    global _BASE
-    if _BASE is None:
-        _BASE = pd.read_parquet(T.OUT / "base_1999.parquet", columns=D.B_COLUMNS)
-    return _BASE
+def base_rows(b: Y.Bundle | None = None) -> pd.DataFrame:
+    b = b or FIRST
+    if b.table not in _BASE:
+        _BASE[b.table] = pd.read_parquet(b.table / "base_1999.parquet", columns=D.B_COLUMNS)
+    return _BASE[b.table]
 
 
-PEDIGREE = T.OUT / "ukc_pedigree_1999.parquet"  # 学習の B と同じ(1999〜2026-11-08 の UKC の最後の記録)
+PEDIGREE = FIRST.pedigree  # 学習の B と同じ(1999〜束の ukc_window_end の UKC の最後の記録)
 
 
-def main_features(day: dt.date, cut_history: dt.date) -> pd.DataFrame:
-    """cut_history: 学習表の履歴をこの日より前で切り、その後〜7 日前は SED から作る(本番は 2026-01-01)。
+def main_features(day: dt.date, cut_history: dt.date | None = None, b: Y.Bundle | None = None) -> pd.DataFrame:
+    """cut_history: 学習表の履歴をこの日より前で切り、その後〜7 日前は SED から作る(既定は束の cut_history)。
     血統表は 1999 年からの UKC(研究の ukc_pedigree は 2007 年からで、古い馬の血統が欠ける)。"""
-    D.UKC_PEDIGREE = PEDIGREE
-    res = D.assemble(day, rows=base_rows(), cut_history=cut_history)
+    b = b or FIRST
+    D.UKC_PEDIGREE = b.pedigree
+    res = D.assemble(day, rows=base_rows(b), cut_history=cut_history or b.cut_history)
     return res["features"]
 
 
@@ -225,11 +229,13 @@ def matrix(feats: pd.DataFrame, wcols: pd.DataFrame, man: dict) -> pd.DataFrame:
     return out
 
 
-def raw_scores(x: pd.DataFrame, man: dict) -> pd.DataFrame:
+def raw_scores(x: pd.DataFrame, man: dict, b: Y.Bundle | None = None) -> pd.DataFrame:
     import lightgbm as lgb
+    b = b or FIRST
+    J.require(man.get("predict_year") == b.year, f"MANIFEST_YEAR_MISMATCH:{man.get('predict_year')}/{b.year}")
     out = {}
     for name, want in man["models"].items():
-        p = ROOT / "artifacts/roi_loop/limited/v1/models" / name
+        p = b.models / name
         J.require(sha(p) == want, f"MODEL_SHA_CHANGED:{name}")
         out[name] = lgb.Booster(model_file=str(p)).predict(x, raw_score=True)
     r = pd.DataFrame(out, index=x.index)
@@ -257,21 +263,22 @@ def tyb_day_weights(day: dt.date) -> pd.DataFrame:
         ["race_id", "horse_number"], keep="last")
 
 
-def replay(days: list[dt.date]) -> dict:
-    import past_r3 as R
-    import old_period as O
+def replay(days: list[dt.date], b: Y.Bundle | None = None) -> dict:
+    """学習表の行(束 b の表)と、推論の経路で作り直した同じ日の行のビット照合。モデルの年と再生する日の年は別に決める
+    (例: 2027 年の束の表で 2026 年の日を再生する)。推論の経路は「その日の年の 1/1 で表を切り、後は SED から」。"""
     sys.path.insert(0, str(HERE))
     import freeze as F
-    man = manifest()
-    h, feats, _ = F.load()  # 学習表の行(研究と同じ式の W4 を含む)
+    b = b or FIRST
+    man = manifest(b)
+    h, feats, _ = F.load(b)  # 学習表の行(研究と同じ式の W4 を含む)
     rep = {}
     for day in days:
         tgt = h[h.race_date == pd.Timestamp(day)]
-        f = main_features(day, cut_history=dt.date(day.year, 1, 1))
+        f = main_features(day, cut_history=dt.date(day.year, 1, 1), b=b)
         tw = tyb_day_weights(day)
         f2 = f.merge(tw, on=["race_id", "horse_number"], how="left") if "horse_number" in f else f
         f2 = f2[f2.race_id.isin(tgt.race_id) & f2.horse_id.isin(tgt.horse_id)]
-        hist, _info = history_for(day, table_end=dt.date(day.year - 1, 12, 31))  # その年の分は SED から(本番と同じ継ぎ足し)
+        hist, _info = history_for(day, table_end=dt.date(day.year - 1, 12, 31), b=b)  # その年の分は SED から(本番と同じ継ぎ足し)
         wc = w4(f2[["race_id", "horse_id", "weight", "weight_diff"]], day, hist)
         x = matrix(f2, wc, man)
         # 学習表の側(R.load の符号はすでに数値)
@@ -279,11 +286,11 @@ def replay(days: list[dt.date]) -> dict:
         y = y.loc[x.index]
         diff = {}
         for c in x.columns:
-            a, b = x[c].to_numpy(float), y[c].to_numpy(float)
-            n = int((~np.isclose(a, b, rtol=0, atol=0, equal_nan=True)).sum())
+            va, vb = x[c].to_numpy(float), y[c].to_numpy(float)
+            n = int((~np.isclose(va, vb, rtol=0, atol=0, equal_nan=True)).sum())
             if n:
                 diff[c] = n
-        ra, rb = raw_scores(x, man), raw_scores(y.astype({c: x[c].dtype for c in x.columns}), man)
+        ra, rb = raw_scores(x, man, b), raw_scores(y.astype({c: x[c].dtype for c in x.columns}), man, b)
         rep[str(day)] = {"horses_live": len(x), "horses_table": len(tgt), "col_mismatch": diff,
                          "raw_max_abs_diff": float(np.abs(ra.to_numpy() - rb.to_numpy()).max())}
         print(day, rep[str(day)], flush=True)
@@ -292,6 +299,11 @@ def replay(days: list[dt.date]) -> dict:
 
 if __name__ == "__main__":
     if sys.argv[1] == "replay":
-        r = replay([dt.date.fromisoformat(s) for s in sys.argv[2:]])
+        # replay 日付... [--year 予測年] [--root 置き場]
+        a = sys.argv[2:]
+        year = int(a[a.index("--year") + 1]) if "--year" in a else Y.FIRST
+        root = Path(a[a.index("--root") + 1]) if "--root" in a else Y.ROOT
+        days = [dt.date.fromisoformat(s) for s in a if s[:2] == "20" and "-" in s]
+        r = replay(days, Y.staged(year, root))
         out = ROOT / "artifacts/roi_loop/limited/replay.json"
         out.write_text(json.dumps(r, ensure_ascii=False, indent=1))

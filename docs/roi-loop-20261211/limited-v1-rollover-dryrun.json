@@ -1,0 +1,85 @@
+{
+ "checked_at": "2026-12-14",
+ "dry1_2026_rebuild": "表(horses・sed・base・S・B)・血統表・5 モデル・golden がすべて本番とバイト一致(開発版のコード)",
+ "dry1_morning_2026_12_13": "run.morning で作り直した features.parquet・prior5.parquet・履歴の記録が 12/13 の本番とバイト一致",
+ "dry2_2027_preview": {
+  "raw_end": "2026-12-06",
+  "union_missing": [],
+  "union_differs": [
+   "UKC:2026-11-21",
+   "UKC:2026-11-22",
+   "UKC:2026-11-23",
+   "UKC:2026-11-28",
+   "UKC:2026-11-29",
+   "KYI:2026-12-05",
+   "UKC:2026-12-05",
+   "UKC:2026-12-06"
+  ],
+  "parity_prev": {
+   "horses": {
+    "rows_a": 1307652,
+    "matched": 1307652,
+    "only_new": 0,
+    "mismatch": {}
+   },
+   "S_1999": {
+    "rows_a": 1264385,
+    "matched": 1264385,
+    "only_new": 0,
+    "mismatch": {}
+   },
+   "B_1999": {
+    "rows_a": 1264385,
+    "matched": 1264385,
+    "only_new": 0,
+    "mismatch": {}
+   },
+   "base_1999": {
+    "rows_a": 1264385,
+    "matched": 1264385,
+    "only_new": 0,
+    "mismatch": {}
+   }
+  },
+  "seeds": [
+   {
+    "seed": 1,
+    "train_rows": 1307606,
+    "valid_rows": 44846,
+    "rounds": 1039
+   },
+   {
+    "seed": 2,
+    "train_rows": 1307606,
+    "valid_rows": 44846,
+    "rounds": 478
+   },
+   {
+    "seed": 3,
+    "train_rows": 1307606,
+    "valid_rows": 44846,
+    "rounds": 677
+   },
+   {
+    "seed": 4,
+    "train_rows": 1307606,
+    "valid_rows": 44846,
+    "rounds": 517
+   },
+   {
+    "seed": 5,
+    "train_rows": 1307606,
+    "valid_rows": 44846,
+    "rounds": 914
+   }
+  ],
+  "replay_2026_days": [
+   "2026-02-01 {'horses_live': 501, 'horses_table': 501, 'col_mismatch': {}, 'raw_max_abs_diff': 0.0}",
+   "2026-06-07 {'horses_live': 356, 'horses_table': 356, 'col_mismatch': {}, 'raw_max_abs_diff': 0.0}",
+   "2026-11-15 {'horses_live': 504, 'horses_table': 504, 'col_mismatch': {}, 'raw_max_abs_diff': 0.0}",
+   "2026-11-30 {'horses_live': 178, 'horses_table': 178, 'col_mismatch': {}, 'raw_max_abs_diff': 0.0}",
+   "2026-12-06 {'horses_live': 467, 'horses_table': 467, 'col_mismatch': {}, 'raw_max_abs_diff': 0.0}"
+  ],
+  "minutes": "約 10 分(合成保存庫 0.5・表 3・学習 5・照合 2)"
+ }
+}

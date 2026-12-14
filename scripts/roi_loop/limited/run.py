@@ -12,6 +12,8 @@ spec: specs/207-limited-display/spec.md。forward-v1 とはプロセス・ロッ
 公開の前に、lock.json の期待 sha と現物を照合する。1 つでも違えば判断を書かず、状態を停止にする。
 入力の整合: 当日の UKC(性別の出どころ)が KYI の出走馬を 1 頭でも欠けば、朝の特徴を作らず状態を停止にする
 (2026-12-14 追加。欠けると性別が「不明」として黙って点数が出るため。普段は欠け 0 頭)。
+予測年: その日の年の束(years.py)を使う。束が登録されていない年は朝を作らず停止(NO_MODEL_FOR_YEAR)。前の年のモデルで
+代わりに出さない。精算は年に関係なく続ける(2026-12-14 追加)。
 """
 from __future__ import annotations
 
@@ -32,6 +34,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import live as L  # noqa: E402
+import years as Y  # noqa: E402
 
 D, J = L.D, L.J
 import decide as DC  # noqa: E402  (forward の版の読み取りと選び方を読み出しだけ使う)
@@ -43,7 +46,6 @@ JST = dt.timezone(dt.timedelta(hours=9))
 LEAD = DC.LEAD
 MIN_FIELD = 5
 STAKE = 100
-CUT_HISTORY = dt.date(2026, 1, 1)
 RECORD_FROM = dt.date(2026, 12, 19)  # 仮想記録の開始日(lock に書く値が正)
 
 
@@ -155,8 +157,15 @@ def input_reasons(day: dt.date, root: Path) -> list[str]:
 
 
 # ---------- 朝 ----------
+def _bundle(day: dt.date) -> Y.Bundle:
+    b = Y.for_year(day.year)
+    J.require(b is not None, f"NO_MODEL_FOR_YEAR:{day.year}")
+    return b
+
+
 def morning(day: dt.date, out: Path = OUT) -> dict:
-    man = L.manifest()
+    b = _bundle(day)
+    man = L.manifest(b)
     J.require(day.year == man["predict_year"], f"PREDICT_YEAR_MISMATCH:{man['predict_year']}")
     root = out / day.isoformat()
     J.require(not (root / "morning.json").exists(), "MORNING_ALREADY_FROZEN")  # 判断済みの日を上書きしない
@@ -164,35 +173,35 @@ def morning(day: dt.date, out: Path = OUT) -> dict:
     gap = ukc_gap(day)
     J.require(gap is not None and gap["kyi"] > 0, "INPUT_KYI_OR_UKC_MISSING")
     J.require(gap["missing"] == 0, f"INPUT_UKC_INCOMPLETE:{gap['missing']}/{gap['kyi']}")
-    feats = L.main_features(day, cut_history=CUT_HISTORY)
+    feats = L.main_features(day, b=b)
     J.require(ukc_gap(day) == gap, "INPUT_CHANGED_DURING_MORNING")  # 検査と特徴の生成が同じ版を読んだこと
     J.require(len(feats) > 0 and feats.sex.notna().all(), f"INPUT_SEX_MISSING:{int(feats.sex.isna().sum())}")
-    hist, info = L.history_for(day)
+    hist, info = L.history_for(day, b=b)
     hist = hist[hist.race_date < pd.Timestamp(day)]
     hist = hist[hist.horse_id.isin(feats.horse_id)].sort_values(["horse_id", "race_date", "race_id"])
     prior5 = hist.groupby("horse_id").tail(5).groupby("horse_id").weight.mean().rename("prior5").reset_index()
     # golden: 凍結時の入力で raw score が再現すること
-    gx = pd.read_parquet(ROOT / "artifacts/roi_loop/limited/v1/golden_x.parquet")
-    gold = pd.read_parquet(ROOT / "artifacts/roi_loop/limited/v1/golden_raw_scores.parquet")
-    r = L.raw_scores(gx.set_index(["race_id", "horse_id"]), man)
+    gx = pd.read_parquet(b.out / "golden_x.parquet")
+    gold = pd.read_parquet(b.out / "golden_raw_scores.parquet")
+    r = L.raw_scores(gx.set_index(["race_id", "horse_id"]), man, b)
     J.require(np.array_equal(r.to_numpy(), gold[[f"raw_{s}" for s in range(1, 6)]].to_numpy()), "GOLDEN_MISMATCH")
     feats.to_parquet(root / "features.parquet", index=False)
     prior5.to_parquet(root / "prior5.parquet", index=False)
     row = {"date": day.isoformat(), "at": now_jst().isoformat(timespec="seconds"),
            "features_sha256": sha(root / "features.parquet"), "prior5_sha256": sha(root / "prior5.parquet"),
-           "horses": int(len(feats)), "history": info, "manifest_sha256": sha(L.MANIFEST),
-           "inputs": {k: gap[k] for k in ("kyi_path", "kyi_sha256", "ukc_path", "ukc_sha256", "kyi")}}
+           "horses": int(len(feats)), "history": info, "manifest_sha256": sha(b.manifest),
+           "predict_year": b.year, "inputs": {k: gap[k] for k in ("kyi_path", "kyi_sha256", "ukc_path", "ukc_sha256", "kyi")}}
     _write_atomic(root / "morning.json", row)
     return row
 
 
-def _morning_ok(root: Path) -> bool:
+def _morning_ok(root: Path, b: Y.Bundle) -> bool:
     m = root / "morning.json"
     if not m.exists():
         return False
     r = json.loads(m.read_text())
     return (sha(root / "features.parquet") == r["features_sha256"] and sha(root / "prior5.parquet") == r["prior5_sha256"]
-            and r["manifest_sha256"] == sha(L.MANIFEST))
+            and r["manifest_sha256"] == sha(b.manifest))
 
 
 # ---------- 判断 ----------
@@ -200,10 +209,11 @@ def decide(day: dt.date, now: dt.datetime, out: Path = OUT, store: Path = DC.STO
            clock=None) -> list[dict]:
     """now: 見てよい版の上限(受領時刻)。公開時刻は書き込んだ直後の時計(clock)で測り、発走前かどうかを決める。"""
     clock = clock or now_jst
-    man = L.manifest()
+    b = _bundle(day)
+    man = L.manifest(b)
     J.require(day.year == man["predict_year"], f"PREDICT_YEAR_MISMATCH:{man['predict_year']}")
     root = out / day.isoformat()
-    J.require(_morning_ok(root), "MORNING_NOT_FROZEN_OR_CHANGED")
+    J.require(_morning_ok(root, b), "MORNING_NOT_FROZEN_OR_CHANGED")
     feats = pd.read_parquet(root / "features.parquet")
     prior5 = pd.read_parquet(root / "prior5.parquet").set_index("horse_id").prior5
     path = root / "decisions.jsonl"
@@ -244,7 +254,7 @@ def decide(day: dt.date, now: dt.datetime, out: Path = OUT, store: Path = DC.STO
                                                  w_dev5=(w - tgt.horse_id.map(prior5)).to_numpy(float),
                                                  w_rate=(tgt.weight_diff / (w - tgt.weight_diff)).to_numpy(float))
         x = L.matrix(ff, wc, man)
-        f = L.raw_scores(x, man).mean(axis=1).to_numpy()
+        f = L.raw_scores(x, man, b).mean(axis=1).to_numpy()
         odds = live.odds.to_numpy(float)
         inv = pd.Series(1.0 / odds)
         logq = np.log((inv / inv.groupby(np.zeros(len(inv))).transform("sum")).to_numpy())
@@ -372,6 +382,8 @@ def _cycle(now: dt.datetime, out: Path) -> dict:
     did = {}
     root = out / day.isoformat()
     reasons = integrity()
+    if not reasons and Y.for_year(day.year) is None:
+        reasons = [f"NO_MODEL_FOR_YEAR:{day.year}"]  # その年の束が無い(前の年のモデルで代わりに出さない)
     if not reasons:
         reasons = input_reasons(day, root)  # 最初の状態を書く前に入力も検査する(表示が一瞬戻らないように)
     rec = record(out)

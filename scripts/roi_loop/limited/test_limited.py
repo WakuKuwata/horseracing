@@ -263,3 +263,57 @@ def test_morning_refuses_to_overwrite_frozen_day(tmp_path, monkeypatch):
     monkeypatch.setattr(RN, "ukc_gap", lambda d: pytest.fail("must refuse first"))
     with pytest.raises(ValueError, match="MORNING_ALREADY_FROZEN"):
         RN.morning(dt.date(2026, 12, 19), tmp_path)
+
+
+# ---------- 予測年の束(2026-12-14) ----------
+import years as Y  # noqa: E402
+
+
+def test_first_year_bundle_keeps_current_paths():
+    b = Y.staged(2026)
+    root = Y.ROOT / "artifacts/roi_loop/limited"
+    assert (b.table, b.out, b.models) == (root / "table", root / "v1", root / "v1/models")
+    assert b.manifest == Y.ROOT / "docs/roi-loop-20261211/limited-v1.json"
+    assert (b.table_end, b.cut_history, b.ukc_window_end) == (dt.date(2025, 12, 31), dt.date(2026, 1, 1), dt.date(2026, 11, 8))
+    assert L.MANIFEST == b.manifest and L.PEDIGREE == b.pedigree
+
+
+def test_next_year_bundle_paths():
+    b = Y.staged(2027)
+    assert b.table.name == "table-2026" and b.out.name == "v1-2027" and b.manifest.name == "limited-v1-2027.json"
+    assert (b.table_end, b.cut_history, b.ukc_window_end) == (dt.date(2026, 12, 31), dt.date(2027, 1, 1), dt.date(2026, 12, 31))
+
+
+def test_only_active_years_are_served():
+    assert Y.for_year(2026) is not None
+    assert Y.for_year(2027) is None and Y.for_year(2025) is None
+
+
+def test_cycle_unregistered_year_stops_but_still_settles(tmp_path, monkeypatch):
+    now = dt.datetime(2027, 1, 5, 21, 1, tzinfo=RN.JST)
+    RN.state(tmp_path, [], RN.record(tmp_path), now - dt.timedelta(minutes=1))
+    seen, settled = [], []
+    real_state = RN.state
+    monkeypatch.setattr(RN, "state", lambda *a, **k: seen.append(real_state(*a, **k)) or seen[-1])
+    monkeypatch.setattr(RN, "integrity", lambda: [])
+    monkeypatch.setattr(RN, "ukc_gap", lambda d: pytest.fail("no input check without a model"))
+    monkeypatch.setattr(RN, "morning", lambda *a, **k: pytest.fail("morning must not run"))
+    monkeypatch.setattr(RN, "settle", lambda d, out: settled.append(d) or [])
+    old = tmp_path / "2026-12-28"
+    old.mkdir()
+    (old / "decisions.jsonl").write_text("")
+    r = RN.cycle(now, tmp_path)
+    assert r["integrity"] == ["NO_MODEL_FOR_YEAR:2027"] and r["display"] is False
+    assert seen and all(s["display"] is False for s in seen)
+    assert dt.date(2026, 12, 28) in settled  # 前の年の精算は続ける
+
+
+def test_morning_refuses_unregistered_year(tmp_path):
+    with pytest.raises(ValueError, match="NO_MODEL_FOR_YEAR:2027"):
+        RN.morning(dt.date(2027, 1, 5), tmp_path)
+
+
+def test_raw_scores_rejects_manifest_of_other_year():
+    man = {"predict_year": 2026, "models": {}}
+    with pytest.raises(ValueError, match="MANIFEST_YEAR_MISMATCH"):
+        L.raw_scores(pd.DataFrame(), man, Y.staged(2027))

@@ -52,10 +52,11 @@
   "scripts/roi_loop/forward/daily.py": "f2b47d9fa1c51272e4c48cab194a862da492887f59471b2cf16b029d14989bce",
   "scripts/roi_loop/forward/decide.py": "29c11d6307896cb640a8a99110fa172ac3e8188ba149fffe137e68ab1721f483",
   "scripts/roi_loop/forward/settle.py": "333b0747ad5ff9b944859ed5800c4783e95a83fa1db17e2568ef13b96ce07c47",
-  "scripts/roi_loop/limited/freeze.py": "c04e5de005a6fc7bd3d8be5578441881623551d6bd0ae0285ce5166f75341d72",
-  "scripts/roi_loop/limited/live.py": "05284c751fc02493075d00c2d17eea1a4d6a7f244ae24fb1be07d77fee6ceeb7",
-  "scripts/roi_loop/limited/run.py": "9b4a098954e5db586e1ed2327615f9793cebc655ae9ec16b2f96118af4fef2cb",
-  "scripts/roi_loop/limited/table.py": "7a8464abe90ff61579f9136a929cbcd8de218744e7972ddb6df0222e559976dd",
+  "scripts/roi_loop/limited/freeze.py": "c92fd3970b69ad00ccfae75c808e9a5820eacb8631edd6c8f311c09478f3a8ae",
+  "scripts/roi_loop/limited/live.py": "9a0f14ebda9061bf490cbdf212c86c1d3b6e1a533c8d6c7adc96ccb0d6f957a4",
+  "scripts/roi_loop/limited/run.py": "14ca15db216702ba0a93fd5bf0b0640e9cd88e7c4044698716965b889c8d9667",
+  "scripts/roi_loop/limited/table.py": "f0e7403a9b7c3bd8a567d586502c60f8b40feb245e96e53a7ebac1268ff9cb7a",
+  "scripts/roi_loop/limited/years.py": "a37a3242c0ed4e4a7419f492c279be29fbc325811f8417d34bd5ec6754eee79c",
   "scripts/roi_loop/new_info_study.py": "4058703e453a1add3791bff5888fd0abab07f951082977a670c25710c6b75fa9",
   "scripts/roi_loop/old_period.py": "5b8627357f8e537acc1747159572588b4bc0236343ae84aeb0b5f950bce59efc",
   "scripts/roi_loop/past_cycle.py": "41d0aa92d4a770352586c89d3d3e2d27c9514c1cdafe4d65590dd9ce82c571a1",
@@ -79,5 +80,5 @@
  "stop_rule": "整合だけ(前向きの結果では止めない)",
  "record_from": "2026-12-19",
  "min_field": 5,
- "written_at": "2026-12-14T10:55:56+09:00"
+ "written_at": "2026-12-14T13:39:02+09:00"
 }
