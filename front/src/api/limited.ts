@@ -25,10 +25,19 @@ export type LimitedRecord = {
   pending: number;
   roi: number | null;
 };
-export type LimitedReason = "not_generated" | "invalid_file" | "stale" | "integrity_failed";
+export type LimitedReason =
+  | "not_generated"
+  | "invalid_file"
+  | "stale"
+  | "integrity_failed"
+  | "input_incomplete"
+  | "no_model_for_year"
+  | "job_error";
 export type LimitedDecisionsResponse = {
   status: "available" | "unavailable";
   reason: LimitedReason | null;
+  /** 停止の内訳(年・欠けの件数など)。停止中だけ入る */
+  detail?: string[];
   version: string;
   date: string;
   heartbeat: string | null;

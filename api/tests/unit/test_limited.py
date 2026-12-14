@@ -1,6 +1,8 @@
 import datetime as dt
 import json
 
+import pytest
+
 from horseracing_api.limited import JST, read_limited
 
 DAY = dt.date(2026, 12, 19)
@@ -103,3 +105,23 @@ def test_rejects_future_or_naive_heartbeat(tmp_path):
     assert read_limited(DAY, tmp_path, NOW).reason == "invalid_file"
     _state(tmp_path, heartbeat="2026-12-19T15:20:00")
     assert read_limited(DAY, tmp_path, NOW).reason == "invalid_file"
+
+
+@pytest.mark.parametrize(
+    "integrity,reason,detail",
+    [
+        (["SHA:scripts/roi_loop/limited/run.py"], "integrity_failed", []),
+        (["LOCK_MISSING"], "integrity_failed", []),
+        (["ERROR:ValueError:x"], "job_error", []),
+        (["RECORD_UNAVAILABLE"], "job_error", []),
+        (["NO_MODEL_FOR_YEAR:2027"], "no_model_for_year", ["NO_MODEL_FOR_YEAR:2027"]),
+        (["INPUT_UKC_INCOMPLETE:370/499"], "input_incomplete", ["INPUT_UKC_INCOMPLETE:370/499"]),
+        (["INPUT_KYI_EMPTY"], "input_incomplete", ["INPUT_KYI_EMPTY"]),
+        (["SHA:x", "INPUT_KYI_EMPTY"], "integrity_failed", []),
+        (["SOMETHING_NEW"], "integrity_failed", []),
+    ],
+)
+def test_stop_reason_is_classified(tmp_path, integrity, reason, detail):
+    _state(tmp_path, integrity=integrity, display=False)
+    r = read_limited(NOW.date(), tmp_path, NOW)
+    assert r.status == "unavailable" and r.reason == reason and r.detail == detail and r.decisions == []

@@ -59,6 +59,38 @@ describe("LimitedPage", () => {
     expect(await screen.findByTestId("limited-unavailable")).toHaveTextContent("一致しない");
   });
 
+  it("停止の理由ごとに文言を分ける", async () => {
+    serve({ ...base, status: "unavailable", reason: "no_model_for_year", detail: ["NO_MODEL_FOR_YEAR:2027"], decisions: [] });
+    renderWithProviders(<LimitedPage />);
+    const el = await screen.findByTestId("limited-unavailable");
+    expect(el).toHaveTextContent("この年のモデルがまだ登録されていない");
+    expect(el).toHaveTextContent("2027 年");
+    expect(el).not.toHaveTextContent("一致しない");
+    expect(screen.queryByTestId("limited-candidate")).toBeNull();
+  });
+
+  it("入力の欠けは件数を添える", async () => {
+    serve({
+      ...base,
+      status: "unavailable",
+      reason: "input_incomplete",
+      detail: ["INPUT_UKC_INCOMPLETE:370/499"],
+      decisions: [],
+    });
+    renderWithProviders(<LimitedPage />);
+    const el = await screen.findByTestId("limited-unavailable");
+    expect(el).toHaveTextContent("出走馬データがそろっていない");
+    expect(el).toHaveTextContent("499 頭中 370 頭欠けています");
+  });
+
+  it("知らない理由と内訳は安全側の文言にして、内訳は出さない", async () => {
+    serve({ ...base, status: "unavailable", reason: "brand_new" as never, detail: ["SECRET:x"], decisions: [] });
+    renderWithProviders(<LimitedPage />);
+    const el = await screen.findByTestId("limited-unavailable");
+    expect(el).toHaveTextContent("一致しない");
+    expect(el).not.toHaveTextContent("SECRET");
+  });
+
   it("API がエラーなら候補を描かない", async () => {
     server.use(http.get("*/api/v1/limited/decisions", () => HttpResponse.json({ detail: "x" }, { status: 500 })));
     renderWithProviders(<LimitedPage />);

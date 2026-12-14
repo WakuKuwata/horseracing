@@ -39,8 +39,28 @@ NOTES = [
 router = APIRouter()
 
 Reason = Literal[
-    "not_generated", "invalid_file", "stale", "integrity_failed"
+    "not_generated", "invalid_file", "stale", "integrity_failed",
+    "input_incomplete", "no_model_for_year", "job_error",
 ]
+
+
+def _stop_reason(integrity: list[str]) -> tuple[Reason, list[str]]:
+    """run.py が state.json に書く停止の理由を、画面の文言の種類に分ける。
+
+    重いものから順に決める(固定との不一致 > ジョブのエラー > 年の束なし > 入力の欠け)。
+    知らない理由は integrity_failed(安全側)。detail は画面に出してよい理由だけ(年・欠けの件数)。
+    """
+    if any(x.startswith(("SHA:", "LOCK_")) for x in integrity):
+        return "integrity_failed", []
+    if any(x.startswith("ERROR") or x == "RECORD_UNAVAILABLE" for x in integrity):
+        return "job_error", []
+    years = [x for x in integrity if x.startswith("NO_MODEL_FOR_YEAR:")]
+    if years:
+        return "no_model_for_year", years
+    inputs = [x for x in integrity if x.startswith("INPUT_")]
+    if inputs and len(inputs) == len(integrity):
+        return "input_incomplete", inputs
+    return "integrity_failed", []
 
 
 class LimitedCandidate(BaseModel):
@@ -72,6 +92,7 @@ class LimitedRecord(BaseModel):
 class LimitedDecisionsResponse(BaseModel):
     status: Literal["available", "unavailable"]
     reason: Reason | None = None
+    detail: list[str] = []
     version: str = VERSION
     date: dt.date
     heartbeat: dt.datetime | None = None
@@ -150,7 +171,8 @@ def read_limited(
         return LimitedDecisionsResponse(status="unavailable", reason="invalid_file", date=day)
     base = {"date": day, "heartbeat": st.heartbeat, "record": st.record}
     if st.integrity:
-        return LimitedDecisionsResponse(status="unavailable", reason="integrity_failed", **base)
+        reason, detail = _stop_reason(st.integrity)
+        return LimitedDecisionsResponse(status="unavailable", reason=reason, detail=detail, **base)
     if not st.display:
         return LimitedDecisionsResponse(status="unavailable", reason="integrity_failed", **base)
     if st.heartbeat.tzinfo is None or st.heartbeat > now + dt.timedelta(minutes=1):
