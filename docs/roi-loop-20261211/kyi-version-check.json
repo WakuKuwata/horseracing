@@ -1,0 +1,336 @@
+[
+ {
+  "day": "2026-11-21",
+  "later_sha256": "0d51c7298cc43142a3e61e91bdc20bf0d0b9465a75d06dd5724338d46d8c56b3",
+  "versions": [
+   {
+    "original": "jrdb-morning184/…/collector",
+    "original_mtime": "2026-11-21T07:30",
+    "bytes_identical": true,
+    "records_original": 347,
+    "records_later": 347,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   }
+  ]
+ },
+ {
+  "day": "2026-11-22",
+  "later_sha256": "7b76d312820896c633e6724e3326b87faae1448e8d5fef2ff8e1cc212021f84e",
+  "versions": [
+   {
+    "original": "jrdb-morning184/…/collector",
+    "original_mtime": "2026-11-22T07:33",
+    "bytes_identical": true,
+    "records_original": 334,
+    "records_later": 334,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/entry-source",
+    "original_mtime": "2026-11-21T21:47",
+    "bytes_identical": true,
+    "records_original": 334,
+    "records_later": 334,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   }
+  ]
+ },
+ {
+  "day": "2026-11-23",
+  "later_sha256": "99cb98ede204e85455beede6626c07c278f990483cdc98dee7989cf659710adc",
+  "versions": [
+   {
+    "original": "jrdb-morning184/…/collector",
+    "original_mtime": "2026-11-23T07:32",
+    "bytes_identical": true,
+    "records_original": 359,
+    "records_later": 359,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/entry-source",
+    "original_mtime": "2026-11-23T03:55",
+    "bytes_identical": true,
+    "records_original": 359,
+    "records_later": 359,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   }
+  ]
+ },
+ {
+  "day": "2026-11-28",
+  "later_sha256": "46a7a31a14f7f53470a5d9aa929ad5e430a265a53d01f6a70e362764ce015b66",
+  "versions": [
+   {
+    "original": "jrdb-morning184/…/collector",
+    "original_mtime": "2026-11-28T07:31",
+    "bytes_identical": true,
+    "records_original": 338,
+    "records_later": 338,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/entry-source",
+    "original_mtime": "2026-11-28T01:54",
+    "bytes_identical": true,
+    "records_original": 338,
+    "records_later": 338,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   }
+  ]
+ },
+ {
+  "day": "2026-11-29",
+  "later_sha256": "a5089f3714476928978095923520750df4bbb7004746bdc0dde830c6d1c6f365",
+  "versions": [
+   {
+    "original": "jrdb-morning184/…/collector",
+    "original_mtime": "2026-11-29T07:20",
+    "bytes_identical": true,
+    "records_original": 327,
+    "records_later": 327,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/entry-source",
+    "original_mtime": "2026-11-28T21:54",
+    "bytes_identical": true,
+    "records_original": 327,
+    "records_later": 327,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   }
+  ]
+ },
+ {
+  "day": "2026-11-30",
+  "later_sha256": "b3039afe1eb7d4c2c646597dbb1e53df7c6c16ef6dfe8ec4a7382e4861bfce69",
+  "versions": [
+   {
+    "original": "jrdb-morning184/…/collector",
+    "original_mtime": "2026-11-30T07:20",
+    "bytes_identical": true,
+    "records_original": 179,
+    "records_later": 179,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/jrdb-0800",
+    "original_mtime": "2026-11-30T08:00",
+    "bytes_identical": true,
+    "records_original": 179,
+    "records_later": 179,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/entry-source",
+    "original_mtime": "2026-11-29T21:52",
+    "bytes_identical": true,
+    "records_original": 179,
+    "records_later": 179,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   }
+  ]
+ },
+ {
+  "day": "2026-12-05",
+  "later_sha256": "d57e6b8971ece872502bb6bccd8bc28a0f01288770082046fdedb74c5e4dc357",
+  "versions": [
+   {
+    "original": "jrdb-morning184/…/collector",
+    "original_mtime": "2026-12-05T07:20",
+    "bytes_identical": false,
+    "records_original": 469,
+    "records_later": 469,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 196,
+    "changed_byte_positions": {
+     "156": 155,
+     "453": 4,
+     "454": 18,
+     "455": 4,
+     "456": 23,
+     "459": 5,
+     "460": 45
+    }
+   },
+   {
+    "original": "source-exclusive180/…/jrdb-0800",
+    "original_mtime": "2026-12-05T08:00",
+    "bytes_identical": false,
+    "records_original": 469,
+    "records_later": 469,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 196,
+    "changed_byte_positions": {
+     "156": 155,
+     "453": 4,
+     "454": 18,
+     "455": 4,
+     "456": 23,
+     "459": 5,
+     "460": 45
+    }
+   }
+  ]
+ },
+ {
+  "day": "2026-12-06",
+  "later_sha256": "0de527632bda7255a70e381a5c3488c792345bf2c431d4cd454148b363328305",
+  "versions": [
+   {
+    "original": "jrdb-morning184/…/collector",
+    "original_mtime": "2026-12-06T07:20",
+    "bytes_identical": true,
+    "records_original": 467,
+    "records_later": 467,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/jrdb-0800",
+    "original_mtime": "2026-12-06T08:00",
+    "bytes_identical": true,
+    "records_original": 467,
+    "records_later": 467,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/entry-source",
+    "original_mtime": "2026-12-05T17:51",
+    "bytes_identical": true,
+    "records_original": 467,
+    "records_later": 467,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/entry-source",
+    "original_mtime": "2026-12-05T15:25",
+    "bytes_identical": false,
+    "records_original": 16,
+    "records_later": 467,
+    "only_original": 0,
+    "only_later": 451,
+    "changed_records": 16,
+    "changed_byte_positions": {
+     "449": 7,
+     "450": 16,
+     "452": 16,
+     "460": 1
+    }
+   }
+  ]
+ },
+ {
+  "day": "2026-12-12",
+  "later_sha256": "4042317fd90c1ef356175863a6e4a8143dafdb781c62389531256eaf4ded9fb2",
+  "versions": [
+   {
+    "original": "jrdb-morning184/…/collector",
+    "original_mtime": "2026-12-12T08:31",
+    "bytes_identical": true,
+    "records_original": 482,
+    "records_later": 482,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/entry-source",
+    "original_mtime": "2026-12-12T08:07",
+    "bytes_identical": true,
+    "records_original": 482,
+    "records_later": 482,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   }
+  ]
+ },
+ {
+  "day": "2026-12-13",
+  "later_sha256": "5bab19d5fb80d9019e5bed29d2c93239f83e753b0a6b6f34ba47957ed47d6901",
+  "versions": [
+   {
+    "original": "jrdb-morning184/…/collector",
+    "original_mtime": "2026-12-13T07:20",
+    "bytes_identical": true,
+    "records_original": 492,
+    "records_later": 492,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/jrdb-0800",
+    "original_mtime": "2026-12-13T08:00",
+    "bytes_identical": true,
+    "records_original": 492,
+    "records_later": 492,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   },
+   {
+    "original": "source-exclusive180/…/entry-source",
+    "original_mtime": "2026-12-12T17:34",
+    "bytes_identical": true,
+    "records_original": 492,
+    "records_later": 492,
+    "only_original": 0,
+    "only_later": 0,
+    "changed_records": 0,
+    "changed_byte_positions": {}
+   }
+  ]
+ }
+]
