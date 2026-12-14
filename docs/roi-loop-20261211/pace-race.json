@@ -1,0 +1,220 @@
+{
+ "V": {
+  "ALL+PACE_RACE_vs_ALL": {
+   "diff": 4e-05,
+   "lo": -0.00062,
+   "hi": 0.00072,
+   "week_block": [
+    -0.00063,
+    0.00073
+   ],
+   "seeds": [
+    -0.00017,
+    0.00028,
+    0.0004
+   ],
+   "by_year": {
+    "2023": -0.00063,
+    "2024": -0.00025,
+    "2025": -0.00014,
+    "2026": 0.00069
+   }
+  },
+  "F0+PACE+PACE_RACE_vs_F0+PACE": {
+   "diff": -0.00018,
+   "lo": -0.00076,
+   "hi": 0.00041,
+   "week_block": [
+    -0.00078,
+    0.00047
+   ],
+   "seeds": [
+    2e-05,
+    -0.00062,
+    0.0003
+   ],
+   "by_year": {
+    "2023": -0.00082,
+    "2024": -0.00055,
+    "2025": -7e-05,
+    "2026": 0.00023
+   }
+  },
+  "F0+PACE_RACE_vs_F0": {
+   "diff": -0.00127,
+   "lo": -0.0027,
+   "hi": 0.00024,
+   "week_block": [
+    -0.00268,
+    0.00018
+   ],
+   "seeds": [
+    -0.00094,
+    -0.00134,
+    -0.0013
+   ],
+   "by_year": {
+    "2023": -0.00528,
+    "2024": -0.0015,
+    "2025": -0.00032,
+    "2026": -0.00145
+   }
+  },
+  "meta": {
+   "columns": [
+    "pr_front_others",
+    "pr_nige_others",
+    "pr_known_share",
+    "pr_nige_x_others",
+    "pr_front_x_others",
+    "pr_front_inside",
+    "pr_front_outside",
+    "pr_horse_number",
+    "pr_ten_z",
+    "pr_ten_gap_other",
+    "pr_ichi_z",
+    "pr_ichi_gap_other",
+    "pr_agari_z",
+    "pr_agari_gap_other",
+    "pr_pace_z",
+    "pr_pace_gap_other"
+   ],
+   "fits": {
+    "gain_share_pace_race": [
+     0.1193,
+     0.1256,
+     0.1173
+    ],
+    "ALL+PACE_RACE": {
+     "rounds": [
+      398,
+      256,
+      457
+     ],
+     "features": 132,
+     "loss": 1.89925846150349
+    },
+    "F0+PACE+PACE_RACE": {
+     "rounds": [
+      124,
+      250,
+      119
+     ],
+     "features": 60,
+     "loss": 1.9047399525248943
+    },
+    "F0+PACE_RACE": {
+     "rounds": [
+      86,
+      106,
+      157
+     ],
+     "features": 22,
+     "loss": 1.9068480981659521
+    }
+   }
+  }
+ },
+ "F2": {
+  "ALL+PACE_RACE_vs_ALL": {
+   "diff": -0.00028,
+   "lo": -0.00161,
+   "hi": 0.00107,
+   "week_block": [
+    -0.00171,
+    0.0012
+   ],
+   "seeds": [
+    -0.00028
+   ],
+   "by_year": {
+    "2019": -0.00065,
+    "2020": -0.00019,
+    "2021": -0.00065,
+    "2022": 0.00047
+   }
+  },
+  "F0+PACE+PACE_RACE_vs_F0+PACE": {
+   "diff": -0.00034,
+   "lo": -0.00127,
+   "hi": 0.00057,
+   "week_block": [
+    -0.00124,
+    0.00056
+   ],
+   "seeds": [
+    -0.00034
+   ],
+   "by_year": {
+    "2019": -0.0006,
+    "2020": -0.00095,
+    "2021": 0.00033,
+    "2022": -0.00011
+   }
+  },
+  "F0+PACE_RACE_vs_F0": {
+   "diff": -0.00212,
+   "lo": -0.00356,
+   "hi": -0.00069,
+   "week_block": [
+    -0.00354,
+    -0.00075
+   ],
+   "seeds": [
+    -0.00212
+   ],
+   "by_year": {
+    "2019": -0.00178,
+    "2020": -0.0054,
+    "2021": -0.00052,
+    "2022": -0.00055
+   }
+  },
+  "meta": {
+   "columns": [
+    "pr_front_others",
+    "pr_nige_others",
+    "pr_known_share",
+    "pr_nige_x_others",
+    "pr_front_x_others",
+    "pr_front_inside",
+    "pr_front_outside",
+    "pr_horse_number",
+    "pr_ten_z",
+    "pr_ten_gap_other",
+    "pr_ichi_z",
+    "pr_ichi_gap_other",
+    "pr_agari_z",
+    "pr_agari_gap_other",
+    "pr_pace_z",
+    "pr_pace_gap_other"
+   ],
+   "fits": {
+    "gain_share_pace_race": [
+     0.1225
+    ],
+    "ALL+PACE_RACE": {
+     "rounds": [
+      361
+     ],
+     "features": 132,
+     "loss": 1.9383684204648854
+    },
+    "F0+PACE+PACE_RACE": {
+     "rounds": [
+      194
+     ],
+     "features": 60,
+     "loss": 1.9448167392991378
+    },
+    "F0+PACE_RACE": {
+     "rounds": [
+      93
+     ],
+     "features": 22,
+     "loss": 1.9466405153970652
+    }
+   }
+  }
+ }
+}
