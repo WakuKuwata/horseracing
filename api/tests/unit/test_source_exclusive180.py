@@ -310,3 +310,130 @@ def test_native_receipt_survives_later_entry_registration_only_with_pinned_snaps
     with pytest.raises(ValueError, match="SOURCE_ACTIVATION_SNAPSHOT_CHANGED"):
         A.verified_receipt(rows, activation=activation, quality=quality,
                            activation_file_sha="updated")
+
+
+# --- 210: user-authorized display of a top2 head whose registered quality gate says FAIL ---
+
+
+def authorized(tmp_path, activation, quality, receipt):
+    from horseracing_eval import head_display210 as D
+
+    evidence = tmp_path / "top2-display-evidence.json"
+    evidence.write_text("{}")
+    quality["heads"]["top2"] = "FAIL"
+    quality["registration_sha"] = "e" * 64
+    activation.update(
+        quality_file_sha="f" * 64,
+        registration_sha="e" * 64,
+        completed_receipt_shas={"top2": ["1" * 64, "2" * 64, "3" * 64]},
+    )
+    signed = {
+        **activation,
+        D.KEY: D.build(
+            activation, quality, authorized_on=dt.date(2026, 11, 20),
+            effective_from=dt.date(2026, 11, 21), evidence_path=evidence,
+        ),
+    }
+    record = {"basis": D.BASIS, "authorization_sha": signed[D.KEY]["authorization_sha"]}
+    receipt["prediction_audit"] = {"hidden_heads": {}, "head_display": {"top2": record}}
+    return signed
+
+
+def rewrite(folder, rows, receipt):
+    """Store a changed receipt the way the service would have: new seals, marker and row pins."""
+    receipt.pop("receipt_sha", None)
+    receipt["receipt_sha"] = A.C.digest(receipt)
+    path = folder / "compute-receipt.json"
+    path.write_text(json.dumps(receipt))
+    sha = A.C.file_sha(path)
+    marker = json.loads((folder / "compute-receipt.committed.json").read_text())
+    marker.pop("commit_sha")
+    marker.update(receipt_file_sha=sha, receipt_sha=receipt["receipt_sha"])
+    marker["commit_sha"] = A.C.digest(marker)
+    (folder / "compute-receipt.committed.json").write_text(json.dumps(marker))
+    for row in rows:
+        row.booster_sha256 = sha
+
+
+def test_user_authorized_failed_top2_is_shown_with_its_own_reason(tmp_path, monkeypatch):
+    rows, receipt, activation, quality, folder = bundle(tmp_path, monkeypatch)
+    signed = authorized(tmp_path, activation, quality, receipt)
+    rewrite(folder, rows, receipt)
+    setup(monkeypatch, rows, signed, quality)
+    result = A.source_race(race(), None, policy={})
+    assert result.status == "available"
+    assert result.independent_heads.status == "available"
+    assert result.independent_heads.reason == "top2_quality_fail_user_authorized"
+    assert [h.top2_prob for h in result.horses] == [r["p_top2_raw"] for r in receipt["predictions"]]
+    assert [h.top3_prob for h in result.horses] == [r["p_top3_raw"] for r in receipt["predictions"]]
+    assert {h.heads_reason for h in result.horses} == {"top2_quality_fail_user_authorized"}
+    assert [h.expected_return for h in result.horses] == [
+        r["expected_return"] for r in receipt["predictions"]
+    ]
+
+
+def test_prediction_stored_before_the_authorization_is_never_requalified(tmp_path, monkeypatch):
+    rows, receipt, activation, quality, folder = bundle(tmp_path, monkeypatch)
+    signed = authorized(tmp_path, activation, quality, receipt)
+    del receipt["prediction_audit"]["head_display"]
+    rewrite(folder, rows, receipt)
+    setup(monkeypatch, rows, signed, quality)
+    result = A.source_race(race(), None, policy={})
+    assert result.independent_heads.status == "partial"
+    assert result.independent_heads.reason == "top2_quality_not_pass"
+    assert all(h.top2_prob is None for h in result.horses)
+    assert [h.top3_prob for h in result.horses] == [r["p_top3_raw"] for r in receipt["predictions"]]
+
+
+def test_authorization_missing_from_the_settings_of_the_day_hides_top2(tmp_path, monkeypatch):
+    _, receipt, activation, quality, _ = bundle(tmp_path, monkeypatch)
+    authorized(tmp_path, activation, quality, receipt)
+    record = A._head_record(receipt, activation, quality)  # settings without the authorization
+    assert record["info"]["reason"] == "top2_quality_not_pass"
+    assert all(v["top2_prob"] is None for v in record["horses"].values())
+
+
+@pytest.mark.parametrize("column,value", [("p_top2_raw", 0.1), ("p_top2_raw", 0.95), ("p_top2_raw", 1.2)])
+def test_authorized_top2_order_violation_hides_the_whole_race(tmp_path, monkeypatch, column, value):
+    _, receipt, activation, quality, _ = bundle(tmp_path, monkeypatch)
+    signed = authorized(tmp_path, activation, quality, receipt)
+    receipt["predictions"][0][column] = value  # below win, above top3, above 1
+    record = A._head_record(receipt, signed, quality)
+    assert record["info"]["status"] == "unavailable"
+    assert record["info"]["reason"] == "inconsistent_probabilities"
+    assert all(v["top2_prob"] is None and v["top3_prob"] is None for v in record["horses"].values())
+
+
+def test_authorized_top2_at_the_equality_boundaries_is_kept(tmp_path, monkeypatch):
+    _, receipt, activation, quality, _ = bundle(tmp_path, monkeypatch)
+    signed = authorized(tmp_path, activation, quality, receipt)
+    receipt["predictions"][0]["p_top2_raw"] = receipt["predictions"][0]["p_raw"]
+    receipt["predictions"][1]["p_top2_raw"] = receipt["predictions"][1]["p_top3_raw"]
+    record = A._head_record(receipt, signed, quality)
+    assert record["info"]["status"] == "available"
+    assert [v["top2_prob"] for v in record["horses"].values()] == [0.2, 0.7]
+
+
+def test_authorized_top2_withheld_alone_keeps_top3_and_says_why(tmp_path, monkeypatch):
+    _, receipt, activation, quality, _ = bundle(tmp_path, monkeypatch)
+    signed = authorized(tmp_path, activation, quality, receipt)
+    top3 = [row["p_top3_raw"] for row in receipt["predictions"]]
+    for row in receipt["predictions"]:
+        row["p_top2_raw"] = None  # the computation withheld top2 alone (it broke the order)
+    record = A._head_record(receipt, signed, quality)
+    assert record["info"]["status"] == "partial"
+    assert record["info"]["reason"] == "top2_authorized_order_invalid"
+    assert [v["top3_prob"] for v in record["horses"].values()] == top3
+    assert {v["top2_prob"] for v in record["horses"].values()} == {None}
+    assert {v["heads_reason"] for v in record["horses"].values()} == {"top2_authorized_order_invalid"}
+
+
+def test_authorized_race_without_stored_place_values_is_plainly_unavailable(tmp_path, monkeypatch):
+    _, receipt, activation, quality, _ = bundle(tmp_path, monkeypatch)
+    signed = authorized(tmp_path, activation, quality, receipt)
+    for row in receipt["predictions"]:
+        row["p_top2_raw"] = row["p_top3_raw"] = None  # the computation hid the race (raw order)
+    record = A._head_record(receipt, signed, quality)
+    assert record["info"]["status"] == "unavailable"
+    assert record["info"]["reason"] == "native_heads_unavailable"
+    assert {v["heads_reason"] for v in record["horses"].values()} == {"native_heads_unavailable"}

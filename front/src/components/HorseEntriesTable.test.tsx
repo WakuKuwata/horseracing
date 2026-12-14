@@ -415,6 +415,63 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
     expect(rowOf(container, "本登録馬")).toHaveTextContent("31.9%");
   });
 
+  it("shows a user-authorized native top2 and says its quality gate failed", () => {
+    const reason = "top2_quality_fail_user_authorized";
+    const native: MarketEvAvailable = { ...marketEv, model_version: "mev-ens15-native204-sk-market-v1",
+      independent_heads: { status: "available", model_version: "native180-independent-place-v1",
+        reason, computed_at: marketEv.computed_at, basis: "accuracy_display",
+        roi_validation: "not_confirmed", activation_sha256: "native-proof" },
+      horses: marketEv.horses.map((h) => ({ ...h, top2_prob: .55, top3_prob: .7, heads_reason: reason })),
+    };
+    const { container, rerender } = renderWithProviders(<HorseEntriesTable entries={evEntries}
+      predictions={predictions} variant="forecast" marketEv={native} />);
+    const row = rowOf(container, "本登録馬");
+    expect(row.querySelector('[data-pseudo-kind="independent_top2_prob"]')).toHaveTextContent("55.0%");
+    expect(row.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toHaveTextContent("70.0%");
+    const top2Title = row.querySelector('[data-pseudo-badge="independent_top2_prob"]')?.getAttribute("title");
+    expect(top2Title).toContain("既存の検証基準では不合格");
+    expect(top2Title).toContain("利用者の判断で表示");
+    expect(top2Title).not.toContain("予測精度の改善で表示に採用");
+    expect(row.querySelector('[data-pseudo-badge="independent_top3_prob"]')?.getAttribute("title"))
+      .toContain("予測精度の改善で表示に採用");
+    expect(row.querySelector('[data-pseudo-kind="roi_win_prob"]')).toHaveTextContent("31.9%");
+
+    // 1 着 ≤ 2 着以内 ≤ 3 着以内 is still required: a violation hides both, authorized or not.
+    rerender(<HorseEntriesTable entries={evEntries} predictions={predictions} variant="forecast"
+      marketEv={{ ...native, horses: native.horses.map((h) => ({ ...h, top2_prob: .1 })) }} />);
+    expect(rowOf(container, "本登録馬").querySelector('[data-pseudo-kind="independent_top2_prob"]')).toBeNull();
+    expect(rowOf(container, "本登録馬").querySelector('[data-pseudo-kind="independent_top3_prob"]')).toBeNull();
+  });
+
+  it("keeps top3 when the authorized top2 alone was withheld for the race", () => {
+    const reason = "top2_authorized_order_invalid";
+    const native: MarketEvAvailable = { ...marketEv, model_version: "mev-ens15-native204-sk-market-v1",
+      independent_heads: { status: "partial", model_version: "native180-independent-place-v1",
+        reason, computed_at: marketEv.computed_at, basis: "accuracy_display",
+        roi_validation: "not_confirmed", activation_sha256: "native-proof" },
+      horses: marketEv.horses.map((h) => ({ ...h, top2_prob: null, top3_prob: .7, heads_reason: reason })),
+    };
+    const { container } = renderWithProviders(<HorseEntriesTable entries={evEntries}
+      predictions={predictions} variant="forecast" marketEv={native} />);
+    const row = rowOf(container, "本登録馬");
+    expect(row.querySelector('[data-pseudo-kind="independent_top2_prob"]')).toBeNull();
+    expect(row.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toHaveTextContent("70.0%");
+    expect(row).not.toHaveTextContent("着内率 —");
+  });
+
+  it("keeps the standard top2 explanation when the head passed its gate", () => {
+    const native: MarketEvAvailable = { ...marketEv, model_version: "mev-ens15-native204-sk-market-v1",
+      independent_heads: { status: "available", model_version: "native180-independent-place-v1",
+        reason: null, computed_at: marketEv.computed_at, basis: "accuracy_display",
+        roi_validation: "not_confirmed", activation_sha256: "native-proof" },
+      horses: marketEv.horses.map((h) => ({ ...h, top2_prob: .55, top3_prob: .7, heads_reason: null })),
+    };
+    const { container } = renderWithProviders(<HorseEntriesTable entries={evEntries}
+      predictions={predictions} variant="forecast" marketEv={native} />);
+    expect(rowOf(container, "本登録馬").querySelector('[data-pseudo-badge="independent_top2_prob"]')
+      ?.getAttribute("title")).toContain("予測精度の改善で表示に採用");
+  });
+
   it("does not extend native single-head permission to a legacy model", () => {
     const { container } = renderWithProviders(<HorseEntriesTable entries={evEntries}
       predictions={predictions} variant="forecast" marketEv={{ ...marketEv,

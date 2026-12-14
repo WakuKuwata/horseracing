@@ -53,9 +53,9 @@ const TITLES: Record<PseudoKind, string> = {
   independent_top3_prob: "3着以内を正解として別に学習した独立モデルの推定。予測精度の改善で表示に採用し、回収率は検証中です",
 };
 
-export function PseudoBadge({ kind }: { kind: PseudoKind }) {
+export function PseudoBadge({ kind, title }: { kind: PseudoKind; title?: string }) {
   return (
-    <span className="badge badge--pseudo" data-pseudo-badge={kind} title={TITLES[kind]}>
+    <span className="badge badge--pseudo" data-pseudo-badge={kind} title={title ?? TITLES[kind]}>
       {LABELS[kind]}
     </span>
   );
@@ -64,14 +64,17 @@ export function PseudoBadge({ kind }: { kind: PseudoKind }) {
 /** Wraps a value that is NOT real — always marks it and shows a badge. */
 export function PseudoValue({
   kind,
+  title,
   children,
 }: {
   kind: PseudoKind;
+  /** Only where the kind's standard explanation would be false for this value. */
+  title?: string;
   children: ReactNode;
 }) {
   return (
     <span className="pseudo-value" data-pseudo="true" data-pseudo-kind={kind}>
-      {children} <PseudoBadge kind={kind} />
+      {children} <PseudoBadge kind={kind} title={title} />
     </span>
   );
 }

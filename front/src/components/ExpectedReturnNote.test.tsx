@@ -60,6 +60,28 @@ describe("JRDB/JRA exclusive source presentation", () => {
     expect(screen.getByTestId("independent-heads-note")).toHaveTextContent("3着以内は検証を通過した保存値だけ");
     expect(screen.getByTestId("expected-return-note")).not.toHaveTextContent("top2_quality_not_pass");
   });
+  it("says the authorized top2 was withheld for this race and why", () => {
+    render(<ExpectedReturnNote marketEv={{ ...AVAILABLE, model_version: "mev-ens15-native204-sk-market-v1",
+      independent_heads: { status: "partial", reason: "top2_authorized_order_invalid", model_version: "native180-independent-place-v1",
+        computed_at: AVAILABLE.computed_at, basis: "accuracy_display", roi_validation: "not_confirmed", activation_sha256: "native-proof" } }}
+      isLoading={false} error={null} />);
+    const note = screen.getByTestId("independent-heads-note");
+    expect(note).toHaveTextContent("大小関係が合わないため表示していません");
+    expect(note).not.toHaveTextContent("利用者の判断で値を表示");
+    expect(screen.getByTestId("expected-return-note")).not.toHaveTextContent("top2_authorized_order_invalid");
+  });
+  it("says a shown top2 failed its quality gate and is displayed by the user's choice", () => {
+    render(<ExpectedReturnNote marketEv={{ ...AVAILABLE, model_version: "mev-ens15-native204-sk-market-v1",
+      independent_heads: { status: "available", reason: "top2_quality_fail_user_authorized", model_version: "native180-independent-place-v1",
+        computed_at: AVAILABLE.computed_at, basis: "accuracy_display", roi_validation: "not_confirmed", activation_sha256: "native-proof" } }}
+      isLoading={false} error={null} />);
+    const note = screen.getByTestId("independent-heads-note");
+    expect(note).toHaveTextContent("2着以内は既存の検証基準では不合格です");
+    expect(note).toHaveTextContent("利用者の判断で値を表示");
+    expect(note).toHaveTextContent("品質合格ではなく、回収率の改善も未確認");
+    expect(note).not.toHaveTextContent("検証基準を満たしていないため表示していません");
+    expect(screen.getByTestId("expected-return-note")).not.toHaveTextContent("top2_quality_fail_user_authorized");
+  });
   it.each([
     ["mev-ens15-native180-t2m1-v1", "調教・入厩休養を含む100特徴量"],
     ["mev-ens15-native180-77-v1", "77特徴量"],

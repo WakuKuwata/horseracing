@@ -2,7 +2,10 @@ import type { ErrorInfo } from "../api/client";
 import type { MarketEvAvailable, MarketEvResponse, MarketEvUnavailable } from "../api/types";
 import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
 import { isMorning8, isSealedSlot } from "../lib/roiSource";
-import { isNative180Version, LEGACY_HISTORICAL_SOURCE_TEXT, SOURCE_UNAVAILABLE_TEXT } from "../lib/sourceExclusive";
+import {
+  isNative180Version, LEGACY_HISTORICAL_SOURCE_TEXT, SOURCE_UNAVAILABLE_TEXT,
+  TOP2_ORDER_WITHHELD, TOP2_ORDER_WITHHELD_TEXT, TOP2_USER_AUTHORIZED, TOP2_USER_AUTHORIZED_TEXT,
+} from "../lib/sourceExclusive";
 
 /**
  * Feature 137: 期待回収率の注記。出走表の直前に常時表示する。
@@ -262,6 +265,8 @@ function NativeExpectedReturnNote({ marketEv }: { marketEv: MarketEvAvailable })
         単勝・2着以内・3着以内はそれぞれ独立した予測です。対応する検証済みの保存値がない着内予測は表示しません。
         {marketEv.independent_heads?.reason === "top2_quality_not_pass" &&
           "2着以内は検証基準を満たしていないため表示していません。3着以内は検証を通過した保存値だけを表示します。"}
+        {marketEv.independent_heads?.reason === TOP2_USER_AUTHORIZED && TOP2_USER_AUTHORIZED_TEXT}
+        {marketEv.independent_heads?.reason === TOP2_ORDER_WITHHELD && TOP2_ORDER_WITHHELD_TEXT}
       </p>
       <p data-testid="expected-return-times">オッズ取得 {observedAt} ・計算 {computedAt}</p>
       {marketEv.odds_changed_after_compute && (

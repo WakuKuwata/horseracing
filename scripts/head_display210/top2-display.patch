@@ -1,0 +1,1406 @@
+diff --git a/eval/src/horseracing_eval/head_display210.py b/eval/src/horseracing_eval/head_display210.py
+new file mode 100644
+--- /dev/null
++++ b/eval/src/horseracing_eval/head_display210.py
+@@ -0,0 +1,181 @@
++"""One contract for showing a native place head: its quality gate, or a bound user authorization.
++
++The quality verdict is never reinterpreted here. A head whose registered gate says ``PASS`` is
++shown as before. The only other way to a value is a display authorization the user gave for one
++head of one exact model: it names the head, the quality file that says ``FAIL``, the training
++registration and the head's completed fits, and it is sealed inside the activation. Anything
++missing, altered or aimed at something else leaves the head hidden. ``INSUFFICIENT`` is never
++authorized. The authorization claims no quality pass and no return improvement.
++
++Stdlib only: the API reads this module without the model libraries.
++"""
++
++from __future__ import annotations
++
++import datetime as dt
++import re
++
++from .source_exclusive180 import SourceNotReady, digest, file_sha, require
++
++KEY = "top2_display_authorization"
++KIND = "NATIVE_HEAD_DISPLAY_AUTHORIZATION_V1"
++HEAD = "top2"
++HEADS = ("top2", "top3")
++BASIS = "USER_CHOSE_DISPLAY_WHILE_REGISTERED_QUALITY_GATE_FAILS"
++PURPOSE = "display_only"
++#: Public reason codes of the API's independent-head record.
++AUTHORIZED_REASON = "top2_quality_fail_user_authorized"
++#: The authorized head broke 1st <= top2 <= top3 in this race and was withheld alone.
++AUTHORIZED_ORDER_REASON = "top2_authorized_order_invalid"
++ORDER_HIDDEN = "AUTHORIZED_HEAD_ORDER_INVALID"
++NOT_PASS_SUFFIX = "_quality_not_pass"
++HIDDEN = "QUALITY_NOT_PASS"
++AUDIT_KEY = "head_display"
++_SHA = re.compile(r"[0-9a-f]{64}")
++_FIELDS = frozenset(
++    {
++        "kind",
++        "head",
++        "purpose",
++        "basis",
++        "authorized_by",
++        "authorized_on",
++        "effective_from",
++        "quality_state",
++        "quality_file_sha",
++        "registration_sha",
++        "head_receipt_shas",
++        "quality_gate_changed",
++        "roi_validation",
++        "evidence",
++        "authorization_sha",
++    }
++)
++
++
++def _day(value):
++    return dt.date.fromisoformat(value) if type(value) is str else None
++
++
++def validate(activation, quality, *, check_evidence=False):
++    """Return the activation's authorization, ``None`` when it has none; raise when it is not valid.
++
++    ``check_evidence`` also re-hashes the evidence file (at release, not per request).
++    """
++    require(
++        isinstance(activation, dict) and isinstance(quality, dict), "HEAD_DISPLAY_INPUT_INVALID"
++    )
++    value = activation.get(KEY)
++    if value is None:
++        return None
++    require(isinstance(value, dict) and set(value) == _FIELDS, "HEAD_DISPLAY_AUTHORIZATION_INVALID")
++    evidence = value["evidence"]
++    receipts = activation.get("completed_receipt_shas", {}).get(HEAD)
++    try:
++        days = (_day(value["authorized_on"]), _day(value["effective_from"]))
++    except ValueError:
++        days = (None, None)
++    require(
++        value["authorization_sha"]
++        == digest({k: v for k, v in value.items() if k != "authorization_sha"})
++        and value["kind"] == KIND
++        and value["head"] == HEAD
++        and value["purpose"] == PURPOSE
++        and value["basis"] == BASIS
++        and value["authorized_by"] == "user"
++        and None not in days
++        and days[0] <= days[1]
++        and value["quality_gate_changed"] is False
++        and value["roi_validation"] == "not_confirmed"
++        and isinstance(evidence, dict)
++        and set(evidence) == {"path", "file_sha"}
++        and type(evidence["path"]) is str
++        and _SHA.fullmatch(str(evidence["file_sha"])) is not None,
++        "HEAD_DISPLAY_AUTHORIZATION_INVALID",
++    )
++    require(
++        value["quality_state"] == "FAIL"
++        and quality.get("heads", {}).get(HEAD) == "FAIL"
++        and _SHA.fullmatch(str(value["quality_file_sha"])) is not None
++        and value["quality_file_sha"] == activation.get("quality_file_sha")
++        and value["registration_sha"] == activation.get("registration_sha")
++        and value["registration_sha"] == quality.get("registration_sha")
++        and isinstance(receipts, list)
++        and bool(receipts)
++        and value["head_receipt_shas"] == receipts,
++        "HEAD_DISPLAY_AUTHORIZATION_TARGET_DIFFERS",
++    )
++    if check_evidence:
++        try:
++            unchanged = file_sha(evidence["path"]) == evidence["file_sha"]
++        except OSError:
++            unchanged = False
++        require(unchanged, "HEAD_DISPLAY_EVIDENCE_CHANGED")
++    return value
++
++
++def head_state(activation, quality, head, *, day):
++    """``(shown, record)``: ``record`` is ``None`` for a gate pass, the basis when authorized."""
++    require(head in HEADS and type(day) is dt.date, "HEAD_DISPLAY_INPUT_INVALID")
++    require(isinstance(quality, dict), "HEAD_DISPLAY_INPUT_INVALID")
++    if quality.get("heads", {}).get(head) == "PASS":
++        return True, None
++    if head != HEAD:
++        return False, None
++    try:
++        value = validate(activation, quality)
++    except SourceNotReady:
++        return False, None
++    if value is None or day < dt.date.fromisoformat(value["effective_from"]):
++        return False, None
++    return True, {"basis": BASIS, "authorization_sha": value["authorization_sha"]}
++
++
++def receipt_head_states(receipt, activation, quality):
++    """What a stored prediction may show, judged with the settings it was computed under.
++
++    An authorized head is shown only if the computation itself recorded the same authorization:
++    a value computed without one is never re-qualified by a later authorization.
++    """
++    day = dt.date.fromisoformat(receipt["race_date"])
++    recorded = receipt.get("prediction_audit", {}).get(AUDIT_KEY, {})
++    states = {}
++    for head in HEADS:
++        shown, record = head_state(activation, quality, head, day=day)
++        if record is not None and recorded.get(head) != record:
++            shown, record = False, None
++        states[head] = (shown, record)
++    return states
++
++
++def reason(states):
++    """The API's single public reason code for a race's independent heads."""
++    missing = [head for head in HEADS if not states[head][0]]
++    if missing:
++        return "_and_".join(missing) + NOT_PASS_SUFFIX
++    if any(record is not None for _, record in states.values()):
++        return AUTHORIZED_REASON
++    return None
++
++
++def build(activation, quality, *, authorized_on, effective_from, evidence_path):
++    """The sealed record for ``activation[KEY]``; the caller reseals the activation."""
++    value = {
++        "kind": KIND,
++        "head": HEAD,
++        "purpose": PURPOSE,
++        "basis": BASIS,
++        "authorized_by": "user",
++        "authorized_on": authorized_on.isoformat(),
++        "effective_from": effective_from.isoformat(),
++        "quality_state": quality.get("heads", {}).get(HEAD),
++        "quality_file_sha": activation.get("quality_file_sha"),
++        "registration_sha": activation.get("registration_sha"),
++        "head_receipt_shas": activation.get("completed_receipt_shas", {}).get(HEAD),
++        "quality_gate_changed": False,
++        "roi_validation": "not_confirmed",
++        "evidence": {"path": str(evidence_path), "file_sha": file_sha(evidence_path)},
++    }
++    value["authorization_sha"] = digest(value)
++    validate({**activation, KEY: value}, quality, check_evidence=True)
++    return value
+diff --git a/eval/tests/unit/test_head_display210.py b/eval/tests/unit/test_head_display210.py
+new file mode 100644
+--- /dev/null
++++ b/eval/tests/unit/test_head_display210.py
+@@ -0,0 +1,181 @@
++import datetime as dt
++
++import pytest
++
++from horseracing_eval import head_display210 as D
++from horseracing_eval.source_exclusive180 import SourceNotReady, digest
++
++DAY = dt.date(2026, 12, 19)
++
++
++def bundle(tmp_path, *, top2="FAIL", top3="PASS"):
++    evidence = tmp_path / "evidence.json"
++    evidence.write_text('{"diagnosis": "fixed"}')
++    quality = {"registration_sha": "r" * 64, "heads": {"win77": "PASS", "top2": top2, "top3": top3}}
++    activation = {
++        "quality_file_sha": "a" * 64,
++        "registration_sha": "r" * 64,
++        "completed_receipt_shas": {"top2": ["1" * 64, "2" * 64, "3" * 64], "top3": ["4" * 64]},
++    }
++    return activation, quality, evidence
++
++
++def authorize(activation, quality, evidence, /, **changes):
++    value = D.build(
++        activation, quality, authorized_on=dt.date(2026, 12, 14),
++        effective_from=dt.date(2026, 12, 14), evidence_path=evidence,
++    )
++    if changes:
++        value = {**value, **changes}
++        value["authorization_sha"] = digest({k: v for k, v in value.items() if k != "authorization_sha"})
++    return {**activation, D.KEY: value}
++
++
++def test_gate_pass_is_shown_without_any_record(tmp_path):
++    activation, quality, _ = bundle(tmp_path, top2="PASS")
++    assert D.head_state(activation, quality, "top2", day=DAY) == (True, None)
++    assert D.head_state(activation, quality, "top3", day=DAY) == (True, None)
++    assert D.validate(activation, quality) is None
++
++
++def test_failed_head_stays_hidden_without_an_authorization(tmp_path):
++    activation, quality, _ = bundle(tmp_path)
++    assert D.head_state(activation, quality, "top2", day=DAY) == (False, None)
++
++
++def test_bound_authorization_shows_the_failed_top2_and_keeps_the_verdict(tmp_path):
++    activation, quality, evidence = bundle(tmp_path)
++    signed = authorize(activation, quality, evidence)
++    shown, record = D.head_state(signed, quality, "top2", day=DAY)
++    assert shown and record == {
++        "basis": D.BASIS, "authorization_sha": signed[D.KEY]["authorization_sha"],
++    }
++    assert quality["heads"]["top2"] == "FAIL" and signed[D.KEY]["quality_gate_changed"] is False
++    assert D.validate(signed, quality, check_evidence=True) == signed[D.KEY]
++
++
++def test_authorization_is_not_a_general_fail_release(tmp_path):
++    activation, quality, evidence = bundle(tmp_path, top3="FAIL")
++    signed = authorize(activation, quality, evidence)
++    assert D.head_state(signed, quality, "top3", day=DAY) == (False, None)
++    assert D.head_state(signed, quality, "top2", day=DAY)[0] is True
++
++
++@pytest.mark.parametrize("state", ["INSUFFICIENT", "PASS", None])
++def test_only_an_exact_fail_can_be_authorized(tmp_path, state):
++    activation, quality, evidence = bundle(tmp_path)
++    signed = authorize(activation, quality, evidence)
++    quality["heads"]["top2"] = state
++    if state == "PASS":
++        assert D.head_state(signed, quality, "top2", day=DAY) == (True, None)
++    else:
++        assert D.head_state(signed, quality, "top2", day=DAY) == (False, None)
++    with pytest.raises(SourceNotReady, match="TARGET_DIFFERS"):
++        D.validate(signed, quality)
++
++
++@pytest.mark.parametrize(
++    "changes",
++    [
++        {"head": "top3"},
++        {"kind": "OTHER"},
++        {"purpose": "purchase"},
++        {"basis": "QUALITY_PASS"},
++        {"authorized_by": "claude"},
++        {"quality_gate_changed": True},
++        {"roi_validation": "confirmed"},
++        {"quality_state": "PASS"},
++        {"quality_file_sha": "b" * 64},
++        {"registration_sha": "q" * 64},
++        {"head_receipt_shas": ["1" * 64]},
++        {"effective_from": "2026-12-13"},
++        {"effective_from": "not-a-day"},
++        {"evidence": {"path": "x"}},
++        {"note": "extra field"},
++    ],
++)
++def test_resealed_authorization_aimed_elsewhere_is_refused(tmp_path, changes):
++    activation, quality, evidence = bundle(tmp_path)
++    signed = authorize(activation, quality, evidence, **changes)
++    assert D.head_state(signed, quality, "top2", day=DAY) == (False, None)
++    with pytest.raises(SourceNotReady):
++        D.validate(signed, quality)
++
++
++def test_altered_or_malformed_authorization_is_refused(tmp_path):
++    activation, quality, evidence = bundle(tmp_path)
++    signed = authorize(activation, quality, evidence)
++    for broken in (
++        {**signed[D.KEY], "authorized_on": "2026-12-01"},  # seal no longer matches
++        {k: v for k, v in signed[D.KEY].items() if k != "evidence"},
++        "top2",
++        [],
++    ):
++        assert D.head_state({**signed, D.KEY: broken}, quality, "top2", day=DAY) == (False, None)
++
++
++def test_another_model_or_quality_file_is_not_covered(tmp_path):
++    activation, quality, evidence = bundle(tmp_path)
++    signed = authorize(activation, quality, evidence)
++    for moved in (
++        {**signed, "quality_file_sha": "b" * 64},
++        {**signed, "registration_sha": "q" * 64},
++        {**signed, "completed_receipt_shas": {"top2": ["9" * 64]}},
++    ):
++        assert D.head_state(moved, quality, "top2", day=DAY) == (False, None)
++
++
++def test_days_before_the_effective_day_stay_hidden(tmp_path):
++    activation, quality, evidence = bundle(tmp_path)
++    signed = authorize(activation, quality, evidence)
++    assert D.head_state(signed, quality, "top2", day=dt.date(2026, 12, 13)) == (False, None)
++    assert D.head_state(signed, quality, "top2", day=dt.date(2026, 12, 14))[0] is True
++
++
++def test_changed_evidence_fails_the_release_check_only(tmp_path):
++    activation, quality, evidence = bundle(tmp_path)
++    signed = authorize(activation, quality, evidence)
++    evidence.write_text("changed")
++    with pytest.raises(SourceNotReady, match="EVIDENCE_CHANGED"):
++        D.validate(signed, quality, check_evidence=True)
++    evidence.unlink()
++    with pytest.raises(SourceNotReady, match="EVIDENCE_CHANGED"):
++        D.validate(signed, quality, check_evidence=True)
++
++
++def test_build_refuses_a_head_that_did_not_fail(tmp_path):
++    activation, quality, evidence = bundle(tmp_path, top2="PASS")
++    with pytest.raises(SourceNotReady, match="TARGET_DIFFERS"):
++        authorize(activation, quality, evidence)
++
++
++def receipt(record=None, day="2026-12-19"):
++    audit = {"hidden_heads": {}}
++    if record is not None:
++        audit[D.AUDIT_KEY] = {"top2": record}
++    return {"race_date": day, "prediction_audit": audit}
++
++
++def test_stored_prediction_needs_the_authorization_it_was_computed_under(tmp_path):
++    activation, quality, evidence = bundle(tmp_path)
++    signed = authorize(activation, quality, evidence)
++    record = D.head_state(signed, quality, "top2", day=DAY)[1]
++    states = D.receipt_head_states(receipt(record), signed, quality)
++    assert states == {"top2": (True, record), "top3": (True, None)}
++    assert D.reason(states) == D.AUTHORIZED_REASON
++    # Computed before the authorization, or under another one: never re-qualified afterwards.
++    for old in (receipt(), receipt({**record, "authorization_sha": "0" * 64}), {"race_date": "2026-12-19"}):
++        states = D.receipt_head_states(old, signed, quality)
++        assert states["top2"] == (False, None)
++        assert D.reason(states) == "top2_quality_not_pass"
++    # The receipt claims an authorization the settings of its day do not hold.
++    states = D.receipt_head_states(receipt(record), activation, quality)
++    assert states["top2"] == (False, None)
++
++
++def test_reason_codes(tmp_path):
++    record = {"basis": D.BASIS, "authorization_sha": "s" * 64}
++    assert D.reason({"top2": (True, None), "top3": (True, None)}) is None
++    assert D.reason({"top2": (True, record), "top3": (True, None)}) == D.AUTHORIZED_REASON
++    assert D.reason({"top2": (True, record), "top3": (False, None)}) == "top3_quality_not_pass"
++    assert D.reason({"top2": (False, None), "top3": (False, None)}) == "top2_and_top3_quality_not_pass"
+diff --git a/training/src/horseracing_training/source_exclusive180/production.py b/training/src/horseracing_training/source_exclusive180/production.py
+--- a/training/src/horseracing_training/source_exclusive180/production.py
++++ b/training/src/horseracing_training/source_exclusive180/production.py
+@@ -12,6 +12,7 @@
+ import lightgbm as lgb
+ import numpy as np
+ import pandas as pd
++from horseracing_eval import head_display210
+ from horseracing_training.jrdb_feature_cycle179.features import (
+     GROUP_FEATURES,
+     validate_morning_freeze,
+@@ -177,6 +178,8 @@
+         required.update(
+             str(Path(m.__file__).resolve()) for m in (jrdb_production204, market_model, objective)
+         )
++    if activation.get(head_display210.KEY) is not None:
++        required.add(str(Path(head_display210.__file__).resolve()))
+     require(
+         isinstance(pins, dict) and required <= set(pins), "NATIVE_INFERENCE_SOURCE_PINS_MISSING"
+     )
+@@ -937,10 +940,28 @@
+                 }
+             sk_audit["win_calibration_by_race"] = calibration_audit
+     require(output.groupby("race_id").p_raw.sum().gt(0).all(), "NATIVE_WIN_FIELD_ZERO_MASS")
++    # 210: a head shown by user authorization is computed only here, after the last clock read
++    # and after the win value is final, so it can never move a time-dependent win choice.
++    authorized = {}
++    for name in tuple(hidden):
++        shown, record = head_display210.head_state(
++            production.activation, production.quality, name, day=day
++        )
++        if shown and record is not None:
++            output[f"p_{name}_raw"] = _mean(production.heads[name], rows)
++            del hidden[name]
++            authorized[name] = record
++    if authorized:
++        audit[head_display210.AUDIT_KEY] = authorized
+     for rid, group in output.groupby("race_id"):
+         a, b, c = (group[col] for col in ("p_raw", "p_top2_raw", "p_top3_raw"))
+         invalid = (b.notna() & b.lt(a)) | (c.notna() & c.lt(a)) | (b.notna() & c.notna() & c.lt(b))
+-        if invalid.any():
++        if invalid.any() and head_display210.HEAD in authorized and not (c.notna() & c.lt(a)).any():
++            # 210: the order holds without the authorized head, so only that head is withheld.
++            # An authorization never costs a head that passed its gate the value it showed before.
++            output.loc[group.index, f"p_{head_display210.HEAD}_raw"] = np.nan
++            hidden[str(rid)] = head_display210.ORDER_HIDDEN
++        elif invalid.any():
+             output.loc[group.index, ["p_top2_raw", "p_top3_raw"]] = np.nan
+             hidden[str(rid)] = "RAW_HEAD_ORDER_INVALID"
+     audit.update(started_at=started.isoformat(), completed_at=completed.isoformat())
+diff --git a/training/tests/unit/test_source_exclusive180_production.py b/training/tests/unit/test_source_exclusive180_production.py
+--- a/training/tests/unit/test_source_exclusive180_production.py
++++ b/training/tests/unit/test_source_exclusive180_production.py
+@@ -564,3 +564,136 @@
+     projection.current_rows.iloc[0, projection.current_rows.columns.get_loc("odds")] = 99.0
+     with pytest.raises(P.NativeUnavailable, match="NATIVE_LIVE_PROJECTION_NOT_VERIFIED"):
+         predict(model, projection)
++
++
++# --- 210: user-authorized display of a top2 head whose registered quality gate says FAIL ---
++
++
++def authorize_top2(frozen, tmp_path, *, effective_from=DAY, pin=True):
++    from horseracing_eval import head_display210 as D
++
++    evidence = tmp_path / "top2-display-evidence.json"
++    evidence.write_text("{}")
++    quality = json.loads(frozen["quality_path"].read_bytes())
++    frozen["activation"][D.KEY] = D.build(
++        frozen["activation"], quality, authorized_on=dt.date(2026, 11, 20),
++        effective_from=effective_from, evidence_path=evidence,
++    )
++    if pin:
++        frozen["activation"]["code_hashes"][str(Path(D.__file__).resolve())] = P.file_sha(D.__file__)
++    resign_activation(frozen)
++    return frozen["activation"][D.KEY]
++
++
++def test_user_authorized_failed_top2_is_computed_and_recorded(frozen, projection, tmp_path):
++    change_quality(frozen, "top2", "FAIL")
++    before = predict(load(frozen), projection)
++    record = authorize_top2(frozen, tmp_path)
++    after = predict(load(frozen), projection)
++    assert before.frame.p_top2_raw.isna().all() and "head_display" not in before.audit
++    assert np.allclose(after.frame.p_top2_raw, 0.4002)
++    for column in ("p_raw", "p_top3_raw"):
++        assert after.frame[column].to_numpy().tobytes() == before.frame[column].to_numpy().tobytes()
++    assert after.audit["hidden_heads"] == {}
++    assert after.audit["head_display"] == {
++        "top2": {
++            "basis": "USER_CHOSE_DISPLAY_WHILE_REGISTERED_QUALITY_GATE_FAILS",
++            "authorization_sha": record["authorization_sha"],
++        }
++    }
++    assert load(frozen).quality["heads"]["top2"] == "FAIL"
++
++
++@pytest.mark.parametrize("authorized", [False, True])
++def test_authorized_top2_is_computed_after_the_last_clock_read(
++    frozen, projection, tmp_path, monkeypatch, authorized
++):
++    """Its inference time must not reach any clock-dependent win choice (T-60 head, blend weight)."""
++    change_quality(frozen, "top2", "FAIL")
++    if authorized:
++        authorize_top2(frozen, tmp_path)
++    model = load(frozen)
++    events, mean = [], P._mean
++
++    def recording_mean(seeds, rows):
++        events.append("top2" if seeds is model.heads["top2"] else "other")
++        return mean(seeds, rows)
++
++    def clock():
++        events.append("clock")
++        return dt.datetime.fromisoformat(projection.audit["cutoff"]) + dt.timedelta(seconds=1)
++
++    monkeypatch.setattr(P, "_mean", recording_mean)
++    result = P.predict_native(model, projection, clock=clock)
++    last_clock = len(events) - 1 - events[::-1].index("clock")
++    assert events.count("top2") == int(authorized)
++    assert "top2" not in events[: last_clock + 1]
++    # Everything up to the last clock read is the same sequence with or without the authorization.
++    assert events[: last_clock + 1] == [e for e in events if e != "top2"][: last_clock + 1]
++    assert result.frame.p_top2_raw.notna().all() == authorized
++
++
++def test_authorization_does_not_release_another_failed_head(frozen, projection, tmp_path):
++    change_quality(frozen, "top2", "FAIL")
++    change_quality(frozen, "top3", "FAIL")
++    authorize_top2(frozen, tmp_path)
++    result = predict(load(frozen), projection)
++    assert result.frame.p_top3_raw.isna().all() and result.frame.p_top2_raw.notna().all()
++    assert result.audit["hidden_heads"] == {"top3": "QUALITY_NOT_PASS"}
++
++
++def test_authorization_before_its_effective_day_keeps_top2_hidden(frozen, projection, tmp_path):
++    change_quality(frozen, "top2", "FAIL")
++    authorize_top2(frozen, tmp_path, effective_from=DAY + dt.timedelta(days=1))
++    result = predict(load(frozen), projection)
++    assert result.frame.p_top2_raw.isna().all()
++    assert result.audit["hidden_heads"] == {"top2": "QUALITY_NOT_PASS"}
++    assert "head_display" not in result.audit
++
++
++def test_authorization_aimed_at_another_quality_file_keeps_top2_hidden(frozen, projection, tmp_path):
++    change_quality(frozen, "top2", "FAIL")
++    authorize_top2(frozen, tmp_path)
++    change_quality(frozen, "win100", "FAIL")  # a different quality file than the one authorized
++    result = predict(load(frozen), projection)
++    assert result.frame.p_top2_raw.isna().all()
++    assert result.audit["hidden_heads"] == {"top2": "QUALITY_NOT_PASS"}
++
++
++def test_authorization_needs_its_contract_module_pinned(frozen, tmp_path):
++    change_quality(frozen, "top2", "FAIL")
++    authorize_top2(frozen, tmp_path, pin=False)
++    with pytest.raises(P.NativeUnavailable, match="NATIVE_INFERENCE_SOURCE_PINS_MISSING"):
++        load(frozen)
++
++
++@pytest.mark.parametrize("top2", [0.1, 0.9])  # below the win value, above top3
++def test_authorized_top2_breaking_the_order_is_withheld_alone(frozen, projection, tmp_path, top2):
++    """The head that passed its gate keeps exactly the value it showed without the authorization."""
++    change_quality(frozen, "top2", "FAIL")
++    before = predict(load(frozen), projection)
++    authorize_top2(frozen, tmp_path)
++    model = load(frozen)
++    for item in model.heads["top2"]:
++        item.booster.value["probability"] = top2
++    result = predict(model, projection)
++    assert result.frame.p_top2_raw.isna().all()
++    for column in ("p_raw", "p_top3_raw"):
++        assert result.frame[column].to_numpy().tobytes() == before.frame[column].to_numpy().tobytes()
++    assert before.frame.p_top3_raw.notna().all()
++    assert result.audit["hidden_heads"] == {RID: "AUTHORIZED_HEAD_ORDER_INVALID"}
++    assert set(result.audit["head_display"]) == {"top2"}
++
++
++def test_authorized_top2_does_not_rescue_a_passed_head_that_breaks_the_order(
++    frozen, projection, tmp_path
++):
++    change_quality(frozen, "top2", "FAIL")
++    authorize_top2(frozen, tmp_path)
++    model = load(frozen)
++    for item in model.heads["top3"]:
++        item.booster.value["probability"] = 0.1  # top3 below the win value: the old rule applies
++    result = predict(model, projection)
++    assert result.frame[["p_top2_raw", "p_top3_raw"]].isna().all().all()
++    assert np.allclose(result.frame.p_raw, 0.2008)
++    assert result.audit["hidden_heads"][RID] == "RAW_HEAD_ORDER_INVALID"
+diff --git a/api/src/horseracing_api/source_exclusive180.py b/api/src/horseracing_api/source_exclusive180.py
+--- a/api/src/horseracing_api/source_exclusive180.py
++++ b/api/src/horseracing_api/source_exclusive180.py
+@@ -12,7 +12,7 @@
+ from fastapi import APIRouter, Depends
+ from horseracing_db.enums import EntryStatus
+ from horseracing_db.models import RaceHorse
+-from horseracing_eval import market_mix
++from horseracing_eval import head_display210, market_mix
+ from horseracing_eval import source_exclusive180 as C
+ from horseracing_eval.independent_heads import repository_root
+ from horseracing_eval.jrdb_production191 import fallback_quality, head_quality
+@@ -309,7 +309,7 @@
+     return stamp.astimezone(dt.UTC)
+ 
+ 
+-def verified_receipt(rows, *, activation, quality, activation_file_sha, policy=None):
++def verified_receipt(rows, *, activation, quality, activation_file_sha, policy=None, bound=None):
+     """Accept the completed receipt that describes every persisted row exactly."""
+     C.require(bool(rows), "NATIVE_PREDICTION_NOT_COMPUTED")
+     first = rows[0]
+@@ -484,17 +484,21 @@
+             and row.logic_version == "native180:" + receipt["binding_sha"],
+             "SOURCE_STORED_VALUES_DIFFER",
+         )
++    if bound is not None:
++        # The settings this prediction was computed under, for head_display210.
++        bound.update(activation=receipt_activation, quality=receipt_quality)
+     return receipt
+ 
+ 
+ def _head_record(receipt, activation, quality):
++    """``activation`` and ``quality`` are the ones the receipt was computed under."""
+     horses, count, complete, inconsistent = {}, 0, 0, False
+-    missing = [h for h in ("top2", "top3") if quality["heads"].get(h) != "PASS"]
+-    reason = "_and_".join(missing) + "_quality_not_pass" if missing else None
++    states = head_display210.receipt_head_states(receipt, activation, quality)
++    reason = head_display210.reason(states)
+     for row in receipt["predictions"]:
+         a, b = row.get("p_top2_raw"), row.get("p_top3_raw")
+-        a = a if quality["heads"].get("top2") == "PASS" else None
+-        b = b if quality["heads"].get("top3") == "PASS" else None
++        a = a if states["top2"][0] else None
++        b = b if states["top3"][0] else None
+         inconsistent |= (
+             (a is not None and not 0 <= row["p_raw"] <= a <= 1)
+             or (b is not None and not 0 <= row["p_raw"] <= b <= 1)
+@@ -518,6 +522,16 @@
+         }
+         count = complete = 0
+         reason = "inconsistent_probabilities"
++    if reason == head_display210.AUTHORIZED_REASON and not any(
++        v["top2_prob"] is not None for v in horses.values()
++    ):
++        # Authorized, but the computation stored no top2 for this race: never "shown by choice".
++        # With top3 stored, top2 alone was withheld (it broke the order); otherwise nothing is.
++        reason = head_display210.AUTHORIZED_ORDER_REASON if count else None
++        horses = {
++            hid: {**v, "heads_reason": reason or "native_heads_unavailable"}
++            for hid, v in horses.items()
++        }
+     return {
+         "info": {
+             "status": "available"
+@@ -558,12 +572,14 @@
+         had_rows = bool(candidates)
+         C.require(bool(candidates), "NATIVE_PREDICTION_NOT_COMPUTED")
+         rows = max(candidates, key=lambda group: max(r.computed_at for r in group))
++        bound = {}
+         receipt = verified_receipt(
+             rows,
+             activation=activation,
+             quality=quality,
+             activation_file_sha=config_sha,
+             policy=policy,
++            bound=bound,
+         )
+         C.require(
+             receipt.get("race_date") == race.race_date.isoformat(),
+@@ -582,7 +598,7 @@
+             ),
+             "NATIVE_CURRENT_ODDS_INVALID",
+         )
+-        head_record = _head_record(receipt, activation, quality)
++        head_record = _head_record(receipt, bound["activation"], bound["quality"])
+         response = build_market_ev(
+             race.race_id,
+             rows,
+diff --git a/api/tests/unit/test_source_exclusive180.py b/api/tests/unit/test_source_exclusive180.py
+--- a/api/tests/unit/test_source_exclusive180.py
++++ b/api/tests/unit/test_source_exclusive180.py
+@@ -310,3 +310,130 @@
+     with pytest.raises(ValueError, match="SOURCE_ACTIVATION_SNAPSHOT_CHANGED"):
+         A.verified_receipt(rows, activation=activation, quality=quality,
+                            activation_file_sha="updated")
++
++
++# --- 210: user-authorized display of a top2 head whose registered quality gate says FAIL ---
++
++
++def authorized(tmp_path, activation, quality, receipt):
++    from horseracing_eval import head_display210 as D
++
++    evidence = tmp_path / "top2-display-evidence.json"
++    evidence.write_text("{}")
++    quality["heads"]["top2"] = "FAIL"
++    quality["registration_sha"] = "e" * 64
++    activation.update(
++        quality_file_sha="f" * 64,
++        registration_sha="e" * 64,
++        completed_receipt_shas={"top2": ["1" * 64, "2" * 64, "3" * 64]},
++    )
++    signed = {
++        **activation,
++        D.KEY: D.build(
++            activation, quality, authorized_on=dt.date(2026, 11, 20),
++            effective_from=dt.date(2026, 11, 21), evidence_path=evidence,
++        ),
++    }
++    record = {"basis": D.BASIS, "authorization_sha": signed[D.KEY]["authorization_sha"]}
++    receipt["prediction_audit"] = {"hidden_heads": {}, "head_display": {"top2": record}}
++    return signed
++
++
++def rewrite(folder, rows, receipt):
++    """Store a changed receipt the way the service would have: new seals, marker and row pins."""
++    receipt.pop("receipt_sha", None)
++    receipt["receipt_sha"] = A.C.digest(receipt)
++    path = folder / "compute-receipt.json"
++    path.write_text(json.dumps(receipt))
++    sha = A.C.file_sha(path)
++    marker = json.loads((folder / "compute-receipt.committed.json").read_text())
++    marker.pop("commit_sha")
++    marker.update(receipt_file_sha=sha, receipt_sha=receipt["receipt_sha"])
++    marker["commit_sha"] = A.C.digest(marker)
++    (folder / "compute-receipt.committed.json").write_text(json.dumps(marker))
++    for row in rows:
++        row.booster_sha256 = sha
++
++
++def test_user_authorized_failed_top2_is_shown_with_its_own_reason(tmp_path, monkeypatch):
++    rows, receipt, activation, quality, folder = bundle(tmp_path, monkeypatch)
++    signed = authorized(tmp_path, activation, quality, receipt)
++    rewrite(folder, rows, receipt)
++    setup(monkeypatch, rows, signed, quality)
++    result = A.source_race(race(), None, policy={})
++    assert result.status == "available"
++    assert result.independent_heads.status == "available"
++    assert result.independent_heads.reason == "top2_quality_fail_user_authorized"
++    assert [h.top2_prob for h in result.horses] == [r["p_top2_raw"] for r in receipt["predictions"]]
++    assert [h.top3_prob for h in result.horses] == [r["p_top3_raw"] for r in receipt["predictions"]]
++    assert {h.heads_reason for h in result.horses} == {"top2_quality_fail_user_authorized"}
++    assert [h.expected_return for h in result.horses] == [
++        r["expected_return"] for r in receipt["predictions"]
++    ]
++
++
++def test_prediction_stored_before_the_authorization_is_never_requalified(tmp_path, monkeypatch):
++    rows, receipt, activation, quality, folder = bundle(tmp_path, monkeypatch)
++    signed = authorized(tmp_path, activation, quality, receipt)
++    del receipt["prediction_audit"]["head_display"]
++    rewrite(folder, rows, receipt)
++    setup(monkeypatch, rows, signed, quality)
++    result = A.source_race(race(), None, policy={})
++    assert result.independent_heads.status == "partial"
++    assert result.independent_heads.reason == "top2_quality_not_pass"
++    assert all(h.top2_prob is None for h in result.horses)
++    assert [h.top3_prob for h in result.horses] == [r["p_top3_raw"] for r in receipt["predictions"]]
++
++
++def test_authorization_missing_from_the_settings_of_the_day_hides_top2(tmp_path, monkeypatch):
++    _, receipt, activation, quality, _ = bundle(tmp_path, monkeypatch)
++    authorized(tmp_path, activation, quality, receipt)
++    record = A._head_record(receipt, activation, quality)  # settings without the authorization
++    assert record["info"]["reason"] == "top2_quality_not_pass"
++    assert all(v["top2_prob"] is None for v in record["horses"].values())
++
++
++@pytest.mark.parametrize("column,value", [("p_top2_raw", 0.1), ("p_top2_raw", 0.95), ("p_top2_raw", 1.2)])
++def test_authorized_top2_order_violation_hides_the_whole_race(tmp_path, monkeypatch, column, value):
++    _, receipt, activation, quality, _ = bundle(tmp_path, monkeypatch)
++    signed = authorized(tmp_path, activation, quality, receipt)
++    receipt["predictions"][0][column] = value  # below win, above top3, above 1
++    record = A._head_record(receipt, signed, quality)
++    assert record["info"]["status"] == "unavailable"
++    assert record["info"]["reason"] == "inconsistent_probabilities"
++    assert all(v["top2_prob"] is None and v["top3_prob"] is None for v in record["horses"].values())
++
++
++def test_authorized_top2_at_the_equality_boundaries_is_kept(tmp_path, monkeypatch):
++    _, receipt, activation, quality, _ = bundle(tmp_path, monkeypatch)
++    signed = authorized(tmp_path, activation, quality, receipt)
++    receipt["predictions"][0]["p_top2_raw"] = receipt["predictions"][0]["p_raw"]
++    receipt["predictions"][1]["p_top2_raw"] = receipt["predictions"][1]["p_top3_raw"]
++    record = A._head_record(receipt, signed, quality)
++    assert record["info"]["status"] == "available"
++    assert [v["top2_prob"] for v in record["horses"].values()] == [0.2, 0.7]
++
++
++def test_authorized_top2_withheld_alone_keeps_top3_and_says_why(tmp_path, monkeypatch):
++    _, receipt, activation, quality, _ = bundle(tmp_path, monkeypatch)
++    signed = authorized(tmp_path, activation, quality, receipt)
++    top3 = [row["p_top3_raw"] for row in receipt["predictions"]]
++    for row in receipt["predictions"]:
++        row["p_top2_raw"] = None  # the computation withheld top2 alone (it broke the order)
++    record = A._head_record(receipt, signed, quality)
++    assert record["info"]["status"] == "partial"
++    assert record["info"]["reason"] == "top2_authorized_order_invalid"
++    assert [v["top3_prob"] for v in record["horses"].values()] == top3
++    assert {v["top2_prob"] for v in record["horses"].values()} == {None}
++    assert {v["heads_reason"] for v in record["horses"].values()} == {"top2_authorized_order_invalid"}
++
++
++def test_authorized_race_without_stored_place_values_is_plainly_unavailable(tmp_path, monkeypatch):
++    _, receipt, activation, quality, _ = bundle(tmp_path, monkeypatch)
++    signed = authorized(tmp_path, activation, quality, receipt)
++    for row in receipt["predictions"]:
++        row["p_top2_raw"] = row["p_top3_raw"] = None  # the computation hid the race (raw order)
++    record = A._head_record(receipt, signed, quality)
++    assert record["info"]["status"] == "unavailable"
++    assert record["info"]["reason"] == "native_heads_unavailable"
++    assert {v["heads_reason"] for v in record["horses"].values()} == {"native_heads_unavailable"}
+diff --git a/front/src/lib/sourceExclusive.ts b/front/src/lib/sourceExclusive.ts
+--- a/front/src/lib/sourceExclusive.ts
++++ b/front/src/lib/sourceExclusive.ts
+@@ -14,6 +14,22 @@
+     version === "mev-ens15-native204-sk-market-v1";
+ }
+ 
++/** 210: top2's registered quality gate says FAIL; the user chose to show this exact model's value. */
++export const TOP2_USER_AUTHORIZED = "top2_quality_fail_user_authorized";
++
++/** Replaces the top2 value's "adopted for accuracy" tooltip, which would be false here. */
++export const TOP2_USER_AUTHORIZED_TITLE =
++  "2着以内を正解として別に学習した独立モデルの推定。既存の検証基準では不合格で、利用者の判断で表示しています。回収率の改善は未確認です";
++
++/** 210: the authorized top2 broke 1着 ≤ 2着以内 ≤ 3着以内 in this race and is withheld alone. */
++export const TOP2_ORDER_WITHHELD = "top2_authorized_order_invalid";
++
++export const TOP2_ORDER_WITHHELD_TEXT =
++  "2着以内は、このレースでは1着・3着以内の値と大小関係が合わないため表示していません。3着以内は検証を通過した保存値です。";
++
++export const TOP2_USER_AUTHORIZED_TEXT =
++  "2着以内は既存の検証基準では不合格です。利用者の判断で値を表示しています(品質合格ではなく、回収率の改善も未確認です)。";
++
+ /** Native heads qualify separately; compare every known raw pair without filling a missing head. */
+ export function native180PlaceHeads(
+   win: number | null,
+@@ -25,10 +41,12 @@
+   const probability = (value: unknown): value is number =>
+     typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+   if (!probability(win)) return hidden;
+-  if (reason && reason !== "top2_quality_not_pass" && reason !== "top3_quality_not_pass") {
++  if (reason && reason !== "top2_quality_not_pass" && reason !== "top3_quality_not_pass"
++      && reason !== TOP2_USER_AUTHORIZED && reason !== TOP2_ORDER_WITHHELD) {
+     return hidden;
+   }
+-  const second = reason === "top2_quality_not_pass" ? null : top2 ?? null;
++  const second = reason === "top2_quality_not_pass" || reason === TOP2_ORDER_WITHHELD
++    ? null : top2 ?? null;
+   const third = reason === "top3_quality_not_pass" ? null : top3 ?? null;
+   if ((second !== null && !probability(second)) || (third !== null && !probability(third))) {
+     return hidden;
+diff --git a/front/src/lib/sourceExclusive.test.ts b/front/src/lib/sourceExclusive.test.ts
+--- a/front/src/lib/sourceExclusive.test.ts
++++ b/front/src/lib/sourceExclusive.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from "vitest";
+ 
+-import { native180PlaceHeads } from "./sourceExclusive";
++import { native180PlaceHeads, TOP2_ORDER_WITHHELD, TOP2_USER_AUTHORIZED } from "./sourceExclusive";
+ 
+ describe("native independent head qualification", () => {
+   it("retains the exact top3 value when top2 did not qualify", () => {
+@@ -23,6 +23,27 @@
+     expect(native180PlaceHeads(win, top2, top3, null)).toEqual({ top2: null, top3: null });
+   });
+ 
++  it("shows a user-authorized top2 beside top3 and still applies the order rule", () => {
++    expect(native180PlaceHeads(.2, .4, .7, TOP2_USER_AUTHORIZED)).toEqual({ top2: .4, top3: .7 });
++    expect(native180PlaceHeads(.2, .2, .2, TOP2_USER_AUTHORIZED)).toEqual({ top2: .2, top3: .2 });
++    expect(native180PlaceHeads(.2, .1, .7, TOP2_USER_AUTHORIZED)).toEqual({ top2: null, top3: null });
++    expect(native180PlaceHeads(.2, .8, .7, TOP2_USER_AUTHORIZED)).toEqual({ top2: null, top3: null });
++    expect(native180PlaceHeads(.2, null, null, TOP2_USER_AUTHORIZED)).toEqual({ top2: null, top3: null });
++  });
++
++  it("keeps top3 when the authorized top2 alone was withheld for the race", () => {
++    expect(native180PlaceHeads(.2, null, .7, TOP2_ORDER_WITHHELD)).toEqual({ top2: null, top3: .7 });
++    expect(native180PlaceHeads(.2, .4, .7, TOP2_ORDER_WITHHELD)).toEqual({ top2: null, top3: .7 });
++    expect(native180PlaceHeads(.2, null, .1, TOP2_ORDER_WITHHELD)).toEqual({ top2: null, top3: null });
++  });
++
++  it("keeps hiding both heads for a reason it does not know", () => {
++    expect(native180PlaceHeads(.2, .4, .7, "top2_quality_fail_someone_else_authorized"))
++      .toEqual({ top2: null, top3: null });
++    expect(native180PlaceHeads(.2, .4, .7, "native_heads_unavailable"))
++      .toEqual({ top2: null, top3: null });
++  });
++
+   it("does not ignore a reason rejecting the whole saved probability input", () => {
+     expect(native180PlaceHeads(.2, null, .7, "inconsistent_probabilities"))
+       .toEqual({ top2: null, top3: null });
+diff --git a/front/src/components/ForecastSummary.tsx b/front/src/components/ForecastSummary.tsx
+--- a/front/src/components/ForecastSummary.tsx
++++ b/front/src/components/ForecastSummary.tsx
+@@ -4,7 +4,10 @@
+ import { eveExpectedReturn } from "../lib/eveForecast";
+ import { formatJstDateTime, formatPct, PLACEHOLDER } from "../lib/format";
+ import { isMorning8, isStableForecast } from "../lib/roiSource";
+-import { isNative180Version, native180PlaceHeads } from "../lib/sourceExclusive";
++import {
++  isNative180Version, native180PlaceHeads, TOP2_ORDER_WITHHELD, TOP2_ORDER_WITHHELD_TEXT,
++  TOP2_USER_AUTHORIZED, TOP2_USER_AUTHORIZED_TEXT,
++} from "../lib/sourceExclusive";
+ import { PseudoValue } from "./PseudoValue";
+ 
+ type SummaryHorse = HorseEntry & { roi?: HorseMarketEv; roiWin: number | null; roiReturn: number | null };
+@@ -182,13 +185,26 @@
+           ? "勝率・連対率・3着以内率は朝の同じ予測を使い、期待回収率は8時に取得したJRA公式オッズで計算します。発走前の自動予測ができると、そちらに切り替わります。"
+           : stable ? "勝率・連対率・3着以内率は朝の同じ予測を使い、期待回収率を枠ごとのJRA公式オッズで計算します。" : "ROI勝率はモデルの推定値で、全頭合計を100%に調整していません。"}
+         {!stable && (native
+-          ? "2着以内・3着以内は、それぞれ検証を通過した保存値だけを表示します。回収率の改善は未確認です。"
++          ? validRoi?.independent_heads?.reason === TOP2_USER_AUTHORIZED
++            || validRoi?.independent_heads?.reason === TOP2_ORDER_WITHHELD
++            ? "3着以内は検証を通過した保存値だけを表示します。回収率の改善は未確認です。"
++            : "2着以内・3着以内は、それぞれ検証を通過した保存値だけを表示します。回収率の改善は未確認です。"
+           : "着内予測は精度改善で表示採用・回収率は検証中です。")}
+         100%は配当比較の表示上の区切りで、購入推奨ではありません。
+       </p>
+       {native && validRoi?.independent_heads?.reason === "top2_quality_not_pass" && (
+         <p className="forecast-summary__note" data-testid="native180-top2-quality">
+           2着以内は検証基準を満たしていないため表示していません。3着以内は確認できた値だけを表示しています。
++        </p>
++      )}
++      {native && validRoi?.independent_heads?.reason === TOP2_ORDER_WITHHELD && (
++        <p className="forecast-summary__note" data-testid="native180-top2-order">
++          {TOP2_ORDER_WITHHELD_TEXT}
++        </p>
++      )}
++      {native && validRoi?.independent_heads?.reason === TOP2_USER_AUTHORIZED && (
++        <p className="forecast-summary__note" data-testid="native180-top2-authorized">
++          {TOP2_USER_AUTHORIZED_TEXT}
+         </p>
+       )}
+       {validRoi && <p className="forecast-summary__note" data-testid="forecast-summary-timing">
+diff --git a/front/src/components/ForecastSummary.test.tsx b/front/src/components/ForecastSummary.test.tsx
+--- a/front/src/components/ForecastSummary.test.tsx
++++ b/front/src/components/ForecastSummary.test.tsx
+@@ -152,6 +152,37 @@
+     expect(screen.getByRole("region", { name: "上位入着候補" })).toHaveTextContent("90.0%");
+   });
+ 
++  it("says a shown top2 failed its quality gate and is displayed by the user's choice", () => {
++    const native: MarketEvAvailable = { ...market, model_version: "mev-ens15-native204-sk-market-v1",
++      independent_heads: { ...market.independent_heads!, status: "available",
++        reason: "top2_quality_fail_user_authorized" },
++      horses: market.horses.map((horse) => ({ ...horse, heads_reason: "top2_quality_fail_user_authorized" })),
++    };
++    renderWithProviders(<ForecastSummary raceId={RACE} entries={entries} marketEv={native} />);
++    const note = screen.getByTestId("native180-top2-authorized");
++    expect(note).toHaveTextContent("既存の検証基準では不合格");
++    expect(note).toHaveTextContent("利用者の判断で値を表示");
++    expect(note).toHaveTextContent("回収率の改善も未確認");
++    expect(screen.queryByTestId("native180-top2-quality")).toBeNull();
++    expect(names("上位入着候補")).toEqual(["3番 サン", "2番 ニ", "1番 イチ"]);
++    expect(document.body).not.toHaveTextContent("2着以内・3着以内は、それぞれ検証を通過した保存値だけ");
++    expect(document.body).not.toHaveTextContent("top2_quality_fail_user_authorized");
++  });
++
++  it("ranks top3 alone and says why when the authorized top2 was withheld for the race", () => {
++    const reason = "top2_authorized_order_invalid";
++    const native: MarketEvAvailable = { ...market, model_version: "mev-ens15-native204-sk-market-v1",
++      independent_heads: { ...market.independent_heads!, status: "partial", reason },
++      horses: market.horses.map((horse) => ({ ...horse, top2_prob: null, heads_reason: reason })),
++    };
++    renderWithProviders(<ForecastSummary raceId={RACE} entries={entries} marketEv={native} />);
++    expect(names("上位入着候補")).toEqual(["3番 サン", "2番 ニ", "1番 イチ"]);
++    expect(screen.getByTestId("native180-top2-order")).toHaveTextContent("大小関係が合わないため表示していません");
++    expect(screen.queryByTestId("native180-top2-authorized")).toBeNull();
++    expect(screen.queryByTestId("native180-top2-quality")).toBeNull();
++    expect(document.body).not.toHaveTextContent(reason);
++  });
++
+   it("withholds native top3 rankings when a known top3 is below the corresponding win", () => {
+     renderWithProviders(<ForecastSummary raceId={RACE} entries={entries} marketEv={{ ...market,
+       model_version: "mev-ens15-native180-77-v1",
+diff --git a/front/src/components/ExpectedReturnNote.tsx b/front/src/components/ExpectedReturnNote.tsx
+--- a/front/src/components/ExpectedReturnNote.tsx
++++ b/front/src/components/ExpectedReturnNote.tsx
+@@ -2,7 +2,10 @@
+ import type { MarketEvAvailable, MarketEvResponse, MarketEvUnavailable } from "../api/types";
+ import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
+ import { isMorning8, isSealedSlot } from "../lib/roiSource";
+-import { isNative180Version, LEGACY_HISTORICAL_SOURCE_TEXT, SOURCE_UNAVAILABLE_TEXT } from "../lib/sourceExclusive";
++import {
++  isNative180Version, LEGACY_HISTORICAL_SOURCE_TEXT, SOURCE_UNAVAILABLE_TEXT,
++  TOP2_ORDER_WITHHELD, TOP2_ORDER_WITHHELD_TEXT, TOP2_USER_AUTHORIZED, TOP2_USER_AUTHORIZED_TEXT,
++} from "../lib/sourceExclusive";
+ 
+ /**
+  * Feature 137: 期待回収率の注記。出走表の直前に常時表示する。
+@@ -262,6 +265,8 @@
+         単勝・2着以内・3着以内はそれぞれ独立した予測です。対応する検証済みの保存値がない着内予測は表示しません。
+         {marketEv.independent_heads?.reason === "top2_quality_not_pass" &&
+           "2着以内は検証基準を満たしていないため表示していません。3着以内は検証を通過した保存値だけを表示します。"}
++        {marketEv.independent_heads?.reason === TOP2_USER_AUTHORIZED && TOP2_USER_AUTHORIZED_TEXT}
++        {marketEv.independent_heads?.reason === TOP2_ORDER_WITHHELD && TOP2_ORDER_WITHHELD_TEXT}
+       </p>
+       <p data-testid="expected-return-times">オッズ取得 {observedAt} ・計算 {computedAt}</p>
+       {marketEv.odds_changed_after_compute && (
+diff --git a/front/src/components/ExpectedReturnNote.test.tsx b/front/src/components/ExpectedReturnNote.test.tsx
+--- a/front/src/components/ExpectedReturnNote.test.tsx
++++ b/front/src/components/ExpectedReturnNote.test.tsx
+@@ -60,6 +60,28 @@
+     expect(screen.getByTestId("independent-heads-note")).toHaveTextContent("3着以内は検証を通過した保存値だけ");
+     expect(screen.getByTestId("expected-return-note")).not.toHaveTextContent("top2_quality_not_pass");
+   });
++  it("says the authorized top2 was withheld for this race and why", () => {
++    render(<ExpectedReturnNote marketEv={{ ...AVAILABLE, model_version: "mev-ens15-native204-sk-market-v1",
++      independent_heads: { status: "partial", reason: "top2_authorized_order_invalid", model_version: "native180-independent-place-v1",
++        computed_at: AVAILABLE.computed_at, basis: "accuracy_display", roi_validation: "not_confirmed", activation_sha256: "native-proof" } }}
++      isLoading={false} error={null} />);
++    const note = screen.getByTestId("independent-heads-note");
++    expect(note).toHaveTextContent("大小関係が合わないため表示していません");
++    expect(note).not.toHaveTextContent("利用者の判断で値を表示");
++    expect(screen.getByTestId("expected-return-note")).not.toHaveTextContent("top2_authorized_order_invalid");
++  });
++  it("says a shown top2 failed its quality gate and is displayed by the user's choice", () => {
++    render(<ExpectedReturnNote marketEv={{ ...AVAILABLE, model_version: "mev-ens15-native204-sk-market-v1",
++      independent_heads: { status: "available", reason: "top2_quality_fail_user_authorized", model_version: "native180-independent-place-v1",
++        computed_at: AVAILABLE.computed_at, basis: "accuracy_display", roi_validation: "not_confirmed", activation_sha256: "native-proof" } }}
++      isLoading={false} error={null} />);
++    const note = screen.getByTestId("independent-heads-note");
++    expect(note).toHaveTextContent("2着以内は既存の検証基準では不合格です");
++    expect(note).toHaveTextContent("利用者の判断で値を表示");
++    expect(note).toHaveTextContent("品質合格ではなく、回収率の改善も未確認");
++    expect(note).not.toHaveTextContent("検証基準を満たしていないため表示していません");
++    expect(screen.getByTestId("expected-return-note")).not.toHaveTextContent("top2_quality_fail_user_authorized");
++  });
+   it.each([
+     ["mev-ens15-native180-t2m1-v1", "調教・入厩休養を含む100特徴量"],
+     ["mev-ens15-native180-77-v1", "77特徴量"],
+diff --git a/front/src/components/HorseEntriesTable.tsx b/front/src/components/HorseEntriesTable.tsx
+--- a/front/src/components/HorseEntriesTable.tsx
++++ b/front/src/components/HorseEntriesTable.tsx
+@@ -22,7 +22,9 @@
+ } from "../lib/attention";
+ import { eveExpectedReturn } from "../lib/eveForecast";
+ import { formatNum, formatPct, PLACEHOLDER } from "../lib/format";
+-import { isNative180Version, native180PlaceHeads } from "../lib/sourceExclusive";
++import {
++  isNative180Version, native180PlaceHeads, TOP2_USER_AUTHORIZED, TOP2_USER_AUTHORIZED_TITLE,
++} from "../lib/sourceExclusive";
+ import { FORECAST_MARKS, isForecastMark, type ForecastMark, type ForecastMarks } from "../lib/useForecastMarks";
+ import { AttentionPanel, hasAttentionDetail } from "./AttentionPanel";
+ import { DataBackingBadge } from "./DataBackingBadge";
+@@ -462,11 +464,16 @@
+             const headsValid = independentAvailable && !ev?.heads_reason && roiWin != null
+               && top2 != null && top3 != null && Number.isFinite(top2) && Number.isFinite(top3)
+               && roiWin <= top2 && top2 <= top3 && top3 <= 1;
++            const headsReason = marketEv?.status === "available"
++              ? ev?.heads_reason ?? marketEv.independent_heads?.reason : undefined;
+             const nativeHeads = independentAvailable && marketEv?.status === "available"
+               && marketEv.source?.status !== "legacy_historical"
+               && isNative180Version(marketEv.model_version)
+-              ? native180PlaceHeads(roiWin, top2, top3, ev?.heads_reason ?? marketEv.independent_heads?.reason)
++              ? native180PlaceHeads(roiWin, top2, top3, headsReason)
+               : null;
++            // 210: shown by the user's choice although its quality gate failed, and says so.
++            const top2Title = nativeHeads && headsReason === TOP2_USER_AUTHORIZED
++              ? TOP2_USER_AUTHORIZED_TITLE : undefined;
+             const displayTop2 = nativeHeads ? nativeHeads.top2 : headsValid ? top2 : null;
+             const displayTop3 = nativeHeads ? nativeHeads.top3 : headsValid ? top3 : null;
+             // 138: chip from the API (S1–S4; S5-only horses have none). A cancelled horse gets no
+@@ -582,7 +589,7 @@
+                           ? <PseudoValue kind="roi_win_prob">{formatPct(p)}</PseudoValue>
+                           : formatPct(p)}</span>
+                       {roiProbabilities && displayTop2 != null && (
+-                        <span className="cell-sub">2着以内 <PseudoValue kind="independent_top2_prob">{formatPct(displayTop2)}</PseudoValue></span>
++                        <span className="cell-sub">2着以内 <PseudoValue kind="independent_top2_prob" title={top2Title}>{formatPct(displayTop2)}</PseudoValue></span>
+                       )}
+                       {roiProbabilities && displayTop3 != null && (
+                         <span className="cell-sub">3着以内 <PseudoValue kind="independent_top3_prob">{formatPct(displayTop3)}</PseudoValue></span>
+diff --git a/front/src/components/HorseEntriesTable.test.tsx b/front/src/components/HorseEntriesTable.test.tsx
+--- a/front/src/components/HorseEntriesTable.test.tsx
++++ b/front/src/components/HorseEntriesTable.test.tsx
+@@ -413,6 +413,63 @@
+     expect(rowOf(container, "本登録馬").querySelector('[data-pseudo-kind="independent_top3_prob"]')).toBeNull();
+     expect(rowOf(container, "本登録馬")).toHaveTextContent("着内率 —");
+     expect(rowOf(container, "本登録馬")).toHaveTextContent("31.9%");
++  });
++
++  it("shows a user-authorized native top2 and says its quality gate failed", () => {
++    const reason = "top2_quality_fail_user_authorized";
++    const native: MarketEvAvailable = { ...marketEv, model_version: "mev-ens15-native204-sk-market-v1",
++      independent_heads: { status: "available", model_version: "native180-independent-place-v1",
++        reason, computed_at: marketEv.computed_at, basis: "accuracy_display",
++        roi_validation: "not_confirmed", activation_sha256: "native-proof" },
++      horses: marketEv.horses.map((h) => ({ ...h, top2_prob: .55, top3_prob: .7, heads_reason: reason })),
++    };
++    const { container, rerender } = renderWithProviders(<HorseEntriesTable entries={evEntries}
++      predictions={predictions} variant="forecast" marketEv={native} />);
++    const row = rowOf(container, "本登録馬");
++    expect(row.querySelector('[data-pseudo-kind="independent_top2_prob"]')).toHaveTextContent("55.0%");
++    expect(row.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toHaveTextContent("70.0%");
++    const top2Title = row.querySelector('[data-pseudo-badge="independent_top2_prob"]')?.getAttribute("title");
++    expect(top2Title).toContain("既存の検証基準では不合格");
++    expect(top2Title).toContain("利用者の判断で表示");
++    expect(top2Title).not.toContain("予測精度の改善で表示に採用");
++    expect(row.querySelector('[data-pseudo-badge="independent_top3_prob"]')?.getAttribute("title"))
++      .toContain("予測精度の改善で表示に採用");
++    expect(row.querySelector('[data-pseudo-kind="roi_win_prob"]')).toHaveTextContent("31.9%");
++
++    // 1 着 ≤ 2 着以内 ≤ 3 着以内 is still required: a violation hides both, authorized or not.
++    rerender(<HorseEntriesTable entries={evEntries} predictions={predictions} variant="forecast"
++      marketEv={{ ...native, horses: native.horses.map((h) => ({ ...h, top2_prob: .1 })) }} />);
++    expect(rowOf(container, "本登録馬").querySelector('[data-pseudo-kind="independent_top2_prob"]')).toBeNull();
++    expect(rowOf(container, "本登録馬").querySelector('[data-pseudo-kind="independent_top3_prob"]')).toBeNull();
++  });
++
++  it("keeps top3 when the authorized top2 alone was withheld for the race", () => {
++    const reason = "top2_authorized_order_invalid";
++    const native: MarketEvAvailable = { ...marketEv, model_version: "mev-ens15-native204-sk-market-v1",
++      independent_heads: { status: "partial", model_version: "native180-independent-place-v1",
++        reason, computed_at: marketEv.computed_at, basis: "accuracy_display",
++        roi_validation: "not_confirmed", activation_sha256: "native-proof" },
++      horses: marketEv.horses.map((h) => ({ ...h, top2_prob: null, top3_prob: .7, heads_reason: reason })),
++    };
++    const { container } = renderWithProviders(<HorseEntriesTable entries={evEntries}
++      predictions={predictions} variant="forecast" marketEv={native} />);
++    const row = rowOf(container, "本登録馬");
++    expect(row.querySelector('[data-pseudo-kind="independent_top2_prob"]')).toBeNull();
++    expect(row.querySelector('[data-pseudo-kind="independent_top3_prob"]')).toHaveTextContent("70.0%");
++    expect(row).not.toHaveTextContent("着内率 —");
++  });
++
++  it("keeps the standard top2 explanation when the head passed its gate", () => {
++    const native: MarketEvAvailable = { ...marketEv, model_version: "mev-ens15-native204-sk-market-v1",
++      independent_heads: { status: "available", model_version: "native180-independent-place-v1",
++        reason: null, computed_at: marketEv.computed_at, basis: "accuracy_display",
++        roi_validation: "not_confirmed", activation_sha256: "native-proof" },
++      horses: marketEv.horses.map((h) => ({ ...h, top2_prob: .55, top3_prob: .7, heads_reason: null })),
++    };
++    const { container } = renderWithProviders(<HorseEntriesTable entries={evEntries}
++      predictions={predictions} variant="forecast" marketEv={native} />);
++    expect(rowOf(container, "本登録馬").querySelector('[data-pseudo-badge="independent_top2_prob"]')
++      ?.getAttribute("title")).toContain("予測精度の改善で表示に採用");
+   });
+ 
+   it("does not extend native single-head permission to a legacy model", () => {
+diff --git a/front/src/components/PseudoValue.tsx b/front/src/components/PseudoValue.tsx
+--- a/front/src/components/PseudoValue.tsx
++++ b/front/src/components/PseudoValue.tsx
+@@ -53,9 +53,9 @@
+   independent_top3_prob: "3着以内を正解として別に学習した独立モデルの推定。予測精度の改善で表示に採用し、回収率は検証中です",
+ };
+ 
+-export function PseudoBadge({ kind }: { kind: PseudoKind }) {
++export function PseudoBadge({ kind, title }: { kind: PseudoKind; title?: string }) {
+   return (
+-    <span className="badge badge--pseudo" data-pseudo-badge={kind} title={TITLES[kind]}>
++    <span className="badge badge--pseudo" data-pseudo-badge={kind} title={title ?? TITLES[kind]}>
+       {LABELS[kind]}
+     </span>
+   );
+@@ -64,14 +64,17 @@
+ /** Wraps a value that is NOT real — always marks it and shows a badge. */
+ export function PseudoValue({
+   kind,
++  title,
+   children,
+ }: {
+   kind: PseudoKind;
++  /** Only where the kind's standard explanation would be false for this value. */
++  title?: string;
+   children: ReactNode;
+ }) {
+   return (
+     <span className="pseudo-value" data-pseudo="true" data-pseudo-kind={kind}>
+-      {children} <PseudoBadge kind={kind} />
++      {children} <PseudoBadge kind={kind} title={title} />
+     </span>
+   );
+ }
+diff --git a/scripts/tests/test_head_display210_release.py b/scripts/tests/test_head_display210_release.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/tests/test_head_display210_release.py
+@@ -0,0 +1,255 @@
++"""Top2 display authorization release: all or nothing, the verdict untouched. No real config."""
++
++import datetime as dt
++import hashlib
++import json
++import subprocess
++
++import pytest
++from horseracing_eval import head_display210 as D
++
++from scripts.head_display210 import release as H
++from scripts.jrdb_morning184 import common as C
++from scripts.native_refresh206 import release as X
++
++MONDAY, SATURDAY = dt.date(2026, 12, 14), dt.date(2026, 12, 19)
++REGISTRATION = "a" * 64
++
++
++def sha(path):
++    return hashlib.sha256(path.read_bytes()).hexdigest()
++
++
++@pytest.fixture
++def tree(tmp_path, monkeypatch):
++    root = tmp_path / "repo"
++    (root / "config").mkdir(parents=True)
++    (root / "artifacts/evidence").mkdir(parents=True)
++    monkeypatch.setattr(X, "PLIST", tmp_path / "absent.plist")
++    monkeypatch.setattr(X, "SERVER_PLIST", tmp_path / "absent-server.plist")
++    code = root / "code.py"
++    code.write_text("HIDES = 'top2'\n")
++    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
++    subprocess.run(["git", "add", "code.py"], cwd=root, check=True)
++    base = sha(code)
++    code.write_text("HIDES = None\n")
++    patch = subprocess.run(["git", "diff"], cwd=root, check=True, capture_output=True).stdout
++    after = sha(code)
++    code.write_text("HIDES = 'top2'\n")
++    (root / "top2.patch").write_bytes(patch)
++    (root / "base.txt").write_text(f"{base}  code.py\n")
++    (root / "after.txt").write_text(f"{after}  code.py\n")
++    phase0 = root / "phase0.py"
++    phase0.write_text("FLOOR = 5\n")
++    (root / "phase0.txt").write_text(f"{sha(phase0)}  phase0.py\n")
++
++    policy = root / "config/policy.json"
++    policy.write_text('{\n  "jra_official_interval_seconds": 5,\n  "capture_only_dates": []\n}\n')
++    quality = root / "artifacts/quality.json"
++    quality.write_text(json.dumps({"heads": {"top2": "FAIL", "top3": "PASS"}, "registration_sha": REGISTRATION}))
++    evidence = root / "artifacts/evidence/evidence.json"
++    evidence.write_text('{"decision": "show top2"}\n')
++    model = C.seal(
++        {
++            "code_hashes": {str(code): base},
++            "official_calendar": {"venues_by_day": {SATURDAY.isoformat(): ["06"]}},
++            "entry_receipts": {"2026-12-13": {}},
++            "quality_path": str(quality),
++            "quality_file_sha": sha(quality),
++            "registration_sha": REGISTRATION,
++            "completed_receipt_shas": {"top2": ["b" * 64], "top3": ["c" * 64]},
++        },
++        "activation_sha",
++    )
++    model_path = C.write(root / "config/model.json", model)
++    settings_path = C.write(
++        root / "config/settings.json",
++        C.seal(
++            {
++                "artifact_root": str(root / "runs"),
++                "code_hashes": {str(code): base},
++                "inference_code_hashes": model["code_hashes"],
++                "policy_file_sha": sha(policy),
++            },
++            "settings_sha",
++        ),
++    )
++    for name, value in {
++        "ROOT": root, "BASE_SHAS": root / "absent.txt", "AFTER_SHAS": root / "phase0.txt",
++        "POLICY": policy, "MODEL": model_path, "SETTINGS": settings_path,
++        "MODEL_LOCK": root / "config/model.lock", "TEN_AM_RELEASE": root / "tenam/release.json",
++        "RELEASE206_OUT": root, "SUPERSEDING_KINDS": (),
++    }.items():
++        monkeypatch.setattr(X, name, value)
++    monkeypatch.setattr(X, "_matches", lambda listing: listing.is_file() and all(
++        p.is_file() and C.file_sha(p) == s for p, s in X._shas(listing).items()))
++    for name, value in {"PATCH": root / "top2.patch", "BASE_SHAS": root / "base.txt", "AFTER_SHAS": root / "after.txt"}.items():
++        monkeypatch.setattr(H, name, value)
++    monkeypatch.setattr(X.contract, "load_policy", lambda p: json.loads(p.read_text()))
++    monkeypatch.setattr(X.contract, "validate_activation", lambda *a, **k: None)
++    monkeypatch.setattr(X.C, "load_settings", lambda p: C.sealed(C.read(p), "settings_sha"))
++    monkeypatch.setattr(X, "_load_production", lambda model: None)
++    monkeypatch.setattr(X, "_validate_serving", lambda policy: None)
++    monkeypatch.setattr(X, "_verify_fresh", lambda today: X.verify(today))
++    monkeypatch.setattr(H, "_verify_fresh", lambda day: H.verify(day))
++    watched = (code, policy, model_path, settings_path, quality, evidence)
++    return root, code, evidence, {p: p.read_bytes() for p in watched}
++
++
++def unchanged(snapshot):
++    return all(path.read_bytes() == raw for path, raw in snapshot.items())
++
++
++def release(root, evidence, **changes):
++    return H.apply(root / "out", **{"evidence": evidence, "effective_from": MONDAY, "today": MONDAY, **changes})
++
++
++def test_apply_patches_authorizes_and_repins_as_one_step(tree):
++    root, code, evidence, snapshot = tree
++    repin, fresh = X._repin, X._verify_fresh
++    result = release(root, evidence)
++    assert (X._repin, X._verify_fresh) == (repin, fresh)
++    assert code.read_text() == "HIDES = None\n"
++    model = C.sealed(C.read(X.MODEL), "activation_sha")
++    settings = C.sealed(C.read(X.SETTINGS), "settings_sha")
++    quality = C.read(model["quality_path"])
++    value = D.validate(model, quality, check_evidence=True)
++    assert value["authorized_on"] == value["effective_from"] == MONDAY.isoformat()
++    assert value["evidence"] == {"path": str(evidence), "file_sha": sha(evidence)}
++    assert model["code_hashes"] == {str(code): sha(code), D.__file__: sha(X.Path(D.__file__))}
++    assert settings["inference_code_hashes"] == model["code_hashes"]
++    assert D.head_state(model, quality, "top2", day=MONDAY)[0] is True
++    assert result["kind"] == H.KIND and result["stale_pins"] == []
++    # The verdict, its file and the evidence are not this release's to change.
++    quality_path = X.Path(model["quality_path"])
++    assert quality_path.read_bytes() == snapshot[quality_path] and quality["heads"]["top2"] == "FAIL"
++    assert model["quality_file_sha"] == sha(quality_path)
++    assert evidence.read_bytes() == snapshot[evidence]
++
++
++def test_rollback_restores_every_byte(tree):
++    root, _, evidence, snapshot = tree
++    release(root, evidence)
++    assert not unchanged(snapshot)
++    assert X.rollback(root / "out", today=MONDAY) == {"status": "ROLLED_BACK"}
++    assert unchanged(snapshot)
++
++
++def test_status_names_each_state_and_flags_a_half_applied_one(tree, monkeypatch):
++    root, code, evidence, _ = tree
++    monkeypatch.setattr(X, "_today", lambda today: today or MONDAY)
++    assert {k: H.status()[k] for k in ("tree", "authorized", "consistent")} == {
++        "tree": "base", "authorized": False, "consistent": True}
++    release(root, evidence)
++    assert {k: H.status()[k] for k in ("tree", "authorized", "consistent")} == {
++        "tree": "patched", "authorized": True, "consistent": True}
++    patched = code.read_bytes()
++    code.write_text("HIDES = 'top2'\n")  # the code went back, the authorization and pins did not
++    half = H.status()
++    assert half["consistent"] is False and half["stale_pins"] == [str(code)]
++    code.write_bytes(patched)
++    H.revoke(root / "revoke", today=MONDAY)
++    assert {k: H.status()[k] for k in ("tree", "authorized", "consistent")} == {
++        "tree": "patched", "authorized": False, "consistent": True}
++
++
++def test_rollback_refuses_after_a_later_registration(tree):
++    root, _, evidence, _ = tree
++    release(root, evidence)
++    model = C.read(X.MODEL)
++    model["entry_receipts"]["2026-12-19"] = {}
++    C.write(X.MODEL, C.seal(model, "activation_sha"))
++    with pytest.raises(C.AutomationNotReady, match="RELEASE206_CHANGED_SINCE_APPLY"):
++        X.rollback(root / "out", today=MONDAY)
++
++
++@pytest.mark.parametrize("broken", ["authorization", "pins"])
++def test_a_failed_verification_leaves_nothing_behind(tree, monkeypatch, broken):
++    root, _, evidence, snapshot = tree
++    if broken == "authorization":
++        monkeypatch.setattr(H, "_verify_fresh", lambda day: C.require(False, "RELEASE210_FRESH_VERIFY_FAILED"))
++    else:
++        monkeypatch.setattr(X, "_verify_fresh", lambda day: C.require(False, "RELEASE206_FRESH_VERIFY_FAILED"))
++    with pytest.raises(C.AutomationNotReady, match="FRESH_VERIFY_FAILED"):
++        release(root, evidence)
++    assert unchanged(snapshot) and not (root / "out/release.json").exists()
++
++
++def test_a_meeting_day_is_refused_untouched(tree):
++    root, _, evidence, snapshot = tree
++    with pytest.raises(C.AutomationNotReady, match="RELEASE206_MEETING_DAY"):
++        release(root, evidence, today=SATURDAY, effective_from=SATURDAY)
++    assert unchanged(snapshot) and not (root / "out").exists()
++
++
++def test_refused_inputs_leave_everything_untouched(tree, tmp_path):
++    root, _, evidence, snapshot = tree
++    outside = tmp_path / "evidence.json"
++    outside.write_text("{}")
++    with pytest.raises(C.AutomationNotReady, match="RELEASE210_EVIDENCE_REQUIRED"):
++        release(root, outside)
++    with pytest.raises(C.AutomationNotReady, match="RELEASE210_EFFECTIVE_DAY_IN_THE_PAST"):
++        release(root, evidence, effective_from=MONDAY - dt.timedelta(days=1))
++    assert unchanged(snapshot) and not (root / "out").exists()
++
++
++def test_a_passing_head_cannot_be_authorized(tree):
++    """Nothing to authorize once the gate says PASS: the contract refuses and all is restored."""
++    root, _, evidence, snapshot = tree
++    model = C.read(X.MODEL)
++    quality = X.Path(model["quality_path"])
++    quality.write_text(json.dumps({"heads": {"top2": "PASS", "top3": "PASS"}, "registration_sha": REGISTRATION}))
++    C.write(X.MODEL, C.seal({**model, "quality_file_sha": sha(quality)}, "activation_sha"))
++    before = {p: p.read_bytes() for p in snapshot}
++    with pytest.raises(D.SourceNotReady, match="HEAD_DISPLAY_AUTHORIZATION_TARGET_DIFFERS"):
++        release(root, evidence)
++    assert unchanged(before)
++
++
++def test_a_second_authorization_is_refused(tree):
++    root, _, evidence, _ = tree
++    release(root, evidence)
++    after = {p: p.read_bytes() for p in (X.MODEL, X.SETTINGS)}
++    with pytest.raises(C.AutomationNotReady, match="RELEASE210_ALREADY_AUTHORIZED"):
++        H.apply(root / "again", evidence=evidence, effective_from=MONDAY, today=MONDAY)
++    assert unchanged(after)
++
++
++def test_revoke_drops_only_the_authorization_even_after_later_registrations(tree):
++    root, code, evidence, _ = tree
++    release(root, evidence)
++    model = C.read(X.MODEL)
++    model["entry_receipts"]["2026-12-19"] = {}
++    C.write(X.MODEL, C.seal(model, "activation_sha"))
++    settings = X.SETTINGS.read_bytes()
++    result = H.revoke(root / "revoke", today=MONDAY)
++    after = C.sealed(C.read(X.MODEL), "activation_sha")
++    assert D.KEY not in after and "2026-12-19" in after["entry_receipts"]
++    assert {k: v for k, v in after.items() if k != "activation_sha"} == {
++        k: v for k, v in model.items() if k not in ("activation_sha", D.KEY)
++    }
++    assert D.head_state(after, C.read(after["quality_path"]), "top2", day=MONDAY) == (False, None)
++    assert X.SETTINGS.read_bytes() == settings and code.read_text() == "HIDES = None\n"
++    assert result["kind"] == H.REVOKE_KIND
++    assert result["revoked_authorization_sha"] == model[D.KEY]["authorization_sha"]
++    with pytest.raises(C.AutomationNotReady, match="RELEASE210_NOT_AUTHORIZED"):
++        H.revoke(root / "revoke2", today=MONDAY)
++
++
++def test_a_failed_revoke_restores_the_activation(tree, monkeypatch):
++    root, _, evidence, _ = tree
++    release(root, evidence)
++    before = X.MODEL.read_bytes()
++    monkeypatch.setattr(X, "_verify_fresh", lambda day: C.require(False, "RELEASE206_FRESH_VERIFY_FAILED"))
++    with pytest.raises(C.AutomationNotReady, match="RELEASE206_FRESH_VERIFY_FAILED"):
++        H.revoke(root / "revoke", today=MONDAY)
++    assert X.MODEL.read_bytes() == before and not (root / "revoke/release.json").exists()
++
++
++def test_revoke_refuses_a_meeting_day(tree):
++    root, _, evidence, _ = tree
++    release(root, evidence)
++    before = X.MODEL.read_bytes()
++    with pytest.raises(C.AutomationNotReady, match="RELEASE206_MEETING_DAY"):
++        H.revoke(root / "revoke", today=SATURDAY)
++    assert X.MODEL.read_bytes() == before

@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from horseracing_db.enums import EntryStatus
 from horseracing_db.models import RaceHorse
-from horseracing_eval import market_mix
+from horseracing_eval import head_display210, market_mix
 from horseracing_eval import source_exclusive180 as C
 from horseracing_eval.independent_heads import repository_root
 from horseracing_eval.jrdb_production191 import fallback_quality, head_quality
@@ -309,7 +309,7 @@ def _time(value):
     return stamp.astimezone(dt.UTC)
 
 
-def verified_receipt(rows, *, activation, quality, activation_file_sha, policy=None):
+def verified_receipt(rows, *, activation, quality, activation_file_sha, policy=None, bound=None):
     """Accept the completed receipt that describes every persisted row exactly."""
     C.require(bool(rows), "NATIVE_PREDICTION_NOT_COMPUTED")
     first = rows[0]
@@ -484,17 +484,21 @@ def verified_receipt(rows, *, activation, quality, activation_file_sha, policy=N
             and row.logic_version == "native180:" + receipt["binding_sha"],
             "SOURCE_STORED_VALUES_DIFFER",
         )
+    if bound is not None:
+        # The settings this prediction was computed under, for head_display210.
+        bound.update(activation=receipt_activation, quality=receipt_quality)
     return receipt
 
 
 def _head_record(receipt, activation, quality):
+    """``activation`` and ``quality`` are the ones the receipt was computed under."""
     horses, count, complete, inconsistent = {}, 0, 0, False
-    missing = [h for h in ("top2", "top3") if quality["heads"].get(h) != "PASS"]
-    reason = "_and_".join(missing) + "_quality_not_pass" if missing else None
+    states = head_display210.receipt_head_states(receipt, activation, quality)
+    reason = head_display210.reason(states)
     for row in receipt["predictions"]:
         a, b = row.get("p_top2_raw"), row.get("p_top3_raw")
-        a = a if quality["heads"].get("top2") == "PASS" else None
-        b = b if quality["heads"].get("top3") == "PASS" else None
+        a = a if states["top2"][0] else None
+        b = b if states["top3"][0] else None
         inconsistent |= (
             (a is not None and not 0 <= row["p_raw"] <= a <= 1)
             or (b is not None and not 0 <= row["p_raw"] <= b <= 1)
@@ -518,6 +522,16 @@ def _head_record(receipt, activation, quality):
         }
         count = complete = 0
         reason = "inconsistent_probabilities"
+    if reason == head_display210.AUTHORIZED_REASON and not any(
+        v["top2_prob"] is not None for v in horses.values()
+    ):
+        # Authorized, but the computation stored no top2 for this race: never "shown by choice".
+        # With top3 stored, top2 alone was withheld (it broke the order); otherwise nothing is.
+        reason = head_display210.AUTHORIZED_ORDER_REASON if count else None
+        horses = {
+            hid: {**v, "heads_reason": reason or "native_heads_unavailable"}
+            for hid, v in horses.items()
+        }
     return {
         "info": {
             "status": "available"
@@ -558,12 +572,14 @@ def _source_race_snapshot(race, session, *, policy):
         had_rows = bool(candidates)
         C.require(bool(candidates), "NATIVE_PREDICTION_NOT_COMPUTED")
         rows = max(candidates, key=lambda group: max(r.computed_at for r in group))
+        bound = {}
         receipt = verified_receipt(
             rows,
             activation=activation,
             quality=quality,
             activation_file_sha=config_sha,
             policy=policy,
+            bound=bound,
         )
         C.require(
             receipt.get("race_date") == race.race_date.isoformat(),
@@ -582,7 +598,7 @@ def _source_race_snapshot(race, session, *, policy):
             ),
             "NATIVE_CURRENT_ODDS_INVALID",
         )
-        head_record = _head_record(receipt, activation, quality)
+        head_record = _head_record(receipt, bound["activation"], bound["quality"])
         response = build_market_ev(
             race.race_id,
             rows,

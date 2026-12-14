@@ -22,7 +22,9 @@ import {
 } from "../lib/attention";
 import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatNum, formatPct, PLACEHOLDER } from "../lib/format";
-import { isNative180Version, native180PlaceHeads } from "../lib/sourceExclusive";
+import {
+  isNative180Version, native180PlaceHeads, TOP2_USER_AUTHORIZED, TOP2_USER_AUTHORIZED_TITLE,
+} from "../lib/sourceExclusive";
 import { FORECAST_MARKS, isForecastMark, type ForecastMark, type ForecastMarks } from "../lib/useForecastMarks";
 import { AttentionPanel, hasAttentionDetail } from "./AttentionPanel";
 import { DataBackingBadge } from "./DataBackingBadge";
@@ -462,11 +464,16 @@ export function HorseEntriesTable({
             const headsValid = independentAvailable && !ev?.heads_reason && roiWin != null
               && top2 != null && top3 != null && Number.isFinite(top2) && Number.isFinite(top3)
               && roiWin <= top2 && top2 <= top3 && top3 <= 1;
+            const headsReason = marketEv?.status === "available"
+              ? ev?.heads_reason ?? marketEv.independent_heads?.reason : undefined;
             const nativeHeads = independentAvailable && marketEv?.status === "available"
               && marketEv.source?.status !== "legacy_historical"
               && isNative180Version(marketEv.model_version)
-              ? native180PlaceHeads(roiWin, top2, top3, ev?.heads_reason ?? marketEv.independent_heads?.reason)
+              ? native180PlaceHeads(roiWin, top2, top3, headsReason)
               : null;
+            // 210: shown by the user's choice although its quality gate failed, and says so.
+            const top2Title = nativeHeads && headsReason === TOP2_USER_AUTHORIZED
+              ? TOP2_USER_AUTHORIZED_TITLE : undefined;
             const displayTop2 = nativeHeads ? nativeHeads.top2 : headsValid ? top2 : null;
             const displayTop3 = nativeHeads ? nativeHeads.top3 : headsValid ? top3 : null;
             // 138: chip from the API (S1–S4; S5-only horses have none). A cancelled horse gets no
@@ -582,7 +589,7 @@ export function HorseEntriesTable({
                           ? <PseudoValue kind="roi_win_prob">{formatPct(p)}</PseudoValue>
                           : formatPct(p)}</span>
                       {roiProbabilities && displayTop2 != null && (
-                        <span className="cell-sub">2着以内 <PseudoValue kind="independent_top2_prob">{formatPct(displayTop2)}</PseudoValue></span>
+                        <span className="cell-sub">2着以内 <PseudoValue kind="independent_top2_prob" title={top2Title}>{formatPct(displayTop2)}</PseudoValue></span>
                       )}
                       {roiProbabilities && displayTop3 != null && (
                         <span className="cell-sub">3着以内 <PseudoValue kind="independent_top3_prob">{formatPct(displayTop3)}</PseudoValue></span>

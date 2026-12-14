@@ -152,6 +152,37 @@ describe("ForecastSummary ROI display", () => {
     expect(screen.getByRole("region", { name: "上位入着候補" })).toHaveTextContent("90.0%");
   });
 
+  it("says a shown top2 failed its quality gate and is displayed by the user's choice", () => {
+    const native: MarketEvAvailable = { ...market, model_version: "mev-ens15-native204-sk-market-v1",
+      independent_heads: { ...market.independent_heads!, status: "available",
+        reason: "top2_quality_fail_user_authorized" },
+      horses: market.horses.map((horse) => ({ ...horse, heads_reason: "top2_quality_fail_user_authorized" })),
+    };
+    renderWithProviders(<ForecastSummary raceId={RACE} entries={entries} marketEv={native} />);
+    const note = screen.getByTestId("native180-top2-authorized");
+    expect(note).toHaveTextContent("既存の検証基準では不合格");
+    expect(note).toHaveTextContent("利用者の判断で値を表示");
+    expect(note).toHaveTextContent("回収率の改善も未確認");
+    expect(screen.queryByTestId("native180-top2-quality")).toBeNull();
+    expect(names("上位入着候補")).toEqual(["3番 サン", "2番 ニ", "1番 イチ"]);
+    expect(document.body).not.toHaveTextContent("2着以内・3着以内は、それぞれ検証を通過した保存値だけ");
+    expect(document.body).not.toHaveTextContent("top2_quality_fail_user_authorized");
+  });
+
+  it("ranks top3 alone and says why when the authorized top2 was withheld for the race", () => {
+    const reason = "top2_authorized_order_invalid";
+    const native: MarketEvAvailable = { ...market, model_version: "mev-ens15-native204-sk-market-v1",
+      independent_heads: { ...market.independent_heads!, status: "partial", reason },
+      horses: market.horses.map((horse) => ({ ...horse, top2_prob: null, heads_reason: reason })),
+    };
+    renderWithProviders(<ForecastSummary raceId={RACE} entries={entries} marketEv={native} />);
+    expect(names("上位入着候補")).toEqual(["3番 サン", "2番 ニ", "1番 イチ"]);
+    expect(screen.getByTestId("native180-top2-order")).toHaveTextContent("大小関係が合わないため表示していません");
+    expect(screen.queryByTestId("native180-top2-authorized")).toBeNull();
+    expect(screen.queryByTestId("native180-top2-quality")).toBeNull();
+    expect(document.body).not.toHaveTextContent(reason);
+  });
+
   it("withholds native top3 rankings when a known top3 is below the corresponding win", () => {
     renderWithProviders(<ForecastSummary raceId={RACE} entries={entries} marketEv={{ ...market,
       model_version: "mev-ens15-native180-77-v1",

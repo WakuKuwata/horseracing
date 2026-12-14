@@ -4,7 +4,10 @@ import type { EveForecastHorse, HorseEntry, HorseMarketEv, MarketEvResponse } fr
 import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatJstDateTime, formatPct, PLACEHOLDER } from "../lib/format";
 import { isMorning8, isStableForecast } from "../lib/roiSource";
-import { isNative180Version, native180PlaceHeads } from "../lib/sourceExclusive";
+import {
+  isNative180Version, native180PlaceHeads, TOP2_ORDER_WITHHELD, TOP2_ORDER_WITHHELD_TEXT,
+  TOP2_USER_AUTHORIZED, TOP2_USER_AUTHORIZED_TEXT,
+} from "../lib/sourceExclusive";
 import { PseudoValue } from "./PseudoValue";
 
 type SummaryHorse = HorseEntry & { roi?: HorseMarketEv; roiWin: number | null; roiReturn: number | null };
@@ -182,13 +185,26 @@ export function ForecastSummary({
           ? "勝率・連対率・3着以内率は朝の同じ予測を使い、期待回収率は8時に取得したJRA公式オッズで計算します。発走前の自動予測ができると、そちらに切り替わります。"
           : stable ? "勝率・連対率・3着以内率は朝の同じ予測を使い、期待回収率を枠ごとのJRA公式オッズで計算します。" : "ROI勝率はモデルの推定値で、全頭合計を100%に調整していません。"}
         {!stable && (native
-          ? "2着以内・3着以内は、それぞれ検証を通過した保存値だけを表示します。回収率の改善は未確認です。"
+          ? validRoi?.independent_heads?.reason === TOP2_USER_AUTHORIZED
+            || validRoi?.independent_heads?.reason === TOP2_ORDER_WITHHELD
+            ? "3着以内は検証を通過した保存値だけを表示します。回収率の改善は未確認です。"
+            : "2着以内・3着以内は、それぞれ検証を通過した保存値だけを表示します。回収率の改善は未確認です。"
           : "着内予測は精度改善で表示採用・回収率は検証中です。")}
         100%は配当比較の表示上の区切りで、購入推奨ではありません。
       </p>
       {native && validRoi?.independent_heads?.reason === "top2_quality_not_pass" && (
         <p className="forecast-summary__note" data-testid="native180-top2-quality">
           2着以内は検証基準を満たしていないため表示していません。3着以内は確認できた値だけを表示しています。
+        </p>
+      )}
+      {native && validRoi?.independent_heads?.reason === TOP2_ORDER_WITHHELD && (
+        <p className="forecast-summary__note" data-testid="native180-top2-order">
+          {TOP2_ORDER_WITHHELD_TEXT}
+        </p>
+      )}
+      {native && validRoi?.independent_heads?.reason === TOP2_USER_AUTHORIZED && (
+        <p className="forecast-summary__note" data-testid="native180-top2-authorized">
+          {TOP2_USER_AUTHORIZED_TEXT}
         </p>
       )}
       {validRoi && <p className="forecast-summary__note" data-testid="forecast-summary-timing">
