@@ -1,0 +1,1140 @@
+diff --git a/scripts/jrdb_morning184/pipeline.py b/scripts/jrdb_morning184/pipeline.py
+index 8ee3f84e..c679f3ac 100644
+--- a/scripts/jrdb_morning184/pipeline.py
++++ b/scripts/jrdb_morning184/pipeline.py
+@@ -558,19 +558,30 @@ class NativeBackend:
+         return {**metadata, "reused": False}
+ 
+     def past(self, settings, day, out, clock):
+-        from scripts.jrdb_production187.past import prepare_day
++        from scripts.source_exclusive180 import input_generation
+ 
+-        return prepare_day(settings, day, out, clock=clock)
++        # 219 stage 2a: an extended (2027) day is built by the crossing generation. What the
++        # other generation left under this day is refused, not rebuilt around.
++        config = read(settings["model_config_path"])
++        generation = input_generation.for_day(config, day)
++        input_generation.refuse_mixed_day(
++            generation, config, day, checkpoints=[("past", Path(out) / "sealed/past-input.json")]
++        )
++        return generation.past.prepare_day(settings, day, out, clock=clock)
+ 
+     def relative(self, settings, day, out, clock):
+         from horseracing_live.source_exclusive180_seal import (
+             FAST_FRAME_CODEC,
+             fast_seal_runtime,
+         )
+-        from scripts.jrdb_production191 import relative
+-        from scripts.jrdb_production187 import past
++        from scripts.source_exclusive180 import input_generation
+ 
+         config = read(settings["model_config_path"])
++        generation = input_generation.for_day(config, day)
++        input_generation.refuse_mixed_day(
++            generation, config, day, checkpoints=[("relative", Path(out) / "relative-input.json")]
++        )
++        relative, past = generation.relative, generation.past
+         entry_meta = config["entry_receipts"][day.isoformat()]
+         entry = read(entry_meta["path"])
+         history = past._load_native_history(config)
+@@ -654,10 +665,11 @@ class NativeBackend:
+                 head, reason = "win112", "VERIFIED_T2M1_T1"
+                 if runtime["config"].get("jrdb_b50_adoption") is not None:
+                     from horseracing_eval.jrdb_production187 import head_quality
+-                    from scripts.jrdb_production187.past import validate_past
++                    from scripts.source_exclusive180 import input_generation
+ 
++                    generation = input_generation.for_day(runtime["config"], day)
+                     try:
+-                        validate_past(
++                        generation.past.validate_past(
+                             projection, runtime["additions"].get("past"), runtime["config"]
+                         )
+                     except (ValueError, TypeError, KeyError, AttributeError):
+@@ -670,10 +682,11 @@ class NativeBackend:
+                         head, reason = "winB50", "VERIFIED_T2M1_T1_PAST_B50"
+                         if runtime["config"].get("jrdb_clr_adoption") is not None:
+                             from horseracing_eval.jrdb_production191 import head_quality as clr_quality
+-                            from scripts.jrdb_production191.relative import validate_relative
+ 
+                             try:
+-                                validate_relative(projection, runtime["additions"].get("relative"), runtime["config"])
++                                generation.relative.validate_relative(
++                                    projection, runtime["additions"].get("relative"), runtime["config"]
++                                )
+                             except (ValueError, TypeError, KeyError, AttributeError):
+                                 reason = "VERIFIED_B50_NO_VERIFIED_RELATIVE"
+                             else:
+@@ -883,10 +896,12 @@ def run_morning(settings, day, *, clock=lambda: dt.datetime.now(dt.UTC), backend
+                         past_result = {**state["past"], "requests_sent": 0}
+                     else:
+                         past_result = backend.past(settings, day, out / "past", clock)
+-                except Exception:
++                except Exception as error:
++                    # 219 stage 2a: the other generation's leftover is named, never built around.
++                    mixed = str(error) == "INPUT_GENERATION_MIXED"
+                     past_result = {
+                         "status": "NOT_READY",
+-                        "reasons": ["MORNING_PAST_INPUTS_FAILED"],
++                        "reasons": [str(error) if mixed else "MORNING_PAST_INPUTS_FAILED"],
+                         "retryable": False,
+                         "terminal_refusal": True,
+                         "requests_sent": 0,
+diff --git a/scripts/source_exclusive180/input_generation.py b/scripts/source_exclusive180/input_generation.py
+new file mode 100644
+index 00000000..d9982064
+--- /dev/null
++++ b/scripts/source_exclusive180/input_generation.py
+@@ -0,0 +1,193 @@
++"""219 stage 2a: which version of the past-run (P16) and relative (R18) input builders serves a day.
++
++Two generations, chosen in this one place for building, registering, loading and re-validating
++at prediction time:
++
++REGISTERED  ``scripts/jrdb_production187/past.py`` and ``scripts/jrdb_production191/relative.py``
++            exactly as imported. Every day up to 2026-12-31. The frozen past base, every sealed
++            2026 day input and the CLR research registration pin those two files' bytes, so the
++            files themselves are never edited.
++
++CROSSING    The same two source files, read from disk, checked against the sha256 recorded here,
++            and executed a second time with two year-bound checks of past.py replaced
++            (``REPLACEMENTS``): the history scope ends where a sealed extension ends, and a
++            formal result may come from the year before the target day. Only for days a sealed
++            vintage extension covers. The seven-day lag, the formal edition, the 09:00
++            availability and every other check are the registered text, by construction.
++
++What the crossing generation does not take over:
++- the frozen past base is still opened by the registered ``past._open_base`` (the base pins the
++  registered code set, and stays as it is, through 2026-11-08);
++- day inputs sealed by one generation are never accepted by the other: a crossing seal pins the
++  registered set plus this file and the extension contract, so each generation's own pin check
++  refuses the other's seals. ``refuse_mixed`` turns that case into a global refusal before the
++  callers' "input unavailable -> fall back" handling can absorb it.
++"""
++
++from __future__ import annotations
++
++import datetime as dt
++import hashlib
++import sys
++import types
++from dataclasses import dataclass
++from functools import lru_cache
++from pathlib import Path
++
++from horseracing_eval import vintage_extension219
++from horseracing_eval.source_exclusive180 import SourceNotReady
++
++REGISTERED, CROSSING = "registered", "crossing219"
++#: The bytes the crossing generation is defined against. Any other bytes: no crossing generation.
++PAST_SHA = "925d50aee576ff94fc2af4bb842d03bce5665ced6b36fdfd80780de1d73d37e9"
++RELATIVE_SHA = "df5b602a1fb8fe868cb08a1adbdc34daa4acd72e24f6c797db4fe1e50e37c17d"
++#: (registered line, crossing line): each registered line occurs exactly once in past.py.
++REPLACEMENTS = (
++    # _history: the scope of the native history ends with serving, which an extension moves.
++    (
++        '        < dt.date.fromisoformat(activation["serving_through"]) + dt.timedelta(days=1),\n',
++        "        < _serving_last_day(activation) + dt.timedelta(days=1),\n",
++    ),
++    # _source_replay: "same calendar year as the target" refused every 2026 result for a 2027
++    # day. The scope of replayed sources is the frozen base, as required_days already says.
++    (
++        "        and day.year == target_day.year\n",
++        "        and BASE_THROUGH < day\n",
++    ),
++)
++
++
++def _require(ok, reason):
++    if not ok:
++        raise SourceNotReady(reason)
++
++
++@dataclass(frozen=True)
++class Generation:
++    name: str
++    past: types.ModuleType
++    relative: types.ModuleType
++
++
++def _registered():
++    from scripts.jrdb_production187 import past
++    from scripts.jrdb_production191 import relative
++
++    return Generation(REGISTERED, past, relative)
++
++
++def _second_instance(registered, suffix, source_sha, replacements=(), **inject):
++    """``registered``'s own source, verified, with ``replacements`` applied, as a separate module."""
++    path = Path(registered.__file__).resolve()
++    raw = path.read_bytes()
++    _require(hashlib.sha256(raw).hexdigest() == source_sha, "INPUT_GENERATION_SOURCE_CHANGED")
++    text = raw.decode("utf-8")
++    for old, new in replacements:
++        _require(text.count(old) == 1 and old.count("\n") == new.count("\n"), "INPUT_GENERATION_SOURCE_CHANGED")
++        text = text.replace(old, new)
++    module = types.ModuleType(f"{registered.__name__}__{suffix}")
++    module.__file__ = str(path)
++    module.__package__ = registered.__package__
++    module.__dict__.update(inject)
++    # Registered before execution so that the resident's source watch sees the file it came from.
++    sys.modules[module.__name__] = module
++    try:
++        exec(compile(text, str(path), "exec"), module.__dict__)  # noqa: S102 - pinned, verified bytes
++    except BaseException:
++        sys.modules.pop(module.__name__, None)
++        raise
++    return module
++
++
++def own_code_paths():
++    """What a crossing seal pins on top of the registered code set."""
++    return {str(Path(__file__).resolve()), str(Path(vintage_extension219.__file__).resolve())}
++
++
++@lru_cache(maxsize=1)
++def _crossing():
++    registered = _registered()
++    past = _second_instance(
++        registered.past, CROSSING, PAST_SHA, REPLACEMENTS,
++        _serving_last_day=vintage_extension219.last_day,
++    )
++    # One exception type for both generations: callers' handling does not depend on the version.
++    past.PastNotReady = registered.past.PastNotReady
++    # The frozen base pins the registered code set; it is opened by the code that built it.
++    past._open_base = lambda *args, **kwargs: registered.past._open_base(*args, **kwargs)
++    past.build_base = _no_base
++    code_paths = past.required_code_paths
++    past.required_code_paths = lambda: code_paths() | own_code_paths()
++
++    relative = _second_instance(registered.relative, CROSSING, RELATIVE_SHA)
++    relative.RelativeNotReady = registered.relative.RelativeNotReady
++    relative.past = past
++    return Generation(CROSSING, past, relative)
++
++
++def _no_base(*_args, **_kwargs):
++    raise SourceNotReady("INPUT_GENERATION_BASE_IS_REGISTERED_ONLY")
++
++
++def for_day(activation, day):
++    """The one generation that may build, register, load or validate ``day``'s inputs.
++
++    Crossing only for a day a sealed extension covers. Every other day is the registered code,
++    whose own checks decide, exactly as before this file existed.
++    """
++    _require(type(day) is dt.date, "INPUT_GENERATION_DAY_REQUIRED")
++    return _crossing() if vintage_extension219.covers(activation, day) else _registered()
++
++
++def _code_sets(kind):
++    registered = _registered()
++    paths = (registered.past if kind == "past" else registered.relative).required_code_paths()
++    return {REGISTERED: set(paths), CROSSING: set(paths) | own_code_paths()}
++
++
++def seal_of(metadata):
++    """A registered day input's sealed document, or None when it cannot be read at all."""
++    import json
++
++    try:
++        value = json.loads(Path(metadata["manifest_path"]).read_text())
++    except (OSError, ValueError, TypeError, KeyError):
++        return None
++    return value if isinstance(value, dict) else None
++
++
++def refuse_mixed(generation, kind, seal):
++    """A day input sealed by the other generation is a deployment error, not a missing input.
++
++    Call it outside the callers' "input unavailable, keep the fallback head" handling: each
++    generation's own pin check would only report such a seal as unavailable.
++    """
++    _require(kind in ("past", "relative"), "INPUT_GENERATION_KIND_INVALID")
++    pins = seal.get("code_hashes") if isinstance(seal, dict) else None
++    if not isinstance(pins, dict):
++        return
++    foreign = CROSSING if generation.name == REGISTERED else REGISTERED
++    try:
++        other = _code_sets(kind)[foreign]
++    except (OSError, ValueError, KeyError, TypeError):
++        return  # the code set itself cannot be read: the generation's own loader refuses
++    _require(set(pins) != other, "INPUT_GENERATION_MIXED")
++
++
++def refuse_mixed_day(generation, activation, day, *, checkpoints=()):
++    """Every day input registered for ``day`` (and any unregistered checkpoint named) is this
++    generation's own. Asked first, before input availability or the head chosen can skip it."""
++    stamp = day.isoformat()
++    for kind, key in (("past", "past_inputs"), ("relative", "relative_inputs")):
++        metadata = (activation.get(key) or {}).get(stamp)
++        if metadata is not None:
++            refuse_mixed(generation, kind, seal_of(metadata))
++    for kind, path in checkpoints:
++        refuse_mixed(generation, kind, seal_of({"manifest_path": str(path)}))
++
++
++def refuse_mixed_bundles(generation, additions):
++    """The same for the loaded bundles a prediction is about to use."""
++    for kind in ("past", "relative"):
++        bundle = (additions or {}).get(kind)
++        refuse_mixed(generation, kind, bundle.get("seal") if isinstance(bundle, dict) else None)
+diff --git a/scripts/source_exclusive180/service.py b/scripts/source_exclusive180/service.py
+index cc2d21be..b62f195c 100644
+--- a/scripts/source_exclusive180/service.py
++++ b/scripts/source_exclusive180/service.py
+@@ -54,6 +54,7 @@ from horseracing_training.source_exclusive180.production import (
+     predict_native,
+ )
+ 
++from . import input_generation
+ from . import manual as M
+ from .entries import decode_native_entries, write_native_entries
+ from .official import OfficialCollector, make_official_fetcher
+@@ -283,6 +284,45 @@ def _prove_history_rows(raw, key, expected):
+         _HISTORY_PROOFS[key] = True
+ 
+ 
++def _attach_past_and_relative(runtime, config, history, entry, day, clock):
++    """B50 and CLR day inputs, from the one generation of their builders chosen for the day.
++
++    219 stage 2a. An unavailable input keeps the lower head; a day input sealed by the other
++    generation is refused here, before that handling can read it as "unavailable".
++    """
++    generation = input_generation.for_day(config, day)
++    # First, and whatever is available or adopted: the other generation's seal under this day is
++    # refused outright, never read as "unavailable" and never skipped with the morning inputs.
++    input_generation.refuse_mixed_day(generation, config, day)
++    if config.get("jrdb_b50_adoption") is not None and runtime["additions"] is not None:
++        past_meta = config.get("past_inputs", {}).get(day.isoformat())
++        runtime["past_input_status"] = "UNAVAILABLE"
++        if past_meta is not None:
++            try:
++                runtime["additions"]["past"] = generation.past.load_past(
++                    past_meta, history, entry, config, clock=clock
++                )
++                runtime["past_input_status"] = "VERIFIED"
++            except (ValueError, TypeError, KeyError, OSError):
++                runtime["past_input_status"] = "UNAVAILABLE"
++    if config.get("jrdb_clr_adoption") is not None and runtime["additions"] is not None:
++        relative_meta = config.get("relative_inputs", {}).get(day.isoformat())
++        runtime["relative_input_status"] = "UNAVAILABLE"
++        if relative_meta is not None:
++            try:
++                runtime["additions"]["relative"] = generation.relative.load_relative(
++                    relative_meta,
++                    history=history,
++                    entry_receipt=entry,
++                    activation=config,
++                    current_rows=None,
++                    clock=clock,
++                )
++                runtime["relative_input_status"] = "VERIFIED"
++            except (ValueError, TypeError, KeyError, OSError):
++                runtime["relative_input_status"] = "UNAVAILABLE"
++
++
+ def load_runtime(config_path, *, day, policy, clock=lambda: dt.datetime.now(dt.UTC)):
+     """No database connection or HTTP: all deployment inputs are explicit pinned files."""
+     require(Path(config_path).is_file(), "NATIVE_MODEL_ACTIVATION_NOT_INSTALLED")
+@@ -426,37 +466,7 @@ def load_runtime(config_path, *, day, policy, clock=lambda: dt.datetime.now(dt.U
+                 runtime["workout_input_status"] = "VERIFIED"
+             except (ValueError, TypeError, KeyError, OSError):
+                 runtime["workout_input_status"] = "UNAVAILABLE"
+-    if config.get("jrdb_b50_adoption") is not None and runtime["additions"] is not None:
+-        from scripts.jrdb_production187.past import load_past
+-
+-        past_meta = config.get("past_inputs", {}).get(day.isoformat())
+-        runtime["past_input_status"] = "UNAVAILABLE"
+-        if past_meta is not None:
+-            try:
+-                runtime["additions"]["past"] = load_past(
+-                    past_meta, history, entry, config, clock=clock
+-                )
+-                runtime["past_input_status"] = "VERIFIED"
+-            except (ValueError, TypeError, KeyError, OSError):
+-                runtime["past_input_status"] = "UNAVAILABLE"
+-    if config.get("jrdb_clr_adoption") is not None and runtime["additions"] is not None:
+-        from scripts.jrdb_production191.relative import load_relative
+-
+-        relative_meta = config.get("relative_inputs", {}).get(day.isoformat())
+-        runtime["relative_input_status"] = "UNAVAILABLE"
+-        if relative_meta is not None:
+-            try:
+-                runtime["additions"]["relative"] = load_relative(
+-                    relative_meta,
+-                    history=history,
+-                    entry_receipt=entry,
+-                    activation=config,
+-                    current_rows=None,
+-                    clock=clock,
+-                )
+-                runtime["relative_input_status"] = "VERIFIED"
+-            except (ValueError, TypeError, KeyError, OSError):
+-                runtime["relative_input_status"] = "UNAVAILABLE"
++    _attach_past_and_relative(runtime, config, history, entry, day, clock)
+     if config.get("jrdb_sk_adoption") is not None and runtime.get("relative_input_status") == "VERIFIED":
+         from horseracing_eval.vintage_extension219 import sk_adoption
+         from scripts.jrdb_production201.sources import load_inputs as load_sk_inputs
+diff --git a/scripts/tests/test_input_generation219.py b/scripts/tests/test_input_generation219.py
+new file mode 100644
+index 00000000..706237d6
+--- /dev/null
++++ b/scripts/tests/test_input_generation219.py
+@@ -0,0 +1,570 @@
++"""219 stage 2a: one choice of the past/relative builders per day; 2026 results reach 2027 days."""
++
++# ruff: noqa: F811  (pytest fixtures imported from the neighbouring test modules)
++
++import datetime as dt
++import difflib
++from pathlib import Path
++from types import SimpleNamespace
++
++import pandas as pd
++import pytest
++from horseracing_eval.source_exclusive180 import SourceNotReady
++from horseracing_training.jrdb_feature_cycle179.records import identity_sha
++
++from scripts.jrdb_production187 import past as P
++from scripts.jrdb_production191 import relative as REL
++from scripts.source_exclusive180 import input_generation as G
++from scripts.tests.test_jrdb_production187_past import Fetcher, context, sed_bytes  # noqa: F401
++from scripts.tests.test_vintage_extension219_chain import EXPIRY, NEW_YEAR, extend
++
++SOURCE_DAY = dt.date(2026, 11, 14)
++
++
++@pytest.fixture
++def crossing(context, monkeypatch):
++    """The crossing generation over the fixture's root, history and frozen base."""
++    G._crossing.cache_clear()
++    generation = G._crossing()
++    monkeypatch.setattr(generation.past, "ROOT", P.ROOT)
++    monkeypatch.setattr(generation.past, "_load_native_history", P._load_native_history)
++    yield generation
++    G._crossing.cache_clear()
++
++
++def january(c, tmp_path, *, day=NEW_YEAR, extension=True, sources=()):
++    """The fixture's activation moved to a January day whose only formal source is 2026-11-14."""
++    rows = [dict(r, race_date=day.isoformat()) for r in c.entry["native_rows"]]
++    entry = dict(
++        c.entry,
++        day=day.isoformat(),
++        native_rows=rows,
++        observed_at=dt.datetime.combine(day, dt.time(7), P.JST).isoformat(),
++    )
++    path = P.C.write(tmp_path / f"entry-{day}.json", entry)
++    a = {k: v for k, v in c.activation.items() if k != "activation_sha"}
++    a["entry_receipts"][day.isoformat()] = {
++        "path": str(path),
++        "file_sha": P.file_sha(path),
++        "semantic_sha": identity_sha(entry),
++    }
++    a["official_calendar"].update(
++        coverage_through="2027-03-31",
++        venues_by_day={
++            SOURCE_DAY.isoformat(): ["05"],
++            **{d.isoformat(): ["06"] for d in sources},
++            day.isoformat(): ["06"],
++        },
++    )
++    a["jrdb_b50_adoption"] = {}  # before the record: it seals the set of adoptions
++    if extension:
++        extend(a, tmp_path)
++    a["activation_sha"] = identity_sha(a)
++    P.C.write(c.config, a)
++    policy = P.C.read(c.settings["policy_path"])
++    policy["capture_only_dates"].append(day.isoformat())
++    P.C.write(c.settings["policy_path"], policy)
++    c.tick[0] = dt.datetime.combine(day, dt.time(8), P.JST)
++    c.activation, c.entry, c.day = a, entry, day
++    c.out = tmp_path / f"artifacts/day-{day}"
++    return c
++
++
++# --- the choice ----------------------------------------------------------------------------
++
++
++def test_only_a_day_the_sealed_extension_covers_is_built_by_the_crossing_generation(
++    context, crossing, tmp_path
++):
++    a = context.activation
++    registered = G.for_day(a, dt.date(2026, 12, 27))
++    assert registered.past is P and registered.relative is REL
++    # Without a record the registered code decides a 2027 day, as it did before stage 2a.
++    assert G.for_day(a, NEW_YEAR).past is P
++    extend(a, tmp_path)
++    assert G.for_day(a, dt.date(2026, 12, 27)).past is P
++    assert G.for_day(a, dt.date(2026, 12, 31)).past is P
++    assert G.for_day(a, dt.date(2027, 1, 1)).name == G.CROSSING
++    assert G.for_day(a, NEW_YEAR) is crossing and G.for_day(a, EXPIRY) is crossing
++    assert G.for_day(a, EXPIRY + dt.timedelta(days=1)).past is P
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_DAY_REQUIRED"):
++        G.for_day(a, "2027-01-04")
++
++
++def test_a_bad_record_stops_the_choice_for_every_day(context, tmp_path):
++    a = extend(context.activation, tmp_path)
++    a["vintage_extension"]["expires"] = "2027-12-31"
++    with pytest.raises(SourceNotReady, match="VINTAGE_EXTENSION_INVALID"):
++        G.for_day(a, dt.date(2026, 12, 27))
++
++
++# --- what the crossing generation is ---------------------------------------------------------
++
++
++def test_the_crossing_text_is_the_registered_file_but_for_two_checks():
++    text = Path(P.__file__).read_text()
++    assert P.file_sha(P.__file__) == G.PAST_SHA and P.file_sha(REL.__file__) == G.RELATIVE_SHA
++    changed = text
++    for old, new in G.REPLACEMENTS:
++        assert text.count(old) == 1
++        changed = changed.replace(old, new)
++    delta = [
++        line
++        for line in difflib.unified_diff(text.splitlines(), changed.splitlines(), n=0, lineterm="")
++        if line[:1] in "+-" and line[:3] not in ("+++", "---")
++    ]
++    assert delta == [
++        '-        < dt.date.fromisoformat(activation["serving_through"]) + dt.timedelta(days=1),',
++        "+        < _serving_last_day(activation) + dt.timedelta(days=1),",
++        "-        and day.year == target_day.year",
++        "+        and BASE_THROUGH < day",
++    ]
++
++
++def test_the_registered_modules_are_untouched_by_building_the_crossing_ones(crossing):
++    import sys
++
++    assert sys.modules["scripts.jrdb_production187.past"] is P
++    assert sys.modules["scripts.jrdb_production191.relative"] is REL
++    assert crossing.past is not P and crossing.relative is not REL
++    assert crossing.past.__file__ == str(Path(P.__file__).resolve())
++    assert REL.past is P and crossing.relative.past is crossing.past
++    # One exception type: the callers' handling does not depend on the generation.
++    assert crossing.past.PastNotReady is P.PastNotReady
++    assert crossing.relative.RelativeNotReady is REL.RelativeNotReady
++    for name in ("SCHEMA_SHA", "P_FEATURES", "KEYS", "BASE_THROUGH", "CONTRACT_SHA"):
++        assert getattr(crossing.past, name) == getattr(P, name)
++    assert crossing.relative.R_FEATURES == REL.R_FEATURES
++    assert crossing.relative.SCHEMA_SHA == REL.SCHEMA_SHA
++
++
++def test_changed_source_bytes_leave_no_crossing_generation(context, monkeypatch, tmp_path):
++    G._crossing.cache_clear()
++    monkeypatch.setattr(G, "PAST_SHA", "0" * 64)
++    a = extend(context.activation, tmp_path)
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_SOURCE_CHANGED"):
++        G.for_day(a, NEW_YEAR)
++    assert G.for_day(a, dt.date(2026, 12, 27)).past is P  # 2026 days do not depend on it
++    G._crossing.cache_clear()
++
++
++def test_a_crossing_seal_pins_the_registered_set_and_the_choice_itself(crossing, monkeypatch):
++    # The research registration behind R18 is an artifact, absent from a bare checkout.
++    monkeypatch.setattr(REL.R, "required_code_paths", lambda: {"/research190.py"})
++    own = G.own_code_paths()
++    assert len(own) == 2 and all(Path(p).is_file() for p in own)
++    assert crossing.past.required_code_paths() == P.required_code_paths() | own
++    assert crossing.relative.required_code_paths() == REL.required_code_paths() | own
++    assert not own & P.required_code_paths() and not own & REL.required_code_paths()
++
++
++def test_the_frozen_base_is_only_ever_built_by_the_registered_code(crossing, tmp_path):
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_BASE_IS_REGISTERED_ONLY"):
++        crossing.past.build_base(tmp_path / "base")
++
++
++# --- formal results across the new year ------------------------------------------------------
++
++
++def november_source(c):
++    result = P.prepare_day(
++        c.settings, c.day, c.out, clock=c.clock, fetcher=Fetcher(c.clock, sed_bytes())
++    )
++    assert result["status"] == "READY_B50_INPUTS"
++    return result, Path(c.settings["past_source_root"]) / "2026-11-14/source.json"
++
++
++def test_a_2026_result_is_a_source_for_a_2027_day_only_in_the_crossing_generation(
++    context, crossing
++):
++    c = context
++    _, source = november_source(c)
++    morning = lambda: dt.datetime(2027, 1, 4, 8, tzinfo=P.JST)  # noqa: E731
++    with pytest.raises(ValueError, match="PAST_FORMAL_AVAILABILITY_INVALID"):
++        P._source_replay(source, c.native, morning, NEW_YEAR)
++    doc, facts = crossing.past._source_replay(source, c.native, morning, NEW_YEAR)
++    assert doc["data_date"] == "2026-11-14" and len(facts) == 2
++    registered_doc, registered_facts = P._source_replay(source, c.native, c.clock, c.day)
++    assert doc == registered_doc and facts.equals(registered_facts)
++
++
++@pytest.mark.parametrize(
++    "target, clock_at, accepted",
++    [
++        (dt.date(2026, 11, 21), (2026, 11, 21, 8), True),  # seven days: the registered rule
++        (dt.date(2026, 11, 20), (2026, 11, 21, 8), False),  # six days
++        (dt.date(2027, 1, 4), (2027, 1, 4, 8), True),
++        (dt.date(2027, 1, 4), (2026, 11, 21, 7), False),  # the receipt is later than "now"
++    ],
++)
++def test_the_seven_day_lag_and_the_clock_are_the_registered_rules(
++    context, crossing, target, clock_at, accepted
++):
++    c = context
++    _, source = november_source(c)
++    clock = lambda: dt.datetime(*clock_at, tzinfo=P.JST)  # noqa: E731
++    if accepted:
++        assert crossing.past._source_replay(source, c.native, clock, target)[0]["kind"] == "SED"
++    else:
++        with pytest.raises(ValueError, match="PAST_FORMAL_AVAILABILITY_INVALID"):
++            crossing.past._source_replay(source, c.native, clock, target)
++
++
++def test_a_result_inside_the_frozen_base_is_never_replayed(context, crossing, monkeypatch):
++    c = context
++    _, source = november_source(c)
++    monkeypatch.setattr(crossing.past, "BASE_THROUGH", SOURCE_DAY)
++    with pytest.raises(ValueError, match="PAST_FORMAL_AVAILABILITY_INVALID"):
++        crossing.past._source_replay(source, c.native, c.clock, c.day)
++
++
++def test_history_may_reach_the_extension_expiry_and_no_further(context, crossing, tmp_path):
++    c = context
++    a = extend(c.activation, tmp_path)
++    raw = c.native.copy()
++    raw.loc[raw.index[0], "race_date"] = "2027-01-04"
++    with pytest.raises(ValueError, match="PAST_HISTORY_SCOPE_INVALID"):
++        P._history(raw, a)
++    assert crossing.past._history(raw, a) is raw
++    raw.loc[raw.index[0], "race_date"] = "2027-03-01"
++    with pytest.raises(ValueError, match="PAST_HISTORY_SCOPE_INVALID"):
++        crossing.past._history(raw, a)
++    del a["vintage_extension"]
++    raw.loc[raw.index[0], "race_date"] = "2027-01-04"
++    with pytest.raises(ValueError, match="PAST_HISTORY_SCOPE_INVALID"):
++        crossing.past._history(raw, a)
++
++
++# --- a January day, end to end ----------------------------------------------------------------
++
++
++def projection(c):
++    return SimpleNamespace(
++        current_rows=pd.DataFrame(c.entry["native_rows"]),
++        audit={
++            "cutoff": c.clock().isoformat(),
++            "day": c.day.isoformat(),
++            "entry_receipt_sha": identity_sha(c.entry),
++            "entry_raw_sha256": c.entry["raw_sha256"],
++        },
++    )
++
++
++def test_a_january_day_is_sealed_registered_loaded_and_validated(context, crossing, tmp_path):
++    c = context
++    november, _ = november_source(c)
++    november_frame = pd.read_parquet(P.read(november["manifest_path"])["frame_path"])
++    january(c, tmp_path)
++    fetcher = Fetcher(c.clock, sed_bytes())
++    generation = G.for_day(P.read(c.config), c.day)
++    assert generation is crossing
++    result = generation.past.prepare_day(c.settings, c.day, c.out, clock=c.clock, fetcher=fetcher)
++    assert result["status"] == "READY_B50_INPUTS"
++    assert fetcher.requests_sent == 0  # the November capture is shared, not fetched again
++    seal = P.read(result["manifest_path"])
++    assert set(seal["code_hashes"]) == crossing.past.required_code_paths()
++    assert seal["audit"]["formal_cutoff"] == "2026-12-28"
++    assert seal["audit"]["required_formal_days"] == ["2026-11-14"]
++    activation = P.read(c.config)
++    assert activation["past_inputs"][c.day.isoformat()] == result["metadata"]
++    c.tick[0] = dt.datetime.combine(c.day, dt.time(10), P.JST)
++    loaded = generation.past.load_past(
++        result["metadata"], c.history, c.entry, activation, clock=c.clock
++    )
++    frame = generation.past.validate_past(projection(c), loaded, activation)
++    assert len(frame) == 2
++    # Same horses, same source race: only the distance in days moves (7 -> 51).
++    assert loaded["frame"]["jrdb181_p_days_since_source_race"].eq(51).all()
++    same = [f for f in P.P_FEATURES if f != "jrdb181_p_days_since_source_race"]
++    pd.testing.assert_frame_equal(
++        loaded["frame"][same].reset_index(drop=True), november_frame[same].reset_index(drop=True)
++    )
++    G.refuse_mixed(generation, "past", loaded["seal"])
++    G.refuse_mixed(generation, "past", G.seal_of(result["metadata"]))
++
++
++def test_without_the_record_a_january_day_keeps_the_registered_refusal(context, tmp_path):
++    c = context
++    november_source(c)
++    january(c, tmp_path, extension=False)
++    generation = G.for_day(P.read(c.config), c.day)
++    assert generation.past is P
++    result = generation.past.prepare_day(
++        c.settings, c.day, c.out, clock=c.clock, fetcher=Fetcher(c.clock, sed_bytes())
++    )
++    assert result == {
++        "status": "NOT_READY",
++        "retryable": False,
++        "terminal_refusal": False,
++        "reasons": ["PAST_FORMAL_AVAILABILITY_INVALID"],
++        "requests_sent": 0,
++    }
++
++
++# --- generations never mix ---------------------------------------------------------------------
++
++
++def test_each_generation_refuses_the_others_seal_and_the_mix_is_not_a_fallback(
++    context, crossing, tmp_path
++):
++    c = context
++    november, _ = november_source(c)
++    registered_seal = P.read(november["manifest_path"])
++    activation = P.read(c.config)
++    c.tick[0] = dt.datetime(2026, 11, 21, 10, tzinfo=P.JST)
++    registered = G.for_day(activation, c.day)
++    G.refuse_mixed(registered, "past", registered_seal)
++    # The crossing code does not take a registered seal for its own...
++    with pytest.raises(P.PastNotReady, match="PAST_BUILDER_SOURCE_CHANGED"):
++        crossing.past.load_past(november["metadata"], c.history, c.entry, activation, clock=c.clock)
++    # ...and the choice reports it as a mix, which is not a ValueError-shaped "unavailable"
++    # only because callers raise it outside their fallback handling.
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_MIXED"):
++        G.refuse_mixed(crossing, "past", registered_seal)
++
++    january(c, tmp_path)
++    result = crossing.past.prepare_day(
++        c.settings, c.day, c.out, clock=c.clock, fetcher=Fetcher(c.clock, sed_bytes())
++    )
++    crossing_seal = P.read(result["manifest_path"])
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_MIXED"):
++        G.refuse_mixed(registered, "past", crossing_seal)
++    with pytest.raises(P.PastNotReady):
++        P.load_past(result["metadata"], c.history, c.entry, P.read(c.config), clock=c.clock)
++
++
++def test_an_unreadable_or_foreign_seal_is_left_to_the_loader(crossing, tmp_path, monkeypatch):
++    assert G.seal_of({"manifest_path": str(tmp_path / "missing.json")}) is None
++    assert G.seal_of({}) is None
++    G.refuse_mixed(crossing, "past", None)
++    G.refuse_mixed(crossing, "relative", {"code_hashes": {"/elsewhere.py": "0" * 64}})
++    monkeypatch.setattr(REL.R, "required_code_paths", lambda: {"/research190.py"})
++    registered_relative = {"code_hashes": dict.fromkeys(REL.required_code_paths(), "0" * 64)}
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_MIXED"):
++        G.refuse_mixed(crossing, "relative", registered_relative)
++    G.refuse_mixed(G._registered(), "relative", registered_relative)
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_KIND_INVALID"):
++        G.refuse_mixed(crossing, "sk", {})
++
++
++# --- the prediction service's loader -----------------------------------------------------------
++
++
++def attach(c, activation):
++    from scripts.source_exclusive180 import service as S
++
++    runtime = {"additions": {}}
++    config = activation if "jrdb_b50_adoption" in activation else {**activation, "jrdb_b50_adoption": {}}
++    S._attach_past_and_relative(runtime, config, c.history, c.entry, c.day, c.clock)
++    return runtime
++
++
++def test_the_service_loads_each_day_with_its_own_generation(context, crossing, tmp_path):
++    c = context
++    november, _ = november_source(c)
++    c.tick[0] = dt.datetime(2026, 11, 21, 10, tzinfo=P.JST)
++    runtime = attach(c, P.read(c.config))
++    assert runtime["past_input_status"] == "VERIFIED"
++    assert set(runtime["additions"]["past"]["seal"]["code_hashes"]) == P.required_code_paths()
++
++    january(c, tmp_path)
++    result = crossing.past.prepare_day(
++        c.settings, c.day, c.out, clock=c.clock, fetcher=Fetcher(c.clock, sed_bytes())
++    )
++    assert result["status"] == "READY_B50_INPUTS"
++    c.tick[0] = dt.datetime.combine(c.day, dt.time(10), P.JST)
++    runtime = attach(c, P.read(c.config))
++    assert runtime["past_input_status"] == "VERIFIED"
++    assert (
++        set(runtime["additions"]["past"]["seal"]["code_hashes"])
++        == crossing.past.required_code_paths()
++    )
++
++
++def test_the_service_refuses_a_mixed_day_instead_of_falling_back(context, crossing, tmp_path):
++    c = context
++    november, _ = november_source(c)
++    january(c, tmp_path)
++    activation = P.read(c.config)
++    # A registered-generation seal under an extended day's pointer: a deployment error.
++    activation["past_inputs"][c.day.isoformat()] = november["metadata"]
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_MIXED"):
++        attach(c, activation)
++    # What an unreadable pointer is: an unavailable input, as it always was.
++    activation["past_inputs"][c.day.isoformat()] = {"manifest_path": str(tmp_path / "gone.json")}
++    assert attach(c, activation)["past_input_status"] == "UNAVAILABLE"
++    del activation["past_inputs"][c.day.isoformat()]
++    assert attach(c, activation)["past_input_status"] == "UNAVAILABLE"
++
++
++def test_the_mix_is_refused_even_when_the_morning_inputs_are_missing(context, crossing, tmp_path):
++    from scripts.source_exclusive180 import service as S
++
++    c = context
++    november, _ = november_source(c)
++    january(c, tmp_path)
++    activation = P.read(c.config)
++    activation["past_inputs"][c.day.isoformat()] = november["metadata"]
++    # No morning input at all: the loader used to stop looking here.
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_MIXED"):
++        S._attach_past_and_relative({"additions": None}, activation, c.history, c.entry, c.day, c.clock)
++    # The relative pointer is checked whether or not the past one exists or loads.
++    del activation["past_inputs"][c.day.isoformat()]
++    activation["relative_inputs"] = {c.day.isoformat(): november["metadata"]}
++    G.refuse_mixed_day(crossing, activation, c.day)  # a past seal is not the relative code set
++    registered_relative = tmp_path / "registered-relative.json"
++    P.C.write(registered_relative, {"code_hashes": dict.fromkeys(G._code_sets("past")[G.REGISTERED], "0" * 64)})
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_MIXED"):
++        G.refuse_mixed_day(crossing, activation, c.day, checkpoints=[("past", registered_relative)])
++
++
++def test_the_morning_build_refuses_the_other_generations_unregistered_checkpoint(
++    context, crossing, tmp_path
++):
++    import shutil
++
++    from scripts.jrdb_morning184 import pipeline
++
++    c = context
++    november, _ = november_source(c)
++    january(c, tmp_path)
++    checkpoint = c.out / "sealed/past-input.json"
++    checkpoint.parent.mkdir(parents=True)
++    shutil.copy(november["manifest_path"], checkpoint)
++    backend = pipeline.NativeBackend.__new__(pipeline.NativeBackend)
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_MIXED"):
++        backend.past(c.settings, c.day, c.out, c.clock)
++    checkpoint.unlink()
++    # With nothing foreign under the day the call reaches the crossing build, whose genuine
++    # transport refuses an injected clock exactly as the registered one does.
++    result = backend.past(c.settings, c.day, c.out, c.clock)
++    assert result["status"] == "NOT_READY"
++    assert result["reasons"] == ["PAST_ACTUAL_TARGET_DAY_REQUIRED"] and result["requests_sent"] == 0
++
++
++def test_the_release_check_names_the_generation_of_each_day(context, crossing, tmp_path):
++    from scripts.rollover219 import crossing as K
++
++    a = extend(context.activation, tmp_path)
++    days = [dt.date(2026, 12, 13), dt.date(2026, 12, 31), dt.date(2027, 1, 1), EXPIRY, EXPIRY + dt.timedelta(days=1)]
++    assert list(K.chosen(a, days).values()) == [G.REGISTERED, G.REGISTERED, G.CROSSING, G.CROSSING, G.REGISTERED]
++    # Asked twice, the registered generation is a new tuple around the same two modules.
++    assert G.for_day(a, days[0]) is not G.for_day(a, days[0])
++    assert G.for_day(a, days[0]).past is P
++
++
++# --- a 2027 result as a source of a later 2027 day -------------------------------------------
++
++
++def january_sed(day):
++    """The fixture's two horses in another race: 2027, Nakayama, first meeting, first day."""
++    return sed_bytes(day).replace(b"05265101", b"06271101")
++
++
++class JanuaryFetcher(Fetcher):
++    def __init__(self, clock, day):
++        super().__init__(clock, january_sed(day))
++        self.day = day
++
++    def get(self, url):
++        from scripts.tests.test_jrdb_production187_past import packed_sed, source_url_sha256
++
++        self._before_send(url)
++        self.requests_sent += 1
++        return SimpleNamespace(
++            raw=packed_sed(self.raw, self.day),
++            name=f"SED{self.day:%y%m%d}.zip",
++            url_sha256=source_url_sha256(url),
++            fetched_at=self.clock(),
++            last_modified=None,
++        )
++
++
++def test_a_january_result_reaches_a_later_january_day_after_seven_days(
++    context, crossing, monkeypatch, tmp_path
++):
++    from horseracing_live.source_exclusive180_seal import fast_frame_sha
++    from horseracing_training.source_exclusive180.dataset import NativeDataset, native_frame_sha
++
++    c = context
++    november_source(c)
++    first, target = NEW_YEAR, dt.date(2027, 1, 11)
++    # The native history now holds the first January meeting as well.
++    january_rows = P.decode_sed(january_sed(first), first)[P.KEYS + ["finish_order"]].assign(
++        result_status="finished"
++    )
++    native = pd.concat([c.native, january_rows], ignore_index=True)
++    history = NativeDataset(
++        native, pd.DataFrame(), pd.DataFrame(),
++        {"raw_rows_sha": native_frame_sha(native), "fast_frame_sha": fast_frame_sha(native)},
++    )
++    source = tmp_path / "history-january.parquet"
++    native.to_parquet(source, index=False)
++    c.activation.update(
++        history_raw_rows_sha=native_frame_sha(native),
++        history_raw_path=str(source),
++        history_raw_file_sha=P.file_sha(source),
++    )
++    c.history, c.native = history, native
++    for module in (P, crossing.past):
++        monkeypatch.setattr(module, "_load_native_history", lambda activation: history)
++    january(c, tmp_path, day=target, sources=[first])
++    a = P.read(c.config)
++    assert crossing.past.required_days(a, target) == [SOURCE_DAY, first]
++    assert crossing.past.required_days(a, dt.date(2027, 1, 10)) == [SOURCE_DAY]  # six days: not yet
++    fetcher = JanuaryFetcher(c.clock, first)
++    result = crossing.past.prepare_day(c.settings, target, c.out, clock=c.clock, fetcher=fetcher)
++    assert result["status"] == "READY_B50_INPUTS" and fetcher.requests_sent == 1, result
++    seal = P.read(result["manifest_path"])
++    assert seal["audit"]["required_formal_days"] == ["2026-11-14", "2027-01-04"]
++    frame = pd.read_parquet(seal["frame_path"])
++    assert frame["jrdb181_p_days_since_source_race"].eq(7).all()
++    january_source = Path(c.settings["past_source_root"]) / "2027-01-04/source.json"
++    six_days = lambda: dt.datetime(2027, 1, 11, 8, tzinfo=P.JST)  # noqa: E731
++    with pytest.raises(ValueError, match="PAST_FORMAL_AVAILABILITY_INVALID"):
++        crossing.past._source_replay(january_source, native, six_days, dt.date(2027, 1, 10))
++    # The registered code would take a same-year source, and stops at its history scope instead.
++    with pytest.raises(ValueError, match="PAST_HISTORY_SCOPE_INVALID"):
++        P._history(history, a)
++
++    # The release tool's own checks, once the history has moved into 2027 (a later re-apply): the
++    # meeting they look at is the next one, never one the history already holds.
++    from scripts.rollover219 import crossing as K
++
++    model = P.read(c.config)
++    model["official_calendar"]["venues_by_day"]["2027-01-18"] = ["06"]
++    now = lambda: dt.datetime(2027, 1, 13, 12, tzinfo=P.JST)  # noqa: E731
++    accepted = K._sources_across_the_year(model, c.settings, G._registered(), crossing, now)
++    assert accepted == {"target": "2027-01-18", "accepted": ["2026-11-14", "2027-01-04"],
++                        "required_not_yet_captured": ["2027-01-11"]}
++    built = K._first_meeting_built(model, c.settings, G._registered(), crossing, accepted, now)
++    assert built["target"] == "2027-01-18" and built["card_of"] == "2027-01-11"
++    assert built["registered_code"] == "PAST_HISTORY_SCOPE_INVALID"
++    assert built["against_the_card_day"] == "identical but for the day count"
++    assert built["rows"] == built["rows_with_a_past_race"] == 2
++
++
++# --- the morning run names the refusal and does not build around it ---------------------------
++
++
++def test_the_morning_run_records_the_mix_by_name_and_never_retries_the_build(tmp_path, monkeypatch):
++    from scripts.jrdb_morning184 import pipeline
++    from scripts.tests import test_jrdb_morning184_pipeline as F
++    from scripts.tests.test_jrdb_production187_pipeline import BlendBackend
++
++    class Leftover(BlendBackend):
++        reason = "INPUT_GENERATION_MIXED"
++
++        def past(self, settings, day, out, clock):
++            self.calls.append("past")
++            raise SourceNotReady(self.reason)
++
++    settings, clock = F.context.__wrapped__(tmp_path, monkeypatch)
++    settings["b50_enabled"] = True
++    backend = Leftover()
++    first = pipeline.run_morning(settings, F.DAY, clock=clock, backend=backend)
++    # No past input for the day: the lower head, which reads nothing either generation sealed.
++    assert first["status"] == "READY_112" and "INPUT_GENERATION_MIXED" in first["reasons"]
++    assert first["terminal_refusal"] and not first["retryable"]
++    second = pipeline.run_morning(settings, F.DAY, clock=clock, backend=backend)
++    assert second["status"] == "READY_112" and backend.calls.count("past") == 1
+diff --git a/training/src/horseracing_training/source_exclusive180/production.py b/training/src/horseracing_training/source_exclusive180/production.py
+index 980db75c..5dcd6ccd 100644
+--- a/training/src/horseracing_training/source_exclusive180/production.py
++++ b/training/src/horseracing_training/source_exclusive180/production.py
+@@ -182,6 +182,11 @@ def _code_pins(activation):
+         required.add(str(Path(head_display210.__file__).resolve()))
+     if activation.get(vintage_extension219.KEY) is not None:
+         required.add(str(Path(vintage_extension219.__file__).resolve()))
++        if activation.get("jrdb_b50_adoption") is not None:
++            # 219 stage 2a: the choice of the past/relative builders for an extended day.
++            from scripts.source_exclusive180 import input_generation
++
++            required.add(str(Path(input_generation.__file__).resolve()))
+     require(
+         isinstance(pins, dict) and required <= set(pins), "NATIVE_INFERENCE_SOURCE_PINS_MISSING"
+     )
+@@ -665,6 +670,16 @@ def predict_native(
+         SERVING_FROM <= day <= vintage_extension219.last_day(production.activation),
+         "NATIVE_SERVING_DATE_NOT_REGISTERED",
+     )
++    generation = None
++    if production.activation.get("jrdb_b50_adoption") is not None:
++        from scripts.source_exclusive180 import input_generation
++
++        # 219 stage 2a: one generation of the past/relative builders for the day, the same
++        # choice as the loader's. A bundle sealed by the other one is refused here, before
++        # input availability or the head selected below can pass it by.
++        generation = input_generation.for_day(production.activation, day)
++        input_generation.refuse_mixed_day(generation, production.activation, day)
++        input_generation.refuse_mixed_bundles(generation, additions)
+     require(
+         projection.audit.get("history_raw_rows_sha")
+         == production.activation.get("history_raw_rows_sha"),
+@@ -721,19 +736,21 @@ def predict_native(
+     clr_snapshot = None
+     if head == "win112" and production.activation.get("jrdb_b50_adoption") is not None:
+         from horseracing_eval.jrdb_production187 import head_quality as blend_quality
+-        from scripts.jrdb_production187.past import validate_past
+ 
++        # 219 stage 2a: the generation chosen above; only it validates this day's inputs.
+         # Only input availability may select the unchanged112 fallback. An invalid
+         # promoted model or probability is a global refusal, outside this catch.
+         try:
+-            past_frame = validate_past(projection, additions.get("past"), production.activation)
++            past_frame = generation.past.validate_past(
++                projection, additions.get("past"), production.activation
++            )
+             require(not past_frame.duplicated(KEYS).any(), "B50_PAST_FIELD_DUPLICATE")
+             expected = set(map(tuple, rows[KEYS].itertuples(index=False, name=None)))
+             require(
+                 expected <= set(map(tuple, past_frame[KEYS].itertuples(index=False, name=None))),
+                 "B50_PAST_FIELD_INCOMPLETE",
+             )
+-            from scripts.jrdb_production187.past import P_FEATURES
++            P_FEATURES = generation.past.P_FEATURES
+ 
+             blended_rows = rows.merge(
+                 past_frame[KEYS + list(P_FEATURES)], on=KEYS, how="left", validate="one_to_one"
+@@ -765,12 +782,12 @@ def predict_native(
+     if head == "winB50" and production.activation.get("jrdb_clr_adoption") is not None:
+         from horseracing_eval.jrdb_production191 import head_quality as clr_quality
+         from scripts.jrdb_production191.model import mean_prediction
+-        from scripts.jrdb_production191.relative import R_FEATURES, validate_relative
+ 
++        R_FEATURES = generation.relative.R_FEATURES
+         # Missing or unprovable inputs retain the exact B50 calculation above.
+         # Native model/profile failures remain global refusals outside this catch.
+         try:
+-            relative_frame = validate_relative(
++            relative_frame = generation.relative.validate_relative(
+                 projection, additions.get("relative"), production.activation
+             )
+             require(not relative_frame.duplicated(KEYS).any(), "CLR_RELATIVE_FIELD_DUPLICATE")
+diff --git a/training/tests/unit/test_jrdb_production191_inference.py b/training/tests/unit/test_jrdb_production191_inference.py
+index 6f70b9ab..fb201820 100644
+--- a/training/tests/unit/test_jrdb_production191_inference.py
++++ b/training/tests/unit/test_jrdb_production191_inference.py
+@@ -1,5 +1,6 @@
+ """191 routing preserves saved112, B50 and lower heads; no real fitting."""
+ import copy
++import datetime as dt
+ from dataclasses import replace
+ 
+ import numpy as np
+@@ -112,3 +113,101 @@ def test_corrupt_unused_clr_seed_is_refused_even_without_relative_inputs(clr_con
+     model.heads["winCLR"][0].manifest["arm"] = "CORRUPT"
+     with pytest.raises(P.NativeUnavailable, match="LOADED_NATIVE_MANIFEST_CHANGED"):
+         predict(model, projection)
++
++
++# --- 219 stage 2a: one choice of the past/relative builders per day ----------------------------
++
++
++def test_the_other_generations_seal_is_refused_and_never_a_fallback(clr_context):
++    from horseracing_eval.source_exclusive180 import SourceNotReady
++    from scripts.source_exclusive180 import input_generation as G
++
++    model, projection, _ = clr_context
++    crossing_pins = dict.fromkeys(G._code_sets("past")[G.CROSSING], "0" * 64)
++    additions = {"workout": {}, "past": {"audit": {}, "seal": {"code_hashes": crossing_pins}},
++                 "relative": {"audit": {}}}
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_MIXED"):
++        P.predict_native(model, projection, additions=additions,
++                         clock=lambda: B.F.CUTOFF + dt.timedelta(seconds=1))
++    # The registered day's own seal is the ordinary path.
++    own = dict.fromkeys(G._code_sets("past")[G.REGISTERED], "0" * 64)
++    additions["past"]["seal"] = {"code_hashes": own}
++    result = P.predict_native(model, projection, additions=additions,
++                              clock=lambda: B.F.CUTOFF + dt.timedelta(seconds=1))
++    assert result.audit["head"] == "winCLR"
++
++
++def test_prediction_validates_with_the_generation_chosen_for_the_day(clr_context, monkeypatch):
++    from types import SimpleNamespace
++
++    from scripts.jrdb_production187 import past
++    from scripts.jrdb_production191 import relative as R
++    from scripts.source_exclusive180 import input_generation as G
++
++    model, projection, _ = clr_context
++    asked = []
++
++    def chosen(activation, day):
++        asked.append(day)
++        return SimpleNamespace(
++            name=G.CROSSING,
++            past=SimpleNamespace(validate_past=past.validate_past, P_FEATURES=past.P_FEATURES),
++            relative=SimpleNamespace(
++                validate_relative=lambda *_: (_ for _ in ()).throw(ValueError("ONLY_THE_CHOSEN_ONE")),
++                R_FEATURES=R.R_FEATURES,
++            ),
++        )
++
++    monkeypatch.setattr(G, "for_day", chosen)
++    result = predict(model, projection)
++    assert asked == [dt.date.fromisoformat(projection.audit["day"])]
++    # The registered relative validator (patched to succeed by the fixture) was not the one asked.
++    assert result.audit["head"] == "winB50"
++    assert result.audit["additional_input"] == "VERIFIED_B50_NO_VERIFIED_RELATIVE"
++
++
++def test_a_foreign_relative_seal_is_refused_even_when_the_past_input_is_unavailable(
++    clr_context, monkeypatch
++):
++    from horseracing_eval.source_exclusive180 import SourceNotReady
++    from scripts.jrdb_production187 import past
++    from scripts.jrdb_race_probe190 import features
++    from scripts.source_exclusive180 import input_generation as G
++
++    model, projection, _ = clr_context
++    # The research registration behind the relative code set is an artifact, not a fixture.
++    monkeypatch.setattr(features, "required_code_paths", lambda: {"/research190.py"})
++
++    def unavailable(*_):
++        raise ValueError("PAST_NOT_READY")
++
++    # Without the check up front this day would quietly be served by win112.
++    monkeypatch.setattr(past, "validate_past", unavailable)
++    foreign = dict.fromkeys(G._code_sets("relative")[G.CROSSING], "0" * 64)
++    additions = {"workout": {}, "past": {"audit": {}},
++                 "relative": {"audit": {}, "seal": {"code_hashes": foreign}}}
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_MIXED"):
++        P.predict_native(model, projection, additions=additions,
++                         clock=lambda: B.F.CUTOFF + dt.timedelta(seconds=1))
++    additions["relative"].pop("seal")
++    result = P.predict_native(model, projection, additions=additions,
++                              clock=lambda: B.F.CUTOFF + dt.timedelta(seconds=1))
++    assert result.audit["head"] == "win112"
++
++
++def test_the_days_registered_inputs_are_asked_even_when_no_bundle_is_passed(clr_context, monkeypatch):
++    from horseracing_eval.source_exclusive180 import SourceNotReady
++    from scripts.source_exclusive180 import input_generation as G
++
++    model, projection, _ = clr_context
++    asked = []
++
++    def registered_pointer_of_the_other_generation(generation, activation, day):
++        asked.append((generation.name, activation is model.activation, day))
++        raise SourceNotReady("INPUT_GENERATION_MIXED")
++
++    monkeypatch.setattr(G, "refuse_mixed_day", registered_pointer_of_the_other_generation)
++    with pytest.raises(SourceNotReady, match="INPUT_GENERATION_MIXED"):
++        P.predict_native(model, projection, additions=None,
++                         clock=lambda: B.F.CUTOFF + dt.timedelta(seconds=1))
++    assert [a[:2] for a in asked] == [(G.REGISTERED, True)] and type(asked[0][2]) is dt.date

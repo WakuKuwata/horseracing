@@ -748,3 +748,16 @@ def test_ten_am_remove_checks_the_backup_before_writing(tree):
     with pytest.raises(C.AutomationNotReady, match="RELEASE206_TEN_AM_BACKUP_DIFFERS"):
         X.ten_am(root / "t", mode="remove", today=MONDAY, now=NOON)
     assert X.TEN_AM_RELEASE.read_bytes() == current
+
+
+def test_the_phase0_expectation_follows_the_219_releases_that_changed_its_files():
+    """219's extension rewrites two phase-0 files; without this every later release is refused."""
+    phase0 = X._shas(X.AFTER_SHAS)
+    extension = X._shas(X.ROOT / X.SUPERSEDING_LISTS[0])
+    changed = {p for p in set(phase0) & set(extension) if phase0[p] != extension[p]}
+    assert {p.name for p in changed} == {"scheduler.py", "source_exclusive180.py"}
+    # Whichever state the checkout is in, the expectation is what is on disk for those files.
+    now = X._phase0_after_now()
+    applied = any((X.ROOT / n).is_file() and X._matches(X.ROOT / n) for n in X.SUPERSEDING_LISTS)
+    assert all(now[p] == (extension if applied else phase0)[p] for p in changed)
+    assert set(now) == set(phase0)  # nothing of 219's own joins what may be re-pinned

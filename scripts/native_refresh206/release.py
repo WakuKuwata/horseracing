@@ -381,6 +381,14 @@ def phase2(out, *, today=None, allow_meeting_day=False):
 SUPERSEDING_KINDS = ("NATIVE_REFRESH206_PHASE2_V1",)
 
 
+#: The same for releases kept outside this module (219: the 2027 extension changes scheduler.py and
+#: the activation contract; its input-crossing patch is a superset of that list). In release order.
+SUPERSEDING_LISTS = (
+    "scripts/rollover219/extension.after-sha256.txt",
+    "scripts/rollover219/crossing.after-sha256.txt",
+)
+
+
 def _phase0_after_now():
     """Phase 0's after list, where a later release that is fully applied (its whole after list
     matches) supplies the expected bytes of the files it changed."""
@@ -389,6 +397,11 @@ def _phase0_after_now():
         _patch, _base, later = _patch_set(kind)
         if Path(later).is_file() and _matches(later):
             shas.update(_shas(later))
+    for name in SUPERSEDING_LISTS:
+        # Only the bytes expected of phase 0's own files move: 219's other files stay outside
+        # what a later release may find stale and re-pin.
+        if (ROOT / name).is_file() and _matches(ROOT / name):
+            shas.update({path: sha for path, sha in _shas(ROOT / name).items() if path in shas})
     return shas
 
 
