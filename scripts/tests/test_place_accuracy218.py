@@ -379,3 +379,165 @@ def test_an_amendment_of_order_may_not_move_anything_else():
     assert R._outside_order(v1) != R._outside_order(moved)
     other = {**v2, "guards": {"ece": {"state": "FAIL"}, "order": {"state": "PASS"}}}
     assert R._outside_order(v1) != R._outside_order(other)
+
+
+def _market_rows():
+    from horseracing_training.market_ev import market_structure
+
+    rows = pd.DataFrame(
+        {
+            "race_id": ["a"] * 3 + ["b"] * 2,
+            "horse_id": ["h1", "h2", "h3", "h4", "h5"],
+            "horse_number": [1.0, 2.0, 3.0, 1.0, 2.0],
+            "odds": [2.0, 4.0, 8.0, 1.5, 3.0],
+            "prev_odds": [9.0, 9.5, 7.0, 3.0, 2.0],
+            "jrdb197_k_kijun_odds": [2.5, 0.0, 10.0, 2.0, 2.0],
+            "age": [3, 4, 5, 3, 4],
+        }
+    )
+    rows = market_structure(rows)
+    rows["popularity"] = rows.odds_rank
+    rows["jrdb197_k_log_odds_over_kijun"] = np.log(
+        rows.odds / rows.jrdb197_k_kijun_odds.where(rows.jrdb197_k_kijun_odds.gt(0))
+    )
+    return rows
+
+
+def test_swapping_the_price_rebuilds_the_market_columns_and_nothing_else():
+    from scripts.place_accuracy218 import odds_timing as T
+
+    rows = _market_rows()
+    assert T.rebuilt_from_final(rows) == 5
+    with pytest.raises(ValueError, match="MARKET_REBUILD_DIFFERS:q"):
+        T.rebuilt_from_final(rows.assign(q=rows.q.where(rows.index != 0)))
+    got = T.swap(
+        rows, [8.0, 4.0, 2.0, 1.5, 3.0]
+    )  # race a: favourite and outsider trade places
+    assert got.odds_rank.tolist() == [3.0, 2.0, 1.0, 1.0, 2.0]
+    assert got.popularity.tolist() == got.odds_rank.tolist()
+    assert got.q.tolist()[:3] == pytest.approx(rows.q.tolist()[2::-1])
+    assert got.jrdb197_k_log_odds_over_kijun[0] == pytest.approx(np.log(8.0 / 2.5))
+    assert np.isnan(
+        got.jrdb197_k_log_odds_over_kijun[1]
+    )  # no reference price: stays missing
+    for column in (
+        "prev_odds",
+        "jrdb197_k_kijun_odds",
+        "age",
+        "horse_id",
+        "field_size",
+    ):
+        assert got[column].tolist() == rows[column].tolist()
+    assert got.loc[3:, T.MARKET].equals(rows.loc[3:, T.MARKET])  # race b kept its price
+    for bad in ([8.0, 4.0, 2.0, 1.5, np.nan], [8.0, 4.0, 2.0, 1.5, 0.9]):
+        with pytest.raises(ValueError, match="PRICE_INVALID"):
+            T.swap(rows, bad)
+
+
+def test_the_reading_of_the_timing_check_follows_the_interval():
+    from scripts.place_accuracy218 import odds_timing as T
+
+    assert T.reading({"point": -0.001, "low": -0.002, "high": -0.0001}) == "SUPPORTED"
+    assert T.reading({"point": -0.001, "low": -0.002, "high": 0.0002}) == "UNDECIDED"
+    assert T.reading({"point": 0.0001, "low": -0.0005, "high": 0.0009}) == "UNDECIDED"
+    assert T.reading({"point": 0.001, "low": 0.0, "high": 0.002}) == "AGAINST"
+    assert T.overall(["SUPPORTED", "SUPPORTED"]) == "SUPPORTED"
+    assert T.overall(["SUPPORTED", "UNDECIDED"]) == "UNDECIDED"
+    assert T.overall(["SUPPORTED", "AGAINST"]) == "AGAINST"
+    plan = T.plan()
+    assert plan["main_price"] == "ten_post_1005" and set(plan["prices"]) == {
+        "ten_post_1005",
+        "ten",
+        "judged",
+    }
+
+
+def test_ten_oclock_prices_keep_whole_fields_and_count_why_a_race_is_left_out():
+    from scripts.place_accuracy218 import odds_timing as T
+
+    def race(rid, n):
+        return [(rid, f"{rid}-{i}") for i in range(n)]
+
+    names = ("2024a", "2024b", "2024c", "2025d", "2025e", "2025f")
+    target = pd.DataFrame(
+        [row for rid in names for row in race(rid, 2)], columns=["race_id", "horse_id"]
+    )
+    quotes = pd.DataFrame(
+        [
+            ("2024a", "2024a-0", 2.0, 1005.0),  # used
+            ("2024a", "2024a-1", 3.0, 1005.0),
+            ("2024b", "2024b-0", 2.0, 1000.0),  # posted too early
+            ("2024b", "2024b-1", 3.0, 1000.0),
+            ("2024c", "2024c-0", 2.0, 1300.0),  # one starter has no record
+            ("2025d", "2025d-0", np.inf, 1300.0),  # not a finite price
+            ("2025d", "2025d-1", 3.0, 1300.0),
+            ("2025e", "2025e-0", 2.0, 1300.0),  # two post times in one race
+            ("2025e", "2025e-1", 3.0, 1310.0),
+            ("2025f", "2025f-0", 2.0, 1275.0),  # 12:75 is not a time
+            ("2025f", "2025f-1", 3.0, 1275.0),
+            ("2025x", "2025x-0", 2.0, 1300.0),  # outside the target: ignored
+        ],
+        columns=["race_id", "horse_id", "price", "post"],
+    )
+    ten, late, counts = T.ten_prices(target, quotes)
+    assert sorted(set(late.race_id)) == ["2024a"]
+    assert sorted(set(ten.race_id)) == ["2024a", "2024b", "2025e", "2025f"]
+    assert len(ten) == 8  # never a part of a field
+    assert {k: v for k, v in counts["2024"].items() if v} == {
+        "posted_before_1005": 1,
+        "sed_record_missing": 1,
+        "used_post_1005": 1,
+    }
+    assert {k: v for k, v in counts["2025"].items() if v} == {
+        "post_time_invalid": 2,
+        "price_blank_or_invalid": 1,
+    }
+
+
+def test_timing_comparison_is_zero_for_identical_arms_and_refuses_other_rows():
+    from scripts.place_accuracy218 import odds_timing as T
+
+    base = frame(0.25, seed=13)
+    got = T.compare(base, base.copy())
+    assert got["point"] == 0.0 and got["races"] == base.race_id.nunique()
+    assert T.change(base, base, base, base)["point"] == 0.0
+    with pytest.raises(ValueError, match="ARM_ROWS_DIFFER"):
+        T.compare(base, base.assign(y=1 - base.y))
+    with pytest.raises(ValueError, match="PROBABILITY_INVALID"):
+        T.compare(base, base.assign(p=np.nan))
+
+
+def test_a_fit_start_is_refused_once_the_budget_is_used(tmp_path, monkeypatch):
+    monkeypatch.setattr(F, "ART", tmp_path)
+    monkeypatch.setattr(F, "fit_limit", lambda: 2)
+    F.ledger("start", seed=1)
+    F.ledger("end", seed=1)
+    F.ledger("start", seed=2)
+    with pytest.raises(ValueError, match="FIT_BUDGET_EXHAUSTED"):
+        F.ledger("start", seed=3)
+    F.ledger("end", seed=2)  # ends are always recorded
+    assert len((tmp_path / "ledger.jsonl").read_text().splitlines()) == 4
+
+
+def test_two_fetches_of_a_sed_day_fill_blanks_but_may_not_disagree():
+    from scripts.place_accuracy218 import odds_timing as T
+
+    def copy(prices, posts=(1005.0, 1005.0)):
+        return pd.DataFrame(
+            {
+                "race_id": ["r", "r"],
+                "horse_id": ["a", "b"],
+                "price": prices,
+                "post": posts,
+            }
+        )
+
+    early, formal = copy([np.nan, np.nan]), copy([2.0, 3.5])
+    assert T.merge_copies([early, formal]).price.tolist() == [2.0, 3.5]
+    assert T.merge_copies([formal, early]).price.tolist() == [2.0, 3.5]
+    with pytest.raises(ValueError, match="SED_COPIES_DIFFER:price"):
+        T.merge_copies([formal, copy([2.0, 3.6])])
+    with pytest.raises(ValueError, match="SED_COPIES_DIFFER:post"):
+        T.merge_copies([formal, copy([2.0, 3.5], (1005.0, 1010.0))])
+    with pytest.raises(ValueError, match="SED_COPIES_DIFFER:keys"):
+        T.merge_copies([formal, formal.assign(horse_id=["b", "a"])])

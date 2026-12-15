@@ -1,0 +1,34 @@
+{
+ "version": "place-accuracy-218-odds-timing-v1",
+ "frozen_at": "2026-12-15",
+ "purpose": "Before anyone considers the C3 place heads for serving: does C3 - BASE (raw all-horse BCE) stay negative when the models, trained on final odds, are given the odds of an earlier time, as they are in serving?",
+ "not_a_submission": "Uses none of the 8 annual submissions, changes no verdict of 218 (v1 NOT_CONFIRMED, v2 CONFIRMED) and updates no error-budget guarantee.",
+ "models": "fixed saved models, seeds 1..3 averaged: BASE = the registered place models of source_exclusive180; C3 = the 218 recipe refitted with the booster kept (18 fits, each required to reproduce its stored prediction exactly). Every model must reproduce its saved prediction from the final odds (<= 1e-12) before any swapped price is scored.",
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "window": "2024..2026 (through 2026-11-08), the eligible rows of 218",
+ "swap": "horseracing_training.market_ev.market_structure on the new price rebuilds odds, q, odds_rank, fav_odds, second_odds, odds_gap12, fav_q, q_share_of_fav, q_entropy_norm, n_fav_under_2, n_odds_under_10; popularity = odds_rank; for C3 also jrdb197_k_log_odds_over_kijun. Nothing else may move (checked). Past-run market columns and the JRDB morning values (reference odds, popularity index, ranks over all declared horses) are kept.",
+ "prices": {
+  "ten_post_1005": "MAIN. The 10:00 win odds of the formal SED, races posted at 10:05 or later, every starter with a finite price >= 1.0 and one valid post time for the race.",
+  "ten": "auxiliary stress test. The same price for every post time; for races posted before 10:05 it is not a pre-race price.",
+  "judged": "auxiliary. The stored decision-time odds (2026-08-15..10-04), only races whose stored horses are exactly the started field."
+ },
+ "main_price": "ten_post_1005",
+ "statistic": "per head, C3 - BASE of the raw all-horse BCE on identical rows, with the 95% race-day block bootstrap interval (b=20000, seed 20261214). Next to it: the same difference at the final odds on the same rows, and (swapped - final) with the same day draws.",
+ "reading": {
+  "per_head": "upper end < 0: SUPPORTED (the improvement is supported for these fixed models at this price). lower end >= 0: AGAINST. Otherwise UNDECIDED. A point estimate alone decides nothing.",
+  "both": "SUPPORTED only when both heads are SUPPORTED; AGAINST when either head is AGAINST; otherwise UNDECIDED. The heads are also reported one by one.",
+  "auxiliary": "ten and judged are reported with their intervals and are not read as a verdict; judged has few races."
+ },
+ "report_only": [
+  "BCE level and ECE of both arms, by year, races / days / horses used, races left out by reason and year",
+  "order: share of races where win <= top2 <= top3 holds for every horse, BASE heads and C3 heads against the 201 blend (0.5 x 112 binary + 0.5 x S+K conditional, 3 seeds, uncalibrated) re-predicted at the same price. An order consistency under the adopted blend recipe, not a display rate of today's serving.",
+  "the main comparison without the races whose S inputs may have used the formal SED of 2026-05-02 before it was republished"
+ ],
+ "limits_of_the_claim": "Fixed seeds and stored past races: no retraining variance, no future year, and the stored judged prices are a selected set. The 10:00 price is the value later archived in the formal SED for the final starters; it is neither the feed nor the declared field of that morning, and 10:00 is hours before the real decision time, so passing it does not imply passing at the decision time. S / K as-of versions remain unproven. Serving parity of the new columns is a separate piece of work.",
+ "state_when_fixed": "Verified without scoring a swapped price: the registered BASE models reproduce their saved predictions from the final odds (difference 0.0) and market_structure on the final odds reproduces the stored market columns. Seen: how many races each price covers (with the older reader that stopped on 2026-11-01: 8,981 / 8,487 / 373). No BCE, ECE or order rate at a swapped price had been computed.",
+ "fits": "18 C3 refits (2024..2026 x seeds 1..3 x 2 heads) to keep the boosters; fit starts 420 -> 438 of 450, enforced when a start is written to the ledger."
+}

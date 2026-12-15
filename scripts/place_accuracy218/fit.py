@@ -110,14 +110,31 @@ def out_path(arm, head, year, seed):
     return ART / f"fits/{arm}/{head}/year={year}/seed={seed}.parquet"
 
 
+def model_dir(arm, head, year, seed):
+    return ART / f"models/{arm}/{head}/year={year}/seed={seed}"
+
+
+def fit_limit():
+    protocol = json.loads((Path(__file__).parent / "protocol.json").read_text())
+    return protocol["limits"]["max_fit_starts"]
+
+
 def ledger(event, **facts):
+    """Append one event. A ``start`` is refused once the protocol's fit budget is used up
+    (counted and written under one lock, so parallel jobs cannot overshoot)."""
     line = json.dumps(
         {"event": event, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), **facts},
         ensure_ascii=False,
     )
     ART.mkdir(parents=True, exist_ok=True)
-    with (ART / "ledger.jsonl").open("a") as stream:
+    with (ART / "ledger.jsonl").open("a+") as stream:
         fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+        if event == "start":
+            stream.seek(0)
+            used = sum(
+                json.loads(row)["event"] == "start" for row in stream if row.strip()
+            )
+            require(used < fit_limit(), "FIT_BUDGET_EXHAUSTED")
         stream.write(line + "\n")
 
 
@@ -127,10 +144,16 @@ def labels_of(frame, head):
     ).to_numpy(float)
 
 
-def fit_year(frame, arm, year, seeds, heads):
+def fit_year(frame, arm, year, seeds, heads, models=False):
+    """``models``: also keep the booster (for replays on other inputs). A fit whose prediction is
+    already stored is then repeated and must reproduce it exactly."""
     numeric, categorical, _rows, _groups = schema(arm)
     todo = [
-        (h, s) for h in heads for s in seeds if not out_path(arm, h, year, s).exists()
+        (h, s)
+        for h in heads
+        for s in seeds
+        if not out_path(arm, h, year, s).exists()
+        or (models and not (model_dir(arm, h, year, s) / "model.txt").exists())
     ]
     if not todo:
         return 0
@@ -150,7 +173,9 @@ def fit_year(frame, arm, year, seeds, heads):
     x, xt = design_matrix(train, manifest), design_matrix(target, manifest)
     for head, seed in todo:
         started = time.monotonic()
-        ledger("start", arm=arm, head=head, year=year, seed=seed)
+        path = out_path(arm, head, year, seed)
+        repeat = path.exists()
+        ledger("start", arm=arm, head=head, year=year, seed=seed, repeat=repeat)
         dataset = lgb.Dataset(
             x,
             label=labels_of(train, head),
@@ -168,11 +193,24 @@ def fit_year(frame, arm, year, seeds, heads):
         )
         prediction = target[KEEP].copy()
         prediction["p_raw"] = values
-        path = out_path(arm, head, year, seed)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        partial = path.with_suffix(".partial")
-        prediction.to_parquet(partial, index=False)
-        partial.rename(path)
+        if repeat:
+            stored = pd.read_parquet(path)
+            require(
+                all(stored[key].tolist() == prediction[key].tolist() for key in KEYS)
+                and np.array_equal(stored.p_raw.to_numpy(float), values),
+                "REPEATED_FIT_DIFFERS",
+            )
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            partial = path.with_suffix(".partial")
+            prediction.to_parquet(partial, index=False)
+            partial.rename(path)
+        if models:
+            out = model_dir(arm, head, year, seed)
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "feature_spec.json").write_text(json.dumps(manifest))
+            booster.save_model(str(out / "model.partial"))
+            (out / "model.partial").rename(out / "model.txt")
         ledger(
             "end",
             arm=arm,
@@ -201,6 +239,7 @@ def main(argv=None):
     p.add_argument("--years", required=True)
     p.add_argument("--seeds", required=True)
     p.add_argument("--heads", default="top2,top3")
+    p.add_argument("--models", action="store_true")
     args = p.parse_args(argv)
     years, seeds, heads = _span(args.years), _span(args.seeds), args.heads.split(",")
     require(
@@ -208,7 +247,10 @@ def main(argv=None):
         "JOB_NOT_ALLOWED",
     )
     frame = load(args.arm)
-    done = sum(fit_year(frame, args.arm, year, seeds, heads) for year in years)
+    done = sum(
+        fit_year(frame, args.arm, year, seeds, heads, models=args.models)
+        for year in years
+    )
     print(json.dumps({"arm": args.arm, "years": years, "seeds": seeds, "fits": done}))
 
 
