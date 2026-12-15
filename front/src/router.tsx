@@ -10,6 +10,7 @@ import { PurchaseComparisonPage } from "./pages/PurchaseComparisonPage";
 import { PurchaseListPage } from "./pages/PurchaseListPage";
 import { RaceListPage } from "./pages/RaceListPage";
 import { LimitedPage } from "./pages/LimitedPage";
+import { TimedPage } from "./pages/TimedPage";
 
 export const routes = [
   {
@@ -31,6 +32,8 @@ export const routes = [
       // B8: 期待回収率の列の前向き現況(発走前オッズ・公式払戻)
       { path: "market-ev/prospective", element: <MarketEvProspectivePage /> },
       { path: "limited", element: <LimitedPage /> },
+      // 211 前日の参考の買い(timed-v1)
+      { path: "timed", element: <TimedPage /> },
     ],
   },
 ];

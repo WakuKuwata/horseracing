@@ -1,0 +1,39 @@
+{
+ "prereg_sha256": "c7afe01ca5bd0e8b1363aba836f33e3f533e85258cd741baf95eb16ddd37097c",
+ "manifest_sha256": "2e324a4171b0d51b48d07f7d6b29e21128f61fc92d35c1338efb449e9d276e10",
+ "N": 2585,
+ "changed": 18,
+ "rate": 0.006963249516441006,
+ "threshold": "50 × changed ≤ N",
+ "decision": "PLAN_1_DISPLAY_WITH_NOTE",
+ "causes": {
+  "same": 2567,
+  "argmax_changed": 7,
+  "threshold_crossing": 6,
+  "picked_non_starter": 5
+ },
+ "describe": {
+  "races_kyi": 2994,
+  "races_research": 2994,
+  "races_eligible_replay": 2994,
+  "races_with_non_starter_in_kyi": 138,
+  "kyi_horses": 41164,
+  "kyi_horses_not_starting": 146,
+  "research_bets": {
+   "bets": 2585,
+   "roi": 0.9685106382978723
+  },
+  "replay_bets_settled": {
+   "bets": 2574,
+   "refund": 5,
+   "roi": 0.9667443667443667
+  }
+ },
+ "failed_days": [],
+ "parity_ok": true,
+ "days": 95,
+ "parity_summary": {
+  "days": 95,
+  "ok": 95
+ }
+}

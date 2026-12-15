@@ -1,0 +1,67 @@
+{
+ "name": "timed-v1 判断時点の再生(spec 211 §3.1・U4)",
+ "registered_at": "2026-12-15T08:21:34+09:00",
+ "decision_rule": {
+  "by": "利用者(2026-12-15「2% でよい」)",
+  "rule": "選ばれる馬が変わるレースの割合が 2% 以下なら案 1(表示し、率を注記)。2% を超えたら案 2(表示せず、判断時点の版を第 7 回で事前登録して判定し直す)。",
+  "integer_form": "50 × changed ≤ N なら案 1。N = 0 は UNDECIDABLE。率は 1 回だけ計算する。"
+ },
+ "period": {
+  "start": "2026-01-01",
+  "end": "2026-11-08",
+  "why": "凍結した 2026 年の部品(本番で表示する部品)をそのまま使える年。2003〜2025 年は年ごとの f の本体が無い。全年の成績の裏付けにはならない(記述で明示)。"
+ },
+ "days": "研究の表の 2026 年の開催日と、保存庫に KYI がある日の和集合(START〜END)。",
+ "research_side": "第 6 回の oos_prev の該当期間の行に 2026 年の規則(期待値 p·O·r̂ > 0.9・O ≤ 20・r̂ を使う・1 レース 1 頭=EV 最大・同点は馬番の若い方)を当てた選択。",
+ "replay_side": {
+  "features": "limited の live.main_features(daily.assemble)・b = 2026 年の束・cut_history = 2026-01-01(その年の過去走は SED から継ぎ足す)。保存庫の KYI・BAC・UKC(当日 08:00 の保存版は期間内に無い)。",
+  "population": "KYI に載る全馬(取消の印は読まない。本番の daily.read_kyi_day と同じ)。",
+  "race_condition": "全馬で O = KYI 基準オッズ > 0 かつ有限、5 seed の f が有限、KYI の頭数 ≥ 5。勝ち馬の払戻の有無は条件にしない。",
+  "decision": "q・人気順(min)・頭数は KYI の全馬で作る。凍結した a・b・r̂(lead = 0)で p・r̂。規則は研究の側と同じ。"
+ },
+ "metric": {
+  "N": "研究か再生のどちらかが買うレース、または再生不能のレースの数(和集合・各レース最大 1)。",
+  "changed": "両者の選んだ馬番が違う、または片方だけが買う、または再生不能。再生で選んだ馬が出走しなかった(取消・除外)レースも変化。",
+  "replay_failure": "その日の入力の欠け・処理の失敗、または研究のレースが KYI に無い。0 変化として扱わない。"
+ },
+ "parity_gate": {
+  "A": "研究にも居る馬(確定時の出走馬)の 103 列と各 seed の f が、研究の表・f_nw とビット一致。",
+  "B": "研究と同じ馬の組(oos_prev の行)に限って、O・q・人気順・頭数・p・r̂・購入が研究とビット一致。",
+  "on_failure": "A・B のどれかが崩れた日があれば、率を計算せずに止める(STOPPED_PARITY)。原因が事前に決めた入力契約への実装の不備なら直し、修正理由・旧新の sha をこの登録の追補に書いて台帳に push してから 1 回だけ実行し直す。履歴の範囲・欠損の扱い・母集団の変更は修正に含めない(別の登録)。",
+  "seen_before_registration": "2026-11-08 の 1 日だけ A・B を試した(KYI 497 頭・研究 497 頭・すべて一致)。変化の率は見ていない。"
+ },
+ "describe_only": [
+  "原因の内訳(取消馬を選んだ・閾値を跨いだ・最大の馬が変わった・レースの出入り・再生不能)",
+  "KYI に載って出走しなかった馬のいるレースの数",
+  "研究と再生の 2026 年の回収率(出走しなかった馬の購入は返還として分母から外す)"
+ ],
+ "known_limits": [
+  "保存庫の KYI は後日の版。12/14 の版の確認(kyi-version-check.json・10 日)では、配信当時と後日でレコード数・馬の出入りは 0、中身の書き換えは 1 日(12/05)。前日 23:30 の版との差は、この再生では測らない。案 1 の注記は「最終版の KYI による代理の再生の不一致率」と書く。",
+  "2% 以下は研究の回収率が保たれる保証ではない。研究の成績は元の母集団(確定時の出走馬)の値として示す。",
+  "血統の集計の UKC の窓は研究と同じ(〜2026-11-08)。"
+ ],
+ "code_sha256": {
+  "scripts/roi_loop/timed_v1/replay.py": "a15483c526436ea4b8e52a30442fb3b684ca860c8857cbe93ac07200745f894f",
+  "scripts/roi_loop/timed_v1/freeze.py": "a9b3dd7a2867dd6c0a5c2b693f1d6aa3fc1bc271a3e370dbfabff4dc180a353d",
+  "scripts/roi_loop/limited/live.py": "9a0f14ebda9061bf490cbdf212c86c1d3b6e1a533c8d6c7adc96ccb0d6f957a4",
+  "scripts/roi_loop/limited/years.py": "a37a3242c0ed4e4a7419f492c279be29fbc325811f8417d34bd5ec6754eee79c",
+  "scripts/roi_loop/forward/daily.py": "f2b47d9fa1c51272e4c48cab194a862da492887f59471b2cf16b029d14989bce",
+  "scripts/roi_loop/timed/r6.py": "2973edaf9e97ac6b9f642de3dcbbdff60cc2bfcf839a4355ec1144f4b7b0366c",
+  "scripts/roi_loop/timed/fit.py": "3d330776beb5be080969254cdbc98f97339fe7a64d23cd7d5921b57b396ff315",
+  "scripts/roi_loop/past_r3.py": "bfdd6842642265156fc968bcaea9325d65d9e6a9d061e7d9377556136b70888f",
+  "scripts/roi_loop/old_period.py": "5b8627357f8e537acc1747159572588b4bc0236343ae84aeb0b5f950bce59efc",
+  "scripts/roi_loop/new_info_study.py": "4058703e453a1add3791bff5888fd0abab07f951082977a670c25710c6b75fa9"
+ },
+ "manifest_sha256": "2e324a4171b0d51b48d07f7d6b29e21128f61fc92d35c1338efb449e9d276e10",
+ "data_sha256": {
+  "oos_prev": "4531a5d6b49e868bcfd738c07de6367581d13800cf67c93ff66b189528622a05",
+  "table_horses": "5b5e38d45a1e5abd9b6f4800b202664a40bb18f7359fa40f63355f7caae246d4",
+  "kyi_version_check": "d41b9b3c8adff0022cde08cd5fcfcc8bf49386388b63a51486f10ef39dc4533b"
+ },
+ "codex": "2026-12-15 レビュー 10 点。採用: 和集合の分母と整数の判定・再生不能を 0 変化にしない・修正の範囲を入力契約の不備に限る・sha の固定・A/B の二段の照合・障害を含めたまま・代理の再生と明記・2% は成績の保証でないと明記。保留: 取得可能時刻を改変するテスト・冪等性と精算のテスト(本番のジョブの実装で行う・spec §7)。全年の取消率の記述は 2026 年だけにした(全年の KYI の読み直しが要るため)。",
+ "outputs": [
+  "docs/roi-loop-20261211/timed-v1-replay-2026.json",
+  "artifacts/roi_loop/timed-v1/replay/run.json",
+  "artifacts/roi_loop/timed-v1/replay/races.parquet"
+ ]
+}

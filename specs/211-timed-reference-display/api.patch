@@ -1,0 +1,19 @@
+--- a/api/src/horseracing_api/app.py
++++ b/api/src/horseracing_api/app.py
+@@ -18,7 +18,7 @@
+ from horseracing_probability.market_odds import MarketOddsError
+ from starlette.exceptions import HTTPException as StarletteHTTPException
+ 
+-from . import API_PREFIX, API_VERSION, limited, purchase_candidates, source_exclusive180
++from . import API_PREFIX, API_VERSION, limited, purchase_candidates, source_exclusive180, timed
+ from .routers import (
+     attention,
+     calibration,
+@@ -99,6 +99,7 @@
+ app.include_router(diagnostics.router, prefix=API_PREFIX)
+ app.include_router(shadow_log.router, prefix=API_PREFIX)
+ app.include_router(limited.router, prefix=API_PREFIX)  # 207 参考候補(限定運用・読み取りだけ)
++app.include_router(timed.router, prefix=API_PREFIX)  # 211 参考の買い(前日・読み取りだけ)
+ app.include_router(horses.router, prefix=API_PREFIX)
+ app.include_router(jockeys.router, prefix=API_PREFIX)
+ app.include_router(purchase.router, prefix=API_PREFIX)

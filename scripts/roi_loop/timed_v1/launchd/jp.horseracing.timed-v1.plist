@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- timed-v1(specs/211)の前日判断・整合の監視・精算を 5 分ごと(一日中)。登録は利用者の承認後(非開催日)。 -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>jp.horseracing.timed-v1</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/timeout</string><string>280</string>
+    <string>/Users/kuwatawaku/workspace/horseracing/training/.venv/bin/python</string>
+    <string>scripts/roi_loop/timed_v1/run.py</string>
+    <string>cycle</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/kuwatawaku/workspace/horseracing</string>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+  <key>Nice</key><integer>15</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>PYTHONDONTWRITEBYTECODE</key><string>1</string><key>PYTHONUNBUFFERED</key><string>1</string>
+        <key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin</string></dict>
+  <key>StandardOutPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/roi_loop/timed-v1/live/run.stdout.log</string>
+  <key>StandardErrorPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/roi_loop/timed-v1/live/run.stderr.log</string>
+</dict>
+</plist>
