@@ -1,0 +1,1045 @@
+diff --git a/api/src/horseracing_api/source_exclusive180.py b/api/src/horseracing_api/source_exclusive180.py
+index 7fecf445..fae745d5 100644
+--- a/api/src/horseracing_api/source_exclusive180.py
++++ b/api/src/horseracing_api/source_exclusive180.py
+@@ -429,10 +429,10 @@ def verified_receipt(rows, *, activation, quality, activation_file_sha, policy=N
+ 
+         validate_early_sk(receipt, receipt_activation)
+     elif head == "winSK":
+-        from horseracing_eval.jrdb_production201 import validate_adoption as validate_sk
++        from horseracing_eval.vintage_extension219 import sk_adoption
+ 
+         C.require(
+-            validate_sk(receipt_activation, day=dt.date.fromisoformat(receipt["race_date"])) is not None,
++            sk_adoption(receipt_activation, dt.date.fromisoformat(receipt["race_date"])) is not None,
+             "SOURCE_HEAD_NOT_QUALIFIED",
+         )
+     else:
+diff --git a/eval/src/horseracing_eval/head_display210.py b/eval/src/horseracing_eval/head_display210.py
+index 52a9fdfe..61ef27ef 100644
+--- a/eval/src/horseracing_eval/head_display210.py
++++ b/eval/src/horseracing_eval/head_display210.py
+@@ -31,6 +31,8 @@ ORDER_HIDDEN = "AUTHORIZED_HEAD_ORDER_INVALID"
+ NOT_PASS_SUFFIX = "_quality_not_pass"
+ HIDDEN = "QUALITY_NOT_PASS"
+ AUDIT_KEY = "head_display"
++#: The last day of the registration the authorization was given for (its evidence says so).
++LAST_DAY = dt.date(2026, 12, 31)
+ _SHA = re.compile(r"[0-9a-f]{64}")
+ _FIELDS = frozenset(
+     {
+@@ -128,6 +130,10 @@ def head_state(activation, quality, head, *, day):
+         return False, None
+     if value is None or day < dt.date.fromisoformat(value["effective_from"]):
+         return False, None
++    # 219: the user gave this authorization for the 2026 registration's own window. Serving the
++    # same models into 2027 under an extension does not carry it along; that needs a new decision.
++    if day > LAST_DAY:
++        return False, None
+     return True, {"basis": BASIS, "authorization_sha": value["authorization_sha"]}
+ 
+ 
+diff --git a/eval/src/horseracing_eval/jrdb_production187.py b/eval/src/horseracing_eval/jrdb_production187.py
+index 808d9bd4..bed0e9c1 100644
+--- a/eval/src/horseracing_eval/jrdb_production187.py
++++ b/eval/src/horseracing_eval/jrdb_production187.py
+@@ -19,6 +19,7 @@ def head_quality(quality, head):
+ 
+ 
+ def validate_adoption(activation, quality, *, day):
++    from . import vintage_extension219
+     from .source_exclusive180 import CONTRACT_SHA, VERSION, digest, require
+ 
+     descriptor = activation.get("jrdb_b50_adoption")
+@@ -84,7 +85,8 @@ def validate_adoption(activation, quality, *, day):
+     effective = dt.date.fromisoformat(value["effective_from"])
+     require(
+         type(day) is dt.date
+-        and dt.date(2026, 11, 17) <= effective <= day <= dt.date(2026, 12, 31)
++        and dt.date(2026, 11, 17) <= effective <= day
++        and day <= vintage_extension219.last_day(activation)
+         and value.get("effective_through") == "2026-12-31",
+         "B50_ADOPTION_NOT_EFFECTIVE",
+     )
+diff --git a/eval/src/horseracing_eval/jrdb_production191.py b/eval/src/horseracing_eval/jrdb_production191.py
+index 46fd4a0e..a0850389 100644
+--- a/eval/src/horseracing_eval/jrdb_production191.py
++++ b/eval/src/horseracing_eval/jrdb_production191.py
+@@ -92,6 +92,7 @@ def fallback_quality(quality):
+ 
+ def validate_adoption(activation, quality, *, day):
+     from .jrdb_production183 import validate_adoption as validate112
++    from . import vintage_extension219
+     from .jrdb_production187 import validate_adoption as validate_b50
+     from .source_exclusive180 import CONTRACT_SHA, VERSION, digest, require
+ 
+@@ -153,7 +154,8 @@ def validate_adoption(activation, quality, *, day):
+         require(False, "CLR_ADOPTION_DATE_INVALID")
+     require(
+         type(day) is dt.date
+-        and dt.date(2026, 11, 17) <= effective == authorized <= day <= dt.date(2026, 12, 31)
++        and dt.date(2026, 11, 17) <= effective == authorized <= day
++        and day <= vintage_extension219.last_day(activation)
+         and value.get("effective_through") == "2026-12-31",
+         "CLR_ADOPTION_NOT_EFFECTIVE",
+     )
+diff --git a/eval/src/horseracing_eval/jrdb_production203.py b/eval/src/horseracing_eval/jrdb_production203.py
+index 59ca864e..bffa3ed5 100644
+--- a/eval/src/horseracing_eval/jrdb_production203.py
++++ b/eval/src/horseracing_eval/jrdb_production203.py
+@@ -4,6 +4,7 @@ from __future__ import annotations
+ 
+ import datetime as dt
+ 
++from . import vintage_extension219
+ from .jrdb_production201 import SHA, read_ref, regular
+ from .source_exclusive180 import CONTRACT_SHA, VERSION, require
+ 
+@@ -17,9 +18,9 @@ AUTHORIZATION = "ADOPT_SK10AM_ONLY_ABOVE_60_MINUTES"
+ 
+ 
+ def enabled_for(activation, day):
+-    return (
+-        activation.get("jrdb_sk10am_adoption") is not None
+-        and EFFECTIVE_FROM <= day <= EFFECTIVE_THROUGH
++    extended = vintage_extension219.covers(activation, day)
++    return activation.get("jrdb_sk10am_adoption") is not None and (
++        EFFECTIVE_FROM <= day <= EFFECTIVE_THROUGH or extended
+     )
+ 
+ 
+diff --git a/eval/src/horseracing_eval/jrdb_production204.py b/eval/src/horseracing_eval/jrdb_production204.py
+index 89f8ab63..ff948f94 100644
+--- a/eval/src/horseracing_eval/jrdb_production204.py
++++ b/eval/src/horseracing_eval/jrdb_production204.py
+@@ -6,6 +6,7 @@ import datetime as dt
+ import math
+ 
+ from . import jrdb_production203 as prior
++from . import vintage_extension219
+ from .jrdb_production201 import read_ref, regular
+ from .source_exclusive180 import CONTRACT_SHA, VERSION, digest, require
+ 
+@@ -87,7 +88,10 @@ def _validate_calibration(activation, release):
+ 
+ 
+ def active_early_head(activation, day):
+-    if activation.get(ADOPTION_KEY) is not None and EFFECTIVE_FROM <= day <= EFFECTIVE_THROUGH:
++    extended = vintage_extension219.covers(activation, day)
++    if activation.get(ADOPTION_KEY) is not None and (
++        EFFECTIVE_FROM <= day <= EFFECTIVE_THROUGH or extended
++    ):
+         return HEAD
+     return prior.HEAD if prior.enabled_for(activation, day) else None
+ 
+@@ -253,11 +257,12 @@ def validate_annual_winner(activation):
+ 
+ 
+ def annual_winner_applies(activation, day):
++    extended = vintage_extension219.covers(activation, day)
+     return (
+         activation.get(ANNUAL_KEY) is not None
+         and activation.get(ADOPTION_KEY) is not None
+         and _document(activation[ANNUAL_KEY])["effective_from"] <= day.isoformat()
+-        and day <= EFFECTIVE_THROUGH
++        and (day <= EFFECTIVE_THROUGH or extended)
+     )
+ 
+ 
+diff --git a/eval/src/horseracing_eval/source_exclusive180.py b/eval/src/horseracing_eval/source_exclusive180.py
+index 20fa89c2..ed910f45 100644
+--- a/eval/src/horseracing_eval/source_exclusive180.py
++++ b/eval/src/horseracing_eval/source_exclusive180.py
+@@ -111,11 +111,14 @@ def validate_activation(value, *, policy, quality, quality_file_sha, day):
+         and value.get("quality_file_sha") == quality_file_sha,
+         "SOURCE_QUALITY_NOT_READY",
+     )
++    # 219: only a sealed, user-authorized extension moves the last day; the fields stay 2026.
++    from . import vintage_extension219
++
+     require(
+         value.get("model_year") == 2026
+         and value.get("serving_from") == "2026-11-09"
+         and value.get("serving_through") == "2026-12-31"
+-        and dt.date(2026, 11, 9) <= day <= dt.date(2026, 12, 31),
++        and dt.date(2026, 11, 9) <= day <= vintage_extension219.last_day(value),
+         "SOURCE_MODEL_YEAR_UNSUPPORTED",
+     )
+     watermark = value.get("history_watermark", {})
+diff --git a/eval/src/horseracing_eval/vintage_extension219.py b/eval/src/horseracing_eval/vintage_extension219.py
+new file mode 100644
+index 00000000..2c1dae07
+--- /dev/null
++++ b/eval/src/horseracing_eval/vintage_extension219.py
+@@ -0,0 +1,200 @@
++"""219: a time-limited extension that lets the registered 2026 models serve early 2027.
++
++Nothing about the models changes. The registration, the quality file, every promotion and the
++activation's own ``model_year`` / ``serving_through`` stay exactly as registered for 2026. The
++only thing that moves is the last day those models may serve, and only through one record the
++user authorized, sealed inside the activation and bound to that exact set of models.
++
++Without a record every caller gets the registered last day back, so behaviour is unchanged.
++With a record that is missing a field, altered, aimed at another model set or past its expiry,
++serving stops: an extension never selects a different model and is never inferred.
++
++The record claims no quality result for 2027. The models were trained through 2025-12-31 and
++were evaluated on 2026; that is what the audit says for every prediction made under it.
++
++Stdlib only: the API reads this module without the model libraries.
++"""
++
++from __future__ import annotations
++
++import datetime as dt
++import re
++
++from .source_exclusive180 import digest, file_sha, require
++
++KEY = "vintage_extension"
++KIND = "NATIVE_VINTAGE_EXTENSION_V1"
++BASIS = "USER_CHOSE_TIME_LIMITED_EXTENSION_OF_REGISTERED_MODELS"
++SWITCH = "ANNUAL_ARTIFACT_CONFORMANCE_COMPLETE"
++MODEL_VINTAGE = 2026
++SERVING_YEAR = 2027
++TRAINING_THROUGH = "2025-12-31"
++#: The last day the 2026 registration itself covers.
++REGISTERED_THROUGH = dt.date(2026, 12, 31)
++FIRST_DAY = dt.date(2027, 1, 1)
++#: The user's limit (2026-12-15). A later expiry needs a new decision and a code change.
++LATEST_EXPIRY = dt.date(2027, 2, 28)
++AUDIT_KEY = "vintage_extension"
++#: Everything in the activation that says which models serve. The record is bound to all of it.
++MODEL_KEYS = (
++    "registration_sha",
++    "quality_file_sha",
++    "completed_receipt_shas",
++    "jrdb112_adoption",
++    "jrdb_b50_adoption",
++    "jrdb_clr_adoption",
++    "jrdb_sk_adoption",
++    "jrdb_sk10am_adoption",
++    "jrdb_sk_market_adoption",
++    "jrdb_sk_market_annual_winner",
++    "jrdb_sk_market_calibration",
++    "sk_time_blend_policy",
++)
++_SHA = re.compile(r"[0-9a-f]{64}")
++_FIELDS = frozenset(
++    {
++        "kind",
++        "basis",
++        "authorized_by",
++        "authorized_on",
++        "serving_year",
++        "model_vintage",
++        "training_through",
++        "registered_through",
++        "effective_from",
++        "expires",
++        "model_set_sha",
++        "switch_condition",
++        "forward_results_used",
++        "quality_claimed_for_serving_year",
++        "evidence",
++        "extension_sha",
++    }
++)
++
++
++def model_set_sha(activation):
++    return digest({key: activation.get(key) for key in MODEL_KEYS})
++
++
++def _day(value):
++    return dt.date.fromisoformat(value) if type(value) is str else None
++
++
++def validate(activation, *, check_evidence=False):
++    """Return the activation's extension, ``None`` when it has none; raise when it is not valid.
++
++    ``check_evidence`` also re-hashes the evidence file (at release, not per request).
++    """
++    require(isinstance(activation, dict), "VINTAGE_EXTENSION_INPUT_INVALID")
++    value = activation.get(KEY)
++    if value is None:
++        return None
++    require(isinstance(value, dict) and set(value) == _FIELDS, "VINTAGE_EXTENSION_INVALID")
++    evidence = value["evidence"]
++    try:
++        authorized, first, last = (
++            _day(value[name]) for name in ("authorized_on", "effective_from", "expires")
++        )
++    except ValueError:
++        authorized = first = last = None
++    require(
++        value["extension_sha"] == digest({k: v for k, v in value.items() if k != "extension_sha"})
++        and value["kind"] == KIND
++        and value["basis"] == BASIS
++        and value["authorized_by"] == "user"
++        and value["serving_year"] == SERVING_YEAR
++        and value["model_vintage"] == MODEL_VINTAGE
++        and value["training_through"] == TRAINING_THROUGH
++        and value["registered_through"] == REGISTERED_THROUGH.isoformat()
++        and value["switch_condition"] == SWITCH
++        and value["forward_results_used"] is False
++        and value["quality_claimed_for_serving_year"] is False
++        and None not in (authorized, first, last)
++        and authorized <= REGISTERED_THROUGH
++        and first == FIRST_DAY
++        and first <= last <= LATEST_EXPIRY
++        and isinstance(evidence, dict)
++        and set(evidence) == {"path", "file_sha"}
++        and type(evidence["path"]) is str
++        and _SHA.fullmatch(str(evidence["file_sha"])) is not None,
++        "VINTAGE_EXTENSION_INVALID",
++    )
++    require(
++        activation.get("model_year") == MODEL_VINTAGE
++        and activation.get("serving_through") == REGISTERED_THROUGH.isoformat()
++        and _SHA.fullmatch(str(value["model_set_sha"])) is not None
++        and value["model_set_sha"] == model_set_sha(activation),
++        "VINTAGE_EXTENSION_TARGET_DIFFERS",
++    )
++    if check_evidence:
++        try:
++            unchanged = file_sha(evidence["path"]) == evidence["file_sha"]
++        except OSError:
++            unchanged = False
++        require(unchanged, "VINTAGE_EXTENSION_EVIDENCE_CHANGED")
++    return value
++
++
++def last_day(activation):
++    """The last day the activation's models may serve: registered, or the extension's expiry."""
++    value = validate(activation)
++    return REGISTERED_THROUGH if value is None else dt.date.fromisoformat(value["expires"])
++
++
++def covers(activation, day):
++    """True only for a day the extension itself adds (after the registered window)."""
++    require(type(day) is dt.date, "VINTAGE_EXTENSION_INPUT_INVALID")
++    last = last_day(activation)  # always validated: a bad record stops 2026 days as well
++    return REGISTERED_THROUGH < day <= last
++
++
++def sk_adoption(activation, day):
++    """S+K's adoption for ``day``; None when it does not apply.
++
++    The S+K promotion pins its own contract file (``jrdb_production201.py``), so that file stays
++    byte-identical. On a day the sealed extension covers, its unchanged check is asked about the
++    last registered day instead: the documents, their dates and their pins are verified as written.
++    """
++    from . import jrdb_production201
++
++    asked = REGISTERED_THROUGH if covers(activation, day) else day
++    return jrdb_production201.validate_adoption(activation, day=asked)
++
++
++def audit(activation, day):
++    """What a prediction made under the extension records about the models it used."""
++    if not covers(activation, day):
++        return None
++    value = validate(activation)
++    return {
++        "extension_sha": value["extension_sha"],
++        "model_vintage": MODEL_VINTAGE,
++        "training_through": TRAINING_THROUGH,
++        "expires": value["expires"],
++        "quality_claimed_for_serving_year": False,
++    }
++
++
++def build(activation, *, authorized_on, expires, evidence_path):
++    """The sealed record for ``activation[KEY]``; the caller reseals the activation."""
++    value = {
++        "kind": KIND,
++        "basis": BASIS,
++        "authorized_by": "user",
++        "authorized_on": authorized_on.isoformat(),
++        "serving_year": SERVING_YEAR,
++        "model_vintage": MODEL_VINTAGE,
++        "training_through": TRAINING_THROUGH,
++        "registered_through": REGISTERED_THROUGH.isoformat(),
++        "effective_from": FIRST_DAY.isoformat(),
++        "expires": expires.isoformat(),
++        "model_set_sha": model_set_sha(activation),
++        "switch_condition": SWITCH,
++        "forward_results_used": False,
++        "quality_claimed_for_serving_year": False,
++        "evidence": {"path": str(evidence_path), "file_sha": file_sha(evidence_path)},
++    }
++    value["extension_sha"] = digest(value)
++    validate({**activation, KEY: value}, check_evidence=True)
++    return value
+diff --git a/eval/tests/unit/test_vintage_extension219.py b/eval/tests/unit/test_vintage_extension219.py
+new file mode 100644
+index 00000000..593f4897
+--- /dev/null
++++ b/eval/tests/unit/test_vintage_extension219.py
+@@ -0,0 +1,327 @@
++"""219: the 2026 models serve early 2027 only under a sealed, bound, time-limited record."""
++
++import copy
++import datetime as dt
++
++import pytest
++
++from horseracing_eval import head_display210 as D
++from horseracing_eval import jrdb_production203 as S203
++from horseracing_eval import jrdb_production204 as S204
++from horseracing_eval import source_exclusive180 as C
++from horseracing_eval import vintage_extension219 as V
++
++from .test_source_exclusive180_calendar_gate import fixture as gate_fixture
++from .test_source_exclusive180_calendar_gate import seal
++
++NEW_YEAR, EXPIRY = dt.date(2027, 1, 4), dt.date(2027, 2, 28)
++AUTHORIZED = dt.date(2026, 12, 15)
++
++
++def base():
++    return {
++        "model_year": 2026,
++        "serving_from": "2026-11-09",
++        "serving_through": "2026-12-31",
++        "registration_sha": "a" * 64,
++        "quality_file_sha": "b" * 64,
++        "completed_receipt_shas": {"top2": ["c" * 64]},
++        "jrdb_sk_adoption": {"promotion_path": "/p", "promotion_file_sha": "d" * 64},
++    }
++
++
++def extend(activation, tmp_path, expires=EXPIRY):
++    evidence = tmp_path / "evidence.json"
++    evidence.write_text('{"decision": "extend the 2026 models"}\n')
++    activation[V.KEY] = V.build(
++        activation, authorized_on=AUTHORIZED, expires=expires, evidence_path=evidence
++    )
++    return activation
++
++
++def reseal(record):
++    record["extension_sha"] = C.digest({k: v for k, v in record.items() if k != "extension_sha"})
++
++
++def test_without_a_record_nothing_moves():
++    a = base()
++    assert V.validate(a) is None
++    assert V.last_day(a) == dt.date(2026, 12, 31)
++    assert not V.covers(a, NEW_YEAR) and not V.covers(a, dt.date(2026, 12, 27))
++    assert V.audit(a, NEW_YEAR) is None
++
++
++def test_record_adds_only_the_days_after_the_registered_window(tmp_path):
++    a = extend(base(), tmp_path)
++    assert V.last_day(a) == EXPIRY
++    assert V.covers(a, dt.date(2027, 1, 1)) and V.covers(a, NEW_YEAR) and V.covers(a, EXPIRY)
++    assert not V.covers(a, dt.date(2026, 12, 31))
++    assert not V.covers(a, EXPIRY + dt.timedelta(days=1))
++    assert V.audit(a, dt.date(2026, 12, 27)) is None
++    assert V.audit(a, NEW_YEAR) == {
++        "extension_sha": a[V.KEY]["extension_sha"],
++        "model_vintage": 2026,
++        "training_through": "2025-12-31",
++        "expires": "2027-02-28",
++        "quality_claimed_for_serving_year": False,
++    }
++    # The 2026 registration's own fields are not rewritten.
++    assert a["model_year"] == 2026 and a["serving_through"] == "2026-12-31"
++
++
++def test_shorter_expiry_is_honoured(tmp_path):
++    a = extend(base(), tmp_path, expires=dt.date(2027, 1, 11))
++    assert V.covers(a, dt.date(2027, 1, 11)) and not V.covers(a, dt.date(2027, 1, 16))
++
++
++@pytest.mark.parametrize(
++    "field,value",
++    [
++        ("kind", "OTHER"),
++        ("basis", "AUTOMATIC"),
++        ("authorized_by", "system"),
++        ("serving_year", 2028),
++        ("model_vintage", 2025),
++        ("training_through", "2026-12-31"),
++        ("registered_through", "2027-12-31"),
++        ("effective_from", "2027-01-04"),
++        ("expires", "2027-03-01"),
++        ("expires", "2026-12-31"),
++        ("expires", "not-a-date"),
++        ("authorized_on", "2027-01-02"),
++        ("switch_condition", "FORWARD_RESULTS_GOOD"),
++        ("forward_results_used", True),
++        ("quality_claimed_for_serving_year", True),
++        ("evidence", {"path": "/x"}),
++    ],
++)
++def test_resealed_but_not_what_the_user_authorized_stops_every_day(tmp_path, field, value):
++    a = extend(base(), tmp_path)
++    a[V.KEY][field] = value
++    reseal(a[V.KEY])
++    for day in (dt.date(2026, 12, 27), NEW_YEAR):
++        with pytest.raises(C.SourceNotReady, match="VINTAGE_EXTENSION_INVALID"):
++            V.covers(a, day)
++    with pytest.raises(C.SourceNotReady, match="VINTAGE_EXTENSION_INVALID"):
++        V.last_day(a)
++
++
++@pytest.mark.parametrize("change", ["unsealed", "extra", "missing", "not_object"])
++def test_altered_record_refuses(tmp_path, change):
++    a = extend(base(), tmp_path)
++    if change == "unsealed":
++        a[V.KEY]["expires"] = "2027-01-31"
++    elif change == "extra":
++        a[V.KEY]["note"] = "x"
++        reseal(a[V.KEY])
++    elif change == "missing":
++        del a[V.KEY]["switch_condition"]
++        reseal(a[V.KEY])
++    else:
++        a[V.KEY] = "2027-02-28"
++    with pytest.raises(C.SourceNotReady, match="VINTAGE_EXTENSION_INVALID"):
++        V.last_day(a)
++
++
++@pytest.mark.parametrize(
++    "key,value",
++    [
++        ("registration_sha", "e" * 64),
++        ("quality_file_sha", "e" * 64),
++        ("completed_receipt_shas", {"top2": ["e" * 64]}),
++        ("jrdb_sk_adoption", {"promotion_path": "/other", "promotion_file_sha": "d" * 64}),
++        ("jrdb_sk_market_adoption", {"promotion_path": "/new", "promotion_file_sha": "f" * 64}),
++        ("model_year", 2027),
++        ("serving_through", "2027-12-31"),
++    ],
++)
++def test_record_does_not_follow_another_model_set(tmp_path, key, value):
++    a = extend(base(), tmp_path)
++    a[key] = value
++    with pytest.raises(C.SourceNotReady, match="VINTAGE_EXTENSION_TARGET_DIFFERS"):
++        V.last_day(a)
++
++
++def test_build_refuses_a_later_expiry_and_changed_evidence(tmp_path):
++    with pytest.raises(C.SourceNotReady, match="VINTAGE_EXTENSION_INVALID"):
++        extend(base(), tmp_path, expires=dt.date(2027, 3, 1))
++    a = extend(base(), tmp_path)
++    assert V.validate(a, check_evidence=True) == a[V.KEY]
++    (tmp_path / "evidence.json").write_text("{}\n")
++    assert V.validate(a) == a[V.KEY]
++    with pytest.raises(C.SourceNotReady, match="VINTAGE_EXTENSION_EVIDENCE_CHANGED"):
++        V.validate(a, check_evidence=True)
++
++
++# --- the provider gate -------------------------------------------------------------------
++
++
++def january(tmp_path, *, extension=True, history=("2026-11-14", "2026-11-15", "2026-12-26")):
++    """The gate fixture with a calendar and history that reach January 2027."""
++    value, policy, quality = gate_fixture()
++    calendar = value["official_calendar"]
++    first, last = dt.date(2026, 11, 1), dt.date(2027, 3, 31)
++    schedule = {
++        "2026-11-14": ["03", "05", "08"],
++        "2026-11-15": ["03", "05", "08"],
++        "2026-12-26": ["06"],
++        "2027-01-04": ["06"],
++        "2027-01-05": ["06"],
++        "2027-03-06": ["06"],
++    }
++    calendar.update(
++        coverage_from=first.isoformat(), coverage_through=last.isoformat(), venues_by_day=schedule
++    )
++    calendar["calendar_day_proof"]["days"] = [
++        dict(
++            day=(first + dt.timedelta(days=n)).isoformat(),
++            venues=schedule.get((first + dt.timedelta(days=n)).isoformat(), []),
++            state="scheduled"
++            if (first + dt.timedelta(days=n)).isoformat() in schedule
++            else "closed",
++            raw_sha256="b" * 64,
++            evidence_ref="invented source cell",
++        )
++        for n in range((last - first).days + 1)
++    ]
++    calendar["receipt_sha"] = C.digest({k: v for k, v in calendar.items() if k != "receipt_sha"})
++    watermark = value["history_watermark"]
++    watermark["history_days"] = list(history)
++    for day in history[2:]:
++        year = day[:4]
++        watermark["race_coverage"] += [
++            dict(
++                race_id=f"{year}060101{race:02d}",
++                day=day,
++                state="published",
++                expected_entries=10,
++                observed_entries=10,
++            )
++            for race in range(1, 13)
++        ]
++    if extension:
++        extend(value, tmp_path)
++    return seal(value), policy, quality
++
++
++def gate(value, policy, quality, day):
++    return C.validate_activation(
++        value, policy=policy, quality=quality, quality_file_sha="a" * 64, day=day
++    )
++
++
++def test_gate_refuses_2027_without_a_record(tmp_path):
++    value, policy, quality = january(tmp_path, extension=False)
++    assert gate(value, policy, quality, dt.date(2026, 12, 27)) is value
++    with pytest.raises(C.SourceNotReady, match="SOURCE_MODEL_YEAR_UNSUPPORTED"):
++        gate(value, policy, quality, NEW_YEAR)
++
++
++def test_gate_serves_january_under_the_record_and_stops_at_expiry(tmp_path):
++    value, policy, quality = january(tmp_path)
++    assert gate(value, policy, quality, dt.date(2026, 12, 27)) is value
++    assert gate(value, policy, quality, NEW_YEAR) is value
++    with pytest.raises(C.SourceNotReady, match="SOURCE_MODEL_YEAR_UNSUPPORTED"):
++        gate(value, policy, quality, dt.date(2027, 3, 6))
++
++
++def test_gate_still_needs_last_years_results_across_the_new_year(tmp_path):
++    value, policy, quality = january(tmp_path, history=("2026-11-14", "2026-11-15"))
++    with pytest.raises(C.SourceNotReady, match="SCHEDULED_HISTORY_MISSING"):
++        gate(value, policy, quality, NEW_YEAR)
++
++
++def test_gate_needs_the_first_january_day_before_the_second(tmp_path):
++    value, policy, quality = january(tmp_path)
++    with pytest.raises(C.SourceNotReady, match="SCHEDULED_HISTORY_MISSING"):
++        gate(value, policy, quality, dt.date(2027, 1, 5))
++    value, policy, quality = january(
++        tmp_path, history=("2026-11-14", "2026-11-15", "2026-12-26", "2027-01-04")
++    )
++    assert gate(value, policy, quality, dt.date(2027, 1, 5)) is value
++
++
++def test_gate_refuses_an_invalid_record_even_for_2026(tmp_path):
++    value, policy, quality = january(tmp_path)
++    value[V.KEY]["expires"] = "2027-12-31"
++    reseal(value[V.KEY])
++    seal(value)
++    with pytest.raises(C.SourceNotReady, match="VINTAGE_EXTENSION_INVALID"):
++        gate(value, policy, quality, dt.date(2026, 12, 27))
++
++
++def test_gate_refuses_a_calendar_that_stops_at_the_year_end(tmp_path):
++    value, policy, quality = gate_fixture()
++    value["history_watermark"]["history_days"] = [
++        "2026-11-14",
++        "2026-11-15",
++        "2026-11-21",
++        "2026-11-22",
++        "2026-11-23",
++        "2026-11-28",
++        "2026-11-29",
++    ]
++    extend(value, tmp_path)
++    seal(value)
++    with pytest.raises(ValueError, match="CALENDAR_HISTORY_INTERVAL_NOT_COVERED"):
++        gate(value, policy, quality, dt.date(2027, 1, 5))
++
++
++# --- the early winner heads follow the same record -----------------------------------------
++
++
++def test_early_heads_follow_the_record(tmp_path):
++    plain = {**base(), S204.ADOPTION_KEY: {"promotion_path": "/m", "promotion_file_sha": "1" * 64}}
++    assert S204.active_early_head(plain, dt.date(2026, 12, 27)) == S204.HEAD
++    assert S204.active_early_head(plain, NEW_YEAR) is None
++    extended = extend(copy.deepcopy(plain), tmp_path)
++    assert S204.active_early_head(extended, dt.date(2026, 12, 27)) == S204.HEAD
++    assert S204.active_early_head(extended, NEW_YEAR) == S204.HEAD
++    assert S204.active_early_head(extended, EXPIRY + dt.timedelta(days=1)) is None
++
++    old = {
++        **base(),
++        "jrdb_sk10am_adoption": {"promotion_path": "/e", "promotion_file_sha": "2" * 64},
++    }
++    assert S203.enabled_for(old, dt.date(2026, 12, 27)) and not S203.enabled_for(old, NEW_YEAR)
++    assert S203.enabled_for(extend(copy.deepcopy(old), tmp_path), NEW_YEAR)
++    assert not S203.enabled_for(extend(base(), tmp_path), NEW_YEAR)
++
++
++def test_annual_winner_follows_the_record(tmp_path, monkeypatch):
++    monkeypatch.setattr(S204, "_document", lambda descriptor: {"effective_from": "2026-11-28"})
++    plain = {
++        **base(),
++        S204.ADOPTION_KEY: {"promotion_path": "/m", "promotion_file_sha": "1" * 64},
++        S204.ANNUAL_KEY: {"promotion_path": "/a", "promotion_file_sha": "3" * 64},
++    }
++    assert not S204.annual_winner_applies(plain, dt.date(2026, 11, 23))
++    assert S204.annual_winner_applies(plain, dt.date(2026, 12, 27))
++    assert not S204.annual_winner_applies(plain, NEW_YEAR)
++    extended = extend(copy.deepcopy(plain), tmp_path)
++    assert S204.annual_winner_applies(extended, NEW_YEAR)
++    assert not S204.annual_winner_applies(extended, EXPIRY + dt.timedelta(days=1))
++
++
++# --- D5: the 2026 display authorization does not ride along ---------------------------------
++
++
++def test_top2_authorization_ends_with_the_registered_window(tmp_path):
++    quality = {"heads": {"top2": "FAIL", "top3": "PASS"}, "registration_sha": "a" * 64}
++    evidence = tmp_path / "display.json"
++    evidence.write_text('{"decision": "show top2"}\n')
++    a = base()
++    a[D.KEY] = D.build(
++        a,
++        quality,
++        authorized_on=dt.date(2026, 12, 14),
++        effective_from=dt.date(2026, 12, 14),
++        evidence_path=evidence,
++    )
++    record = {"basis": D.BASIS, "authorization_sha": a[D.KEY]["authorization_sha"]}
++    extend(a, tmp_path)
++    assert D.head_state(a, quality, "top2", day=dt.date(2026, 12, 31)) == (True, record)
++    assert D.head_state(a, quality, "top2", day=dt.date(2027, 1, 1)) == (False, None)
++    assert D.head_state(a, quality, "top2", day=NEW_YEAR) == (False, None)
++    # A head that passed its own gate is unaffected.
++    assert D.head_state(a, quality, "top3", day=NEW_YEAR) == (True, None)
+diff --git a/scripts/jrdb_morning184/history.py b/scripts/jrdb_morning184/history.py
+index 73ad8773..543e99e2 100644
+--- a/scripts/jrdb_morning184/history.py
++++ b/scripts/jrdb_morning184/history.py
+@@ -23,6 +23,7 @@ from pathlib import Path
+ 
+ import pandas as pd
+ from horseracing_eval import source_exclusive180 as contract
++from horseracing_eval import vintage_extension219
+ from horseracing_live import source_exclusive180_seal as seals
+ from horseracing_training.jrdb_feature_cycle179.records import identity_sha
+ from horseracing_training.jrdb_feature_cycle179.store import ArtifactStore
+@@ -167,7 +168,7 @@ def _context(settings, target):
+     require(
+         dt.date.fromisoformat(config["serving_from"])
+         <= target
+-        <= dt.date.fromisoformat(config["serving_through"]),
++        <= vintage_extension219.last_day(config),
+         "HISTORY_TARGET_OUTSIDE_SERVING_WINDOW",
+     )
+     required = list(
+diff --git a/scripts/jrdb_morning184/install.py b/scripts/jrdb_morning184/install.py
+index 897e9419..ad16f541 100644
+--- a/scripts/jrdb_morning184/install.py
++++ b/scripts/jrdb_morning184/install.py
+@@ -18,6 +18,8 @@ import subprocess
+ import tempfile
+ from pathlib import Path
+ 
++from horseracing_eval import vintage_extension219
++
+ from . import common as C
+ 
+ LABEL = "jp.horseracing.jrdb-morning184"
+@@ -152,7 +154,7 @@ def prepare(settings_path, *, out, root=None, clock=lambda: dt.datetime.now(dt.U
+         else C.B50_AUTHORIZATION if config.get("jrdb_b50_adoption") is not None
+         else C.AUTHORIZATION,
+         "year": 2026,
+-        "expires": "2026-12-31",
++        "expires": vintage_extension219.last_day(config).isoformat(),
+         "prepared_at": previous["prepared_at"] if previous else clock().isoformat(),
+         "policy_path": str(policy_path),
+         "policy_file_sha": C.file_sha(policy_path),
+diff --git a/scripts/jrdb_morning184/scheduler.py b/scripts/jrdb_morning184/scheduler.py
+index 1a8802a4..08c618c3 100644
+--- a/scripts/jrdb_morning184/scheduler.py
++++ b/scripts/jrdb_morning184/scheduler.py
+@@ -7,6 +7,8 @@ import datetime as dt
+ import re
+ from pathlib import Path
+ 
++from horseracing_eval import vintage_extension219
++
+ from . import common as C
+ 
+ JST = dt.timezone(dt.timedelta(hours=9))
+@@ -630,9 +632,9 @@ def tick(settings_path, *, send=False, backend=None, clock=lambda: dt.datetime.n
+     with C.lock(root / "scheduler.lock"):
+         if not settings["enabled"] or policy.get("collection_paused"):
+             summary["status"] = "DISABLED"
+-        elif day > dt.date.fromisoformat(settings["expires"]) or day > dt.date.fromisoformat(
+-            config["serving_through"]
+-        ):
++        elif day > dt.date.fromisoformat(
++            settings["expires"]
++        ) or day > vintage_extension219.last_day(config):
+             summary["status"] = "EXPIRED"
+         elif not (
+             dt.date.fromisoformat(calendar["coverage_from"])
+diff --git a/scripts/source_exclusive180/eve_prediction.py b/scripts/source_exclusive180/eve_prediction.py
+index 5579c5a2..a6a6a479 100644
+--- a/scripts/source_exclusive180/eve_prediction.py
++++ b/scripts/source_exclusive180/eve_prediction.py
+@@ -11,6 +11,7 @@ from pathlib import Path
+ import numpy as np
+ import pandas as pd
+ 
++from horseracing_eval import vintage_extension219
+ from horseracing_eval.source_exclusive180 import MODEL_VERSIONS
+ from horseracing_live.source_exclusive180 import RAW_COLUMNS
+ from horseracing_live.source_exclusive180_seal import fast_frame_sha
+@@ -346,6 +347,8 @@ def compute_eve_forecast(
+             strict=True,
+         )
+     ]
++    # 219: an eve forecast under the extension says which year's models made it, like the others.
++    extension = vintage_extension219.audit(production.activation, day)
+     return {
+         "model_version": MODEL_VERSIONS["win77"],
+         "computed_at": completed.isoformat(),
+@@ -375,5 +378,6 @@ def compute_eve_forecast(
+             ),
+             "unknown_race_day_fields": ["going", "weather", "weight", "weight_diff"],
+             "previous_day_calibration_validated": False,
++            **({vintage_extension219.AUDIT_KEY: extension} if extension is not None else {}),
+         },
+     }
+diff --git a/scripts/source_exclusive180/service.py b/scripts/source_exclusive180/service.py
+index a6d91506..cc2d21be 100644
+--- a/scripts/source_exclusive180/service.py
++++ b/scripts/source_exclusive180/service.py
+@@ -458,11 +458,11 @@ def load_runtime(config_path, *, day, policy, clock=lambda: dt.datetime.now(dt.U
+             except (ValueError, TypeError, KeyError, OSError):
+                 runtime["relative_input_status"] = "UNAVAILABLE"
+     if config.get("jrdb_sk_adoption") is not None and runtime.get("relative_input_status") == "VERIFIED":
+-        from horseracing_eval.jrdb_production201 import validate_adoption as validate_sk
++        from horseracing_eval.vintage_extension219 import sk_adoption
+         from scripts.jrdb_production201.sources import load_inputs as load_sk_inputs
+ 
+         runtime["sk_input_status"] = "UNAVAILABLE"
+-        if validate_sk(config, day=day) is not None:
++        if sk_adoption(config, day) is not None:
+             try:
+                 runtime["additions"]["sk"] = load_sk_inputs(config, runtime["additions"]["relative"], clock=clock)
+                 runtime["sk_input_status"] = "VERIFIED"
+diff --git a/scripts/tests/test_vintage_extension219_chain.py b/scripts/tests/test_vintage_extension219_chain.py
+new file mode 100644
+index 00000000..e32f1bd0
+--- /dev/null
++++ b/scripts/tests/test_vintage_extension219_chain.py
+@@ -0,0 +1,171 @@
++"""219: every dated check on the serving chain follows the sealed extension, and only it."""
++
++# ruff: noqa: F811  (pytest fixtures imported from the neighbouring test modules)
++
++import datetime as dt
++from pathlib import Path
++
++import pytest
++from horseracing_eval import jrdb_production187 as S187
++from horseracing_eval import jrdb_production201 as S201
++from horseracing_eval import vintage_extension219 as V
++from horseracing_eval.source_exclusive180 import SourceNotReady
++
++from scripts.jrdb_morning184 import common as C
++from scripts.jrdb_morning184 import scheduler as S
++from scripts.jrdb_production187 import past as P
++from scripts.tests.test_jrdb_morning184_scheduler import at, setup  # noqa: F401
++from scripts.tests.test_jrdb_production187_contract import documents
++from scripts.tests.test_jrdb_production187_past import Fetcher, context, sed_bytes  # noqa: F401
++from scripts.tests.test_jrdb_production201_model import registered  # noqa: F401
++
++NEW_YEAR, EXPIRY = dt.date(2027, 1, 4), dt.date(2027, 2, 28)
++REGISTERED = {"model_year": 2026, "serving_through": "2026-12-31"}
++
++
++def extend(activation, tmp_path, expires=EXPIRY):
++    activation.update(REGISTERED)
++    evidence = tmp_path / "extension-evidence.json"
++    evidence.write_text('{"decision": "extend the 2026 models"}\n')
++    activation[V.KEY] = V.build(
++        activation,
++        authorized_on=dt.date(2026, 12, 15),
++        expires=expires,
++        evidence_path=evidence,
++    )
++    return activation
++
++
++def test_b50_adoption_follows_the_record(tmp_path):
++    a, q, p, _ = documents(tmp_path)
++    assert S187.validate_adoption(a, q, day=dt.date(2026, 12, 27)) == p
++    with pytest.raises(SourceNotReady, match="B50_ADOPTION_NOT_EFFECTIVE"):
++        S187.validate_adoption(a, q, day=NEW_YEAR)
++    extend(a, tmp_path)
++    assert S187.validate_adoption(a, q, day=dt.date(2026, 12, 27)) == p
++    assert S187.validate_adoption(a, q, day=NEW_YEAR) == p
++    with pytest.raises(SourceNotReady, match="B50_ADOPTION_NOT_EFFECTIVE"):
++        S187.validate_adoption(a, q, day=EXPIRY + dt.timedelta(days=1))
++
++
++def test_sk_adoption_follows_the_record(registered, tmp_path):  # noqa: F811
++    _, activation, p = registered
++    assert V.sk_adoption(activation, NEW_YEAR) is None
++    extend(activation, tmp_path)
++    assert V.sk_adoption(activation, dt.date(2026, 11, 20)) is None
++    assert V.sk_adoption(activation, dt.date(2026, 12, 27)) == p
++    assert V.sk_adoption(activation, NEW_YEAR) == p
++    assert V.sk_adoption(activation, EXPIRY + dt.timedelta(days=1)) is None
++    # The promotion pins jrdb_production201.py, so the file's own check is the registered one.
++    assert S201.validate_adoption(activation, day=NEW_YEAR) is None
++
++
++def test_sk_adoption_refuses_a_record_for_other_models(registered, tmp_path):  # noqa: F811
++    _, activation, _ = registered
++    extend(activation, tmp_path)
++    activation["completed_receipt_shas"] = {"top2": ["e" * 64]}
++    with pytest.raises(SourceNotReady, match="VINTAGE_EXTENSION_TARGET_DIFFERS"):
++        V.sk_adoption(activation, dt.date(2026, 12, 27))
++
++
++# --- past results across the new year -------------------------------------------------------
++
++
++def january_calendar(activation):
++    activation["official_calendar"].update(
++        coverage_through="2027-03-31",
++        venues_by_day={
++            **activation["official_calendar"]["venues_by_day"],
++            "2026-12-26": ["06"],
++            "2026-12-27": ["06"],
++            "2027-01-04": ["06"],
++            "2027-01-05": ["06"],
++            "2027-01-09": ["06"],
++        },
++    )
++
++
++def test_past_scope_keeps_the_seven_day_lag_across_the_new_year(context):  # noqa: F811
++    a = context.activation
++    january_calendar(a)
++    last_year = [dt.date(2026, 11, d) for d in (14, 15, 21, 22, 23)] + [
++        dt.date(2026, 12, 26)
++    ]
++    # 2026-12-27 is eight days before 2027-01-04; 2026-12-28 is the cutoff.
++    assert P.required_days(a, NEW_YEAR) == last_year + [dt.date(2026, 12, 27)]
++    assert P.required_days(a, dt.date(2027, 1, 2)) == last_year
++    assert P.required_days(a, dt.date(2027, 1, 11)) == last_year + [
++        dt.date(2026, 12, 27),
++        dt.date(2027, 1, 4),
++    ]
++    assert dt.date(2027, 1, 5) not in P.required_days(a, dt.date(2027, 1, 11))
++
++
++def source_for_new_year(c):
++    """A formal 2026-11-14 result, captured in November exactly as production captured it."""
++    result = P.prepare_day(
++        c.settings, c.day, c.out, clock=c.clock, fetcher=Fetcher(c.clock, sed_bytes())
++    )
++    assert result["status"] == "READY_B50_INPUTS"
++    return Path(c.settings["past_source_root"]) / "2026-11-14/source.json"
++
++
++def test_past_inputs_do_not_cross_the_year_and_the_file_stays_as_registered(context):  # noqa: F811
++    """The frozen base, every sealed day input and the CLR research registration pin past.py's
++    bytes, so 219 leaves the file alone. Its formal-result check asks for the target's own year:
++    a January day has no verified past inputs, and prediction keeps its registered fallback to
++    the 112-column head (production.py: NO_VERIFIED_PAST_INPUTS)."""
++    c = context
++    source = source_for_new_year(c)
++    morning = lambda: dt.datetime(2027, 1, 4, 8, tzinfo=P.JST)  # noqa: E731
++    with pytest.raises(ValueError, match="PAST_FORMAL_AVAILABILITY_INVALID"):
++        P._source_replay(source, c.native, morning, NEW_YEAR)
++    # The same receipt is still a valid source for the 2026 day it was captured for.
++    doc, facts = P._source_replay(source, c.native, c.clock, c.day)
++    assert doc["data_date"] == "2026-11-14" and len(facts)
++
++
++# --- the morning scheduler --------------------------------------------------------------------
++
++
++def january_schedule(setup, tmp_path, *, extension, expires="2027-02-28"):  # noqa: F811
++    settings, config, policy, backend = setup
++    settings["expires"] = expires
++    config["official_calendar"].update(
++        coverage_through="2027-03-31",
++        venues_by_day={"2027-01-04": ["06"], "2027-03-06": ["06"]},
++    )
++    policy["capture_only_dates"] += ["2027-01-04", "2027-03-06"]
++    if extension:
++        extend(config, tmp_path)
++    C.write(settings["model_config_path"], C.seal(dict(config), "activation_sha"))
++    return backend
++
++
++def test_scheduler_is_expired_in_january_without_a_record(setup, tmp_path):  # noqa: F811
++    backend = january_schedule(setup, tmp_path, extension=False)
++    result = S.tick("unused", send=True, backend=backend, clock=at("07:30", NEW_YEAR))
++    assert result["status"] == "EXPIRED" and backend.calls == []
++
++
++def test_scheduler_runs_in_january_under_the_record(setup, tmp_path):  # noqa: F811
++    backend = january_schedule(setup, tmp_path, extension=True)
++    result = S.tick("unused", send=True, backend=backend, clock=at("07:30", NEW_YEAR))
++    assert result["registered_input_status"] == "READY_112"
++    assert [call[:2] for call in backend.calls] == [("morning", NEW_YEAR)]
++
++
++def test_scheduler_stops_at_the_record_expiry_even_if_settings_run_longer(
++    setup, tmp_path
++):  # noqa: F811
++    backend = january_schedule(setup, tmp_path, extension=True, expires="2027-12-31")
++    result = S.tick(
++        "unused", send=True, backend=backend, clock=at("07:30", dt.date(2027, 3, 6))
++    )
++    assert result["status"] == "EXPIRED" and backend.calls == []
++
++
++def test_scheduler_needs_its_own_settings_extended_too(setup, tmp_path):  # noqa: F811
++    backend = january_schedule(setup, tmp_path, extension=True, expires="2026-12-31")
++    result = S.tick("unused", send=True, backend=backend, clock=at("07:30", NEW_YEAR))
++    assert result["status"] == "EXPIRED" and backend.calls == []
+diff --git a/training/src/horseracing_training/source_exclusive180/production.py b/training/src/horseracing_training/source_exclusive180/production.py
+index 4b39260f..980db75c 100644
+--- a/training/src/horseracing_training/source_exclusive180/production.py
++++ b/training/src/horseracing_training/source_exclusive180/production.py
+@@ -12,7 +12,7 @@ from pathlib import Path
+ import lightgbm as lgb
+ import numpy as np
+ import pandas as pd
+-from horseracing_eval import head_display210
++from horseracing_eval import head_display210, vintage_extension219
+ from horseracing_training.jrdb_feature_cycle179.features import (
+     GROUP_FEATURES,
+     validate_morning_freeze,
+@@ -180,6 +180,8 @@ def _code_pins(activation):
+         )
+     if activation.get(head_display210.KEY) is not None:
+         required.add(str(Path(head_display210.__file__).resolve()))
++    if activation.get(vintage_extension219.KEY) is not None:
++        required.add(str(Path(vintage_extension219.__file__).resolve()))
+     require(
+         isinstance(pins, dict) and required <= set(pins), "NATIVE_INFERENCE_SOURCE_PINS_MISSING"
+     )
+@@ -658,7 +660,11 @@ def predict_native(
+     early_head = jrdb_production204.active_early_head(production.activation, day)
+     use_annual = jrdb_production204.annual_winner_applies(production.activation, day)
+ 
+-    require(SERVING_FROM <= day <= SERVING_THROUGH, "NATIVE_SERVING_DATE_NOT_REGISTERED")
++    # 219: after the registered window only a sealed, user-authorized extension keeps serving.
++    require(
++        SERVING_FROM <= day <= vintage_extension219.last_day(production.activation),
++        "NATIVE_SERVING_DATE_NOT_REGISTERED",
++    )
+     require(
+         projection.audit.get("history_raw_rows_sha")
+         == production.activation.get("history_raw_rows_sha"),
+@@ -877,6 +883,10 @@ def predict_native(
+         "business_rows_written": 0,
+         "new_fits": 0,
+     }
++    extension = vintage_extension219.audit(production.activation, day)
++    if extension is not None:
++        # 219: every prediction under the extension says which year's models made it.
++        audit[vintage_extension219.AUDIT_KEY] = extension
+     if blend_audit is not None:
+         audit["blend"] = blend_audit
+     if relative_audit is not None:

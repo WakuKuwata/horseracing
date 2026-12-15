@@ -1,0 +1,96 @@
+diff --git a/scripts/jrdb_production187/past.py b/scripts/jrdb_production187/past.py
+index 85f9b7d1..19f008e2 100644
+--- a/scripts/jrdb_production187/past.py
++++ b/scripts/jrdb_production187/past.py
+@@ -21,6 +21,7 @@ import zipfile
+ import numpy as np
+ import pandas as pd
+ 
++from horseracing_eval import vintage_extension219
+ from horseracing_scrape.jrdb.decode import decode_field, split_records
+ from horseracing_scrape.jrdb.ids import horse_id_from_blood_no, race_id_from_key
+ from horseracing_scrape.jrdb.layout.sed import LAYOUT as SED_LAYOUT
+@@ -152,11 +153,24 @@ def _pins():
+     return {p: file_sha(p) for p in sorted(required_code_paths())}
+ 
+ 
++# 219: the frozen base and every 2026 day input were built by this exact earlier version of this
++# file. This version differs from it only in the two year-crossing checks (the history scope and
++# the formal-result year), so it keeps reading them; any other producer is still refused. The
++# receipts themselves are not rewritten: they keep naming the code that built them.
++PREDECESSORS = {"925d50aee576ff94fc2af4bb842d03bce5665ced6b36fdfd80780de1d73d37e9"}
++
++
++def same_code(pins, current, predecessors):
++    """Every pinned file is today's bytes, or a named earlier version of that one file."""
++    return set(pins) == set(current) and all(
++        current[p] == h or h in predecessors.get(p, ()) for p, h in pins.items()
++    )
++
++
+ def _verify_pins(value):
+     pins = value.get("code_hashes", {})
+     require(
+-        set(pins) == required_code_paths()
+-        and all(file_sha(p) == h for p, h in pins.items()),
++        same_code(pins, _pins(), {str(Path(__file__).resolve()): PREDECESSORS}),
+         "PAST_BUILDER_SOURCE_CHANGED",
+     )
+ 
+@@ -616,9 +630,10 @@ def _history(history, activation):
+             == activation["history_raw_file_sha"],
+             "PAST_HISTORY_BYTES_CHANGED",
+         )
++    # 219: the scope ends where serving ends; only a sealed extension moves that past 2026.
+     require(
+         pd.to_datetime(raw.race_date).dt.date.max()
+-        < dt.date.fromisoformat(activation["serving_through"]) + dt.timedelta(days=1),
++        < vintage_extension219.last_day(activation) + dt.timedelta(days=1),
+         "PAST_HISTORY_SCOPE_INVALID",
+     )
+     return raw
+@@ -676,7 +691,11 @@ def _source_replay(path, native, clock, target_day):
+         times == sorted(times)
+         and times[-1] <= _now(clock)
+         and times[-1] <= dt.datetime.combine(target_day, dt.time(9), JST)
+-        and day.year == target_day.year
++        # 219: this was "the same calendar year as the target", which refused every 2026 result
++        # for a January 2027 day. The year is no longer a boundary; the scope of live sources is
++        # the frozen base (required_days asks for nothing at or before it). The seven-day lag,
++        # the formal edition and the 09:00 availability checks are untouched.
++        and BASE_THROUGH < day
+         and day <= target_day - dt.timedelta(days=7)
+         and sed_edition(day, times[1]) == "formal"
+         and doc["source_url_sha256"] == source_url_sha256(url_single("SED", day)),
+diff --git a/scripts/jrdb_production191/relative.py b/scripts/jrdb_production191/relative.py
+index afd8e334..b1b7ef86 100644
+--- a/scripts/jrdb_production191/relative.py
++++ b/scripts/jrdb_production191/relative.py
+@@ -64,6 +64,18 @@ def code_hashes():
+     return {p: C.file_sha(p) for p in sorted(required_code_paths())}
+ 
+ 
++# 219: the 2026 day inputs were sealed by this earlier version of this file, with the earlier
++# past.py. This version differs only in accepting them; see past.PREDECESSORS.
++PREDECESSORS = {"df5b602a1fb8fe868cb08a1adbdc34daa4acd72e24f6c797db4fe1e50e37c17d"}
++
++
++def _same_code(pins):
++    return past.same_code(pins, code_hashes(), {
++        str(Path(__file__).resolve()): PREDECESSORS,
++        str(Path(past.__file__).resolve()): past.PREDECESSORS,
++    })
++
++
+ def _now(clock, day, *, creating=False):
+     now = records.aware_utc(clock())
+     local = now.astimezone(JST)
+@@ -325,7 +337,7 @@ def _load(metadata, *, history, entry_receipt, activation, current_rows, clock):
+             and doc["kind"] == "SOURCE_ADOPTION191_RELATIVE_INPUT" and doc["schema_sha"] == SCHEMA_SHA
+             and doc["feature_schema_sha"] == FEATURE_SCHEMA_SHA and records.identity_sha(doc["definition"]) == records.identity_sha(DEFINITION)
+             and doc["day"] == day.isoformat() and doc["features"] == list(R_NUM), "RELATIVE_CONTRACT_INVALID")
+-    require(doc["code_hashes"] == code_hashes(), "RELATIVE_CODE_CHANGED")
++    require(_same_code(doc["code_hashes"]), "RELATIVE_CODE_CHANGED")
+     times = [records.aware_utc(doc[k]) for k in
+              ("started_at", "decode_ready_at", "authorized_at", "completed_at", "inputs_durable_at")]
+     require(times == sorted(times) and times[0].astimezone(JST).date() == day
