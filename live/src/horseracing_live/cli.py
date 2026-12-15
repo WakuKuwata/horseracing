@@ -747,6 +747,11 @@ def _cmd_source_trial(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from horseracing_db.source_guard180 import cli_gate
+
+    refused = cli_gate("live", argv=argv)
+    if refused is not None:
+        return refused
     parser = argparse.ArgumentParser(prog="live")
     sub = parser.add_subparsers(dest="command", required=True)
 

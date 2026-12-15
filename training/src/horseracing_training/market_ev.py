@@ -1089,6 +1089,26 @@ def compute_and_persist(
         "versions": versions,
         "picks": picks_summary,
     }
+    if ens_model is not None and pred_ens is not None:
+        from . import jrdb_production179
+
+        try:
+            result["jrdb179"] = jrdb_production179.publish_for_computation(
+                session, target, pred_ens, model_version=ens_model.version, run_id=run_id,
+            )
+        except Exception as exc:
+            result["jrdb179"] = {"status": "fallback", "error_type": type(exc).__name__}
+
+        from . import independent_heads
+
+        try:
+            result["independent_heads"] = independent_heads.publish_for_computation(
+                session, target, pred_ens, model_version=ens_model.version, run_id=run_id,
+            )
+        except Exception as exc:  # noqa: BLE001 — display heads never undo committed winner rows
+            result["independent_heads"] = {
+                "status": "unavailable", "written": 0, "reason": _one_line_error(exc),
+            }
     if ens_model is not None:
         from . import attention_checkpoints
 

@@ -496,6 +496,11 @@ def _netkeiba_interval_from_policy(policy_path: Path) -> float:
 
 def run_jra(args) -> int:
     """Entry point from ``horseracing_scrape.cli``. Returns the exit code."""
+    from horseracing_db.source_guard180 import cli_gate
+
+    refused = cli_gate("jra", args)
+    if refused is not None:
+        return refused
     date = _parse_date(args.date)
     policy_path = Path(args.policy) if args.policy else DEFAULT_POLICY_PATH
     try:

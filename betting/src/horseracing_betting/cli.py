@@ -1008,6 +1008,11 @@ def main(argv: list[str] | None = None) -> int:
     sc.add_argument("--database-url", default=None)
 
     args = parser.parse_args(argv)
+    from horseracing_db.source_guard180 import cli_gate
+
+    refused = cli_gate("betting", args, argv=argv)
+    if refused is not None:
+        return refused
     engine = create_db_engine(args.database_url)
     with Session(engine) as session:
         if args.command == "recommend":

@@ -40,6 +40,11 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--out", default=_DEFAULT_PARQUET, help="parquet path (manifest sidecar)")
 
     args = parser.parse_args(argv)
+    from horseracing_db.source_guard180 import cli_gate
+
+    refused = cli_gate("features", args, argv=argv)
+    if refused is not None:
+        return refused
     engine = create_db_engine()
 
     if args.command == "materialize":

@@ -75,6 +75,11 @@ def main(argv: list[str] | None = None) -> int:
     pb.add_argument("--database-url", default=None)
 
     args = parser.parse_args(argv)
+    from horseracing_db.source_guard180 import cli_gate
+
+    refused = cli_gate("serving", args, argv=argv)
+    if refused is not None:
+        return refused
     _validate_calib(args)  # Feature 076: relative path / mode↔manifest contradiction (exit != 0)
     if args.command == "predict-backfill":
         engine = create_db_engine(args.database_url)

@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import math
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -112,6 +113,7 @@ def validate_startup(
     policy_path: Path | None = None,
     database_url: str | None = None,
     env: dict[str, str] | None = None,
+    before_reserve: Callable[[str], None] | None = None,
 ) -> StartupContext:
     """Run all four checks and return the shared politeness policy for this run."""
     env_map = os.environ if env is None else env
@@ -130,7 +132,9 @@ def validate_startup(
     except SourceIntervalUnconfigured as exc:
         raise StartupRefused("policy_invalid", str(exc)) from exc
     try:
-        policy = background_policy(min_interval_s=interval, database_url=database_url)
+        policy = background_policy(
+            min_interval_s=interval, database_url=database_url, before_reserve=before_reserve
+        )
         if policy is None:
             raise NoSharedLimiter("shared limiter unavailable")
         policy.ping()  # engines are lazy; prove the limiter's database answers before any HTTP

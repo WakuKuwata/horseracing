@@ -1346,6 +1346,11 @@ def main(argv: list[str] | None = None) -> int:
     acp.add_argument("--database-url", default=None)
 
     args = parser.parse_args(argv)
+    from horseracing_db.source_guard180 import cli_gate
+
+    refused = cli_gate("training", args, argv=argv)
+    if refused is not None:
+        return refused
     if args.command == "market-ev":
         return _market_ev(args, mev)
     if args.command == "attention-checkpoints":

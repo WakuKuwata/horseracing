@@ -323,6 +323,11 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _dispatch(args) -> int:
+    from horseracing_db.source_guard180 import cli_gate
+
+    refused = cli_gate("scrape", args)
+    if refused is not None:
+        return refused
     if args.command.startswith("jra-"):
         from .jra.cli import run_jra
 

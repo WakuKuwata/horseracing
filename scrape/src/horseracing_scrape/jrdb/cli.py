@@ -1055,6 +1055,11 @@ def run_vocab_repair(args) -> int:
 
 
 def run_jrdb(args) -> int:
+    from horseracing_db.source_guard180 import cli_gate
+
+    refused = cli_gate("jrdb", args)
+    if refused is not None:
+        return refused
     policy_path = Path(args.policy) if getattr(args, "policy", None) else DEFAULT_POLICY_PATH
     if args.command in WRITE_COMMANDS:
         from .cli_write import run_write_command

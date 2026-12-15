@@ -66,6 +66,7 @@ JRDB_MIN_INTERVAL_S = 2
 NEAR_POST_SOURCE_KEY = "near_post_source"
 NEAR_POST_SOURCES = ("netkeiba", "jra_official")
 JRDB_KEYS = JRDB_BOOL_KEYS | {JRDB_INTERVAL_KEY, NEAR_POST_SOURCE_KEY}
+EXCLUSIVE_KEYS = frozenset({"source_contract_version", "allowed_sources"})
 #: Feature 180: the source autopilot's switches. Optional (absent = stopped). The stage object
 #: must name exactly the seven stages, each a boolean; the mode is ``record`` (judge and log,
 #: no request, no write) or ``live``. Read by ``horseracing_ops.autopilot`` on every tick.
@@ -83,7 +84,9 @@ AUTOPILOT_STAGES = (
     "masters",
 )
 AUTOPILOT_KEYS = frozenset({AUTOPILOT_ENABLED_KEY, AUTOPILOT_MODE_KEY, AUTOPILOT_STAGES_KEY})
-OPTIONAL_KEYS = CAPTURE_ONLY_KEYS | {JRA_INTERVAL_KEY} | JRDB_KEYS | AUTOPILOT_KEYS
+OPTIONAL_KEYS = (
+    CAPTURE_ONLY_KEYS | {JRA_INTERVAL_KEY} | JRDB_KEYS | EXCLUSIVE_KEYS | AUTOPILOT_KEYS
+)
 
 
 def validate_autopilot_keys(result):
@@ -154,6 +157,18 @@ def load_policy(path=CONFIG):
     validate_capture_only(result)
     validate_jrdb_keys(result)
     validate_autopilot_keys(result)
+    if EXCLUSIVE_KEYS & present:
+        # Keep the launcher stdlib-only; this changes no active policy by itself.
+        require(
+            result.get("source_contract_version") == "jrdb-jra-native180-v1"
+            and result.get("allowed_sources") == ["jrdb", "jra_official"]
+            and result.get("netkeiba_enabled") is False
+            and result.get("jrdb_enabled") is True
+            and result.get("near_post_source") == "jra_official"
+            and type(result.get("jrdb_interval_seconds")) in (int, float)
+            and result["jrdb_interval_seconds"] >= 5,
+            "source_policy_not_exclusive",
+        )
     if JRA_INTERVAL_KEY in result:
         value = result[JRA_INTERVAL_KEY]
         require(
@@ -219,6 +234,10 @@ def apply_policy(policy):
     )
     if JRA_INTERVAL_KEY in policy:
         os.environ["HORSERACING_JRA_MIN_INTERVAL_S"] = str(policy[JRA_INTERVAL_KEY])
+    if EXCLUSIVE_KEYS & set(policy):
+        os.environ["HORSERACING_SOURCE_CONTRACT"] = policy["source_contract_version"]
+    else:
+        require(not os.environ.get("HORSERACING_SOURCE_CONTRACT"), "source_mode_policy_mismatch")
 
 
 def source_paths():
@@ -250,7 +269,7 @@ def runtime_settings(policy, component):
         all(v == policy["source_interval_seconds"] for v in intervals.values()),
         "runtime_interval_not_reflected",
     )
-    return dict(
+    result = dict(
         checked_at=dt.datetime.now(dt.UTC).isoformat(),
         pid=os.getpid(),
         component=component,
@@ -266,9 +285,18 @@ def runtime_settings(policy, component):
         external_http_requests=0,
         model_inference=False,
         secret_values_saved=False,
-        quote_max_age_seconds=1800,
+        quote_max_age_seconds=30 if EXCLUSIVE_KEYS & set(policy) else 1800,
         both_predictions_durable_before_decision_required=True,
     )
+    if EXCLUSIVE_KEYS & set(policy):
+        result.update(
+            source_contract_version=policy["source_contract_version"],
+            allowed_sources=policy["allowed_sources"],
+            netkeiba_enabled=policy["netkeiba_enabled"],
+            jrdb_enabled=policy["jrdb_enabled"],
+            near_post_source=policy["near_post_source"],
+        )
+    return result
 
 
 @contextlib.contextmanager

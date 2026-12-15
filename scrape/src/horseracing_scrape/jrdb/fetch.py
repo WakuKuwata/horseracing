@@ -89,6 +89,13 @@ def url_yearly(kind: str, year: int) -> str:
     return f"{MEMBER_BASE}datazip/{_dir(kind)}/{kind.upper()}_{year:04d}.zip"
 
 
+def url_index(kind: str) -> str:
+    """Delivery metadata only; these two documented ZIP indexes are audited in 179."""
+    if kind.upper() not in {"CYB", "CHA"}:
+        raise ValueError("unsupported research metadata index")
+    return f"{MEMBER_BASE}datazip/{_dir(kind)}/index.html"
+
+
 def url_single(kind: str, day: datetime.date, fmt: str = "zip") -> str:
     """単体: zip ``datazip/<Kind>/<YYYY>/<KIND>yymmdd.zip``
     or lzh ``data/<Kind>/<KIND>yymmdd.lzh``."""
@@ -230,6 +237,7 @@ class JrdbFetcher:
         monotonic: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
         before_send: Callable[[str], None] | None = None,
+        request_gate=None,
     ) -> None:
         if min_interval_s < MIN_INTERVAL_FLOOR_S:
             raise ValueError(f"min_interval_s below the floor of {MIN_INTERVAL_FLOOR_S:g}s")
@@ -242,6 +250,13 @@ class JrdbFetcher:
         self._monotonic = monotonic
         self._sleep = sleep
         self._before_send = before_send
+        # The default gate is shared by every owner/worktree process. A fake client must
+        # explicitly inject an isolated gate; it never silently bypasses the shared policy.
+        if request_gate is None:
+            from .request_gate import default_request_gate
+
+            request_gate = default_request_gate(clock=clock)
+        self._request_gate = request_gate
         self._last_send: float | None = None
         self.requests_sent = 0
 
@@ -256,17 +271,20 @@ class JrdbFetcher:
     def _send(self, method: str, url: str) -> httpx.Response:
         if not url.startswith(MEMBER_BASE):
             raise ValueError("JrdbFetcher only talks to the member site")
-        if self._before_send is not None:
-            self._before_send(url)
         self._wait_turn()
-        try:
-            resp = self._client.request(method, url, auth=self._auth)
-        except httpx.HTTPError as exc:
-            raise FetchError(f"{method} {redact(url)}: {type(exc).__name__}") from None
-        finally:
-            self._last_send = self._monotonic()
-            self.requests_sent += 1
-        return resp
+
+        def send():
+            if self._before_send is not None:
+                self._before_send(url)
+            try:
+                return self._client.request(method, url, auth=self._auth)
+            except httpx.HTTPError as exc:
+                raise FetchError(f"{method} {redact(url)}: {type(exc).__name__}") from None
+            finally:
+                self._last_send = self._monotonic()
+                self.requests_sent += 1
+
+        return self._request_gate.run(method, url, send, min_interval_s=self.min_interval_s)
 
     def _classify(self, resp: httpx.Response, url: str) -> None:
         if resp.status_code in (401, 403):
@@ -328,6 +346,7 @@ __all__ = [
     "redact",
     "source_url_sha256",
     "url_person_master",
+    "url_index",
     "url_single",
     "url_tyokuzen",
     "url_yearly",
