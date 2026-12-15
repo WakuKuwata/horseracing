@@ -1,0 +1,67 @@
+{
+  "version": "jrdb-untested-v1",
+  "frozen_at": "2026-12-15",
+  "scope": "Research on past data only. Do the unused CHA clock, KAB going and KKA count fields improve the three accuracy targets? No production model, binding, database row, configuration or registered verdict is changed. JOA is not evaluated (not stored; overlaps the K group).",
+  "authorisations": {
+    "2026_daily_capture": "user, 2026-12-15: capture the 2026 single-day CHA / KAB / KKA zips (95 meeting days x 3) through the archive collector (scripts/jrdb_untested220/fetch2026.py)"
+  },
+  "targets": {
+    "win": "winner NLL (race-normalised, scripts.jrdb_feature_probe181.evaluate.summary) of the research mixture 0.5 x fixed 112-column binary + 0.5 x conditional-logit parent (CLR)",
+    "top2": "all-horse raw BCE of the 2-or-better head (218 definition)",
+    "top3": "all-horse raw BCE of the 3-or-better head (218 definition)"
+  },
+  "data": {
+    "rows": "artifacts/jrdb-clr-probe192/dataset/rows.parquet (937,475 rows, through 2026-11-08), eligibility source_exclusive180.runner._eligible",
+    "sources": "artifacts/jrdb-archive200 year packs 2009..2025 (CHA, KAB) and 2010..2025 (KKA, no 2009 pack); 2026 from the captured single-day zips",
+    "selection_rules": [
+      "CHA / KKA: race key + horse number; a race in two day files (postponed days) uses the latest file dated on or before the race day",
+      "KAB: data kubun 4 (前日) only, file day = race day; kubun 1-3 rows are never used (2025-12-13/14 have no kubun 4 row: NaN)",
+      "CHA130917sv.txt (a second version of a postponed day) is not read",
+      "no source row = NaN for every column of the group; no imputation; rows are never dropped"
+    ]
+  },
+  "groups": {
+    "builder": "scripts/jrdb_untested220/features.py (GROUPS)",
+    "H": "CHA final-workout clock, 4 columns: opening / middle / closing furlong average (0.1 s, outside 90..250 = NaN) and closing minus opening",
+    "HX": "CHA indices, 4 columns. JRDB states they change whenever the file is rebuilt: screened for information, never submitted or used in a union",
+    "B": "KAB going, 17 columns, matched to the race surface; turf-only fields NaN on dirt",
+    "E": "KKA spec notes 1/2 (the horse's own counts), 17 blocks x (starts, win / top-2 / top-3 rate; rate NaN when starts = 0) = 68 columns",
+    "E3": "KKA spec note 3 pair aggregates (jockey / trainer / owner, 6 blocks x 4) + sire / damsire rates (6) = 30 columns",
+    "submittable": ["H", "B", "E", "E3"]
+  },
+  "baselines": {
+    "top2_top3": "218 C3 (200 columns). Stored 218 predictions are reused; parity: a 220 refit of C3 (2019, seed 1, both heads) must equal the stored predictions exactly",
+    "win": "CLR parent with the 197 S+K recipe. Stored 197 S+K predictions are reused where present and refitted otherwise; parity: a 220 refit of S+K (2021, seed 1) must equal the stored 197 prediction exactly. The 112 side of the mixture is the mean of the saved C112 seeds 1..3 of that year (artifacts/jrdb-feature-probe182), identical for every arm and bundle"
+  },
+  "seeds": {"screen": [1, 2, 3], "bundles": [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15]]},
+  "windows": {
+    "dev": [2019, 2023],
+    "primary": [2024, 2026],
+    "recent": [2026, 2026],
+    "primary_2026_days": "a 2026 meeting day whose CHA, KAB or KKA file was not captured before the first primary scoring is removed from the primary window for every arm (listed in the report); nothing else changes the window"
+  },
+  "screening": {
+    "window": "dev",
+    "rule": "per target and group: pooled dev difference (arm - baseline) < 0 and the yearly difference < 0 in at least 4 of the 5 dev years",
+    "union": "per target, U = submittable groups that pass. |U| = 0: nothing is submitted for that target. |U| = 1: that group. |U| >= 2: the union arm is fitted on dev once and must pass the same rule; if it does not, the passing single group with the most negative pooled dev difference is submitted instead. No other combination is ever fitted",
+    "place_heads": "top2 and top3 select independently; if they select the same arm it is fitted once for both heads"
+  },
+  "confirmation": {
+    "window": "primary",
+    "submissions": "at most one per target (3 in total) for this study, ever; the count and alpha are not renewed by a new calendar year",
+    "one_sided_alpha_per_target": 0.00625,
+    "estimator": "mean over the 5 bundles of the seed-paired pooled difference (candidate - baseline)",
+    "interval": "race-day block bootstrap (b = 20000, seed 20261215, days resampled identically for every bundle and both arms; the denominator (horses for BCE, races for NLL) is recomputed in every replicate) at two-sided alpha 0.0125, widened by hypot with t(4, 1 - 0.00625) x SD(bundle differences) / sqrt(5) (218 method)",
+    "rule": "CONFIRMED when the upper end of the total interval is < 0 and no guard is FAIL; INCONCLUSIVE guards are disclosed, never read as PASS"
+  },
+  "guards": {
+    "three_way": "95% total interval of the difference: upper < margin = PASS, lower > margin = FAIL, otherwise INCONCLUSIVE",
+    "margin": {"top2": 0.0005, "top3": 0.0005, "win": 0.005},
+    "recent": "2026 rows alone",
+    "field_size": {"veto": ["5-7", "8+"], "reported_only": ["<=4"]},
+    "ece": "equal-mass 10 bins over all horses, mean over bundles on the primary window: candidate - baseline <= 0.001 and candidate < 0.05 (win: race-normalised win probability)",
+    "order": "share of races where win <= top2 <= top3 holds for every horse, the three components taken from the final candidates (a target without a submission keeps its baseline): candidate >= baseline - 0.005 (baseline = mixture S+K, C3 top2, C3 top3)"
+  },
+  "limits": {"max_fit_starts": 520, "parallel": 4},
+  "claims": "A CONFIRMED result means 'improved on the stored historical values under a rule fixed before the candidate was scored'. The year packs and the 2026 single-day files captured on 2026-12-15 are not proven to be the editions available before 09:00 on race day; HX is known to be re-estimated. The primary years were already read for C3 and S+K. Applying a pass to production is a separate decision of the user."
+}

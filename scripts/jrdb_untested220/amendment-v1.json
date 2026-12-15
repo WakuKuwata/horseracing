@@ -1,0 +1,12 @@
+{
+  "name": "v1",
+  "dated": "2026-12-15T20:30+09:00",
+  "amends_protocol_sha": "05013ebe6792afa1459cc10eb44c234419154df9930984f3e7e9d7a9b35117fd",
+  "read_before": "No screening or primary difference had been computed or read. Only the parity check (bare baseline arms equal the stored predictions) and the source audits had been run.",
+  "reason": "The member timestamps inside the year packs and the 2026 single-day zips were found to be mostly the evening before the race (about 97% before 09:00 on race day), while some files were rewritten later (2026 CHA for the August days: up to 37 days after the race).",
+  "adds": {
+    "reported_only_sensitivity": "For each confirmation, the same comparison is also reported on the primary rows whose race day has every source file of the arm's groups (CHA for H/HX, KAB for B, KKA for E/E3) with a member timestamp before 09:00 on that race day. This is reported next to the verdict and never changes it.",
+    "source_timing_report": "Per kind and year, the share of race days whose file timestamp is before 09:00 on race day."
+  },
+  "unchanged": "Everything in protocol.json, including the verdict rule, windows, groups, baselines and budgets."
+}
