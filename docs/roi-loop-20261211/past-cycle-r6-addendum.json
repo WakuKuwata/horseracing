@@ -1,0 +1,101 @@
+{
+ "round": 6,
+ "addendum": 1,
+ "written_before_outcomes": "勝敗・払戻を集計した結果は、この追補まで 1 つも見ていない(合成データの検査・母集団の数・TYB の lead の分布だけ)",
+ "changes": [
+  {
+   "what": "補正の予測 f を時点で分ける: 前日・10 時は馬体重なし(limited-v1 の列から weight・weight_diff・w_dev5・w_rate を外す)、30 分前・10 分前は馬体重あり",
+   "why": "馬体重は当日に各レースの発走前に公表されるので、前日と 10 時の判断時点には無い(Codex の実装レビュー・事前登録の model.correction の誤り)"
+  },
+  {
+   "what": "採用の補助条件の年は「評価年」= 評価の期間で母集団のレースがある年。買わなかった年は > 1.0 ではない年として数える。最後の 3 年は、評価年の最後の 3 年すべてで買っていて、その合算が > 1.0",
+   "why": "事前登録の文言どおりにする(実装は買った年だけで数えていた)"
+  },
+  {
+   "what": "対照が 1 点も買わない場合は、その対照は満たす扱い(比べる相手が無い)。結果の記録に no_bets と書く",
+   "why": "事前登録に無かった場合の決め"
+  },
+  {
+   "what": "再標本で購入額が 0 になる系列は計算不能として不合格(手順なら格なし・対照なら勝てない扱い)",
+   "why": "事前登録に無かった場合の決め(保守的な側)"
+  },
+  {
+   "what": "同時下限の標準化は、元の再標本の標準偏差で割る最大 t(past_cycle.simultaneous と同じ)。ばらつき 0 の系列は t = 0・下限 = 推定値",
+   "why": "定義の明記"
+  },
+  {
+   "what": "帰無の合成では、同じ馬(レース・馬番)の勝敗を 4 時点で共通にする",
+   "why": "4 本・12 本の最大 t は時点をまたいで同じ開催日を使うので、合成も時点間の依存を保つ(Codex 指摘)"
+  },
+  {
+   "what": "リーク検査に足す: 補正の予測 f を 1 年分、その年の勝敗を入れ替えて学び直して一致すること。前日・10 時の f の列に馬体重が無いこと",
+   "why": "保存済みの f を固定した検査では、f の作り方のリークを見られない(Codex 指摘)"
+  },
+  {
+   "what": "2012 年の TYB は年度パックを解読し、lead は BAC の発走予定時刻から作る。2013〜2022 年の lead(DB の発走時刻)は BAC と照合した割合を記録する",
+   "why": "学習表の発走時刻(SED)は、変更・遅れの後の値が入り BAC と 1 割違う"
+  },
+  {
+   "what": "2023 年以降の TYB の取消印は使わない(研究の表に取消印の列が無い)",
+   "why": "母集団は出走した馬だけ(SED)なので、取消の馬は元から入らない"
+  }
+ ],
+ "prereg_sha256": "0bfe3143716c6479059695ed5dba99b00a9d7e20f86f699a7a6c86172d70ef21",
+ "code_sha256": {
+  "scripts/roi_loop/timed/r6.py": "2973edaf9e97ac6b9f642de3dcbbdff60cc2bfcf839a4355ec1144f4b7b0366c",
+  "scripts/roi_loop/timed/fit.py": "3d330776beb5be080969254cdbc98f97339fe7a64d23cd7d5921b57b396ff315",
+  "scripts/roi_loop/timed/test_r6.py": "a99a285bb2ab5e6b1b6855bf4e1e781b8d981f79270609c32750471b52d8cd06",
+  "scripts/roi_loop/past_r3.py": "bfdd6842642265156fc968bcaea9325d65d9e6a9d061e7d9377556136b70888f",
+  "scripts/roi_loop/old_period.py": "5b8627357f8e537acc1747159572588b4bc0236343ae84aeb0b5f950bce59efc",
+  "scripts/roi_loop/new_info_study.py": "4058703e453a1add3791bff5888fd0abab07f951082977a670c25710c6b75fa9",
+  "scripts/roi_loop/limited/table.py": "f0e7403a9b7c3bd8a567d586502c60f8b40feb245e96e53a7ebac1268ff9cb7a",
+  "scripts/roi_loop/limited/raw_union.py": "bdaa7a282bc0d3436d6c42174d9e5a3e0e5116043a3b7424d722c11e9aff018b"
+ },
+ "data_sha256": {
+  "artifacts/roi_loop/timed/prices_tyb.parquet": "1b815117eada310be371aecccb37b90d30e7a31d3f59b3397124354516276333",
+  "artifacts/roi_loop/timed/prices_t10.parquet": "83f372c99b2eb9130332d0cfc42a84d48ca62a3d8935da966225a776cdafc16e",
+  "artifacts/roi_loop/timed/oos_prev.parquet": "4531a5d6b49e868bcfd738c07de6367581d13800cf67c93ff66b189528622a05",
+  "artifacts/roi_loop/timed/oos_t10.parquet": "dc818dd18fde638ce94e155fddd025056658fc8b1a2f22572e65e6eee91e9133",
+  "artifacts/roi_loop/timed/oos_tyb.parquet": "b55b3422212c421c97c4d2bfe5bcb686ed6dc067dc7bbe1a41875f1144d7799f",
+  "artifacts/roi_loop/timed/root/artifacts/roi_loop/limited/table-2026/horses.parquet": "5b5e38d45a1e5abd9b6f4800b202664a40bb18f7359fa40f63355f7caae246d4",
+  "artifacts/roi_loop/timed/f/f_1.parquet": "801898d50f443831b4e0fbc8746b818dad35d71a899cd6cb2b42a85809419062",
+  "artifacts/roi_loop/timed/f/f_2.parquet": "cf822dc5cbfe52d3c4b21b7d80976487e757e9d4a77548956b06c09e888b1e9c",
+  "artifacts/roi_loop/timed/f/f_3.parquet": "4a7e7d88f7a716e0b06996db5b599cd09df0fde88dd80ad5b5492a5c6ad7cd59",
+  "artifacts/roi_loop/timed/f/f_4.parquet": "751199710ffca76ab75045394826eb53ef776c5b6b563acd8676c104900ed205",
+  "artifacts/roi_loop/timed/f/f_5.parquet": "a3637047d0d32c3b01c78c6bbfe1be2f3033507dcfe6924ce13f622852c67b15",
+  "artifacts/roi_loop/timed/f_nw/f_1.parquet": "638c2ee75dd0c9b614d61596130bb7af318733aabaa68eb353947d72e68ec4e6",
+  "artifacts/roi_loop/timed/f_nw/f_2.parquet": "090af4736877d5412a8e41ba7c7a5875a43a3e942194cea8eb597ca00a37b129",
+  "artifacts/roi_loop/timed/f_nw/f_3.parquet": "dd8aba7dfb167c4b07acf7f0b7a9b559b1a4a84eba1e289675821e4d21b41f43",
+  "artifacts/roi_loop/timed/f_nw/f_4.parquet": "a3beda29668d928e0cb94a68538a7cd50823e04eafe9fe38d61d5a644cacb856",
+  "artifacts/roi_loop/timed/f_nw/f_5.parquet": "2afee7e7fc82f3ef9a80ca96390fa43f955d791779052dde6da6f1822edd9156"
+ },
+ "checks_before_scoring": {
+  "table_parity_1999_2025": "本番 limited-v1 の表と horses・S・B・base の全列一致(不一致 0・table-2026/parity_prev.json)",
+  "counts": {
+   "races": 34542,
+   "agree": 1.0,
+   "eligible_races": {
+    "prev": 82415,
+    "t10": 44978,
+    "m30": 19336,
+    "m10": 7005
+   }
+  },
+  "leak": "12 か所(4 時点 × 3 年)で、評価年の勝敗を入れ替えても p・r̂・購入が一致。f を 2015 年分学び直しても一致。前日・10 時の f は馬体重の列なし。TYB の lead ≥ 3・10 時は ≥ 30 分",
+  "leak_sha256": "77da559210abafa076a798d8d3adbfd4bd309e25d8f6ad6985eb25aaa23eb308",
+  "null": {
+   "reps": 200,
+   "pass_rate": {
+    "prev": 0.0,
+    "t10": 0.0,
+    "m30": 0.0,
+    "m10": 0.0
+   },
+   "any_pass_rate": 0.0,
+   "ok": true
+  },
+  "null_sha256": "67e61f6ec5993c8801860411211bff4051be5146f44bf9569ad4a39c4cafe792",
+  "synthetic_tests": "test_r6.py 6 件合格"
+ },
+ "written_at": "2026-12-14T18:15:29+09:00"
+}
