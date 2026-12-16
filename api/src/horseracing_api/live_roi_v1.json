@@ -1,0 +1,87 @@
+{
+ "table": "live-roi-v1",
+ "model": "limited-v1",
+ "period": "2003-01-01..2026-11-08",
+ "source": "docs/roi-loop-20261211/live-roi-table-20261216.json",
+ "source_sha256": "1f9a6c4d8ea1e780ba74e545e375b2ef91d061776832cec35949b0ea26d53f34",
+ "all_horses_roi": 0.7228328300952055,
+ "bands": [
+  {
+   "lower": 0.0,
+   "upper": 0.7,
+   "bets": 440229,
+   "hit_rate": 0.026474857403760314,
+   "roi": 0.5211310477047173,
+   "roi_lower95": 0.504168681623303,
+   "roi_since_2019": 0.5424415689993903,
+   "roi_at_final_odds": 0.5284883579151324,
+   "reference": false
+  },
+  {
+   "lower": 0.7,
+   "upper": 0.8,
+   "bets": 250901,
+   "hit_rate": 0.09378599527303598,
+   "roi": 0.7724927361788116,
+   "roi_lower95": 0.7571310317951585,
+   "roi_since_2019": 0.7535029019764512,
+   "roi_at_final_odds": 0.7706253960631813,
+   "reference": false
+  },
+  {
+   "lower": 0.8,
+   "upper": 0.9,
+   "bets": 210362,
+   "hit_rate": 0.11475456593871516,
+   "roi": 0.8426959241688138,
+   "roi_lower95": 0.8280536151962975,
+   "roi_since_2019": 0.8324712987721329,
+   "roi_at_final_odds": 0.8516730586708504,
+   "reference": false
+  },
+  {
+   "lower": 0.9,
+   "upper": 1.0,
+   "bets": 111275,
+   "hit_rate": 0.10208941810829027,
+   "roi": 0.9432226465962704,
+   "roi_lower95": 0.9204196549702701,
+   "roi_since_2019": 0.9466157639385988,
+   "roi_at_final_odds": 0.9450284547465543,
+   "reference": true
+  },
+  {
+   "lower": 1.0,
+   "upper": 1.1,
+   "bets": 46024,
+   "hit_rate": 0.09088736311489658,
+   "roi": 1.042473492091083,
+   "roi_lower95": 1.0043560750757028,
+   "roi_since_2019": 1.021524599542334,
+   "roi_at_final_odds": 1.0527854767184035,
+   "reference": true
+  },
+  {
+   "lower": 1.1,
+   "upper": 1.2,
+   "bets": 17360,
+   "hit_rate": 0.08438940092165899,
+   "roi": 1.141209677419355,
+   "roi_lower95": 1.0703555309642776,
+   "roi_since_2019": 1.0363598844407758,
+   "roi_at_final_odds": 1.1458730842617098,
+   "reference": true
+  },
+  {
+   "lower": 1.2,
+   "upper": null,
+   "bets": 9816,
+   "hit_rate": 0.07599837000814996,
+   "roi": 1.1937550937245316,
+   "roi_lower95": 1.093492290062277,
+   "roi_since_2019": 1.1556396970904743,
+   "roi_at_final_odds": 1.1957851423487544,
+   "reference": true
+  }
+ ]
+}

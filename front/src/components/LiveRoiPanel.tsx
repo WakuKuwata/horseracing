@@ -1,0 +1,175 @@
+import { useLimitedRace, type CurrentReason, type LimitedHorse, type LiveRoiBand } from "../api/limited";
+import { formatPct, formatPostTime, PLACEHOLDER } from "../lib/format";
+import { formatEv, isStale, REASON_LABEL, reasonDetail, todayJst } from "../lib/limitedReason";
+
+/**
+ * 発走の数十分前の期待値から見る、過去の回収率(specs/222)。
+ *
+ * 値と帯の判定は API が持ち、ここは並べるだけ。判断に使ったオッズでの値と、今のオッズで計算し
+ * 直した値を分けて出す。購入の導線は置かず、損益の色も使わない。
+ */
+
+const CURRENT_REASON: Record<CurrentReason, string> = {
+  after_post: "発走時刻を過ぎたため、発走前に計算した値だけを出しています。",
+  field_changed: "取消・除外などで出走馬が変わったため、今のオッズでは計算していません。下の値は変わる前の出走馬でのものです。",
+  odds_missing: "今のオッズがそろっていないため、判断に使ったオッズでの値だけを出しています。",
+  no_newer_odds: "判断より新しいオッズがまだないため、判断に使ったオッズでの値だけを出しています。",
+};
+
+type Entry = { horse_number?: number | null; horse_name?: string | null; entry_status?: string | null };
+
+const whole = (v: number) => `${Math.round(v * 100)}%`;
+
+function bandLabel(b: LiveRoiBand): string {
+  if (b.upper === null) return `${b.lower.toFixed(1)} 以上`;
+  if (b.lower === 0) return `${b.upper.toFixed(1)} 未満`;
+  return `${b.lower.toFixed(1)}〜${b.upper.toFixed(1)}`;
+}
+
+function HorseTable({ horses, recorded, entries, testId }: {
+  horses: LimitedHorse[];
+  /** 今のオッズでの値を出しているときだけ、判断のときの値を並べる */
+  recorded: LimitedHorse[] | null;
+  entries: Entry[];
+  testId: string;
+}) {
+  const entry = new Map(entries.map((e) => [e.horse_number, e]));
+  const before = new Map(recorded?.map((h) => [h.horse_number, h]));
+  return (
+    <div className="table-scroll">
+      <table className="live-roi-table">
+        <thead>
+          <tr>
+            <th>馬</th>
+            <th>オッズ</th>
+            <th>期待値</th>
+            <th>過去の回収率</th>
+            <th>推定勝率</th>
+            {recorded && <th>判断のとき</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {horses.map((h) => {
+            const e = entry.get(h.horse_number);
+            const b = before.get(h.horse_number);
+            return (
+              <tr key={h.horse_number} data-testid={testId}>
+                <td>
+                  {h.horse_number} {e?.horse_name ?? PLACEHOLDER}
+                  {e && e.entry_status !== "started" && <small>取消・除外</small>}
+                  {h.volatile && <small>振れが大きい</small>}
+                </td>
+                <td>{h.odds.toFixed(1)}</td>
+                <td>{formatEv(h.ev)}</td>
+                <td>
+                  <strong>{whole(h.past_roi)}</strong>
+                  <small>2019 年〜 {whole(h.past_roi_since_2019)}</small>
+                </td>
+                <td>{formatPct(h.p)}</td>
+                {recorded && <td>{b ? `${b.odds.toFixed(1)} 倍・期待値 ${formatEv(b.ev)}` : PLACEHOLDER}</td>}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function BandTable({ bands }: { bands: LiveRoiBand[] }) {
+  return (
+    <div className="table-scroll">
+      <table className="live-roi-table" data-testid="live-roi-bands">
+        <thead>
+          <tr>
+            <th>期待値</th><th>回収率</th><th>下限(95%)</th><th>2019 年以降</th>
+            <th>過去の点数</th><th>的中率</th><th>締切のオッズで計算した場合</th>
+          </tr>
+        </thead>
+        <tbody>
+          {bands.map((b) => (
+            <tr key={b.lower}>
+              <td>
+                {bandLabel(b)}
+                {b.reference && <small>過去 90% 以上</small>}
+              </td>
+              <td>{formatPct(b.roi)}</td>
+              <td>{formatPct(b.roi_lower95)}</td>
+              <td>{formatPct(b.roi_since_2019)}</td>
+              <td>{b.bets.toLocaleString()}</td>
+              <td>{formatPct(b.hit_rate)}</td>
+              <td>{formatPct(b.roi_at_final_odds)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function LiveRoiPanel({ raceId, raceDate, entries }: {
+  raceId: string;
+  raceDate: string | null | undefined;
+  entries: Entry[];
+}) {
+  const query = useLimitedRace(raceId, true);
+  // 再取得に失敗したら、前に読めた値は描かない(古い値を出し続けない)
+  const data = query.error ? undefined : query.data;
+  if (query.isLoading || !raceDate) return null;
+  const past = raceDate < todayJst();
+  const stale = data?.status === "available" && isStale(raceDate, data.heartbeat);
+  // 表示を始める前の日や、判断の無かった過去のレースには枠を出さない
+  if (past && data?.status !== "available") return null;
+
+  const usesCurrent = !!data && data.current.length > 0;
+  const shown = [...(usesCurrent ? data.current : data?.horses ?? [])]
+    .sort((a, b) => b.ev - a.ev || a.horse_number - b.horse_number);
+  const over = shown.filter((h) => h.reference);
+  const rest = shown.filter((h) => !h.reference);
+  const recorded = usesCurrent ? data.horses : null;
+
+  return (
+    <section className="panel" aria-labelledby="live-roi-title" data-testid="live-roi-panel">
+      <h2 id="live-roi-title">直前の期待値と過去の回収率(単勝)</h2>
+      {query.error && <p className="note">読み込めませんでした(HTTP {query.error.status})。</p>}
+      {data?.status === "unavailable" && (
+        <p className="note" data-testid="live-roi-unavailable">
+          {data.reason === "not_decided"
+            ? "JRDB の直前情報が届いてから出ます(発走の 30〜3 分前が目安)。発走までに届かなかったレースでは出ません。"
+            : REASON_LABEL[data.reason ?? "integrity_failed"] ?? REASON_LABEL.integrity_failed}
+          {reasonDetail(data.detail) && `(${reasonDetail(data.detail)})`}
+        </p>
+      )}
+      {stale && <p className="note" data-testid="live-roi-unavailable">{REASON_LABEL.stale}</p>}
+      {data?.status === "available" && !stale && (
+        <>
+          <p className="note" data-testid="live-roi-time">
+            {usesCurrent
+              ? `${formatPostTime(data.current_at)} に取得したオッズでの値です(判断に使ったオッズは ${formatPostTime(data.odds_at)} に取得)。`
+              : `${formatPostTime(data.odds_at)} に取得したオッズでの値です。`}
+            {data.current_reason && CURRENT_REASON[data.current_reason]}
+          </p>
+          <h3>過去の回収率が 90% 以上の馬(期待値 0.9 以上)</h3>
+          {over.length === 0
+            ? <p data-testid="live-roi-none">このレースに、過去の回収率が 90% 以上の馬はいません。</p>
+            : <HorseTable horses={over} recorded={recorded} entries={entries} testId="live-roi-horse" />}
+          {rest.length > 0 && (
+            <details>
+              <summary>ほかの {rest.length} 頭(過去の回収率が 90% 未満)</summary>
+              <HorseTable horses={rest} recorded={recorded} entries={entries} testId="live-roi-rest" />
+            </details>
+          )}
+          <details>
+            <summary>期待値ごとの過去の回収率(2003 年〜2026 年 11 月・単勝を 100 円ずつ)</summary>
+            <BandTable bands={data.bands} />
+          </details>
+        </>
+      )}
+      {data && (
+        <div data-testid="live-roi-notes">
+          {data.notes.map((n) => <p className="note" key={n}>{n}</p>)}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -44,6 +44,15 @@ export const OPS_STATUS_CAPTURING = {
   },
 };
 
+// 222: the race page always asks for the live expected values. Default to "no decision yet"; tests
+// of the panel override it.
+export const LIMITED_RACE_NOT_DECIDED = {
+  status: "unavailable", reason: "not_decided", detail: [], version: "limited-v1",
+  race_id: "", heartbeat: null, notes: [], bands: [], post_at: null, decided_at: null,
+  odds_at: null, horses: [], current_at: null, current: [], current_reason: null,
+};
+
 export const server = setupServer(
+  http.get("*/api/v1/limited/races/:id", () => HttpResponse.json(LIMITED_RACE_NOT_DECIDED)),
   http.get("*/ops/v1/status", () => HttpResponse.json(OPS_STATUS_ACTIVE)),
 );

@@ -1462,3 +1462,20 @@ td .win-rank-badge {
   flex: 1 1 320px;
   margin: 0;
 }
+
+/* 222: 直前の期待値と過去の回収率。狭い画面でも馬名と回収率が横スクロールなしで読めるようにする。 */
+.live-roi-table th,
+.live-roi-table td {
+  white-space: nowrap;
+}
+.live-roi-table small {
+  display: block;
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .live-roi-table th,
+  .live-roi-table td {
+    padding-inline: 0.3rem;
+    font-size: 0.82rem;
+  }
+}

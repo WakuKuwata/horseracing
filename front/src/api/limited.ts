@@ -7,7 +7,17 @@ import { parseApiError, type ErrorInfo } from "./client";
  * 型は api/src/horseracing_api/limited.py と同じ。結線(openapi と schema の再生成)は非開催日に行い、
  * そのとき型付きクライアントへ寄せる。
  */
-export type LimitedCandidate = { horse_number: number; odds: number; p: number; ev: number };
+export type LimitedCandidate = {
+  horse_number: number;
+  odds: number;
+  p: number;
+  ev: number;
+  /** 同じ期待値の帯の、過去の単勝の回収率(222・API が凍結した表から引く) */
+  past_roi: number;
+  past_roi_since_2019: number;
+  /** オッズ 30 倍以上(1 レースごとの振れが特に大きい) */
+  volatile: boolean;
+};
 export type LimitedDecision = {
   race_id: string;
   post_at: string;
@@ -15,6 +25,8 @@ export type LimitedDecision = {
   tyb_acquired_at: string;
   field: number;
   candidates: LimitedCandidate[];
+  /** 候補ではないが、過去の回収率が 90% 以上の帯に入る馬(期待値 0.9 以上) */
+  near: LimitedCandidate[];
 };
 export type LimitedRecord = {
   since: string;
@@ -55,6 +67,57 @@ export function useLimitedDecisions(date?: string) {
       const body: unknown = await res.json().catch(() => null);
       if (!res.ok) throw parseApiError(res.status, body);
       return body as LimitedDecisionsResponse;
+    },
+    refetchInterval: 60_000,
+  });
+}
+
+export type LimitedHorse = LimitedCandidate & {
+  /** 過去の回収率が 90% 以上の帯か */
+  reference: boolean;
+};
+export type LiveRoiBand = {
+  lower: number;
+  upper: number | null;
+  bets: number;
+  hit_rate: number;
+  roi: number;
+  roi_lower95: number;
+  roi_since_2019: number;
+  roi_at_final_odds: number;
+  reference: boolean;
+};
+export type CurrentReason = "after_post" | "field_changed" | "odds_missing" | "no_newer_odds";
+export type LimitedRaceResponse = {
+  status: "available" | "unavailable";
+  reason: LimitedReason | "not_decided" | null;
+  detail: string[];
+  version: string;
+  race_id: string;
+  heartbeat: string | null;
+  notes: string[];
+  bands: LiveRoiBand[];
+  post_at: string | null;
+  decided_at: string | null;
+  odds_at: string | null;
+  /** 判断に使ったオッズでの値(全頭) */
+  horses: LimitedHorse[];
+  current_at: string | null;
+  /** 今のオッズで計算し直した値。使えないときは空で、理由が入る */
+  current: LimitedHorse[];
+  current_reason: CurrentReason | null;
+};
+
+/** 1 レースの全頭の期待値と、その帯の過去の回収率(specs/222)。 */
+export function useLimitedRace(raceId: string, enabled: boolean) {
+  return useQuery<LimitedRaceResponse, ErrorInfo>({
+    queryKey: ["limited-race", raceId],
+    enabled,
+    queryFn: async () => {
+      const res = await fetch(`${window.location.origin}/api/v1/limited/races/${encodeURIComponent(raceId)}`);
+      const body: unknown = await res.json().catch(() => null);
+      if (!res.ok) throw parseApiError(res.status, body);
+      return body as LimitedRaceResponse;
     },
     refetchInterval: 60_000,
   });

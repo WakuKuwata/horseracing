@@ -1,34 +1,13 @@
 import { Link, useSearchParams } from "react-router-dom";
 
-import { useLimitedDecisions, type LimitedDecision, type LimitedReason, type LimitedRecord } from "../api/limited";
+import { useLimitedDecisions, type LimitedCandidate, type LimitedDecision, type LimitedRecord } from "../api/limited";
+import { formatEv, isStale, REASON_LABEL, reasonDetail } from "../lib/limitedReason";
 
 /**
  * 参考候補(限定運用)`/limited`。過去データだけの検証で合格した単勝の型(limited-v1)が、
  * 発走 3〜30 分前のオッズ(JRDB 直前情報)で選んだ馬を、発走前に公開した分だけ並べる。
  * お金を動かす導線は置かない。注記は常に出す。停止中は理由だけを出し、候補は出さない。
  */
-
-export const REASON_LABEL: Record<LimitedReason, string> = {
-  not_generated: "まだ計算していません",
-  invalid_file: "記録が読めないため表示を止めています",
-  stale: "計算が止まっているため表示を止めています",
-  integrity_failed: "モデルやコードが固定したものと一致しないため表示を止めています",
-  input_incomplete: "当日の JRDB の出走馬データがそろっていないため、この日は表示を止めています",
-  no_model_for_year: "この年のモデルがまだ登録されていないため表示を止めています(年替わりの準備中)",
-  job_error: "計算の途中でエラーが起きたため表示を止めています",
-};
-
-/** 停止の内訳のうち、画面に添えてよいものだけを日本語にする(年と欠けの件数) */
-export function reasonDetail(detail: string[] | undefined): string | null {
-  const parts = (detail ?? []).flatMap((d) => {
-    const year = /^NO_MODEL_FOR_YEAR:(\d{4})$/.exec(d);
-    if (year) return [`${year[1]} 年`];
-    const ukc = /^INPUT_UKC_INCOMPLETE:(\d+)\/(\d+)$/.exec(d);
-    if (ukc) return [`馬の基本データが ${ukc[2]} 頭中 ${ukc[1]} 頭欠けています`];
-    return [];
-  });
-  return parts.length ? parts.join("・") : null;
-}
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" });
@@ -64,6 +43,20 @@ function RecordBox({ rec }: { rec: LimitedRecord }) {
   );
 }
 
+function Horses({ horses, testId }: { horses: LimitedCandidate[]; testId: string }) {
+  if (horses.length === 0) return <>該当なし</>;
+  return (
+    <>
+      {horses.map((c) => (
+        <span key={c.horse_number} className="badge badge--history" data-testid={testId}>
+          {c.horse_number} 番 {c.odds.toFixed(1)} 倍・推定勝率 {pct(c.p)}・期待値 {formatEv(c.ev)}・同じ帯の過去の回収率{" "}
+          {Math.round(c.past_roi * 100)}%{c.volatile && "・30 倍以上で振れが大きい"}
+        </span>
+      ))}
+    </>
+  );
+}
+
 function DecisionRow({ d }: { d: LimitedDecision }) {
   return (
     <tr data-testid="limited-row">
@@ -75,28 +68,13 @@ function DecisionRow({ d }: { d: LimitedDecision }) {
         {time(d.tyb_acquired_at)}({d.field} 頭)
       </td>
       <td>
-        {d.candidates.length === 0
-          ? "該当なし"
-          : d.candidates.map((c) => (
-              <span key={c.horse_number} className="badge badge--history" data-testid="limited-candidate">
-                {c.horse_number} 番 {c.odds.toFixed(1)} 倍・推定勝率 {pct(c.p)}・期待値 {c.ev.toFixed(2)}
-              </span>
-            ))}
+        <Horses horses={d.candidates} testId="limited-candidate" />
+      </td>
+      <td>
+        <Horses horses={d.near} testId="limited-near" />
       </td>
     </tr>
   );
-}
-
-const STALE_MS = 10 * 60 * 1000;
-
-export function todayJst(now: Date = new Date()): string {
-  return new Date(now.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-}
-
-/** 当日の候補は、計算の heartbeat が 10 分以内のときだけ描く(API と同じ規則を画面でも守る)。 */
-export function isStale(date: string, heartbeat: string | null, now: Date = new Date()): boolean {
-  if (date < todayJst(now)) return false;
-  return heartbeat === null || now.getTime() - new Date(heartbeat).getTime() > STALE_MS;
 }
 
 export function LimitedPage() {
@@ -127,23 +105,30 @@ export function LimitedPage() {
         (data.decisions.length === 0 ? (
           <p className="note">{data.date} の判断はまだありません(発走 3〜30 分前のオッズが届いてから出ます)。</p>
         ) : (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>レース</th>
-                  <th>発走</th>
-                  <th>判断に使ったオッズ</th>
-                  <th>期待値 1 を超えた馬</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.decisions.map((d) => (
-                  <DecisionRow key={d.race_id} d={d} />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <p className="note" data-testid="limited-past-roi-note">
+              「同じ帯の過去の回収率」は、期待値が近い多くの馬を 2003 年から 2026 年 11 月まで 100 円ずつ買った場合の平均です。
+              1 レースごとの結果は大きく振れます。全頭の値はレースのページにあります。
+            </p>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>レース</th>
+                    <th>発走</th>
+                    <th>判断に使ったオッズ</th>
+                    <th>期待値 1 を超えた馬</th>
+                    <th>期待値 0.9〜1 の馬(過去に 90% 以上戻った帯)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.decisions.map((d) => (
+                    <DecisionRow key={d.race_id} d={d} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         ))}
       {data?.record && <RecordBox rec={data.record} />}
     </main>

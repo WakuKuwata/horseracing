@@ -6,7 +6,8 @@ import type { LimitedDecisionsResponse } from "../api/limited";
 import { EXPECTED_RETURN_SCOPE } from "../lib/forbiddenPhrases";
 import { server } from "../tests/server";
 import { renderWithProviders } from "../tests/utils";
-import { isStale, LimitedPage, todayJst } from "./LimitedPage";
+import { isStale, todayJst } from "../lib/limitedReason";
+import { LimitedPage } from "./LimitedPage";
 
 const NOTES = ["過去データだけの検証で合格した型です。", "今後の利益を保証するものではありません。"];
 const base: LimitedDecisionsResponse = {
@@ -23,7 +24,8 @@ const base: LimitedDecisionsResponse = {
       decided_at: "2026-12-19T15:14:00+09:00",
       tyb_acquired_at: "2026-12-19T15:13:10+09:00",
       field: 16,
-      candidates: [{ horse_number: 7, odds: 12.3, p: 0.095, ev: 1.17 }],
+      candidates: [{ horse_number: 7, odds: 12.3, p: 0.095, ev: 1.17, past_roi: 1.1412, past_roi_since_2019: 1.0364, volatile: false }],
+      near: [{ horse_number: 3, odds: 35.1, p: 0.0268, ev: 0.94, past_roi: 0.9432, past_roi_since_2019: 0.9466, volatile: true }],
     },
   ],
   record: {
@@ -39,6 +41,12 @@ describe("LimitedPage", () => {
     serve(base);
     renderWithProviders(<LimitedPage />);
     expect(await screen.findByTestId("limited-candidate")).toHaveTextContent("7 番 12.3 倍");
+    expect(screen.getByTestId("limited-candidate")).toHaveTextContent("過去の回収率 114%");
+    // 期待値 0.9〜1 の馬は候補と別の列に出す
+    expect(screen.getByTestId("limited-near")).toHaveTextContent("3 番 35.1 倍");
+    expect(screen.getByTestId("limited-near")).toHaveTextContent("過去の回収率 94%・30 倍以上で振れが大きい");
+    expect(screen.getByTestId("limited-candidate")).not.toHaveTextContent("振れが大きい");
+    expect(screen.getByTestId("limited-past-roi-note")).toHaveTextContent("大きく振れます");
     expect(screen.getByTestId("limited-notes")).toHaveTextContent("保証するものではありません");
     expect(screen.getByTestId("limited-record")).toHaveTextContent("判断には使いません");
     expect(screen.queryByRole("button", { name: /購入|買/ })).toBeNull();

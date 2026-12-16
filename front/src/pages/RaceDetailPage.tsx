@@ -7,6 +7,7 @@ import { EveForecastPanel } from "../components/EveForecastPanel";
 import { ExpectedReturnNote } from "../components/ExpectedReturnNote";
 import { ForecastSummary } from "../components/ForecastSummary";
 import { HorseEntriesTable } from "../components/HorseEntriesTable";
+import { LiveRoiPanel } from "../components/LiveRoiPanel";
 import { OddsPanel } from "../components/OddsPanel";
 import { PurchaseCandidatesPanel } from "../components/PurchaseCandidatesPanel";
 import { RaceChaosPanel } from "../components/RaceChaosPanel";
@@ -159,6 +160,11 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
           isLoading={purchaseCandidates.isLoading}
           failed={purchaseCandidates.isError}
         />
+      )}
+
+      {/* 222: 発走の数十分前のオッズと期待値で見る、過去の回収率 */}
+      {flatReady && raceQuery.data && (
+        <LiveRoiPanel raceId={raceId} raceDate={raceQuery.data.race_date} entries={raceQuery.data.horses} />
       )}
 
       {!obstacle && <section className="panel roi-overview" aria-labelledby="roi-overview-title">
