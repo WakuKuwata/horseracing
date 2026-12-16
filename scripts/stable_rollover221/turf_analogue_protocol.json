@@ -1,0 +1,60 @@
+{
+  "schema": "stable-rollover221-turf-analogue-protocol-v2",
+  "decided": "2026-12-16 (user chose option C: build A as a candidate and judge it on past anchors before adoption). v2 takes in the Codex review of v1 before any score was computed.",
+  "question": "Does refitting the turf trunk and category embedding while holding the previous half-year's upper layers (v3 transport, v4 shifts) (option A) qualify as the turf foundation candidate for 2027-01-01?",
+  "kind": "Retrospective, selection-conditioned analogue study. Not independent confirmation.",
+  "arms": {
+    "X_held_layers": "trunk T_t + upper layers L_(t-6m) + embedding E_t  (option A at anchor t)",
+    "I_incumbent": "trunk T_(t-6m) + upper layers L_(t-6m) + embedding E_(t-6m)  (nothing refitted; a counterfactual, not the January fallback)",
+    "M_matched": "trunk T_t + upper layers L_t + embedding E_t  (the contemporaneous registered layers; neither an oracle nor a bound on option B)"
+  },
+  "components_file": "scripts/stable_rollover221/turf_analogue_components.json",
+  "components_sha256": "bb6f107bc7d2829d59a28dc58348c06bd6674f72bff3b2ad500e009011f4a0a5",
+  "components": "Per anchor: the 2007-start trunk files from folds/<anchor>/receipt.json (not registered-vintages models, which are the 2016-start trunks), with their own feature order, category maps, reference_offset 0.65 and temperatures; v3/v4 layers of registered-vintages.json by canonical sha and round order; the embedding fit rival_and_categories by sha, with the 23 rival/pace features; every fit boundary before the anchor. The run fails if any loaded component differs from the file.",
+  "composition": "final = 0.75 * v4 graph + 0.25 * category PL marginals (utility + reference offset, embedding temperatures), exactly stable_turf_annual_adopted_runtime._forecasts; the graph is stable_goal_turf_long_graph_train._graph. embedding._predict (which blends again) is not used.",
+  "anchors_scored": ["2024-01-01", "2024-07-01", "2025-01-01", "2025-07-01", "2026-01-01", "2026-07-01"],
+  "evaluation_window": "races with anchor <= race_date < next anchor in turf-archive-paired-inputs.parquet (turf only, both sources); 2026-07-01 ends at the last archived race (2026-11-15). 2023-07-01 has no previous vintage and is only used as a component.",
+  "metrics": {
+    "winner_nll": "per race -log(sum of win_probability over the winners; 10 dead-heat races have two), clipped at 1e-12; mean over races",
+    "top2_bce": "all runners, raw binary cross-entropy of top2_probability against label top2 (no renormalisation), clipped to [1e-12, 1-1e-12] after checking 0 <= p <= 1; mean over runners",
+    "top3_bce": "the same for top3_probability against label top3 (never the official place depth)"
+  },
+  "interval": "pooled difference = sum over units of (loss_b - loss_a) / number of units (races for NLL, runners for BCE). Paired bootstrap resampling whole race days with replacement within each semester (stratified), 4000 draws, numpy default_rng seed 20261216; one draw matrix shared by the three metrics of a comparison; 2.5% and 97.5% quantiles.",
+  "primary": {
+    "scope": "the three January anchors 2024-01-01, 2025-01-01, 2026-01-01 pooled (the direct analogues of the July -> January transition)",
+    "difference": "X_held_layers - I_incumbent (negative = better)",
+    "verdict": {
+      "IMPROVES": "all three metrics have their 95% upper bound < 0 (intersection-union; no adjustment needed)",
+      "HARM": "not IMPROVES and any metric has its 95% lower bound > 0 (unadjusted per-metric bounds; a signal, not a familywise claim)",
+      "INCONCLUSIVE": "otherwise"
+    },
+    "margins": "none. No non-inferiority margin is used; INCONCLUSIVE does not qualify A.",
+    "action": {
+      "IMPROVES": "option A qualifies as the 2027-01-01 turf foundation candidate",
+      "INCONCLUSIVE": "option A does not qualify; return to the user",
+      "HARM": "option A is rejected; return to the user"
+    },
+    "deployment": "Qualifying the foundation is not deployment. The January fallback is flat v16 / obstacle v7; before any deployment the completed proposed turf route (with its downstream stages) must be compared historically against v16 at matching stages. Turf evidence cannot qualify obstacle v7. Keeping the 2026-07 foundation past its period is a separate decision."
+  },
+  "supporting_not_gating": [
+    "X - I pooled over the six semesters, per semester, and leaving each January anchor out",
+    "X - M (effect of replacing the held layers with the contemporaneous registered layers) January pooled, six-semester pooled, per semester; M - I January",
+    "stages v2, v3, v4, embedding PL and final for X - I and X - M (January)",
+    "X - I (January) by source and by field size (<=10, 11-14, >=15)"
+  ],
+  "integrity_checks": [
+    "components equal the frozen components file; each file read through its sha; trunk feature names equal model-inputs; reference_offset 0.65",
+    "every component boundary (trunk training/calibration, v3 trained_through, v4 fit through, embedding training/calibration) is before its anchor",
+    "M_matched v2/v3/v4 equal raw-predictions.parquet v*_v4_trunk_2007 exactly for every semester",
+    "2026-07-01: embedding fit, layers and trunk sha equal the deployed turf foundation, and M_matched final equals runtime._forecasts on the same rows bit for bit",
+    "probabilities finite and within [0, 1] before clipping; native.Field checks pass; unique runner keys; at least one winner per race; every arm scores the same rows"
+  ],
+  "caveats": [
+    "The 2007 trunk, the category embedding, and the upper-layer structure, options and rounds (stable_turf_three_year_cycles selected them with 2023-2025 outcomes) were all chosen with studies that used these semesters. The study is conditional on those selections.",
+    "Later folds train on earlier evaluation outcomes (rolling evaluation); the semesters are dependent, not independent replications.",
+    "The intervals do not include selection uncertainty and do not certify reliability at a future anchor.",
+    "The archived rows include revised and reconstructed archives; row-level as-of is the archive's own certification, not re-checked here.",
+    "The stable forecast v24 adds later stages on top of the turf foundation; this protocol judges the foundation only.",
+    "The criteria are fixed before any X or I score is computed and are not changed after seeing results."
+  ]
+}
