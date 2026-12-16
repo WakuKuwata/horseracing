@@ -1,0 +1,60 @@
+{
+  "schema": "stable-rollover221-h25-analogue-protocol-v1",
+  "decided": "2026-12-16 (user: 過去比較から始める). v1 takes in the Codex review (prompt9/out9) of the draft; frozen before any score of this comparison is computed (PROTOCOL_SHA in h25_analogue.py).",
+  "question": "Over past January half-years, does the H25 route (turf foundation = the previous July vintage held, not refitted; dirt foundation = refitted at the January anchor; both through the dated v16 correction graph) beat the v16 route that production falls back to from 2027-01-01?",
+  "kind": "Retrospective, selection-conditioned deployment criterion; not independent confirmation. 2024 and 2025 outcomes were used before to develop and judge the v17 turf and dirt candidates, and the turf analogue study (spec 221 §10) reported I-relative results on overlapping outcomes before the user chose to hold the turf vintage. There is no target-period fitting leakage (every component is fitted before its anchor), but the intervals exclude recipe/policy-selection uncertainty and do not establish reliability at future anchors. The dated v16 graph is a reconstruction, not historical serving. Only two January transitions (2024, 2025) are observed, with shared recipes and overlapping training histories.",
+  "arms": {
+    "H25": "turf: I_incumbent final (all turf components from the previous half-year anchor) as the turf root, through the dated v16 graph of stable_goal_annual_turf_v16._inject; dirt: v13_margin_50 of the v17 dirt evidence tape (half-year margin blend refitted at the anchor, through the dated graph)",
+    "V16": "turf: the archival v16 analogue (public refined root through the same dated graph, checked against the signed v16 archive); dirt: corrected_stock of the same dirt tape (the signed v13/v16 dirt vintage vectors)",
+    "V17": "turf: M_matched final (all turf components refitted at the anchor; must equal the fixed candidate root of stable_goal_annual_turf_v16 within 2e-12) through the same graph; dirt: the same as H25"
+  },
+  "sources": {
+    "turf_roots": "artifacts/stable-rollover221/turf-analogue-v1/analogue-predictions.parquet (I_incumbent__final, M_matched__final)",
+    "turf_graph": "scripts/jrdb_archive200/stable_goal_annual_turf_v16.py internals (_ancestry, _frozen_inputs, _public_roots, _annual_reference, _inject), years 2024 and 2025, its matched race census",
+    "dirt": "artifacts/jrdb-morning-dataset/stable-goal-annual-dirt-graph-full-20261205-v2/predictions.parquet (the v17 dirt evidence; report_sha 4721842c...)"
+  },
+  "race_set": "Inherited eligibility, accepted as a restricted population: the turf races of stable_goal_annual_turf_v16's matched census (complete fields matched to the signed v16 archive) and the dirt races of the v17 dirt evidence tape (complete fields of its reconstruction). These sets exclude some official races (e.g. races with top-three dead heats or field changes); the tape reports official vs included races by half-year and surface (official = release form.parquet, track_code 1/2). The result applies to the included races only. Every arm must be present, finite and within [0, 1] for every runner. Half-year = the anchor (YYYY-01-01 or YYYY-07-01) the race date falls after.",
+  "metrics": {
+    "winner_nll": "per race -log(sum of win_probability over the winners), clipped at 1e-12; mean over races",
+    "top2_bce": "all runners, raw binary cross-entropy of top2_probability against label top2 (no renormalisation), clipped to [1e-12, 1-1e-12]; mean over runners",
+    "top3_bce": "the same for top3_probability against label top3"
+  },
+  "interval": "pooled difference = sum over units of (loss_b - loss_a) / number of units. Paired bootstrap resampling whole race days (both surfaces of a day together) with replacement within each half-year (stratified), 4000 draws, numpy default_rng seed 20261216, one draw matrix shared by the three metrics; 2.5% and 97.5% quantiles. Same code as turf_analogue (Losses, draws, difference, verdict).",
+  "primary": {
+    "scope": "the January half-years 2024-01-01 and 2025-01-01 pooled, turf and dirt races together",
+    "difference": "H25 - V16 (negative = better)",
+    "verdict": {
+      "IMPROVES": "all three metrics have their 95% upper bound < 0",
+      "HARM": "not IMPROVES and any metric has its 95% lower bound > 0",
+      "INCONCLUSIVE": "otherwise"
+    },
+    "margins": "none",
+    "action": {
+      "IMPROVES": "H25 passes the deployment comparison of spec 221 §10.3; wiring (J3) and activation still need the user's approval",
+      "INCONCLUSIVE": "H25 does not pass; return to the user (v16 stays the January route unless the user decides otherwise)",
+      "HARM": "H25 does not pass; return to the user"
+    },
+    "verdict_note": "IMPROVES is an intersection-union rule (all three must pass; no multiplicity adjustment needed). HARM uses unadjusted per-metric lower bounds: a signal, not a familywise 95% harm claim. Surfaces are not gated separately: the decision is about the aggregate route; surface results are diagnostic."
+  },
+  "supporting": [
+    "H25 - V16 by year for the January half-years (2024-01-01 alone, 2025-01-01 alone)",
+    "H25 - V16 by surface (turf only, dirt only) for the January half-years, and by year x surface",
+    "H25 - V17 turf only for the January half-years (the principal cost of holding the turf vintage; dirt is identical in both arms)",
+    "V17 - V16 for the January half-years (replication on this race set)",
+    "H25 - V16 for the July half-years (available coverage; see coverage_note)"
+  ],
+  "supporting_rule": "Supporting results are reported and do not change the primary verdict.",
+  "integrity": [
+    "the public turf arm through the graph equals the signed v16 archive (stable_goal_annual_turf_v16 tolerance 2e-12) with no fallback",
+    "M_matched final equals the fixed candidate root (frozen.BOTH) within 2e-12 on every turf target runner (seen before scoring: last-bit differences up to 1.1e-16 from recomposing 0.75 graph + 0.25 embedding; V17 therefore uses M_matched, composed by the same code as I_incumbent)",
+    "every turf target runner has an I_incumbent final value; every dirt race has all arms",
+    "the dirt tape file sha equals its report's predictions_sha and the report sha is the v17 dirt evidence",
+    "the turf root tape sha is pinned in the code (83f12c48...) and recorded in the tape report's pins"
+  ],
+  "not_covered": "2026 (not in either source), the 2026-07 turf vintage and the 2027-01 dirt fit actually used by H25, and live serving. The comparison judges the route, not the specific 2027 fits.",
+  "coverage_note": "July half-years are the available coverage, not complete July-December periods: turf reaches late December, the dirt reconstruction stops at its 2025-12-05 cutoff (2025 dirt ends 2025-11-30). The tape reports first/last dates per half-year and surface.",
+  "provenance": "score accepts only a tape with its sealed tape-report.json: the parquet sha must equal the report, the report's code pins (h25_analogue.py, turf_analogue.py, stable_goal_annual_turf_v16.py, stable_flat_annual_release.py) must equal the files at scoring time, the half-years and per-half race/runner counts must equal the report, and every arm must be finite and within [0, 1]. The score report records the tape report seal.",
+  "scoring_code": {
+    "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf"
+  }
+}
