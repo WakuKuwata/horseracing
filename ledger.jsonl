@@ -34,3 +34,4 @@
 {"date": "2026-12-16", "kind": "past_cycle_r7_result", "result_sha256": "2a6f1bf5e6041cee4aadab1f0beb379cded42ff7cada5845e76341a68d52b4cc", "seal_sha256": "437f3ea4128efb4126e2f52ce2de3236522c246488148c4b45b353fece4da94a", "verdict": "NONE"}
 {"date": "2026-12-16", "kind": "edge19_prereg", "prereg_sha256": "b25a07c3d96b60a5092b5c0bde1be7d341a12bff744bf36133f4d60624bdb3ac"}
 {"date": "2026-12-16", "kind": "edge19_result", "reading": "NO_LARGE_DECLINE", "result_sha256": "a2fe61bdf3f86057aaf48db813b469472491792bcf9615c3affe36a58e89da35"}
+{"date": "2026-12-16", "kind": "r8_dev_prereg", "prereg_sha256": "b4d363df16e2d34cb6b4b8976169c5017dba070fe5714509a9f0a6ef354b6cd1"}
