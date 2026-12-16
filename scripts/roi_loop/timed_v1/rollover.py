@@ -73,7 +73,9 @@ def require(ok: bool, code: str) -> None:
         raise SystemExit(code)
 
 
-def dump(p: Path, obj: dict) -> None:
+def dump(p: Path, obj: dict, c: "Ctx | None" = None) -> None:
+    if c is not None:
+        obj["table_id"] = c.table_id()
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(obj, ensure_ascii=False, indent=1, default=str) + "\n")
     print(json.dumps({k: v for k, v in obj.items() if k not in ("feats", "stats")}, ensure_ascii=False, default=str)[:2000], flush=True)
@@ -90,6 +92,12 @@ class Ctx:
 
     def report(self, name: str) -> Path:
         return self.out / "checks" / f"{name}.json"
+
+    def table_id(self) -> str:
+        """この回の入力の表の世代(表のファイルの sha をまとめたもの)。すべての検査の報告に入れ、manifest で一致を求める
+        (表を作り直した後に、前の表で作った検査・モデルを混ぜない)。"""
+        files = sorted(p for p in self.table.glob("*.parquet"))
+        return hashlib.sha256("".join(f"{p.name}:{sha(p)}\n" for p in files).encode()).hexdigest()
 
 
 def same(a: np.ndarray, b: np.ndarray) -> bool:
@@ -229,7 +237,7 @@ def check(c: Ctx, use_db: bool) -> dict:
            "T1": t1_old(c), "T2": t2_codes(c), "T3": t3_complete(c, min(end, last_day), use_db),
            "T4": {"ok": bool(last_day <= end), "max_date": str(last_day)}}
     rep["ok"] = all(rep[k]["ok"] for k in ("T1", "T2", "T3", "T4"))
-    dump(c.report("check"), rep)
+    dump(c.report("check"), rep, c)
     return rep
 
 
@@ -318,7 +326,7 @@ def ext(c: Ctx, use_db: bool) -> dict:
     o.to_parquet(c.ext / f"oos_{TP}_{prev}.parquet", index=False)
     rep["oos_prev_year_sha256"] = sha(c.ext / f"oos_{TP}_{prev}.parquet")
     rep["ok"] = bool(rep["E1"]["ok"] and rep["E2"]["ok"] and rep["E3"]["ok"] and rep["E5"]["ok"] and rep["E4"]["ok"] is not False)
-    dump(c.report("ext"), rep)
+    dump(c.report("ext"), rep, c)
     return rep
 
 
@@ -359,7 +367,7 @@ def fit_f(c: Ctx, seed: int, twice: bool) -> dict:
         rep["F2"] = {"ok": t["sha256"] == rep["Y"]["sha256"], "sha256": t["sha256"]}
     rep["feats"] = feats
     rep["ok"] = bool(rep["F1"]["ok"] and rep["Y"]["reload_ok"] and rep.get("F2", {"ok": True})["ok"])
-    dump(c.report(f"f_{seed}"), rep)
+    dump(c.report(f"f_{seed}"), rep, c)
     return rep
 
 
@@ -397,7 +405,7 @@ def fit_coef(c: Ctx) -> dict:
     (c.out / "coef.json").write_text(json.dumps(coef, ensure_ascii=False, indent=1) + "\n")
     rep["coef"] = {k: coef[k] for k in ("a_repr", "b_repr", "a0_repr", "train_rows", "train_years", "rhat_sha256", "rhat0_sha256")}
     rep["ok"] = rep["C1"]["ok"]
-    dump(c.report("coef"), rep)
+    dump(c.report("coef"), rep, c)
     return rep
 
 
@@ -435,15 +443,30 @@ def rule(c: Ctx) -> dict:
     stats = [{"cand": dict(zip(("thr", "cap", "payout_adjust", "per_race"), r6.CANDS[i])), "bets": float(s["n"][py].sum()),
               "payout": float(s["p"][py].sum()), "hits": float(s["h"][py].sum())} for i, s in enumerate(st)]
     oo.to_parquet(c.out / "rule_input.parquet", index=False)
-    rep = {"year": c.year, "R1": {"ok": bool(r1)}, "R2": {"ok": cand_prev == want, "got": cand_prev, "want": want},
+    # R3 の保存物: 前の年の通年の行ごとの候補別マスク(36 列)と、候補 × 日の購入数・払戻・的中数。合計が stats と一致すること
+    rows = np.flatnonzero(pr["year"] == prev)
+    masks = pd.DataFrame({"race_id": oo.race_id.to_numpy()[rows], "horse_number": oo.horse_number.to_numpy()[rows],
+                          **{f"c{i:02d}": pr["masks"][i][rows] for i in range(len(r6.CANDS))}})
+    masks.to_parquet(c.out / "rule_masks_prev.parquet", index=False)
+    dix = np.flatnonzero(py)
+    daily = pd.DataFrame([{"cand": i, "day": str(pd.Timestamp(pr["days"][j]).date()), "bets": float(s["n"][j]),
+                           "payout": float(s["p"][j]), "hits": float(s["h"][j])} for i, s in enumerate(st) for j in dix])
+    daily.to_parquet(c.out / "rule_daily_prev.parquet", index=False)
+    tot = daily.groupby("cand")[["bets", "payout", "hits"]].sum()
+    r3 = bool(len(masks) and all(float(tot.loc[i, "bets"]) == x["bets"] == float(masks[f"c{i:02d}"].sum())
+                                 and float(tot.loc[i, "payout"]) == x["payout"] and float(tot.loc[i, "hits"]) == x["hits"]
+                                 for i, x in enumerate(stats)))
+    rep_r3 = {"ok": r3, "mask_rows": len(masks), "daily_rows": len(daily), "days": len(dix),
+              "masks_sha256": sha(c.out / "rule_masks_prev.parquet"), "daily_sha256": sha(c.out / "rule_daily_prev.parquet")}
+    rep = {"year": c.year, "R1": {"ok": bool(r1)}, "R2": {"ok": cand_prev == want, "got": cand_prev, "want": want}, "R3": rep_r3,
            "rule_index": idx, "rule": cand, "rule_input_sha256": sha(c.out / "rule_input.parquet"),
            "rule_input_frame_sha256": sha_frame(oo), "rows": len(oo), "years": [int(oo.year.min()), int(oo.year.max())],
            "stats": stats}
-    rep["ok"] = bool(rep["R1"]["ok"] and rep["R2"]["ok"])
+    rep["ok"] = bool(rep["R1"]["ok"] and rep["R2"]["ok"] and rep["R3"]["ok"])
     coef = json.loads((c.out / "coef.json").read_text())
     coef.update(rule_index=idx, rule=cand)
     (c.out / "coef.json").write_text(json.dumps(coef, ensure_ascii=False, indent=1) + "\n")
-    dump(c.report("rule"), rep)
+    dump(c.report("rule"), rep, c)
     return rep
 
 
@@ -484,6 +507,16 @@ def manifest(c: Ctx) -> dict:
     chk = {n: json.loads(c.report(n).read_text()) for n in ["check", "ext", "coef", "rule", *[f"f_{s}" for s in SEEDS]]}
     bad = [n for n, v in chk.items() if not v.get("ok")]
     require(not bad, f"CHECKS_NOT_OK:{bad}")
+    # F2(同じ seed を 2 回学習してバイト一致)は --twice のときだけ走る: 全 seed で走って合格していること
+    no_f2 = [s for s in SEEDS if not chk[f"f_{s}"].get("F2", {}).get("ok")]
+    require(not no_f2, f"F2_NOT_RUN_OR_FAILED:{no_f2}")
+    require(bool(chk["rule"].get("R3", {}).get("ok")), "R3_NOT_OK")
+    # どの検査も今の表で作ったもの・各 seed のモデルのファイルは報告の sha のもの(前の回の成果物を混ぜない)
+    tid = c.table_id()
+    stale = [n for n, v in chk.items() if v.get("table_id") != tid]
+    require(not stale, f"CHECKS_FROM_ANOTHER_TABLE:{stale}")
+    swapped = [s for s in SEEDS if sha(c.out / f"f_{s}.txt") != chk[f"f_{s}"]["Y"]["sha256"]]
+    require(not swapped, f"MODEL_FILE_CHANGED_SINCE_CHECK:{swapped}")
     coef = json.loads((c.out / "coef.json").read_text())
     models, man_models = {}, {}
     for s in SEEDS:

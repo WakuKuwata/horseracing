@@ -280,3 +280,130 @@ spec.md §2「年替わり(2027)」の詳細。作り直しは第 6 回の手順
 | 8 | 複数頭・補正なしが精算と期待値まで届いていない(高) | 採用。精算の単位・ev の定義・pick の互換を §5 に |
 | 9 | API の manifest 照合の条件と信頼の範囲(高) | 採用。表示の条件 5 つと世代の照合を §5 に |
 | 10 | 登録の失敗後の整合(高) | 採用。§6 を合同の登録・事前の lock・戻し先の組み合わせ・台帳の追記に |
+
+## 11. 12-31〜1-03 の通しの手順(2026-12-16 作成・Codex 9 点を反映・日付つき)
+limited の手順書(`docs/roi-loop-20261211/limited-v1-rollover.md`「年末の手順」)・本書 §3〜§6・3 つの道具を、実行の順に並べたもの。
+各段は前の段の合格が条件。合格は終了コードだけで決めず、各段の出力(検査の JSON の `ok` など)を見る。止まったら先へ進まず原因を見る(許容を広げない)。
+前提: 12-21〜24 にパッチを当て終えていること(`run.py golden-day`・`register_year.py` はパッチ後の run.py にしかない)。
+
+| 段 | いつ | 何を | 目安 |
+|---|---|---|---|
+| 0 | 12-28〜30 | DB に 12-26・27 の出走と結果・払戻が入っていること | — |
+| 1 | 12-31 16:00 以降 | F の確定版 SED を取り込む(U1・このセッションが担当) | 1 分 |
+| 2 | 1 の後 | limited の合成保存庫 → 表 → 血統表 → 前年の表との照合 | 約 15 分 |
+| 3 | 2 の後 | limited の 5 seed と manifest → 2026 年の日の再生 → limited の登録の事前検査 | 約 10 分 |
+| 4 | 3 の後 | timed の 2027 年の部品 | 約 25 分 |
+| 5 | 4 の後 | 原入力からの golden の日(1 回だけ) | 数分 |
+| 6 | **1-02 11:00 以降(本番)**・1-03 午前は再試行の枠 | 合同の登録 → 登録後の稼働の確認 | 約 5 分+確認 |
+| 7 | 1-03 19:00〜24:00 | 1-04 の前日の取得と判断を見守る | — |
+
+### 段 1
+```bash
+live/.venv/bin/python scripts/roi_loop/timed_v1/formal_f.py check 2026-12-26,2026-12-27
+```
+```bash
+live/.venv/bin/python scripts/roi_loop/timed_v1/formal_f.py capture 2026-12-26,2026-12-27 --approved U1
+```
+- 合格: 両日の `source.json` があり、出力の `verify` で両日とも timed・limited_daily が true(p187 は 12-27 が `no_native_yet` でよい)。片方だけ取れた後の再実行では、取れた日は送らずに検査だけになる。
+- 待つ・やり直す(各日 4 回まで。残りは check の `control.attempts` で見る):
+  - `NOT_PUBLISHED`(404): 公開待ち。時間を置いて同じ命令。
+  - `NOT_SEALED` の理由が `PAST_FORMAL_DETAIL_UNAVAILABLE`: 確定版の詳細が未公開。時間を置いて同じ命令。
+  - `NOT_SEALED` の理由が `DB_*`・`SED_NOT_IN_DB`: DB の取り込み待ち(SED を取り直しても直らない)。DB を確かめてから同じ命令。
+  - `TERMINAL`: 止める(供給元の拒否・送った後の不明)。自動では送らない。
+
+### 段 2・3(limited。登録はまだしない)
+```bash
+training/.venv/bin/python scripts/roi_loop/limited/raw_union.py build 2026-12-31 --out artifacts/roi_loop/limited/raw-2026
+```
+- 合格: manifest の `missing` が空。12-26・27 の SED の出どころが formal-sources(段 1 の受領と同じ sha)。
+```bash
+nice -n 10 training/.venv/bin/python scripts/roi_loop/limited/table.py build 2027 --raw $PWD/artifacts/roi_loop/limited/raw-2026
+```
+```bash
+nice -n 10 training/.venv/bin/python scripts/roi_loop/limited/table.py pedigree 2027 --raw $PWD/artifacts/roi_loop/limited/raw-2026
+```
+```bash
+nice -n 10 training/.venv/bin/python scripts/roi_loop/limited/table.py parity_prev 2027
+```
+- 合格(足す確認・Codex 5): 表の最後の日が 2026-12-27 で、12-26・27 が表にある。11-09〜12-27 の全開催日(公式の暦)が表にあり、各日の出走馬が DB の出走馬と一致(段 4 の T3 もこれを見るが、T3 は表の最後の日までしか見ないので、最後の日が 12-27 であることを先にここで確かめる)。
+```bash
+set -e; for s in 1 2 3 4 5; do nice -n 10 training/.venv/bin/python scripts/roi_loop/limited/freeze.py train "$s" 2027; done
+```
+```bash
+training/.venv/bin/python scripts/roi_loop/limited/freeze.py manifest 2027
+```
+```bash
+training/.venv/bin/python scripts/roi_loop/limited/live.py replay 2026-02-01 2026-06-07 2026-11-15 2026-11-30 2026-12-06 --year 2027
+```
+```bash
+cp artifacts/roi_loop/limited/replay.json artifacts/roi_loop/limited/replay-2027.json
+```
+```bash
+training/.venv/bin/python scripts/roi_loop/limited/register_year.py check 2027
+```
+- 表を作り直したときは、段 3 以降の前の成果物・検査を使わず、5 seed すべてを今回作り直す。
+
+### 段 4(timed の部品。出力は `artifacts/roi_loop/timed-v1/models/2027/`・どの lock にもまだ入らない)
+```bash
+nice -n 10 training/.venv/bin/python scripts/roi_loop/timed_v1/rollover.py check 2027 --db
+```
+```bash
+nice -n 10 training/.venv/bin/python scripts/roi_loop/timed_v1/rollover.py ext 2027 --db
+```
+```bash
+set -e; for s in 1 2 3 4 5; do nice -n 10 training/.venv/bin/python scripts/roi_loop/timed_v1/rollover.py f "$s" 2027 --twice; done
+```
+```bash
+nice -n 10 training/.venv/bin/python scripts/roi_loop/timed_v1/rollover.py coef 2027
+```
+```bash
+nice -n 10 training/.venv/bin/python scripts/roi_loop/timed_v1/rollover.py rule 2027
+```
+```bash
+training/.venv/bin/python scripts/roi_loop/timed_v1/rollover.py manifest 2027
+```
+- 合格: manifest が書けること。manifest は次をすべて求める(12-16 に道具へ足した): check・ext・coef・rule・f_1〜5 の `ok`、全 seed で F2(`--twice`)が合格、rule の R1・R2・R3(R3 = 2026 年の行ごとの 36 候補のマスク `rule_masks_prev.parquet` と候補×日の購入数・払戻・的中数 `rule_daily_prev.parquet` を保存し、合計が統計と一致)、すべての検査が今の表で作られたこと(`table_id`)、各 seed のモデルのファイルが報告の sha と同じこと。
+- 規則は採否に使わない。`rule = null` なら 2027 年は買わない年として登録する(段 7 の見方が変わる)。
+
+### 段 5
+```bash
+training/.venv/bin/python scripts/roi_loop/timed_v1/run.py golden-day 2027
+```
+- 2 回目は `GOLDEN_DAY_EXISTS` で止まる(正しい)。入力(表・部品)を変えたら、golden の日のファイルを消すのではなく、作り直す範囲(段 4 から)を決めてからにする。
+
+### 段 6(利用者の承認を取ってから・非開催日)
+- 窓: 変更を始めるのは 11:00 以降・18:30 より前(18:30 ちょうどは拒否)。apply は事前検査をやり直し、ロックを最大 15 分待ち、待った後にも時刻を確かめる。**本番は 1-02 の昼**。1-03 の午前は再試行の枠で、夕方に始めることを通常の予備にしない。稼働の確認まで 19:00 より前に終える。
+```bash
+training/.venv/bin/python scripts/roi_loop/timed_v1/register_year.py check 2027 --first-day 2027-01-04
+```
+```bash
+training/.venv/bin/python scripts/roi_loop/timed_v1/register_year.py apply 2027 --first-day 2027-01-04
+```
+- 合格(`registered` だけでは足りない・Codex 3): 結果の `state_refreshed` が true・今の timed の lock の sha と state の `lock_sha256` が同じ・state の heartbeat が新しい(5 分以内)・timed と limited の両方で整合が空・台帳の行が送れている(`ledger_done.json`)。
+- 失敗したときの戻り先:
+
+| 状態 | 戻り先 |
+|---|---|
+| `registered` だが台帳だけ送れていない | `register_year.py ledger 2027`(配備はやり直さない。apply をもう一度呼ぶと `ALREADY_REGISTERED`) |
+| `registered` だが state が新しくならない | 監視の回(5 分ごと)を待って確かめる。整合が空でなければ理由を見る |
+| 途中で止まった・`LIMITED_PARTIAL` | その回の作業の置き場(`artifacts/roi_loop/timed-v1/register/2027/<回>/`)の stage.jsonl を見て `register_year.py restore <置き場>` |
+| `fallback`(limited 2027 + timed 2026) | limited は登録済みのまま。timed の原因を直して段 6 をもう一度(limited の表は固定の対象なので、段 2 から無条件にやり直さない) |
+| `rollback`・`refused_limited` | 「その回の前」に戻る(fallback の後の再試行なら limited は 2027 のまま)。実際の戻り先を check で確かめてから原因の段へ |
+| `ROLLBACK_NOT_CLEAN` | 先へ進まない。`restore` と整合の確認 |
+
+- 1-03 19:00 までに登録できないと、未登録の年は取得もしないので 1-04 の前日の判断は出ない(登録した後の開催日から再開)。
+
+### 段 7(1-03 19:00〜24:00・見守る)
+- 前提の順(Codex 4): 219 第 1 段(2027 年の延長)が当たっていること → 209 の前日の自動実行が 1-04 分の出馬を取り込み、DB と一致(READY)→ timed は保存済みの入力か DB のレースがあって初めて取得を始める。
+- 見ること: 19:00 以降に timed の取得が始まる → 23:25 より前に KYI・BAC・UKC・7 日前の SED(1-04 の 7 日前は 12-28 で開催なし)がそろう → 23:30 以降に判断と公開 → 表示。
+- `rule = null` の年は、取得・判断のファイルが無くても正常(表示は NO_BET_YEAR)。
+
+### ほかの作業との順
+- 219 第 2 段 a(model180・187 の年またぎ・1-02〜03 予定)は別のセッション。固定のファイルは重ならず、ロックの順で待ち合いもしない(Codex 確認)。重い処理を同時に走らせないよう、段 2〜5 は 12-31 夕方〜1-01 に済ませる。
+- timed の 5 分ごとの監視と limited の 1 分ごとの監視は止めない。登録の後の heartbeat の確認は省かない。
+- 12-28〜1-03 は開催が無いので、開催日の朝・10 時のジョブの時間帯の制限には当たらない。
+
+### Codex レビュー(2026-12-16・手順書)の扱い
+- 9 点すべて採用: (1) F2 は `--twice` で全 seed・manifest が求める (2) `set -e` で途中の seed の失敗で止める・manifest が今の表と報告のモデルの sha を求める (3) 段 6 の合格に state・heartbeat・整合・台帳 (4) 段 7 に 219 第 1 段と 209 の前提 (5) 表の最後の日と F 両日の確認 (6) R3 の保存物を道具に足した(前は候補ごとの通年合計だけで、R3 の合格を名乗れなかった) (7) 段 1 の合格と理由ごとの待ち (8) 窓の書き方と本番日・再試行枠 (9) 戻り先の表。
+- 時間の見積もり(段 4 の 25 分)は、予行の記録(F1・F2 込み 7.2 分)から不足なしと Codex も確認。
+- 段 4 の予行(2026-12-16・dry2027 の部品・12-06 までのデータ・手順書の命令どおり `set -e` と `--twice`): 21 分で全段合格。check・ext・coef・rule・f_1〜5 がすべて ok、全 seed で F1(凍結の 2026 年とバイト一致)と F2(2 回でバイト一致)、R3(マスク 44,846 行・候補×日 3,780 行・105 日・合計が統計と一致)、全検査の table_id が同じ。manifest は 12-15 の予行と同じ規則(0.9・20・補正あり・1 頭)・golden 44 行。わざと崩した 2 例(coef の報告だけ別の表の世代・seed 3 の F2 なし)で manifest が `CHECKS_FROM_ANOTHER_TABLE`・`F2_NOT_RUN_OR_FAILED` で止まり、戻すと同じ sha(3c8882fa…)の manifest が再び書けた。
