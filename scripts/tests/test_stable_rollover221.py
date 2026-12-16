@@ -389,3 +389,134 @@ def test_dirt_teacher_check_refuses_omissions_and_unexplained_nulls(tmp_path, ma
     path = _teacher_packet(tmp_path, matched, clock, incident)
     with pytest.raises(Exception, match=code):
         dirt_fit.teacher_check(path, {"calibration_from": "2026-01-01"}, {})
+
+
+def test_o9_verify_release_is_v8_with_only_the_named_differences():
+    import inspect
+
+    from scripts.jrdb_archive200 import stable_obstacle_halfyear_release as v8
+    from scripts.stable_rollover221 import o9_release
+
+    expected = inspect.getsource(v8.verify_release)
+    # The only differences: the local name for the training registration (`training` is the policy module here).
+    for old, new in (
+        ("train, training, retrospective", "train, training_, retrospective"),
+        ("_training_evidence(train, training, compared", "_training_evidence(train, training_, compared"),
+        ('training["registration_sha"]', 'training_["registration_sha"]'),
+        ('release["period"] == training["period"]', 'release["period"] == training_["period"]'),
+        ('training["period"]["results_through"]', 'training_["period"]["results_through"]'),
+        ('== training["contracts"]', '== training_["contracts"]'),
+    ):
+        assert expected.count(old) == 1, old
+        expected = expected.replace(old, new)
+    # MODEL, ANCHOR, `_training_evidence` and `_code_pins` resolve to O9's module-level names.
+    assert inspect.getsource(o9_release.verify_release) == expected
+
+
+def test_o9_training_evidence_requires_the_policy_period(monkeypatch):
+    from scripts.stable_rollover221 import o9_release
+
+    rules = {"anchor": "2027-01-01", "calibration_from": "2026-01-01", "results_through": "2026-12-24",
+             "next_anchor": "2027-07-01"}
+    policy = {"history_from": {"obstacle": "2007-01-01"}, "calibration_months": 12}
+    monkeypatch.setattr(o9_release, "period", lambda: dict(rules))
+    monkeypatch.setattr(o9_release.training, "policy", lambda: dict(policy))
+    files = {"model.txt": "a", "model-inputs.json": "b"}
+    good = {"trained_from": "2007-01-07", "trained_through": "2025-12-28", "calibrated_from": "2026-01-03",
+            "calibrated_through": "2026-12-20", "files": {"obstacle/model.txt": "a", "obstacle/model-inputs.json": "b"}}
+
+    def documents(period=None, source=None, **changes):
+        registration = {"registration_sha": "r", "same_day_jra_odds_in_predictors": False,
+                        "policy": dict(policy), "period": dict(rules) if period is None else period,
+                        "covered_through": {"obstacle": "2026-12-24"}, "inputs": {"/x/packet/inputs.json": "s"},
+                        "contracts": {"obstacle": {"recipe": "x", "numeric": ["f"], "categorical": []}}, **changes}
+        report = {"registration_sha": "r", "status": "candidate_trained", "models": {"obstacle": source or good}}
+        return report, registration, {"common_recipe": "x", "features_by_arm_family": {"full_canonical": ["f"]}}
+
+    o9_release._training_evidence(*documents(), files)
+    bad = [documents({**rules, key: value}) for key, value in (
+        ("results_through", "2026-12-17"), ("calibration_from", "2025-12-01"),
+        ("next_anchor", "2028-01-01"), ("anchor", "2026-07-01"))]
+    bad += [
+        documents(policy={**policy, "calibration_months": 6}),
+        documents(covered_through={"obstacle": "2026-12-20"}),
+        documents(inputs={"/x/other.json": "s"}),
+        documents(inputs={"/x/a/inputs.json": "s", "/x/b/inputs.json": "t"}),
+        documents(source={**good, "trained_from": "2016-01-09"}),
+        documents(source={**good, "trained_through": "2026-01-03"}),
+    ]
+    for docs in bad:
+        with pytest.raises(Exception, match="O9_TRAINING_BINDING"):
+            o9_release._training_evidence(*docs, files)
+
+
+def test_h25_predict_is_v17_predict_with_the_verified_components():
+    import inspect
+
+    from scripts.jrdb_archive200 import stable_flat_annual_release as v17
+    from scripts.stable_rollover221 import h25_release
+
+    body = inspect.getsource(h25_release.predict)
+    original = inspect.getsource(v17.predict)
+    # Same surface split and scope check; turf goes through the extension and dirt through H25's own folder.
+    for line in (
+        'turf_rows = rows.track_code.eq(1).to_numpy()',
+        'np.array_equal(turf_values[~turf_rows], incumbent[~turf_rows])',
+        'and np.array_equal(values[turf_rows], turf_values[turf_rows]),',
+        'expected_binding=release["dirt_foundation"], bundle_dir=folder / "dirt",',
+        'root, day, cutoff, rows, form, incumbent,',
+        'release_dir=folder / "turf", history_receipts=history_receipts,',
+        'root, day, cutoff, rows, form, turf_values,',
+    ):
+        assert line in original and line in body, line
+    assert "turf_extension.predict(" in body and "routes.flat_annual_release_path" not in body
+
+
+def _h25_dirt_folder(tmp_path, **changes):
+    from scripts.jrdb_morning184 import common as c
+    from scripts.stable_rollover221 import dirt_fit
+
+    rules = {"anchor": "2027-01-01", "calibration_from": "2026-01-01", "results_through": "2026-12-24",
+             "next_anchor": "2027-07-01"}
+    files = {f"{arm}/{name}": f"{arm}-{name}" for arm in ("control", "decisive_result_weight")
+             for name in ("model.txt", "model-inputs.json")}
+    (tmp_path / "report.json").write_text(json.dumps(c.seal({"files": files}, "report_sha")))
+    plan = {"period": rules, "training_through": "2025-12-28", "calibration_through": "2026-12-20"}
+    plan.update(changes.pop("plan", {}))
+    (tmp_path / "registration.json").write_text(json.dumps(c.seal(plan, "registration_sha")))
+    teacher = {"anchor": "2027-01-01", "keys_identical": True, "values_and_nulls_identical": True,
+               "learn_through": "2025-12-28"}
+    teacher.update(changes.pop("teacher", {}))
+    check = {
+        "schema": dirt_fit.SCHEMA, "anchor": "2027-01-01", "period": rules,
+        "dirt_report_sha256": c.file_sha(tmp_path / "report.json"),
+        "trained": {arm: {name: files[f"{arm}/{name}"] for name in ("model.txt", "model-inputs.json")}
+                    for arm in ("control", "decisive_result_weight")},
+        "teacher": {"check": teacher, "last_learn_day": "2025-12-31", "teacher_covered_through": "2026-11-01"},
+    }
+    check.update(changes)
+    (tmp_path / "fit-check.json").write_text(json.dumps(c.seal(check, "check_sha")))
+    return tmp_path, rules
+
+
+@pytest.mark.parametrize("changes", [
+    {"anchor": "2026-07-01"},
+    {"dirt_report_sha256": "0" * 64},
+    {"trained": {}},
+    {"teacher": {"values_and_nulls_identical": False}},
+    {"teacher": {"keys_identical": False}},
+    {"teacher": {"learn_through": "2026-01-03"}, "plan": {"training_through": "2026-01-03"}},
+    {"teacher": {"learn_through": "2025-12-21"}},
+    {"plan": {"calibration_through": "2026-12-27"}},
+    {"schema": "other"},
+])
+def test_h25_refuses_a_dirt_fit_without_a_passing_dirt_fit_check(tmp_path, changes):
+    from scripts.stable_rollover221 import h25_release
+
+    for name in ("ok", "bad"):
+        (tmp_path / name).mkdir()
+    folder, rules = _h25_dirt_folder(tmp_path / "ok")
+    assert h25_release._dirt_fit_check(folder, rules)
+    folder, rules = _h25_dirt_folder(tmp_path / "bad", **changes)
+    with pytest.raises(Exception, match="H25_DIRT_FIT_CHECK"):
+        h25_release._dirt_fit_check(folder, rules)

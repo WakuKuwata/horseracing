@@ -33,6 +33,7 @@ from . import packet as packets
 c, flat, train, study = dirt.c, dirt.flat, dirt.train, dirt.study
 KEYS = flat.KEYS
 PARITY_ANCHOR = date.fromisoformat(dirt.FIRST)
+SCHEMA = "stable-rollover221-dirt-fit-v1"
 
 
 def check_teacher_range(document, rules):
@@ -114,7 +115,7 @@ def fit(packet_path, anchor, output):
         for name in dirt.COMPONENTS
     }
     result = {
-        "schema": "stable-rollover221-dirt-fit-v1",
+        "schema": SCHEMA,
         "anchor": anchor.isoformat(),
         "period": rules,
         "packet": str(packet_path),
