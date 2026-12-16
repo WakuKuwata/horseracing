@@ -2,16 +2,20 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import {
   isStale,
+  racePicks,
   useTimedDecisions,
   type TimedDay,
   type TimedHistory,
+  type TimedPick,
   type TimedRace,
   type TimedReason,
   type TimedRecord,
+  type TimedSettlement,
 } from "../api/timed";
 
 /**
- * 参考の買い(前日)`/timed`(specs/211)。前日 23:30 の締切で、JRDB の前日の予想オッズと補正から選んだ 1 頭を並べる。
+ * 参考の買い(前日)`/timed`(specs/211)。前日 23:30 の締切で、JRDB の前日の予想オッズと補正から選んだ馬を並べる。
+ * 選び方はその年の規則(API の rule・注記)に従う。1 頭の規則なら 1 頭、全頭の規則なら条件を満たす馬をすべて。
  * お金を動かす導線は置かない。注記と過去の成績表は常に出す。停止中は理由だけを出し、判断は出さない。
  */
 
@@ -22,6 +26,7 @@ export const REASON_LABEL: Record<TimedReason, string> = {
   integrity_failed: "モデルやコードが固定したものと一致しないため表示を止めています",
   no_model_for_year: "この年のモデルがまだ登録されていないため表示を止めています(年替わりの準備中)",
   job_error: "計算の途中でエラーが起きたため表示を止めています",
+  lock_changed: "モデルの登録を切り替えている途中のため表示を止めています(次の監視で戻ります)",
 };
 
 const RACE_REASON: Record<string, string> = {
@@ -44,6 +49,8 @@ export function dayReason(r: string): string {
   const sed = /^HISTORY_SED_MISSING:(.+)$/.exec(r);
   if (sed) return `過去走のデータ(${sed[1]})がそろっていない`;
   if (r.startsWith("HISTORY_CHECK_FAILED")) return "過去走のデータがそろっているか確かめられなかった";
+  const nobet = /^NO_BET_YEAR:(\d+)$/.exec(r);
+  if (nobet) return `${nobet[1]} 年は買いを出さない年`;
   return RACE_REASON[r] ?? r;
 }
 
@@ -132,8 +139,21 @@ function RecordBox({ rec }: { rec: TimedRecord }) {
   );
 }
 
+function result(s: TimedSettlement | null | undefined): string {
+  return s ? (s.refund ? "返還" : s.returned > 0 ? `的中 ${s.returned.toLocaleString()} 円` : "不的中") : "";
+}
+
+function PickBadge({ k }: { k: TimedPick }) {
+  return (
+    <span className="badge badge--history" data-testid="timed-pick">
+      {k.horse_number} 番・予想オッズ {k.O.toFixed(1)} 倍・推定勝率 {pct(k.p)}・r̂ {k.r.toFixed(2)}・期待値 {k.ev.toFixed(2)}
+    </span>
+  );
+}
+
 function RaceRow({ r }: { r: TimedRace }) {
-  const s = r.settlement;
+  const picks = racePicks(r);
+  const many = picks.length > 1;
   return (
     <tr data-testid="timed-row">
       <td>
@@ -143,16 +163,21 @@ function RaceRow({ r }: { r: TimedRace }) {
       <td>
         {r.status === "UNAVAILABLE" ? (
           <span data-testid="timed-race-unavailable">出せない({r.reasons.map(dayReason).join("・")})</span>
-        ) : r.pick === null ? (
+        ) : picks.length === 0 ? (
           "該当なし"
         ) : (
-          <span className="badge badge--history" data-testid="timed-pick">
-            {r.pick.horse_number} 番・予想オッズ {r.pick.O.toFixed(1)} 倍・推定勝率 {pct(r.pick.p)}・r̂ {r.pick.r.toFixed(2)}・期待値{" "}
-            {r.pick.ev.toFixed(2)}
-          </span>
+          picks.map((k) => (
+            <div key={k.horse_number}>
+              <PickBadge k={k} />
+            </div>
+          ))
         )}
       </td>
-      <td>{s ? (s.refund ? "返還" : s.returned > 0 ? `的中 ${s.returned.toLocaleString()} 円` : "不的中") : ""}</td>
+      <td>
+        {many
+          ? picks.map((k) => <div key={k.horse_number}>{`${k.horse_number} 番: ${result(k.settlement) || "未精算"}`}</div>)
+          : result(picks[0]?.settlement)}
+      </td>
     </tr>
   );
 }
@@ -160,6 +185,12 @@ function RaceRow({ r }: { r: TimedRace }) {
 function DayHeader({ d, date }: { d: TimedDay; date: string }) {
   if (d.status === "NOT_DECIDED")
     return <p className="note">{date} の判断はまだありません(前日 23:30 の締切で一度だけ出ます)。</p>;
+  if (d.status === "NO_BET_YEAR")
+    return (
+      <p className="note" data-testid="timed-day-nobet">
+        {date} は買いを出しません(この年の規則を選ぶ条件を満たす買い方が、前の年までの成績で見つからなかったため)。
+      </p>
+    );
   if (d.status === "UNAVAILABLE")
     return (
       <p className="note" data-testid="timed-day-unavailable">
@@ -203,7 +234,7 @@ export function TimedPage() {
               <tr>
                 <th>レース</th>
                 <th>発走</th>
-                <th>選んだ 1 頭(判断時の値)</th>
+                <th>{data.rule?.per_race === "all" ? "選んだ馬(判断時の値)" : "選んだ 1 頭(判断時の値)"}</th>
                 <th>結果</th>
               </tr>
             </thead>

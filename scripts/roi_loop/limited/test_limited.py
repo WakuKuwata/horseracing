@@ -284,13 +284,16 @@ def test_next_year_bundle_paths():
     assert (b.table_end, b.cut_history, b.ukc_window_end) == (dt.date(2026, 12, 31), dt.date(2027, 1, 1), dt.date(2026, 12, 31))
 
 
+NEXT = max(Y.ACTIVE) + 1  # まだ登録されていない年(年を登録した後もテストが通るよう、2027 と書かない)
+
+
 def test_only_active_years_are_served():
-    assert Y.for_year(2026) is not None
-    assert Y.for_year(2027) is None and Y.for_year(2025) is None
+    assert all(Y.for_year(y) is not None for y in Y.ACTIVE)
+    assert Y.for_year(NEXT) is None and Y.for_year(2025) is None
 
 
 def test_cycle_unregistered_year_stops_but_still_settles(tmp_path, monkeypatch):
-    now = dt.datetime(2027, 1, 5, 21, 1, tzinfo=RN.JST)
+    now = dt.datetime(NEXT, 1, 5, 21, 1, tzinfo=RN.JST)
     RN.state(tmp_path, [], RN.record(tmp_path), now - dt.timedelta(minutes=1))
     seen, settled = [], []
     real_state = RN.state
@@ -299,18 +302,18 @@ def test_cycle_unregistered_year_stops_but_still_settles(tmp_path, monkeypatch):
     monkeypatch.setattr(RN, "ukc_gap", lambda d: pytest.fail("no input check without a model"))
     monkeypatch.setattr(RN, "morning", lambda *a, **k: pytest.fail("morning must not run"))
     monkeypatch.setattr(RN, "settle", lambda d, out: settled.append(d) or [])
-    old = tmp_path / "2026-12-28"
+    old = tmp_path / f"{NEXT - 1}-12-28"
     old.mkdir()
     (old / "decisions.jsonl").write_text("")
     r = RN.cycle(now, tmp_path)
-    assert r["integrity"] == ["NO_MODEL_FOR_YEAR:2027"] and r["display"] is False
+    assert r["integrity"] == [f"NO_MODEL_FOR_YEAR:{NEXT}"] and r["display"] is False
     assert seen and all(s["display"] is False for s in seen)
-    assert dt.date(2026, 12, 28) in settled  # 前の年の精算は続ける
+    assert dt.date(NEXT - 1, 12, 28) in settled  # 前の年の精算は続ける
 
 
 def test_morning_refuses_unregistered_year(tmp_path):
-    with pytest.raises(ValueError, match="NO_MODEL_FOR_YEAR:2027"):
-        RN.morning(dt.date(2027, 1, 5), tmp_path)
+    with pytest.raises(ValueError, match=f"NO_MODEL_FOR_YEAR:{NEXT}"):
+        RN.morning(dt.date(NEXT, 1, 5), tmp_path)
 
 
 def test_raw_scores_rejects_manifest_of_other_year():

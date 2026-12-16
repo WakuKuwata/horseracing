@@ -105,4 +105,54 @@ describe("TimedPage", () => {
     expect(isStale({ ...base, date: "2026-12-20", heartbeat: null }, now)).toBe(true);
     expect(isStale({ ...base, date: "2026-12-18", heartbeat: hb(600) }, now)).toBe(false);
   });
+  it("全頭の規則では選んだ馬を並べ、精算を馬ごとに出す", async () => {
+    const k = (n: number, settlement: { refund: boolean; returned: number } | null) => ({
+      horse_number: n, O: 6.1, p: 0.2, r: 1.0, ev: 1.22, settlement,
+    });
+    serve({
+      ...base,
+      date: "2027-01-05",
+      predict_year: 2027,
+      rule: { thr: 0.9, cap: null, payout_adjust: true, per_race: "all" },
+      races: [
+        {
+          race_id: "202706010101", status: "OK", reasons: [], post_at: "2027-01-05T10:05:00+09:00", field: 14,
+          pick: null, settlement: null,
+          picks: [k(2, { refund: false, returned: 800 }), k(5, null), k(9, { refund: true, returned: 0 })],
+        },
+      ],
+    });
+    renderWithProviders(<TimedPage />);
+    expect(await screen.findAllByTestId("timed-pick")).toHaveLength(3);
+    expect(screen.getByText("選んだ馬(判断時の値)")).toBeInTheDocument();
+    const row = screen.getByTestId("timed-row");
+    expect(row).toHaveTextContent("2 番: 的中 800 円");
+    expect(row).toHaveTextContent("5 番: 未精算");
+    expect(row).toHaveTextContent("9 番: 返還");
+  });
+
+  it("買わない年は、その旨を出して判断の表を出さない", async () => {
+    serve({
+      ...base,
+      date: "2027-01-05",
+      predict_year: 2027,
+      rule: null,
+      day: { ...base.day!, status: "NO_BET_YEAR", reasons: ["NO_BET_YEAR:2027"] },
+      races: [],
+    });
+    renderWithProviders(<TimedPage />);
+    expect(await screen.findByTestId("timed-day-nobet")).toHaveTextContent("買いを出しません");
+    expect(screen.queryByTestId("timed-row")).toBeNull();
+  });
+
+  it("lock の世代が切り替わっている間は理由だけを出す", async () => {
+    serve({ ...base, status: "unavailable", reason: "lock_changed", day: null, races: [] });
+    renderWithProviders(<TimedPage />);
+    expect(await screen.findByTestId("timed-unavailable")).toHaveTextContent("切り替えている途中");
+    expect(screen.queryByTestId("timed-pick")).toBeNull();
+  });
+
+  it("年の理由の文言", () => {
+    expect(dayReason("NO_BET_YEAR:2027")).toBe("2027 年は買いを出さない年");
+  });
 });
