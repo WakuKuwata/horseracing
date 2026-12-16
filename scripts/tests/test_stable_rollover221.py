@@ -520,3 +520,245 @@ def test_h25_refuses_a_dirt_fit_without_a_passing_dirt_fit_check(tmp_path, chang
     folder, rules = _h25_dirt_folder(tmp_path / "bad", **changes)
     with pytest.raises(Exception, match="H25_DIRT_FIT_CHECK"):
         h25_release._dirt_fit_check(folder, rules)
+
+
+# ---- 221 J3: the wiring patch, routing and records (patched sources executed in this process only) ----
+
+import datetime as _dt  # noqa: E402
+from unittest.mock import patch as _patch  # noqa: E402
+
+from scripts.stable_rollover221 import j3_release as j3  # noqa: E402
+
+_JST = _dt.timezone(_dt.timedelta(hours=9))
+
+
+def _at(text):
+    return _dt.datetime.fromisoformat(text).replace(tzinfo=_JST)
+
+
+@pytest.fixture
+def j3_root(tmp_path):
+    """Copies of every production activation file (2026 generations included); routing reads only these."""
+    from horseracing_eval import stable_forecast as serving
+
+    real = serving.artifact_root(j3.ROOT)
+    if not (real / "turf-clock-profile-active.json").exists():
+        pytest.skip("production activation records not present")
+    for path in real.glob("*.json"):
+        (tmp_path / path.name).write_bytes(path.read_bytes())
+    with j3.live_patch(), _patch.object(serving, "artifact_root", lambda root: tmp_path):
+        yield serving, tmp_path
+
+
+def _activate(serving, kind, *, effective="2027-01-05", valid_until="2027-07-01", now="2027-01-04T10:00", override=None):
+    flat = kind == "flat"
+    parent = (serving.turf_clock_profile_activation if flat else serving.obstacle_collateral_activation)(
+        j3.ROOT, now=_at(now))
+    release = {"release_sha": "a" * 64, "parent_release_sha": parent["release_sha"],
+               "base_release_sha": parent["base_release_sha"]}
+    record = j3.activation_record(
+        j3.H25 if flat else j3.O9, release, parent, j3.FLAT_PARENT_FIELD if flat else j3.OBSTACLE_PARENT_FIELD,
+        now=_at(now), effective=effective, valid_until=valid_until,
+        track_code=None if flat else serving.OBSTACLE_TRACK_CODE,
+    )
+    if override:
+        record = j3.c.seal({**record, **override}, "active_sha")
+    path = (serving.flat_halfyear_2027h1_activation_path if flat else serving.obstacle_halfyear_2027h1_activation_path)(j3.ROOT)
+    path.write_text(json.dumps(record))
+    return record
+
+
+def _flat(serving, day, now="2027-01-05T07:00"):
+    return serving.release_for(j3.ROOT, _dt.date.fromisoformat(day), now=_at(now))["model_version"]
+
+
+def _obstacle(serving, day, now="2027-01-05T07:00"):
+    return serving.obstacle_release_for(j3.ROOT, _dt.date.fromisoformat(day), now=_at(now))["model_version"]
+
+
+def test_j3_patch_applies_to_the_base_bytes_and_registers_the_names(j3_root):
+    serving, _ = j3_root
+    assert j3.tree() == "base"  # the working tree is not changed by the patched execution
+    assert j3.H25 in serving.VERSIONED_MODELS and j3.O9 in serving.OBSTACLE_MODELS
+    assert serving.forecast_path(j3.ROOT, _dt.date(2027, 1, 5), "202701050101", model=j3.H25).parent.name == j3.H25
+
+
+def test_j3_routing_window_without_and_with_activation(j3_root):
+    serving, _ = j3_root
+    assert _flat(serving, "2027-01-05") == serving.TURF_CLOCK_PROFILE_MODEL
+    assert _obstacle(serving, "2027-01-05") == serving.OBSTACLE_COLLATERAL_MODEL
+    assert _flat(serving, "2026-12-20", now="2026-12-16T07:00") == serving.FLAT_EXPOSURE_SPECIALIST_MODEL
+    _activate(serving, "flat")
+    _activate(serving, "obstacle")
+    assert _flat(serving, "2027-01-04") == serving.TURF_CLOCK_PROFILE_MODEL
+    assert _flat(serving, "2027-01-05") == j3.H25
+    assert _flat(serving, "2027-06-30") == j3.H25
+    assert _flat(serving, "2027-07-01") == serving.TURF_CLOCK_PROFILE_MODEL
+    assert _obstacle(serving, "2027-01-04") == serving.OBSTACLE_COLLATERAL_MODEL
+    assert _obstacle(serving, "2027-01-05") == j3.O9
+    assert _obstacle(serving, "2027-07-01") == serving.OBSTACLE_COLLATERAL_MODEL
+    # 2026 days keep their own generations
+    assert _flat(serving, "2026-12-20", now="2027-01-05T07:00") == serving.FLAT_EXPOSURE_SPECIALIST_MODEL
+    assert _obstacle(serving, "2026-12-20", now="2027-01-05T07:00") == serving.OBSTACLE_HALFYEAR_MODEL
+
+
+@pytest.mark.parametrize("changes, code", [
+    ({"effective_date": "2026-12-31", "activated_at": "2026-12-20T10:00:00+09:00"},
+     "STABLE_HALFYEAR_2027H1_ACTIVE_INVALID"),
+    ({"valid_until": "2027-07-02"}, "STABLE_HALFYEAR_2027H1_ACTIVE_INVALID"),
+    ({"valid_until": "2027-01-05"}, "STABLE_HALFYEAR_2027H1_ACTIVE_INVALID"),
+    ({"note": "x"}, "STABLE_HALFYEAR_2027H1_ACTIVE_INVALID"),
+    ({"turf_clock_profile_release_sha": "b" * 64}, "STABLE_FLAT_HALFYEAR_2027H1_PARENT_RELEASE_CHANGED"),
+    ({"base_release_sha": "b" * 64}, "STABLE_FLAT_HALFYEAR_2027H1_PARENT_RELEASE_CHANGED"),
+    ({"activated_at": "2027-01-05T08:00:00+09:00"}, "STABLE_SURFACE_ACTIVE_INVALID"),
+])
+def test_j3_flat_activation_rejected(j3_root, changes, code):
+    serving, _ = j3_root
+    _activate(serving, "flat", override=changes)
+    with pytest.raises(Exception, match=code):
+        _flat(serving, "2027-01-10", now="2027-01-10T07:00")
+
+
+def test_j3_obstacle_activation_needs_track_code_and_parent(j3_root):
+    serving, root = j3_root
+    _activate(serving, "obstacle", override={"track_code": 2})
+    with pytest.raises(Exception, match="STABLE_HALFYEAR_2027H1_ACTIVE_INVALID"):
+        _obstacle(serving, "2027-01-10", now="2027-01-10T07:00")
+    serving.obstacle_halfyear_2027h1_activation_path(j3.ROOT).unlink()
+    _activate(serving, "obstacle")
+    (root / "obstacle-collateral-active.json").unlink()
+    with pytest.raises(Exception, match="STABLE_OBSTACLE_HALFYEAR_2027H1_PARENT_RELEASE_MISSING"):
+        _obstacle(serving, "2027-01-10", now="2027-01-10T07:00")
+
+
+def test_j3_overlap_with_a_2026_generation_is_rejected(j3_root):
+    serving, _ = j3_root
+    with _patch.object(serving, "HALFYEAR_2027H1_FROM", "2026-07-01"), \
+         _patch.object(j3, "WINDOW", ("2026-07-01", "2027-07-01")):
+        parent = serving.turf_clock_profile_activation(j3.ROOT, now=_at("2026-12-16T10:00"))
+        release = {"release_sha": "a" * 64, "parent_release_sha": parent["release_sha"],
+                   "base_release_sha": parent["base_release_sha"]}
+        record = j3.activation_record(j3.H25, release, parent, j3.FLAT_PARENT_FIELD, now=_at("2026-12-16T10:00"),
+                                      effective="2026-12-20", valid_until="2027-07-01", window=j3.WINDOW)
+        serving.flat_halfyear_2027h1_activation_path(j3.ROOT).write_text(json.dumps(record))
+        with pytest.raises(Exception, match="STABLE_FLAT_GENERATIONS_OVERLAP"):
+            _flat(serving, "2026-12-20", now="2026-12-20T07:00")
+        assert _flat(serving, "2027-01-05") == j3.H25
+
+
+def test_j3_stop_record_keeps_earlier_days(j3_root):
+    serving, _ = j3_root
+    active = _activate(serving, "flat")
+    stop = j3.stop_record(active, now=_at("2027-02-27T12:00"), stop_from="2027-03-01")
+    serving.flat_halfyear_2027h1_stop_path(j3.ROOT).write_text(json.dumps(stop))
+    assert _flat(serving, "2027-02-28", now="2027-02-28T07:00") == j3.H25
+    assert _flat(serving, "2027-03-01", now="2027-03-01T07:00") == serving.TURF_CLOCK_PROFILE_MODEL
+    assert _flat(serving, "2027-01-10", now="2027-03-01T07:00") == j3.H25  # a past day keeps H25
+    # a stop that is not yet recorded at `now` is not visible: reading at that time fails closed
+    with pytest.raises(Exception, match="STABLE_HALFYEAR_2027H1_STOP_INVALID"):
+        _flat(serving, "2027-02-20", now="2027-02-20T07:00")
+    with pytest.raises(Exception, match="J3_STOP_IN_THE_PAST"):
+        j3.stop_record(active, now=_at("2027-03-02T12:00"), stop_from="2027-03-01")
+
+
+@pytest.mark.parametrize("changes", [
+    {"release_sha": "b" * 64}, {"model_version": "x"}, {"stop_from": "2027-02-26"}, {"note": "x"},
+])
+def test_j3_stop_record_rejected(j3_root, changes):
+    serving, _ = j3_root
+    active = _activate(serving, "flat")
+    stop = j3.c.seal({**j3.stop_record(active, now=_at("2027-02-27T12:00"), stop_from="2027-03-01"), **changes},
+                     "stop_sha")
+    serving.flat_halfyear_2027h1_stop_path(j3.ROOT).write_text(json.dumps(stop))
+    with pytest.raises(Exception, match="STABLE_HALFYEAR_2027H1_STOP_INVALID"):
+        _flat(serving, "2027-03-01", now="2027-03-01T07:00")
+
+
+def test_j3_stop_without_activation_is_rejected(j3_root):
+    serving, _ = j3_root
+    active = _activate(serving, "flat")
+    stop = j3.stop_record(active, now=_at("2027-02-27T12:00"), stop_from="2027-03-01")
+    serving.flat_halfyear_2027h1_activation_path(j3.ROOT).unlink()
+    serving.flat_halfyear_2027h1_stop_path(j3.ROOT).write_text(json.dumps(stop))
+    with pytest.raises(Exception, match="STABLE_HALFYEAR_2027H1_STOP_INVALID"):
+        _flat(serving, "2027-03-01", now="2027-03-01T07:00")
+
+
+@pytest.mark.parametrize("effective, valid_until", [
+    ("2027-01-04", "2027-07-01"), ("2026-12-31", "2027-07-01"), ("2027-01-05", "2027-07-02"),
+    ("2027-01-05", "2027-01-05"),
+])
+def test_j3_activation_record_refuses(j3_root, effective, valid_until):
+    serving, _ = j3_root
+    with pytest.raises(Exception, match="J3_ACTIVATION_RECORD"):
+        _activate(serving, "flat", effective=effective, valid_until=valid_until)
+
+
+def test_j3_live_patch_restores_the_modules():
+    from horseracing_eval import stable_forecast as serving
+
+    with j3.live_patch():
+        assert hasattr(serving, "flat_halfyear_2027h1_activation")
+    assert j3.H25 not in serving.VERSIONED_MODELS
+
+
+@pytest.fixture
+def j3_ops(j3_root):
+    """The production commands against the temporary root (tree reported as applied; locks and release checks faked)."""
+    import contextlib
+
+    serving, root = j3_root
+    parents = {}
+
+    def installed(model, folder, now):
+        flat = model == j3.H25
+        parent = (serving.turf_clock_profile_activation if flat else serving.obstacle_collateral_activation)(
+            j3.ROOT, now=now)
+        parents[model] = parent
+        return {"release_sha": ("a" if flat else "b") * 64, "parent_release_sha": parent["release_sha"],
+                "base_release_sha": parent["base_release_sha"]}
+
+    with _patch.object(j3, "tree", lambda: "patched"), \
+         _patch.object(j3, "_activation_locks", contextlib.nullcontext), \
+         _patch.object(j3, "_verify_installed", installed):
+        yield serving, root
+
+
+def test_j3_activate_and_stop_commands(j3_ops):
+    serving, _ = j3_ops
+    value = j3.activate(j3.H25, "2027-01-05", now=_at("2027-01-04T12:00"))
+    assert value["effective_date"] == "2027-01-05" and value["valid_until"] == "2027-07-01"
+    j3.activate(j3.O9, "2027-01-05", now=_at("2027-01-04T12:00"))
+    assert _flat(serving, "2027-01-05") == j3.H25 and _obstacle(serving, "2027-01-05") == j3.O9
+    with pytest.raises(Exception, match="J3_ACTIVATION_EXISTS"):
+        j3.activate(j3.H25, "2027-01-06", now=_at("2027-01-04T12:00"))
+    j3.stop(j3.H25, "2027-02-01", now=_at("2027-01-31T12:00"))
+    assert _flat(serving, "2027-01-31", now="2027-02-01T07:00") == j3.H25
+    assert _flat(serving, "2027-02-01", now="2027-02-01T07:00") == serving.TURF_CLOCK_PROFILE_MODEL
+    assert _obstacle(serving, "2027-02-01", now="2027-02-01T07:00") == j3.O9
+    with pytest.raises(Exception, match="J3_STOP_PRECONDITION"):
+        j3.stop(j3.H25, "2027-02-02", now=_at("2027-02-01T12:00"))
+
+
+def test_j3_activate_refuses_today_and_outside_the_window(j3_ops):
+    for effective, now in (("2027-01-04", "2027-01-04T12:00"), ("2026-12-31", "2026-12-30T12:00"),
+                           ("2027-07-01", "2027-01-04T12:00")):
+        with pytest.raises(Exception, match="J3_ACTIVATION_RECORD|J3_PARENT_NOT_ROUTED"):
+            j3.activate(j3.H25, effective, now=_at(now))
+        assert not j3.serving.flat_halfyear_2027h1_activation_path(j3.ROOT).exists()
+
+
+def test_j3_runtime_pins_cover_the_imported_package_modules():
+    """In a fresh process: every module of this package that H25/O9 load is pinned with the patch."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    code = (
+        "import sys, scripts.stable_rollover221.h25_release, scripts.stable_rollover221.o9_release\n"
+        "print('\\n'.join(m.__file__ for n, m in list(sys.modules.items())"
+        " if n.startswith('scripts.stable_rollover221') and getattr(m, '__file__', None)))"
+    )
+    out = subprocess.run([sys.executable, "-c", code], cwd=j3.ROOT, capture_output=True, text=True, check=True)
+    loaded = {Path(line).resolve() for line in out.stdout.split()}
+    assert loaded and loaded <= set(j3.RUNTIME_PINS)

@@ -1,0 +1,296 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -43,7 +43,12 @@
+ OBSTACLE_SHIFT_MODEL = "jrdb-stable-pl-obstacle-idm-kyi-clock-form-support-shift65-v6"
+ OBSTACLE_COLLATERAL_MODEL = "jrdb-stable-pl-obstacle-collateral-flat20-v7"
+ OBSTACLE_HALFYEAR_MODEL = "jrdb-stable-pl-obstacle-halfyear-v8"
+-OBSTACLE_MODELS = {OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
++# 221 J3: the 2027 first-half releases (foundations refitted or extended for the half-year; parents v16 / v7).
++FLAT_HALFYEAR_2027H1_MODEL = "jrdb-stable-pl-flat-halfyear-2027h1-v25"
++OBSTACLE_HALFYEAR_2027H1_MODEL = "jrdb-stable-pl-obstacle-halfyear-2027h1-v9"
++HALFYEAR_2027H1_FROM = "2027-01-01"
++HALFYEAR_2027H1_UNTIL = "2027-07-01"
++OBSTACLE_MODELS = {OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL, OBSTACLE_HALFYEAR_2027H1_MODEL}
+ OBSTACLE_TRACK_CODE = 3
+ VERSIONED_MODELS = {
+     REFINED_MODEL, TURF_MODEL, SURFACE_MODEL, DISTANCE_MODEL, SEASON_MODEL, TURF_IDENTITY_MODEL,
+@@ -51,7 +56,7 @@
+     FLAT_RECENT_TEACHER_MODEL, TURF_MATCHUP_AMPLIFIED_MODEL, TURF_CONNECTION_MODEL,
+     TURF_CLOCK_PROFILE_MODEL, FLAT_ANNUAL_MODEL, FLAT_PEER_MODEL, FLAT_CONNECTION_MODEL,
+     FLAT_CONNECTION_HISTORY_MODEL, FLAT_UKC_AGE_MODEL, FLAT_TURN_SPECIALIST_MODEL,
+-    FLAT_EXPOSURE_SPECIALIST_MODEL,
++    FLAT_EXPOSURE_SPECIALIST_MODEL, FLAT_HALFYEAR_2027H1_MODEL,
+     *OBSTACLE_MODELS,
+ }
+ PROBABILITIES = ("win_probability", "top2_probability", "top3_probability")
+@@ -248,8 +253,111 @@
+ 
+ def obstacle_halfyear_activation_path(root: Path) -> Path:
+     return artifact_root(root) / "obstacle-halfyear-active.json"
++
++
++def flat_halfyear_2027h1_release_path(root: Path) -> Path:
++    return artifact_root(root) / "releases" / FLAT_HALFYEAR_2027H1_MODEL / "manifest.json"
++
++
++def flat_halfyear_2027h1_activation_path(root: Path) -> Path:
++    return artifact_root(root) / "flat-halfyear-2027h1-active.json"
++
++
++def flat_halfyear_2027h1_stop_path(root: Path) -> Path:
++    return artifact_root(root) / "flat-halfyear-2027h1-stop.json"
++
++
++def obstacle_halfyear_2027h1_release_path(root: Path) -> Path:
++    return artifact_root(root) / "releases" / OBSTACLE_HALFYEAR_2027H1_MODEL / "manifest.json"
++
++
++def obstacle_halfyear_2027h1_activation_path(root: Path) -> Path:
++    return artifact_root(root) / "obstacle-halfyear-2027h1-active.json"
++
++
++def obstacle_halfyear_2027h1_stop_path(root: Path) -> Path:
++    return artifact_root(root) / "obstacle-halfyear-2027h1-stop.json"
++
++
++def _halfyear_2027h1_activation(path, model, parent_field, *, now, track_code=None):
++    """A period-bounded activation inside [HALFYEAR_2027H1_FROM, HALFYEAR_2027H1_UNTIL)."""
++    value = _surface_activation(path, model, now=now)
++    if value is not None:
++        require(
++            set(value) == {
++                "model_version", "release_sha", "base_release_sha", parent_field,
++                "activated_at", "effective_date", "valid_until", "active_sha",
++                *(("track_code",) if track_code is not None else ()),
++            }
++            and (track_code is None or (type(value["track_code"]) is int and value["track_code"] == track_code))
++            and SHA.fullmatch(value[parent_field])
++            and HALFYEAR_2027H1_FROM <= value["effective_date"] < value["valid_until"] <= HALFYEAR_2027H1_UNTIL
++            and dt.date.fromisoformat(value["effective_date"]).isoformat() == value["effective_date"]
++            and dt.date.fromisoformat(value["valid_until"]).isoformat() == value["valid_until"],
++            "STABLE_HALFYEAR_2027H1_ACTIVE_INVALID",
++        )
++    return value
++
++
++def _halfyear_2027h1_stop(path, activation, *, now):
++    """A sealed stop from a given day on: the days before keep the release, the days from it go back to the parent."""
++    require(not any(p.is_symlink() for p in (path, *path.parents)), "STABLE_HALFYEAR_2027H1_STOP_PATH_INVALID")
++    try:
++        require(path.stat().st_size <= 4096, "STABLE_HALFYEAR_2027H1_STOP_INVALID")
++        value = json.loads(path.read_bytes())
++    except FileNotFoundError:
++        return None
++    at = _instant(value["stopped_at"])
++    require(
++        activation is not None
++        and set(value) == {"model_version", "release_sha", "stop_from", "stopped_at", "stop_sha"}
++        and value["model_version"] == activation["model_version"]
++        and value["release_sha"] == activation["release_sha"]
++        and value["stop_sha"] == digest({k: v for k, v in value.items() if k != "stop_sha"})
++        and at <= now
++        and dt.date.fromisoformat(value["stop_from"]).isoformat() == value["stop_from"]
++        and dt.date.fromisoformat(value["stop_from"]) >= at.astimezone(JST).date(),
++        "STABLE_HALFYEAR_2027H1_STOP_INVALID",
++    )
++    return value
+ 
+ 
++def _halfyear_2027h1_in_use(activation, stop, day):
++    if activation is None:
++        return False
++    until = dt.date.fromisoformat(activation["valid_until"])
++    if stop is not None:
++        until = min(until, dt.date.fromisoformat(stop["stop_from"]))
++    return dt.date.fromisoformat(activation["effective_date"]) <= day < until
++
++
++def flat_halfyear_2027h1_activation(root: Path, *, now):
++    return _halfyear_2027h1_activation(
++        flat_halfyear_2027h1_activation_path(root), FLAT_HALFYEAR_2027H1_MODEL,
++        "turf_clock_profile_release_sha", now=now,
++    )
++
++
++def obstacle_halfyear_2027h1_activation(root: Path, *, now):
++    return _halfyear_2027h1_activation(
++        obstacle_halfyear_2027h1_activation_path(root), OBSTACLE_HALFYEAR_2027H1_MODEL,
++        "obstacle_collateral_release_sha", now=now, track_code=OBSTACLE_TRACK_CODE,
++    )
++
++
++def flat_halfyear_2027h1_in_use(root: Path, day: dt.date, *, now):
++    """(activation, in use on day): in use from effective_date to the earlier of valid_until and a sealed stop."""
++    value = flat_halfyear_2027h1_activation(root, now=now)
++    stop = _halfyear_2027h1_stop(flat_halfyear_2027h1_stop_path(root), value, now=now)
++    return value, _halfyear_2027h1_in_use(value, stop, day)
++
++
++def obstacle_halfyear_2027h1_in_use(root: Path, day: dt.date, *, now):
++    value = obstacle_halfyear_2027h1_activation(root, now=now)
++    stop = _halfyear_2027h1_stop(obstacle_halfyear_2027h1_stop_path(root), value, now=now)
++    return value, _halfyear_2027h1_in_use(value, stop, day)
++
++
+ def obstacle_activation_path(root: Path) -> Path:
+     return artifact_root(root) / "obstacle-active.json"
+ 
+@@ -347,6 +455,7 @@
+     shift = obstacle_shift_activation(root, now=now)
+     collateral = obstacle_collateral_activation(root, now=now)
+     halfyear = obstacle_halfyear_activation(root, now=now)
++    halfyear_2027h1, use_2027h1 = obstacle_halfyear_2027h1_in_use(root, day, now=now)
+     use_base = active is not None and day >= dt.date.fromisoformat(active["effective_date"])
+     use_idm = idm is not None and day >= dt.date.fromisoformat(idm["effective_date"])
+     use_clock = clock is not None and day >= dt.date.fromisoformat(clock["effective_date"])
+@@ -382,6 +491,17 @@
+                 and collateral["base_release_sha"] == shift["base_release_sha"]
+                 and type(collateral.get("track_code")) is int and collateral["track_code"] == OBSTACLE_TRACK_CODE,
+                 "STABLE_OBSTACLE_COLLATERAL_PARENT_RELEASE_CHANGED")
++        if use_2027h1:
++            require(
++                halfyear_2027h1["obstacle_collateral_release_sha"] == collateral["release_sha"]
++                and halfyear_2027h1["base_release_sha"] == collateral["base_release_sha"],
++                "STABLE_OBSTACLE_HALFYEAR_2027H1_PARENT_RELEASE_CHANGED",
++            )
++            require(
++                halfyear is None or not dt.date.fromisoformat(halfyear["effective_date"]) <= day < dt.date.fromisoformat(halfyear["valid_until"]),
++                "STABLE_OBSTACLE_HALFYEAR_GENERATIONS_OVERLAP",
++            )
++            return halfyear_2027h1
+         if halfyear is not None and dt.date.fromisoformat(halfyear["effective_date"]) <= day < dt.date.fromisoformat(halfyear["valid_until"]):
+             require(
+                 halfyear["obstacle_collateral_release_sha"] == collateral["release_sha"]
+@@ -394,6 +514,7 @@
+         halfyear is None or not dt.date.fromisoformat(halfyear["effective_date"]) <= day < dt.date.fromisoformat(halfyear["valid_until"]),
+         "STABLE_OBSTACLE_HALFYEAR_PARENT_RELEASE_MISSING",
+     )
++    require(not use_2027h1, "STABLE_OBSTACLE_HALFYEAR_2027H1_PARENT_RELEASE_MISSING")
+     if use_shift:
+         return shift
+     if use_support:
+@@ -593,6 +714,7 @@
+     exposure_specialist = _surface_activation(
+         flat_exposure_specialist_activation_path(root), FLAT_EXPOSURE_SPECIALIST_MODEL, now=now,
+     )
++    halfyear_2027h1, use_halfyear_2027h1 = flat_halfyear_2027h1_in_use(root, day, now=now)
+     use_flat_annual = flat_annual is not None and (
+         dt.date.fromisoformat(flat_annual["effective_date"])
+         <= day
+@@ -726,7 +848,19 @@
+             and exposure_specialist["flat_turn_specialist_release_sha"] == turn_specialist["release_sha"]
+             and exposure_specialist["base_release_sha"] == turn_specialist["base_release_sha"],
+             "STABLE_FLAT_EXPOSURE_SPECIALIST_PARENT_RELEASE_CHANGED",
++        )
++    if use_halfyear_2027h1:
++        require(
++            use_turf_clock_profile
++            and halfyear_2027h1["turf_clock_profile_release_sha"] == turf_clock_profile["release_sha"]
++            and halfyear_2027h1["base_release_sha"] == turf_clock_profile["base_release_sha"],
++            "STABLE_FLAT_HALFYEAR_2027H1_PARENT_RELEASE_CHANGED",
+         )
++        require(
++            not (use_flat_annual or use_flat_peer or use_flat_connection or use_flat_connection_history
++                 or use_flat_ukc_age or use_turn_specialist or use_exposure_specialist),
++            "STABLE_FLAT_GENERATIONS_OVERLAP",
++        )
+     if use_identity:
+         require(
+             use_season
+@@ -761,6 +895,8 @@
+                 if use_recent_teacher:
+                     if use_turf_amplified:
+                         if use_turf_connection:
++                            if use_halfyear_2027h1:
++                                return halfyear_2027h1
+                             if use_exposure_specialist:
+                                 return exposure_specialist
+                             if use_turn_specialist:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -463,7 +463,7 @@
+         (serving.OBSTACLE_SHIFT_MODEL, serving.obstacle_shift_release_path),
+         (serving.OBSTACLE_COLLATERAL_MODEL, serving.obstacle_collateral_release_path),
+     )
+-    if version == serving.OBSTACLE_HALFYEAR_MODEL:
++    if version in (serving.OBSTACLE_HALFYEAR_MODEL, serving.OBSTACLE_HALFYEAR_2027H1_MODEL):
+         previous = serving.obstacle_collateral_activation(ROOT, now=now)
+         morning.require(
+             previous is not None
+@@ -471,8 +471,12 @@
+             and active["base_release_sha"] == previous["base_release_sha"],
+             "STABLE_OBSTACLE_HALFYEAR_PARENT_RELEASE_CHANGED",
+         )
++        # The parent v7 is written first, so a failure of the half-year release leaves v7 in place.
+         _publish_obstacle(day, rows, posts, declared, members, cutoff, now, clock, selected=previous)
+-        version_paths = {version: serving.obstacle_halfyear_release_path}
++        version_paths = {version: (
++            serving.obstacle_halfyear_release_path if version == serving.OBSTACLE_HALFYEAR_MODEL
++            else serving.obstacle_halfyear_2027h1_release_path
++        )}
+     else:
+         version_index = next(i for i, (item, _) in enumerate(rollout) if item == version)
+         version_paths = dict(rollout[:version_index + 1])
+@@ -510,7 +514,14 @@
+         return _write_obstacle_forecast(day, rows, values, proof, item, sha, fields, posts, declared,
+                                         cutoff, members, clock)
+ 
+-    if version == serving.OBSTACLE_HALFYEAR_MODEL:
++    if version == serving.OBSTACLE_HALFYEAR_2027H1_MODEL:
++        from scripts.stable_rollover221 import o9_release
++
++        values, proof = o9_release.predict(
++            ROOT, release, rows, day, cutoff,
++            directory=serving.obstacle_halfyear_2027h1_release_path(ROOT).parent,
++        )
++    elif version == serving.OBSTACLE_HALFYEAR_MODEL:
+         from . import stable_obstacle_halfyear_release
+ 
+         values, proof = stable_obstacle_halfyear_release.predict(ROOT, release, rows, day, cutoff)
+@@ -663,13 +674,33 @@
+ 
+ def _publish_flat(
+     day, rows, posts, declared, members, cutoff, now, clock, *,
+-    stage_refined, runs, selected_override=None, annual=None,
++    stage_refined, runs, selected_override=None, annual=None, annual_folder=None,
+ ):
+     base = serving.artifact_root(ROOT)
+     history_path = base / "release/manifest.json"
+     history_release = _sealed(history_path, "release_sha")
+     active = serving.active_release(ROOT, now=now)
+     selected = selected_override or serving.release_for(ROOT, day, now=now)
++    if selected and selected["model_version"] == serving.FLAT_HALFYEAR_2027H1_MODEL:
++        # 221 J3: the parent v16 is written first, so a failure of H25 leaves v16 in place.
++        from scripts.stable_rollover221 import h25_release
++
++        stock = serving.turf_clock_profile_activation(ROOT, now=now)
++        morning.require(
++            stock is not None
++            and selected["turf_clock_profile_release_sha"] == stock["release_sha"]
++            and selected["base_release_sha"] == stock["base_release_sha"],
++            "STABLE_FLAT_HALFYEAR_2027H1_PARENT_RELEASE_CHANGED",
++        )
++        arguments = (day, rows, posts, declared, members, cutoff, now, clock)
++        _publish_flat(*arguments, stage_refined=stage_refined, runs=runs, selected_override=stock)
++        record, folder = h25_release.load(
++            ROOT, selected, stock, folder=serving.flat_halfyear_2027h1_release_path(ROOT).parent,
++        )
++        return _publish_flat(
++            *arguments, stage_refined=stage_refined, runs=runs,
++            selected_override=stock, annual=record, annual_folder=folder,
++        )
+     if selected and selected["model_version"] in (
+         serving.FLAT_ANNUAL_MODEL, serving.FLAT_PEER_MODEL, serving.FLAT_CONNECTION_MODEL,
+         serving.FLAT_CONNECTION_HISTORY_MODEL, serving.FLAT_UKC_AGE_MODEL,
+@@ -870,6 +901,11 @@
+             from . import stable_flat_connection_release as foundation
+         elif annual["model"] == serving.FLAT_PEER_MODEL:
+             from . import stable_flat_peer_release as foundation
++        elif annual["model"] == serving.FLAT_HALFYEAR_2027H1_MODEL:
++            from scripts.stable_rollover221 import h25_release as foundation
++
++            morning.require(annual_folder is not None, "STABLE_FLAT_HALFYEAR_2027H1_FOLDER_MISSING")
++            extra["folder"] = annual_folder
+         else:
+             from . import stable_flat_annual_release as foundation
+ 
