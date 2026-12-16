@@ -347,3 +347,45 @@ def test_turf_extension_refuses_other_evidence(tmp_path):
     (folder / ext.EVIDENCE_FILE).write_text(json.dumps(c.seal({"schema": ext.EVIDENCE_SCHEMA}, "report_sha")))
     with pytest.raises(Exception, match="TURF221_EXTENSION_EVIDENCE"):
         ext.verify_extension(folder)
+
+
+def test_dirt_fit_refuses_learn_rows_beyond_the_teacher():
+    from scripts.stable_rollover221 import dirt_fit
+
+    january = {"calibration_from": "2026-01-01"}
+    document = {"flat_result_teacher": {"teacher_covered_through": "2026-11-01"}}
+    assert dirt_fit.check_teacher_range(document, january)["last_learn_day"] == "2025-12-31"
+    assert dirt_fit.check_teacher_range(document, {"calibration_from": "2026-11-02"})
+    with pytest.raises(Exception, match="DIRT221_TEACHER_DOES_NOT_COVER_LEARN_ROWS"):
+        dirt_fit.check_teacher_range(document, {"calibration_from": "2026-11-03"})
+    with pytest.raises(Exception, match="DIRT221_TEACHER_RANGE_UNKNOWN"):
+        dirt_fit.check_teacher_range({}, january)
+
+
+def _teacher_packet(tmp_path, matched, clock, incident):
+    from scripts.jrdb_morning184 import common as c
+    from scripts.stable_rollover221 import packet as packets
+
+    keys = pd.DataFrame({"race_date": ["2020-01-05", "2020-01-05"], "race_id": ["r", "r"],
+                         "horse_id": ["a", "b"], "horse_number": pd.array([1, 2], dtype="Int64")})
+    keys.to_parquet(tmp_path / "flat.parquet")
+    keys.assign(finish_time=clock, abnormal_code=incident, form_matched=matched).to_parquet(tmp_path / "teacher.parquet")
+    doc = c.seal({
+        "families": {"flat": {"path": "flat.parquet", "sha256": c.file_sha(tmp_path / "flat.parquet")}},
+        "flat_result_teacher": {"source": "JRDB", "fields": packets.TEACHER_FIELDS, "path": "teacher.parquet",
+                                "sha256": c.file_sha(tmp_path / "teacher.parquet")},
+    }, "projection_sha")
+    (tmp_path / "inputs.json").write_text(json.dumps(doc))
+    return tmp_path / "inputs.json"
+
+
+@pytest.mark.parametrize("matched,clock,incident,code", [
+    ([True, False], [80.0, 81.0], [0.0, 0.0], "DIRT221_TEACHER_SOURCE_OMISSION"),
+    ([True, True], [80.0, np.nan], [0.0, 0.0], "DIRT221_TEACHER_UNEXPLAINED_NULL_CLOCK"),
+])
+def test_dirt_teacher_check_refuses_omissions_and_unexplained_nulls(tmp_path, matched, clock, incident, code):
+    from scripts.stable_rollover221 import dirt_fit
+
+    path = _teacher_packet(tmp_path, matched, clock, incident)
+    with pytest.raises(Exception, match=code):
+        dirt_fit.teacher_check(path, {"calibration_from": "2026-01-01"}, {})

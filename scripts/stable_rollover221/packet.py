@@ -7,6 +7,9 @@
   列は両方にある列だけ(学習が読む列が欠けていれば、照合の学習が止まって分かる)、
   型は base に合わせ、値が 1 ビットでも変わる型変換は止める。
   公式カレンダーは検証済みの 2026-11-01〜12-31 版。
+- assemble はダートの土台の学習が使う教師 `flat_result_teacher`(走破時計・異常区分。学習の行だけで使う結果)も書く。
+  元は束を使わない経路(`stable_dirt_finish_margin_study._join_teacher`)と同じ release の form.parquet で、
+  平地の行の鍵に左から付ける(form の終わりより後の行は空)。`teacher_covered_through` に form の終わりを残す。
 - parity: 束で 2026-07-01 起点の学習を回し、本番の 2026-07 版のモデル(平地・障害)とビット一致を確かめる。
   2026 年 6 月の検証済みカレンダーは無いので、この照合だけカレンダーの確認を束の行の日付に差し替える
   (照合用。本番の学習の確認は弱めない)。
@@ -37,6 +40,9 @@ flat = production.flat
 ROOT = production.ROOT
 KEYS = flat.KEYS
 NEW = {"flat": "flat-rows.parquet", "obstacle": "obstacle-rows.parquet"}
+TEACHER_FILE = "flat-result-teacher.parquet"
+TEACHER_FIELDS = ["finish_time", "abnormal_code"]
+TEACHER_MATCHED = "form_matched"  # the key was found in the form (an empty clock then means abnormal code 3)
 OBSTACLE_V8 = ROOT / "artifacts/source-exclusive180/stable-forecast/releases/jrdb-stable-pl-obstacle-halfyear-v8/manifest.json"
 
 
@@ -177,6 +183,8 @@ def assemble(base_dir, flat_dir, obstacle_dir, output):
         }
         for p in (folder / "report.json", new_path, old_path):
             upstream.append({"path": str(p), "sha256": file_sha(p)})
+    teacher_path, teacher_detail = _teacher(store, pins)
+    upstream.append({"path": teacher_detail["form"]["path"], "sha256": teacher_detail["form"]["sha256"]})
     calendar, sha = flat_rows.CALENDAR
     packet = c.seal(
         {
@@ -186,12 +194,47 @@ def assemble(base_dir, flat_dir, obstacle_dir, output):
             "families": families,
             "upstream": upstream,
             "official_calendar": {"path": str(calendar), "sha256": sha},
-            "assembly": details,
+            "flat_result_teacher": {
+                "source": "JRDB",
+                "fields": TEACHER_FIELDS,
+                "path": teacher_path.name,
+                "sha256": file_sha(teacher_path),
+                "teacher_covered_through": teacher_detail["covered_through"],
+            },
+            "assembly": {**details, "flat_result_teacher": teacher_detail},
             "code": _code(),
         },
         "projection_sha",
     )
     return store.write_json("inputs.json", packet)
+
+
+def _teacher(store, pins):
+    """Training-only outcomes for every flat row of the packet, from the release form (as `_join_teacher`)."""
+    from scripts.jrdb_archive200 import stable_recent_card_backfill as backfill
+
+    proof = flat.production._doc(backfill.RELEASE, "release_sha", pins)
+    form_path = flat._checked_file(backfill.RELEASE.with_name("form.parquet"), proof["files"]["form.parquet"], pins)
+    form = pd.read_parquet(form_path, columns=[*KEYS, *TEACHER_FIELDS])
+    rows = pd.read_parquet(store.path("flat.parquet"), columns=KEYS)
+    tape = rows.merge(form, on=KEYS, how="left", validate="one_to_one", indicator=True)
+    pd.testing.assert_frame_equal(rows, tape[KEYS], check_dtype=False)
+    tape[KEYS] = rows[KEYS]  # the packet rows' key dtypes, not the form's
+    tape[TEACHER_MATCHED] = tape.pop("_merge").eq("both")
+    path = store.write_parquet(TEACHER_FILE, tape)
+    covered = form.race_date.max()
+    inside = tape.race_date.le(covered)
+    unexplained = tape.loc[inside & tape[TEACHER_MATCHED] & tape.finish_time.isna(), "abnormal_code"].ne(3)
+    return path, {
+        "form": {"path": str(form_path), "sha256": proof["files"]["form.parquet"]},
+        "covered_through": covered,
+        "rows": len(tape),
+        "rows_after_form": int((~inside).sum()),
+        "missing_finish_time_inside_form": int(tape.loc[inside, "finish_time"].isna().sum()),
+        "keys_not_in_form_inside_form_range": int((inside & ~tape[TEACHER_MATCHED]).sum()),
+        "null_clocks_not_abnormal_3": int(unexplained.sum()),
+        "dtypes": {k: str(v) for k, v in tape[TEACHER_FIELDS].dtypes.items()},
+    }
 
 
 def _row_calendar(packet_path):
