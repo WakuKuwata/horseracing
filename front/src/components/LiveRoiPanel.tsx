@@ -1,4 +1,11 @@
-import { useLimitedRace, type CurrentReason, type LimitedHorse, type LiveRoiBand } from "../api/limited";
+import {
+  useLimitedRace,
+  type CurrentReason,
+  type LimitedHorse,
+  type LiveRoiBand,
+  type PlaceHorse,
+  type PlaceReason,
+} from "../api/limited";
 import { formatPct, formatPostTime, PLACEHOLDER } from "../lib/format";
 import { formatEv, isStale, REASON_LABEL, reasonDetail, todayJst } from "../lib/limitedReason";
 
@@ -14,6 +21,12 @@ const CURRENT_REASON: Record<CurrentReason, string> = {
   field_changed: "取消・除外などで出走馬が変わったため、今のオッズでは計算していません。下の値は変わる前の出走馬でのものです。",
   odds_missing: "今のオッズがそろっていないため、判断に使ったオッズでの値だけを出しています。",
   no_newer_odds: "判断より新しいオッズがまだないため、判断に使ったオッズでの値だけを出しています。",
+};
+
+const PLACE_REASON: Record<PlaceReason, string> = {
+  tyb_unavailable: "判断に使った JRDB の直前情報のファイルを読めないため、複勝は出していません。",
+  tyb_mismatch: "判断に使った JRDB の直前情報のファイルが判断の記録と合わないため、複勝は出していません。",
+  place_odds_missing: "判断のときの複勝オッズがそろっていないため、複勝は出していません。",
 };
 
 type Entry = { horse_number?: number | null; horse_name?: string | null; entry_status?: string | null };
@@ -76,10 +89,51 @@ function HorseTable({ horses, recorded, entries, testId }: {
   );
 }
 
-function BandTable({ bands }: { bands: LiveRoiBand[] }) {
+function PlaceTable({ horses, entries }: { horses: PlaceHorse[]; entries: Entry[] }) {
+  const entry = new Map(entries.map((e) => [e.horse_number, e]));
   return (
     <div className="table-scroll">
-      <table className="live-roi-table" data-testid="live-roi-bands">
+      <table className="live-roi-table">
+        <thead>
+          <tr>
+            <th>馬</th>
+            <th>複勝オッズ(下限)</th>
+            <th>期待値</th>
+            <th>過去の回収率</th>
+            <th>3 着内の確率</th>
+          </tr>
+        </thead>
+        <tbody>
+          {horses.map((h) => {
+            const e = entry.get(h.horse_number);
+            return (
+              <tr key={h.horse_number} data-testid="live-roi-place">
+                <td>
+                  {h.horse_number} {e?.horse_name ?? PLACEHOLDER}
+                  {e && e.entry_status !== "started" && <small>取消・除外</small>}
+                </td>
+                <td>{h.place_odds_low.toFixed(1)}</td>
+                <td>{formatEv(h.ev)}</td>
+                <td>
+                  <strong>{whole(h.past_roi)}</strong>
+                  <small>
+                    下限 {whole(h.past_roi_lower95)}・2019 年〜 {whole(h.past_roi_since_2019)}
+                  </small>
+                </td>
+                <td>{formatPct(h.place_p)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function BandTable({ bands, testId }: { bands: LiveRoiBand[]; testId: string }) {
+  return (
+    <div className="table-scroll">
+      <table className="live-roi-table" data-testid={testId}>
         <thead>
           <tr>
             <th>期待値</th><th>回収率</th><th>下限(95%)</th><th>2019 年以降</th>
@@ -161,8 +215,30 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
           )}
           <details>
             <summary>期待値ごとの過去の回収率(2003 年〜2026 年 11 月・単勝を 100 円ずつ)</summary>
-            <BandTable bands={data.bands} />
+            <BandTable bands={data.bands} testId="live-roi-bands" />
           </details>
+        </>
+      )}
+      {/* 複勝の欄の無い古い API の応答では、複勝の節ごと出さない */}
+      {data?.status === "available" && !stale && data.place && data.place_bands && (
+        <>
+          <h3>複勝(期待値 1.2 以上だけ・{formatPostTime(data.odds_at)} の判断のときの値)</h3>
+          {data.place_reason ? (
+            <p className="note" data-testid="live-roi-place-unavailable">{PLACE_REASON[data.place_reason]}</p>
+          ) : data.place.length === 0 ? (
+            <p data-testid="live-roi-place-none">このレースに、複勝の期待値が 1.2 以上の馬はいません。</p>
+          ) : (
+            <PlaceTable horses={data.place} entries={entries} />
+          )}
+          <details>
+            <summary>複勝の期待値ごとの過去の回収率(2003 年〜2026 年 11 月・複勝を 100 円ずつ)</summary>
+            <BandTable bands={data.place_bands} testId="live-roi-place-bands" />
+          </details>
+          <div data-testid="live-roi-place-notes">
+            {(data.place_notes ?? []).map((n) => (
+              <p className="note" key={n}>{n}</p>
+            ))}
+          </div>
         </>
       )}
       {data && (

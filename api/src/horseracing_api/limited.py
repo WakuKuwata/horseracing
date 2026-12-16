@@ -24,7 +24,7 @@ from horseracing_eval.independent_heads import repository_root
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
-from . import live_roi, queries
+from . import live_roi, live_roi_place, queries
 from .deps import get_session
 
 ROOT_DIR = repository_root() / "artifacts" / "roi_loop" / "limited"
@@ -90,6 +90,9 @@ class LimitedDecision(BaseModel):
     candidates: list[LimitedCandidate]
     #: 222: 候補ではないが、過去の回収率が 90% 以上の帯(期待値 0.9 以上)に入る馬
     near: list[LimitedCandidate]
+    #: 222 §11: 複勝の期待値 1.2 以上の馬(判断時の値)。使えないときは空と理由
+    place: list[live_roi_place.PlaceHorse] = []
+    place_reason: live_roi_place.PlaceReason | None = None
 
 
 class LimitedRecord(BaseModel):
@@ -168,6 +171,7 @@ def _decisions(
         # 掲載規則(期待値 > 1.0)に合わない行は信用しない
         if any(c.ev <= 1.0 for c in cands) or len(cands) != len(cset):
             raise ValueError("candidate_rule_violated")
+        place, place_reason = live_roi_place.place_reference(r)
         out.append(
             (
                 LimitedDecision(
@@ -181,6 +185,8 @@ def _decisions(
                         c for c in field
                         if c.horse_number not in cset and live_roi.band_for(c.ev).reference
                     ],
+                    place=place,
+                    place_reason=place_reason,
                 ),
                 r,
             )
@@ -269,6 +275,11 @@ class LimitedRaceResponse(BaseModel):
     current_at: dt.datetime | None = None
     current: list[LimitedHorse] = []
     current_reason: CurrentReason | None = None
+    #: 222 §11: 複勝の期待値 1.2 以上の馬(判断時の値だけ・今のオッズでは計算し直さない)
+    place: list[live_roi_place.PlaceHorse] = []
+    place_reason: live_roi_place.PlaceReason | None = None
+    place_notes: list[str] = live_roi_place.NOTES
+    place_bands: list[live_roi.Band] = live_roi_place.TABLE.bands
 
 
 def _horse(horse_number: int, odds: float, p: float, ev: float) -> LimitedHorse:
@@ -333,6 +344,8 @@ def read_limited_race(
         current_at=current.observed_at if reason is None else None,
         current=recomputed,
         current_reason=reason,
+        place=decided.place,
+        place_reason=decided.place_reason,
         **base,
     )
 

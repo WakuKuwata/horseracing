@@ -27,7 +27,23 @@ export type LimitedDecision = {
   candidates: LimitedCandidate[];
   /** 候補ではないが、過去の回収率が 90% 以上の帯に入る馬(期待値 0.9 以上) */
   near: LimitedCandidate[];
+  /** 複勝の期待値 1.2 以上の馬(222 §11・判断のときの値)。使えないときは空で、理由が入る */
+  place?: PlaceHorse[];
+  place_reason?: PlaceReason | null;
 };
+/** 複勝の期待値 1.2 以上の馬(specs/222 §11)。値と帯は API が持つ */
+export type PlaceHorse = {
+  horse_number: number;
+  /** 判断のときの複勝オッズ(払戻の下限) */
+  place_odds_low: number;
+  /** 3 着内(7 頭以下は 2 着内)に入る確率 */
+  place_p: number;
+  ev: number;
+  past_roi: number;
+  past_roi_lower95: number;
+  past_roi_since_2019: number;
+};
+export type PlaceReason = "tyb_unavailable" | "tyb_mismatch" | "place_odds_missing";
 export type LimitedRecord = {
   since: string;
   bets: number;
@@ -106,6 +122,11 @@ export type LimitedRaceResponse = {
   /** 今のオッズで計算し直した値。使えないときは空で、理由が入る */
   current: LimitedHorse[];
   current_reason: CurrentReason | null;
+  /** 複勝の期待値 1.2 以上の馬(判断のときの値だけ・今のオッズでは計算し直さない) */
+  place?: PlaceHorse[];
+  place_reason?: PlaceReason | null;
+  place_notes?: string[];
+  place_bands?: LiveRoiBand[];
 };
 
 /** 1 レースの全頭の期待値と、その帯の過去の回収率(specs/222)。 */

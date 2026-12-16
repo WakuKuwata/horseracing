@@ -27,7 +27,14 @@ const base: LimitedRaceResponse = {
   post_at: "2026-12-19T15:25:00+09:00", decided_at: "2026-12-19T15:14:00+09:00",
   odds_at: "2026-12-19T15:13:10+09:00", horses: recorded,
   current_at: null, current: [], current_reason: "no_newer_odds",
+  place: [], place_reason: null,
+  place_notes: ["複勝は、期待値 1.2 以上の馬だけを出しています。", "判断時の複勝オッズは払戻の下限です。"],
+  place_bands: [
+    { lower: 0.9, upper: 1.0, bets: 61276, hit_rate: 0.3, roi: 0.8882, roi_lower95: 0.879, roi_since_2019: 0.8699, roi_at_final_odds: 0.917, reference: false },
+    { lower: 1.2, upper: null, bets: 8915, hit_rate: 0.3015, roi: 0.9407, roi_lower95: 0.905, roi_since_2019: 0.9784, roi_at_final_odds: 1.055, reference: true },
+  ],
 };
+const placeHorse = { horse_number: 3, place_odds_low: 3.4, place_p: 0.373, ev: 1.268, past_roi: 0.9407, past_roi_lower95: 0.905, past_roi_since_2019: 0.9784 };
 const entries = [
   { horse_number: 1, horse_name: "イチ", entry_status: "started" },
   { horse_number: 2, horse_name: "ニ", entry_status: "started" },
@@ -61,6 +68,42 @@ describe("LiveRoiPanel", () => {
     expect(screen.queryByRole("link")).toBeNull();
     expect(container.textContent ?? "").not.toMatch(EXPECTED_RETURN_SCOPE);
     expect(container.querySelector(PROFIT_COLOUR_SELECTOR)).toBeNull();
+  });
+
+  it("複勝は期待値 1.2 以上の馬だけを、判断のときの値で出す", async () => {
+    const { container } = show({ ...base, place: [placeHorse] });
+    const rows = await screen.findAllByTestId("live-roi-place");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent("3 サン3.41.26");
+    expect(rows[0]).toHaveTextContent("94%下限 91%・2019 年〜 98%");
+    expect(rows[0]).toHaveTextContent("37.3%");
+    expect(screen.getByRole("heading", { name: "複勝(期待値 1.2 以上だけ・15:13 の判断のときの値)" })).toBeInTheDocument();
+    expect(screen.getByTestId("live-roi-place-bands")).toHaveTextContent("1.2 以上過去 90% 以上94.1%90.5%97.8%");
+    expect(screen.getByTestId("live-roi-place-notes")).toHaveTextContent("払戻の下限");
+    expect(container.querySelector(PROFIT_COLOUR_SELECTOR)).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("複勝の該当が無いとき・読めないときは、そう書く", async () => {
+    show(base);
+    expect(await screen.findByTestId("live-roi-place-none")).toHaveTextContent("1.2 以上の馬はいません");
+    expect(screen.queryByTestId("live-roi-place")).toBeNull();
+  });
+
+  it("複勝を読めないときは理由を書き、単勝はそのまま出す", async () => {
+    show({ ...base, place_reason: "tyb_mismatch" });
+    expect(await screen.findByTestId("live-roi-place-unavailable")).toHaveTextContent("判断の記録と合わない");
+    expect(screen.getAllByTestId("live-roi-horse")).toHaveLength(2);
+    expect(screen.queryByTestId("live-roi-place")).toBeNull();
+  });
+
+  it("複勝の欄の無い古い API の応答では、複勝の節を出さず単勝はそのまま出す", async () => {
+    const old: Partial<LimitedRaceResponse> = { ...base };
+    for (const k of ["place", "place_reason", "place_notes", "place_bands"] as const) delete old[k];
+    show(old);
+    expect(await screen.findAllByTestId("live-roi-horse")).toHaveLength(2);
+    expect(screen.queryByRole("heading", { name: /複勝/ })).toBeNull();
+    expect(screen.queryByTestId("live-roi-place-notes")).toBeNull();
   });
 
   it("今のオッズがあれば計算し直した値で並べ、判断のときの値を添える", async () => {

@@ -56,10 +56,10 @@ TABLE = Table.model_validate(
 )
 
 
-def band_for(ev: float) -> Band:
+def band_for(ev: float, table: Table = TABLE) -> Band:
     if not (math.isfinite(ev) and ev >= 0):
         raise ValueError("ev_out_of_range")
-    return next(b for b in reversed(TABLE.bands) if ev >= b.lower)
+    return next(b for b in reversed(table.bands) if ev >= b.lower)
 
 
 def ev_at_odds(ev: Sequence[float], odds: Sequence[float]) -> list[float]:

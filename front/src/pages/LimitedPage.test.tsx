@@ -26,6 +26,8 @@ const base: LimitedDecisionsResponse = {
       field: 16,
       candidates: [{ horse_number: 7, odds: 12.3, p: 0.095, ev: 1.17, past_roi: 1.1412, past_roi_since_2019: 1.0364, volatile: false }],
       near: [{ horse_number: 3, odds: 35.1, p: 0.0268, ev: 0.94, past_roi: 0.9432, past_roi_since_2019: 0.9466, volatile: true }],
+      place: [{ horse_number: 5, place_odds_low: 3.4, place_p: 0.373, ev: 1.268, past_roi: 0.9407, past_roi_lower95: 0.905, past_roi_since_2019: 0.9784 }],
+      place_reason: null,
     },
   ],
   record: {
@@ -47,10 +49,23 @@ describe("LimitedPage", () => {
     expect(screen.getByTestId("limited-near")).toHaveTextContent("過去の回収率 94%・30 倍以上で振れが大きい");
     expect(screen.getByTestId("limited-candidate")).not.toHaveTextContent("振れが大きい");
     expect(screen.getByTestId("limited-past-roi-note")).toHaveTextContent("大きく振れます");
+    // 複勝の期待値 1.2 以上は別の列
+    expect(screen.getByTestId("limited-place")).toHaveTextContent("5 番 複勝 3.4 倍(下限)・期待値 1.26・過去の回収率 94%");
+    expect(screen.getByTestId("limited-past-roi-note")).toHaveTextContent("複勝は期待値 1.2 以上の帯だけ");
     expect(screen.getByTestId("limited-notes")).toHaveTextContent("保証するものではありません");
     expect(screen.getByTestId("limited-record")).toHaveTextContent("判断には使いません");
     expect(screen.queryByRole("button", { name: /購入|買/ })).toBeNull();
     expect(screen.getByTestId("limited-page").textContent ?? "").not.toMatch(EXPECTED_RETURN_SCOPE);
+  });
+
+  it("複勝の欄の無い古い API の応答でも落ちない", async () => {
+    const old = { ...base.decisions[0]! };
+    delete old.place;
+    delete old.place_reason;
+    serve({ ...base, decisions: [old] });
+    renderWithProviders(<LimitedPage />);
+    expect(await screen.findByTestId("limited-candidate")).toHaveTextContent("7 番 12.3 倍");
+    expect(screen.queryByTestId("limited-place")).toBeNull();
   });
 
   it("停止中は理由と注記だけを出し、候補は出さない", async () => {

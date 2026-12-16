@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useLimitedDecisions, type LimitedCandidate, type LimitedDecision, type LimitedRecord } from "../api/limited";
+import { PLACEHOLDER } from "../lib/format";
 import { formatEv, isStale, REASON_LABEL, reasonDetail } from "../lib/limitedReason";
 
 /**
@@ -57,6 +58,22 @@ function Horses({ horses, testId }: { horses: LimitedCandidate[]; testId: string
   );
 }
 
+function PlaceHorses({ d }: { d: LimitedDecision }) {
+  if (!d.place) return <>{PLACEHOLDER}</>;
+  if (d.place_reason) return <>読めません</>;
+  if (d.place.length === 0) return <>該当なし</>;
+  return (
+    <>
+      {d.place.map((h) => (
+        <span key={h.horse_number} className="badge badge--history" data-testid="limited-place">
+          {h.horse_number} 番 複勝 {h.place_odds_low.toFixed(1)} 倍(下限)・期待値 {formatEv(h.ev)}・過去の回収率{" "}
+          {Math.round(h.past_roi * 100)}%
+        </span>
+      ))}
+    </>
+  );
+}
+
 function DecisionRow({ d }: { d: LimitedDecision }) {
   return (
     <tr data-testid="limited-row">
@@ -72,6 +89,9 @@ function DecisionRow({ d }: { d: LimitedDecision }) {
       </td>
       <td>
         <Horses horses={d.near} testId="limited-near" />
+      </td>
+      <td>
+        <PlaceHorses d={d} />
       </td>
     </tr>
   );
@@ -109,6 +129,7 @@ export function LimitedPage() {
             <p className="note" data-testid="limited-past-roi-note">
               「同じ帯の過去の回収率」は、期待値が近い多くの馬を 2003 年から 2026 年 11 月まで 100 円ずつ買った場合の平均です。
               1 レースごとの結果は大きく振れます。全頭の値はレースのページにあります。
+              複勝は期待値 1.2 以上の帯だけが過去 90% 以上でした(判断のときの複勝オッズは払戻の下限で、締切までに大きく動きます)。
             </p>
             <div className="table-scroll">
               <table>
@@ -119,6 +140,7 @@ export function LimitedPage() {
                     <th>判断に使ったオッズ</th>
                     <th>期待値 1 を超えた馬</th>
                     <th>期待値 0.9〜1 の馬(過去に 90% 以上戻った帯)</th>
+                    <th>複勝の期待値 1.2 以上の馬</th>
                   </tr>
                 </thead>
                 <tbody>
