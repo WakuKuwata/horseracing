@@ -1,0 +1,89 @@
+{
+ "checked_at": "2026-12-15",
+ "what": "timed-v1 2027 年の束の予行(12-06 までのデータ・別の場所 artifacts/roi_loop/timed-v1/dry2027)",
+ "raw_end": "2026-12-06",
+ "table_build": "limited raw_union → table → pedigree → parity_prev(missing なし・2025 年までの 4 表一致)",
+ "T1_old_period_until_2026_11_08": {
+  "horses.parquet": true,
+  "S_1999.parquet": true,
+  "B_1999.parquet": true,
+  "base_1999.parquet": true
+ },
+ "T2_codes": {
+  "track_type": {
+   "ダ": 0,
+   "芝": 1,
+   "障": 2
+  },
+  "sex": {
+   "<NA>": -1,
+   "セ": 0,
+   "牝": 1,
+   "牡": 2
+  }
+ },
+ "T3": {
+  "table_rows": 3828,
+  "db_started": 3828,
+  "started_not_in_table": 0,
+  "table_not_started": 0,
+  "days": 10
+ },
+ "E1_f_2026_rows_bit_equal": 41018,
+ "E1_new_rows": 3828,
+ "E2_ok": true,
+ "E3_rows": 1170092,
+ "E3_ok": true,
+ "E4": {
+  "rows": 3828,
+  "missing_in_db": 0,
+  "win_mismatch": 0,
+  "pay_mismatch": 0,
+  "dead_heat_races": 0,
+  "ok": true
+ },
+ "E5_ok": true,
+ "F1_frozen_2026_models_byte_equal": {
+  "1": true,
+  "2": true,
+  "3": true,
+  "4": true,
+  "5": true
+ },
+ "F2_seed1_twice_equal": true,
+ "Y_best_iteration": {
+  "1": 627,
+  "2": 517,
+  "3": 514,
+  "4": 532,
+  "5": 603
+ },
+ "Y_rows": {
+  "train": 1307606,
+  "valid": 44846
+ },
+ "C1_frozen_2026_coef_rhat_equal": true,
+ "R1_ok": true,
+ "R2_2026_rule_reselected": true,
+ "rule_preview_2027_not_for_adoption": {
+  "thr": 0.9,
+  "cap": 20,
+  "payout_adjust": true,
+  "per_race": "top1"
+ },
+ "boundary_3_6_3": {
+  "2026-12-06 cut 11-21/11-09 vs 01-01": "467 頭・115 列すべて一致",
+  "2026-11-15 cut 11-01 vs 01-01": "505 頭・115 列すべて一致"
+ },
+ "minutes": {
+  "table": "約 10",
+  "f_5_seeds_with_F1_F2": 7.2,
+  "check_ext_coef_rule_manifest": "各 1 分以内"
+ },
+ "manifest_sha256": "e7847fd60fa16551eee331c3dcc70ec06393c899934db8d143ab4a088e95bd48",
+ "not_yet": [
+  "§3.6 (2) 原入力からの golden の日を run.py の新しい読み込みで照合",
+  "§3.6 (4) 前日の束の経路(run.py のパッチの後)",
+  "登録の予行(register_year)"
+ ]
+}
