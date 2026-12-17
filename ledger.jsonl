@@ -37,3 +37,4 @@
 {"date": "2026-12-16", "kind": "r8_dev_prereg", "prereg_sha256": "b4d363df16e2d34cb6b4b8976169c5017dba070fe5714509a9f0a6ef354b6cd1"}
 {"date": "2026-12-16", "kind": "r8_dev_result", "pass": false, "result_sha256": "6ea7064bf8df7dc3f7e2031c9a4d05debc95ac8dbe561c68725cfe7015a7c5e8"}
 {"date": "2026-12-17", "kind": "place_timed_dev_prereg", "prereg_sha256": "6d916ae1b7c13aef83042cc7adcfd13a4ea0c16f60c4fdde13426451a7f6087e"}
+{"addendum_sha256": "592d96698076a081f336e1aceef818b490b5ac2f83eb5bf1e9eb805769af956c", "date": "2026-12-17", "kind": "place_timed_dev_addendum_1"}
