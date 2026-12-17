@@ -1,0 +1,2555 @@
+{
+ "schema": "validation-ledger-v1",
+ "entries": [
+  {
+   "id": "pre-campaign-dirt-2018",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "stable research before the 12-05 campaign that scored 2018 (dirt)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2019-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-dirt-2019",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2019 (dirt)",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2020-01-01"
+    }
+   ],
+   "comparisons": 10,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-dirt-2020",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2020 (dirt)",
+   "periods": [
+    {
+     "from": "2020-01-01",
+     "until": "2021-01-01"
+    }
+   ],
+   "comparisons": 16,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-dirt-2021",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2021 (dirt)",
+   "periods": [
+    {
+     "from": "2021-01-01",
+     "until": "2022-01-01"
+    }
+   ],
+   "comparisons": 24,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-dirt-2022",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2022 (dirt)",
+   "periods": [
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01"
+    }
+   ],
+   "comparisons": 36,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-dirt-2023",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2023 (dirt)",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01"
+    }
+   ],
+   "comparisons": 72,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-dirt-2024",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2024 (dirt)",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2025-01-01"
+    }
+   ],
+   "comparisons": 134,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-dirt-2025",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2025 (dirt)",
+   "periods": [
+    {
+     "from": "2025-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 167,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-dirt-2026",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2026 (dirt)",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-12-01"
+    }
+   ],
+   "comparisons": 168,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2015",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "confirmation",
+   "question": "stable research before the 12-05 campaign that scored 2015 (obstacle)",
+   "periods": [
+    {
+     "from": "2015-01-01",
+     "until": "2016-01-01"
+    }
+   ],
+   "comparisons": 31,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2016",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "confirmation",
+   "question": "stable research before the 12-05 campaign that scored 2016 (obstacle)",
+   "periods": [
+    {
+     "from": "2016-01-01",
+     "until": "2017-01-01"
+    }
+   ],
+   "comparisons": 31,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2017",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "confirmation",
+   "question": "stable research before the 12-05 campaign that scored 2017 (obstacle)",
+   "periods": [
+    {
+     "from": "2017-01-01",
+     "until": "2018-01-01"
+    }
+   ],
+   "comparisons": 31,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2018",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2018 (obstacle)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2019-01-01"
+    }
+   ],
+   "comparisons": 12,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2019",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2019 (obstacle)",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2020-01-01"
+    }
+   ],
+   "comparisons": 19,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2020",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2020 (obstacle)",
+   "periods": [
+    {
+     "from": "2020-01-01",
+     "until": "2021-01-01"
+    }
+   ],
+   "comparisons": 19,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2021",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2021 (obstacle)",
+   "periods": [
+    {
+     "from": "2021-01-01",
+     "until": "2022-01-01"
+    }
+   ],
+   "comparisons": 24,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2022",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2022 (obstacle)",
+   "periods": [
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01"
+    }
+   ],
+   "comparisons": 24,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2023",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2023 (obstacle)",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01"
+    }
+   ],
+   "comparisons": 40,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2024",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2024 (obstacle)",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2025-01-01"
+    }
+   ],
+   "comparisons": 86,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2025",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2025 (obstacle)",
+   "periods": [
+    {
+     "from": "2025-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 90,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-obstacle-2026",
+   "recorded": "2026-12-04",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2026 (obstacle)",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-12-01"
+    }
+   ],
+   "comparisons": 92,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-turf-2018",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "confirmation",
+   "question": "stable research before the 12-05 campaign that scored 2018 (turf)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2019-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-turf-2019",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2019 (turf)",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2020-01-01"
+    }
+   ],
+   "comparisons": 11,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-turf-2020",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2020 (turf)",
+   "periods": [
+    {
+     "from": "2020-01-01",
+     "until": "2021-01-01"
+    }
+   ],
+   "comparisons": 13,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-turf-2021",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2021 (turf)",
+   "periods": [
+    {
+     "from": "2021-01-01",
+     "until": "2022-01-01"
+    }
+   ],
+   "comparisons": 21,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-turf-2022",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2022 (turf)",
+   "periods": [
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01"
+    }
+   ],
+   "comparisons": 29,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-turf-2023",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2023 (turf)",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01"
+    }
+   ],
+   "comparisons": 62,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-turf-2024",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2024 (turf)",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2025-01-01"
+    }
+   ],
+   "comparisons": 132,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-turf-2025",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2025 (turf)",
+   "periods": [
+    {
+     "from": "2025-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 159,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "pre-campaign-turf-2026",
+   "recorded": "2026-12-04",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "selection",
+   "question": "stable research before the 12-05 campaign that scored 2026 (turf)",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-12-01"
+    }
+   ],
+   "comparisons": 163,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-* (inventory of 2026-12-17)",
+   "approximate": true,
+   "note": "aggregated by calendar year from folder reports; roles and periods are heuristic"
+  },
+  {
+   "id": "campaign-20261205-001",
+   "recorded": "2026-12-05",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "obstacle-semiannual",
+   "periods": [
+    {
+     "from": "2019-01-06",
+     "until": "2019-12-23",
+     "races": 123
+    },
+    {
+     "from": "2020-01-06",
+     "until": "2020-12-28",
+     "races": 121
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "scheduled_production",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/001-obstacle-semiannual.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-002",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "selection",
+   "question": "turf-long75-category25",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1552
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "scheduled_production",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/002-turf-long75-category25.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-003",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-finish-margin50",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1612
+    },
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    },
+    {
+     "from": "2024-01-06",
+     "until": "2024-12-29",
+     "races": 1579
+    },
+    {
+     "from": "2025-01-05",
+     "until": "2025-12-01",
+     "races": 1437
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "scheduled_production",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/003-dirt-finish-margin50.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-004",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-condition-transition",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1612
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/004-dirt-condition-transition.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-005",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-age-sex-peer-composition",
+   "periods": [
+    {
+     "from": "2019-01-05",
+     "until": "2019-12-29",
+     "races": 1543
+    },
+    {
+     "from": "2020-01-05",
+     "until": "2020-12-28",
+     "races": 1570
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "scheduled_production",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/005-dirt-age-sex-peer-composition.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-006",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "categorical_shrinkage",
+   "periods": [
+    {
+     "from": "2021-01-05",
+     "until": "2021-12-29",
+     "races": 1626
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "superseded",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/006-categorical_shrinkage.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-007",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "without_connection_ids",
+   "periods": [
+    {
+     "from": "2021-01-05",
+     "until": "2021-12-29",
+     "races": 1626
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "advanced_to_peer_comparison",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/007-without_connection_ids.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-008",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-same-horse-layoff-response",
+   "periods": [
+    {
+     "from": "2021-01-05",
+     "until": "2021-12-29",
+     "races": 1626
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/008-dirt-same-horse-layoff-response.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-009",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-paid-unordered-set",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/009-dirt-paid-set.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-010",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "JRDB-reference-offset-only",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/010-dirt-reference-offset-only.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-011",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-peer-composition-without-raw-connection-ids",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1612
+    },
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "scheduled_production",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/011-dirt-peer-without-connection-ids.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-012",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-fixed-36-month-learn-window",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/012-dirt-fixed-36-month-learn-window.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-013",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-joint-pace-podium",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/013-dirt-joint-pace-podium.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-014",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-prior-closing-odds-isolated",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/014-dirt-prior-closing-odds-isolated.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-015",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-prior-rider-and-trainer-residuals",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "scheduled_production",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/015-dirt-prior-rider-and-trainer-residuals.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-016",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-2007-halfweight",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/016-dirt-2007-halfweight.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-017",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-half-weight-turf",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "advanced_to_v20_head_to_head",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/017-dirt-half-weight-turf.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-018",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-2007-fixed-modern-bins",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/018-dirt-2007-fixed-modern-bins.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-019",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-history-plus-half-turf",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1612
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/019-dirt-history-plus-half-turf.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-020",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-role-history-support-counts",
+   "periods": [
+    {
+     "from": "2021-01-05",
+     "until": "2021-12-29",
+     "races": 1626
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/020-dirt-role-history-support-counts.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-021",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-exact-ukc-birth-and-peer-age",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "scheduled_production",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/021-dirt-exact-ukc-birth-and-peer-age.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-022",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-training-date-subsample",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/022-dirt-training-date-subsample.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-023",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-clockwise-counterclockwise-portability",
+   "periods": [
+    {
+     "from": "2023-01-05",
+     "until": "2023-12-29",
+     "races": 1561
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "advanced_to_v21_head_to_head",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/023-dirt-clockwise-counterclockwise-portability.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-024",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-direction-portability-on-v21",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1612
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/024-dirt-direction-portability-on-v21.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-025",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-official-past-body-mass-and-carried-load",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/025-dirt-official-past-body-mass-and-carried-load.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-026",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-own-prior-finish-versus-jrdb-reference",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1612
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/026-dirt-own-prior-finish-versus-jrdb-reference.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-027",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-25pct-whole-field-direction-supported-specialist",
+   "periods": [
+    {
+     "from": "2021-01-05",
+     "until": "2021-12-29",
+     "races": 1626
+    },
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "scheduled_production",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/027-dirt-25pct-whole-field-direction-supported-specialist.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-028",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-recent-course-distance-roster-training-weights",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/028-dirt-recent-course-distance-roster-training-weights.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-029",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v23-remove-direction-from-matched-gate-specialist",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1612
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/029-dirt-v23-remove-direction-from-matched-gate-specialist.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-030",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v23-shared-sire-damsire-lineage-basis",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/030-dirt-v23-shared-sire-damsire-lineage-basis.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-031",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v23-preparation-time-since-stable-entry",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/031-dirt-v23-preparation-time-since-stable-entry.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-032",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v23-within-horse-distance-transition-clock",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1612
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/032-dirt-v23-within-horse-distance-transition-clock.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-033",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v23-distance-change-supported-race-mix25",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/033-dirt-v23-distance-change-supported-race-mix25.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-034",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v23-documented-horse-rider-late-clock",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/034-dirt-v23-documented-horse-rider-late-clock.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-035",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-confirmed-low-exposure-majority-expert-25pct",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1612
+    },
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "scheduled_production",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/035-dirt-confirmed-low-exposure-majority-expert-25pct.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-036",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v23-same-class-field-crowding-response",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/036-dirt-v23-same-class-field-crowding-response.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-037",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v24-field-crowding-supported-specialist",
+   "periods": [
+    {
+     "from": "2022-01-05",
+     "until": "2022-12-29",
+     "races": 1612
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/037-dirt-v24-field-crowding-supported-specialist.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-038",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v24-exclude-focal-horse-from-role-residuals",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/038-dirt-v24-exclude-focal-horse-from-role-residuals.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-039",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v24-jrdb-reference-place-conditional-residual",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/039-dirt-v24-jrdb-reference-place-conditional-residual.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-040",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v24-same-calendar-half-stage-calibration",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/040-dirt-v24-same-calendar-half-stage-calibration.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-041",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v24-jrdb-weight-rule-and-peer-carried-kilograms",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/041-dirt-v24-jrdb-weight-rule-and-peer-carried-kilograms.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-042",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v24-confirmed-exposure-extra-full-2021",
+   "periods": [
+    {
+     "from": "2021-01-05",
+     "until": "2021-12-29",
+     "races": 1626
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "RETAINED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "retained_production",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/042-dirt-v24-confirmed-exposure-extra-full-2021.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "campaign-20261205-043",
+   "recorded": "2026-12-05",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "dirt-v24-reduce-jrdb-win-reference-prior-to-050",
+   "periods": [
+    {
+     "from": "2025-11-02",
+     "until": "2025-12-29",
+     "races": 209
+    },
+    {
+     "from": "2026-01-04",
+     "until": "2026-11-02",
+     "races": 1308
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": {
+    "verdict": "NOT_ADOPTED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": "not_adopted",
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-annual-campaign-20261205-v1/rounds/043-dirt-v24-reduce-jrdb-win-reference-prior-to-050.json",
+   "approximate": false,
+   "note": "12-05 campaign (v18-v24): outcome-led stepwise selection; counted as selection"
+  },
+  {
+   "id": "218-decision-v1",
+   "recorded": "2026-12-14",
+   "family": "native-place-heads",
+   "surfaces": [
+    "flat"
+   ],
+   "role": "decision",
+   "question": "218: submission v1 on the decision window (own alpha budget: 8 per year)",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-11-09"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": null,
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": null,
+   "source": "specs/218-place-head-accuracy/results.md",
+   "approximate": false,
+   "note": "the window was already read by the incumbent quality check (stated in the results)"
+  },
+  {
+   "id": "218-development",
+   "recorded": "2026-12-14",
+   "family": "native-place-heads",
+   "surfaces": [
+    "flat"
+   ],
+   "role": "selection",
+   "question": "218: candidate screening on the development window",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2024-01-01"
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "specs/218-place-head-accuracy/results.md",
+   "approximate": false,
+   "note": null
+  },
+  {
+   "id": "218-decision-v2",
+   "recorded": "2026-12-15",
+   "family": "native-place-heads",
+   "surfaces": [
+    "flat"
+   ],
+   "role": "decision",
+   "question": "218: submission v2 on the decision window (own alpha budget: 8 per year)",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-11-09"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": null,
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": null
+   },
+   "decision": null,
+   "source": "specs/218-place-head-accuracy/results.md",
+   "approximate": false,
+   "note": "the window was already read by the incumbent quality check (stated in the results)"
+  },
+  {
+   "id": "220-decision-v1",
+   "recorded": "2026-12-15",
+   "family": "native-place-heads",
+   "surfaces": [
+    "flat"
+   ],
+   "role": "decision",
+   "question": "220: submission v1 on the decision window (own alpha budget: 8 per year)",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-11-09"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": null,
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": null
+   },
+   "decision": null,
+   "source": "specs/220-jrdb-untested/results.md",
+   "approximate": false,
+   "note": "the window was already read by the incumbent quality check (stated in the results)"
+  },
+  {
+   "id": "220-development",
+   "recorded": "2026-12-15",
+   "family": "native-place-heads",
+   "surfaces": [
+    "flat"
+   ],
+   "role": "selection",
+   "question": "220: candidate screening on the development window",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2024-01-01"
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "specs/220-jrdb-untested/results.md",
+   "approximate": false,
+   "note": null
+  },
+  {
+   "id": "221-h25-analogue",
+   "recorded": "2026-12-16",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "H25 route (turf held, dirt refit, v16 corrections) vs v16 route, January halves",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2024-07-01"
+    },
+    {
+     "from": "2025-01-01",
+     "until": "2025-07-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": {
+    "path": "scripts/stable_rollover221/h25_analogue_protocol.json",
+    "sha": "76ec6f2fc53a307f7692ff82d50041ce08a154c8865420e706491688f893168f"
+   },
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "winner_nll": [
+      -0.00259,
+      -0.00515,
+      -1e-05
+     ],
+     "top2_bce": [
+      -0.0006,
+      -0.00085,
+      -0.00035
+     ],
+     "top3_bce": [
+      -0.00083,
+      -0.00114,
+      -0.00053
+     ]
+    }
+   },
+   "decision": "H25 built as the January route (later superseded by J4/X26)",
+   "source": "specs/221-stable-rollover-2027/plan.md §14",
+   "approximate": false,
+   "note": null
+  },
+  {
+   "id": "221-h25-analogue-july",
+   "recorded": "2026-12-16",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "Same, July halves available (supporting only)",
+   "periods": [
+    {
+     "from": "2024-07-01",
+     "until": "2025-01-01"
+    },
+    {
+     "from": "2025-07-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": true,
+   "result": null,
+   "decision": null,
+   "source": "specs/221-stable-rollover-2027/plan.md §14",
+   "approximate": false,
+   "note": null
+  },
+  {
+   "id": "221-j4-b-minus-a",
+   "recorded": "2026-12-16",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "2027H1 dirt: July v24 extended (B) vs H25 dirt (A), two 2026 halves",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-07-01",
+     "races": 830
+    },
+    {
+     "from": "2026-07-01",
+     "until": "2026-11-02",
+     "races": 478
+    }
+   ],
+   "comparisons": 2,
+   "protocol": {
+    "path": "scripts/stable_rollover221/j4_extension_protocol.json",
+    "sha": "74b397506ec4a567eff61871c1106335ffd6735bc320662c4adb7fd5fa5745c7"
+   },
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN",
+    "metrics": {
+     "winner_nll": [
+      -0.01462,
+      -0.01972,
+      -0.00953
+     ],
+     "top2_bce": [
+      -0.00152,
+      -0.00202,
+      -0.00101
+     ],
+     "top3_bce": [
+      -0.00151,
+      -0.00205,
+      -0.00095
+     ]
+    }
+   },
+   "decision": "extend v24 from 2027-01-04 (X26; user, 2026-12-17; activation pending)",
+   "source": "specs/221-stable-rollover-2027/plan.md §16",
+   "approximate": false,
+   "note": "the period was used to select v24's components (campaign rounds 025-043)"
+  },
+  {
+   "id": "221-j4-c-minus-b",
+   "recorded": "2026-12-16",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "2027H1 dirt: January refit (C) vs July v24 extended (B)",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-07-01",
+     "races": 830
+    },
+    {
+     "from": "2026-07-01",
+     "until": "2026-11-02",
+     "races": 478
+    }
+   ],
+   "comparisons": 2,
+   "protocol": {
+    "path": "scripts/stable_rollover221/j4_extension_protocol.json",
+    "sha": "74b397506ec4a567eff61871c1106335ffd6735bc320662c4adb7fd5fa5745c7"
+   },
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "winner_nll": [
+      -0.00144,
+      -0.00285,
+      -2e-05
+     ],
+     "top2_bce": [
+      -0.00013,
+      -0.00025,
+      -1e-05
+     ],
+     "top3_bce": [
+      -0.00017,
+      -0.00029,
+      -5e-05
+     ]
+    }
+   },
+   "decision": "C not adopted: SEEN+MARGINAL and no reserved-period confirmation is feasible (user, 2026-12-17)",
+   "source": "specs/221-stable-rollover-2027/plan.md §16, §18",
+   "approximate": false,
+   "note": null
+  },
+  {
+   "id": "221-turf-analogue",
+   "recorded": "2026-12-16",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "decision",
+   "question": "Turf foundation refit with the upper layers held (X) vs the previous vintage (I), January anchors",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2024-07-01"
+    },
+    {
+     "from": "2025-01-01",
+     "until": "2025-07-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-07-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": {
+    "path": "scripts/stable_rollover221/turf_analogue_protocol.json",
+    "sha": "52b6eb91d8b85fde8df1776f613e63483e4a255ff28ef24e936168bc6064d9fd"
+   },
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.00182,
+      -0.00373,
+      2e-05
+     ],
+     "top2_bce": [
+      -0.00012,
+      -0.00031,
+      6e-05
+     ],
+     "top3_bce": [
+      -9e-05,
+      -0.00029,
+      0.00011
+     ]
+    }
+   },
+   "decision": "(i) extend the July turf (user, 2026-12-16)",
+   "source": "specs/221-stable-rollover-2027/plan.md §10",
+   "approximate": false,
+   "note": null
+  },
+  {
+   "id": "221-turf-analogue-july",
+   "recorded": "2026-12-16",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "diagnostic",
+   "question": "Same, July anchors (supporting only)",
+   "periods": [
+    {
+     "from": "2024-07-01",
+     "until": "2025-01-01"
+    },
+    {
+     "from": "2025-07-01",
+     "until": "2026-01-01"
+    },
+    {
+     "from": "2026-07-01",
+     "until": "2026-12-01"
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": true,
+   "result": null,
+   "decision": null,
+   "source": "specs/221-stable-rollover-2027/plan.md §10",
+   "approximate": false,
+   "note": null
+  },
+  {
+   "id": "roi-loop-20261211",
+   "recorded": "2026-12-16",
+   "family": "roi",
+   "surfaces": [
+    "win",
+    "place",
+    "exotic"
+   ],
+   "role": "decision",
+   "question": "ROI loop rounds 1-8 (own alpha accounting: 0.05/72)",
+   "periods": [
+    {
+     "from": "2003-01-01",
+     "until": "2026-12-01"
+    }
+   ],
+   "comparisons": null,
+   "protocol": null,
+   "frozen_before_scoring": null,
+   "result": null,
+   "decision": null,
+   "source": "docs/roi-loop-20261211/past-cycle-protocol.md",
+   "approximate": true,
+   "note": "pointer only; the ROI loop keeps its own ledger of periods and alpha"
+  }
+ ],
+ "reservations": [
+  {
+   "id": "stable-flat-2017",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "from": "2017-01-01",
+   "until": "2018-01-01",
+   "reserved_on": "2026-12-17",
+   "max_uses": 1,
+   "reason": "Never scored by the stable line (inventory 2026-12-17). For a fixed candidate's confirmation only; the analogue must shift its history start so that it has as many years of history as production. The prepared flat materials (stable-refinement300 features) start in 2016, so a flat confirmation here first needs materials rebuilt from the earlier JRDB rows (2007 onward)."
+  },
+  {
+   "id": "stable-flat-2018",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "from": "2018-01-01",
+   "until": "2019-01-01",
+   "reserved_on": "2026-12-17",
+   "max_uses": 1,
+   "reason": "Never scored by the stable line (inventory 2026-12-17). For a fixed candidate's confirmation only; the analogue must shift its history start so that it has as many years of history as production. The prepared flat materials (stable-refinement300 features) start in 2016, so a flat confirmation here first needs materials rebuilt from the earlier JRDB rows (2007 onward). Dirt 2018 was read once before as a holdout check; counted as already read for dirt."
+  },
+  {
+   "id": "stable-obstacle-2013-2014",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "from": "2013-01-01",
+   "until": "2015-01-01",
+   "reserved_on": "2026-12-17",
+   "max_uses": 1,
+   "reason": "Never scored by the stable line (inventory 2026-12-17). For a fixed candidate's confirmation only; the analogue must shift its history start so that it has as many years of history as production. The prepared flat materials (stable-refinement300 features) start in 2016, so a flat confirmation here first needs materials rebuilt from the earlier JRDB rows (2007 onward)."
+  }
+ ],
+ "ledger_sha": "148b190ee3ef88e71f6df2a4cb23ac64c4c4f21ec68ed43e82ce3db995a2748a"
+}
