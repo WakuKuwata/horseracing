@@ -1,0 +1,49 @@
+{
+ "name": "r8-dev(第 8 回の案の開発の確認)",
+ "written_at": "2026-12-16",
+ "user_decision": "開発に進む(2026-12-16)",
+ "design": "docs/roi-loop-20261211/r8-design-20261216.md",
+ "design_sha256": "f9c7beec97b0f4c70c21d40a61500835dc2d3a0386f581316674da42b6f08a58",
+ "plan": {
+  "time": "直前(TYB・取得が発走の 3〜45 分前)",
+  "model": "M1(補正は年外の確率で学習・同着は二値)",
+  "kinds": [
+   "win",
+   "place"
+  ],
+  "zone": 0.9,
+  "threshold": 1.0,
+  "stake": "1 万円 ÷ 判断時オッズを 100 円単位に切り捨て・100 円未満は買わない",
+  "recalibration": "2003〜Y−1 年の年外の予測。的中 = 対数オッズの切片と傾き・払戻 = この案の金額での当たり券の Σ払戻 ÷ Σ見込み"
+ },
+ "years": "2010〜2018",
+ "gate": {
+  "1": "回収率の下限(片側 95%)> 100%・週ごとにまとめても > 100%",
+  "2": "9 年のうち 6 年以上で > 100%",
+  "4": "払戻の多い上位 10 レースを 0 にしても > 100%",
+  "5": "実際の払戻合計 ÷ 見込みの払戻合計 が 0.95〜1.10",
+  "6": "回収率 ≥ 採点で採用に要る回収率(1 + z(1−0.05/72) × 採点の誤差)"
+ },
+ "reported_only": {
+  "3": "今の直前の規則(同じ金額の決め方)より高いか。成績を見る前に合否から外した(理由は設計)",
+  "sensitivity": "取得時刻・オッズ・券種の帯、購入額の多い日を外した値"
+ },
+ "if_pass": "採点へ進むかを利用者に確認する(条件 3 を外したことを含めて)",
+ "if_fail": "採点しない。結果を見た後の改訂はしない。直前の単勝・複勝は打ち止め",
+ "checks": "artifacts/roi_loop/winplace/r8/checks.json(漏れの確認 3 年とも同じ・合成 200 回の誤った合格は 90% 0/200・100% 0/200・ずれのある 100% 1/200・正しい世界 200/200)",
+ "code_sha256": {
+  "scripts/roi_loop/winplace/r8dev.py": "f91918993ae1b4765caea5927b7c9b864d27ba2147bff7d95b51c87d969f53dd",
+  "scripts/roi_loop/winplace/r7.py": "9f4927d43d85c5d8b7934106fe99a1a8716cdf25f838d6959b43e7eafc2dfbd5",
+  "scripts/roi_loop/winplace/dev_r1.py": "aaf379bf92dee2867c84f784101bdd4b95701c4352795d033794588a56b757d1",
+  "scripts/roi_loop/winplace/dev.py": "4dcff3d378dfaf259f5717dfbeea8ea0265c1beef06b84c6f5525625e8267198",
+  "scripts/roi_loop/winplace/entries.py": "744080a01626d87977d2ab29643a62a1fdbcd57e04335fba7f09c11a4348c44c",
+  "scripts/roi_loop/winplace/frames.py": "08ea51c9aed5fdf7c3e9704d3fb5a08e0dd43c95ef761a387775b1b5438c7eb6",
+  "scripts/roi_loop/winplace/panel.py": "c7f0c2dcd63031868b91f960c4f2b8ef99558f58a5e871d2fbf83d02aade0e12",
+  "scripts/roi_loop/timed/r6.py": "2973edaf9e97ac6b9f642de3dcbbdff60cc2bfcf839a4355ec1144f4b7b0366c"
+ },
+ "data_sha256": {
+  "artifacts/roi_loop/winplace/panel.parquet": "9ea02ff8e65b2db59c332b90e076e20d941f7535def104f52aeb8e7e5aeb3547",
+  "artifacts/roi_loop/winplace/r8/base.parquet": "f8c125d3ccd1a6eece46e6b1becb901b91990d701aacb684d102093df9628d33",
+  "artifacts/roi_loop/winplace/r8/checks.json": "78ca3d762bdf10bd578b68402b5843f712d7f7a3d38125d03eef08dd687b1430"
+ }
+}

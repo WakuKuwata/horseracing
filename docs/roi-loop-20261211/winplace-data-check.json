@@ -1,0 +1,769 @@
+{
+ "panel": {
+  "rows": 1353991,
+  "races": 96188,
+  "tyb_packs": {
+   "1999": "21d8b623fb38198d393aa2fd46658941eae24bae78e173e4f6a013cf4b5fa710",
+   "2000": "d81bcd31b62c347eda53b0bef027fb20b413b193d342cb6cebbe6b51fa916019",
+   "2001": "b815938a4fc6b819c17017963b92859b8278aa4b083bd05b149526bcbe42529c",
+   "2002": "c0459319b7975c1afc90b4b69fecd9b27186ca5743db08037809745d3b50785a",
+   "2003": "8bae5be9bbbb8385c80728e8fd769f382e7909d19b0dbba110370a5ec64e0930",
+   "2004": "543ce204aeab1c93e82c22e4ce025fd59b4e00d0ba1208dd7d12ade82fa180d2",
+   "2005": "159f4d4e13e265e0a52801e2b2f1c8817a5615aadb44f336bbae4d4a4b72f1b2",
+   "2006": "01656e1bfc4d877475a0d472edf845f57282d92f4a5420e97efba72d0045720b",
+   "2007": "ac0ea658f92f8ffa9c3761c726f148c19fec586293ce48b3952a2cfe33d3c7f8",
+   "2008": "aad6fbaf15b806d8a5d178bd5aa9b83585d8d362b50ceb7311291768f9ca5a9e",
+   "2009": "dc38433a56ddff0a2f5fac71c650eeb8e1c89653eca291ea866242430218c08b",
+   "2010": "24a832b8857fbdd3d518322bb67a6ec7ebe8005d5cfda0db25e431c44140384d",
+   "2011": "04794cac41c8f2bd257cb1f61ae5471c84dd915f0a58f96961e0df331d08b1bd",
+   "2012": "9a85b20b6dd6f836c66e9a71d6160ebadd7a4045a19ca359e2ce46f14f125ee0",
+   "2013": "f710b29db7cf93b1550c87418a8017697aeb1275d51f14df2e442f84e042042d",
+   "2014": "1f841bdd7db06e4e19b57d4f52a6136a3555149932e97b0a3bd21dddf120b56d",
+   "2015": "8090cccc0141d09a48b0d187222aff61d7f9fed12f40d2bbf33daf4b49a8e702",
+   "2016": "b5e3941153fe77df8c845694f3fd54004f599f7ec2dbe45e96c176aafaa6665f",
+   "2017": "1ea42df63c0fad8c89c2424de33a41867f27335ee0d9e37b43c83cb80d91a523",
+   "2018": "82b1a27a7355631263655c3ddfd88b96d9da527145323677efc7cb02c6d170b9",
+   "2019": "c21027de420e7af003acac486c9115701da6979648242406a5ede555374fe2b1",
+   "2020": "5168ce082b48e2bbf1453e03601d2fbb23ad5f04f73c83b317bcbec794614b5a",
+   "2021": "4c6e0c1e59aa21ff61f8c44ea187104ba853a6aadcbf5de03f9c8753cc7d0585",
+   "2022": "058b772b791a33fd67cebed6ac8c369a7031862abca2bc5ac32e6177d0015c1a"
+  },
+  "panel_sha256": "9ea02ff8e65b2db59c332b90e076e20d941f7535def104f52aeb8e7e5aeb3547",
+  "code_sha256": "c7f0c2dcd63031868b91f960c4f2b8ef99558f58a5e871d2fbf83d02aade0e12"
+ },
+ "coverage_by_year_flat_started": {
+  "1999": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3277.0
+  },
+  "2000": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 0.9999,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3316.0
+  },
+  "2001": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 0.9998,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3315.0
+  },
+  "2002": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3319.0
+  },
+  "2003": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 0.9999,
+   "tyb_win": 1.0,
+   "tyb_place": 0.9999,
+   "fin_win": 1.0,
+   "fin_place": 0.9999,
+   "res_win": 1.0,
+   "res_place": 0.9999,
+   "post_min": 1.0,
+   "races": 3318.0
+  },
+  "2004": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 0.9999,
+   "tyb_win": 1.0,
+   "tyb_place": 0.9999,
+   "fin_win": 1.0,
+   "fin_place": 0.9999,
+   "res_win": 1.0,
+   "res_place": 0.9999,
+   "post_min": 1.0,
+   "races": 3317.0
+  },
+  "2005": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3313.0
+  },
+  "2006": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 0.9999,
+   "tyb_win": 1.0,
+   "tyb_place": 0.9999,
+   "fin_win": 1.0,
+   "fin_place": 0.9999,
+   "res_win": 1.0,
+   "res_place": 0.9999,
+   "post_min": 1.0,
+   "races": 3320.0
+  },
+  "2007": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3321.0
+  },
+  "2008": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3320.0
+  },
+  "2009": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3319.0
+  },
+  "2010": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3320.0
+  },
+  "2011": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3331.0
+  },
+  "2012": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 0.9999,
+   "tyb_win": 1.0,
+   "tyb_place": 0.9999,
+   "fin_win": 1.0,
+   "fin_place": 0.9999,
+   "res_win": 1.0,
+   "res_place": 0.9999,
+   "post_min": 1.0,
+   "races": 3321.0
+  },
+  "2013": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3324.0
+  },
+  "2014": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3326.0
+  },
+  "2015": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3326.0
+  },
+  "2016": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3326.0
+  },
+  "2017": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3329.0
+  },
+  "2018": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3328.0
+  },
+  "2019": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3325.0
+  },
+  "2020": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3331.0
+  },
+  "2021": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3329.0
+  },
+  "2022": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3331.0
+  },
+  "2023": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3329.0
+  },
+  "2024": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3327.0
+  },
+  "2025": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 0.9787,
+   "t10_place": 0.9787,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 0.9787,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 3335.0
+  },
+  "2026": {
+   "prev_win": 1.0,
+   "prev_place": 1.0,
+   "t10_win": 1.0,
+   "t10_place": 1.0,
+   "tyb_win": 1.0,
+   "tyb_place": 1.0,
+   "fin_win": 1.0,
+   "fin_place": 1.0,
+   "res_win": 1.0,
+   "res_place": 1.0,
+   "post_min": 1.0,
+   "races": 2891.0
+  }
+ },
+ "races_all_prices": {
+  "prev": {
+   "1999": 1.0,
+   "2000": 1.0,
+   "2001": 1.0,
+   "2002": 1.0,
+   "2003": 1.0,
+   "2004": 1.0,
+   "2005": 1.0,
+   "2006": 1.0,
+   "2007": 1.0,
+   "2008": 1.0,
+   "2009": 1.0,
+   "2010": 1.0,
+   "2011": 1.0,
+   "2012": 1.0,
+   "2013": 1.0,
+   "2014": 1.0,
+   "2015": 1.0,
+   "2016": 1.0,
+   "2017": 1.0,
+   "2018": 1.0,
+   "2019": 1.0,
+   "2020": 1.0,
+   "2021": 1.0,
+   "2022": 1.0,
+   "2023": 1.0,
+   "2024": 1.0,
+   "2025": 1.0,
+   "2026": 1.0
+  },
+  "t10": {
+   "1999": 0.9997,
+   "2000": 0.9997,
+   "2001": 0.9997,
+   "2002": 1.0,
+   "2003": 0.9994,
+   "2004": 0.9997,
+   "2005": 1.0,
+   "2006": 0.9997,
+   "2007": 1.0,
+   "2008": 1.0,
+   "2009": 1.0,
+   "2010": 1.0,
+   "2011": 1.0,
+   "2012": 0.9997,
+   "2013": 1.0,
+   "2014": 1.0,
+   "2015": 1.0,
+   "2016": 1.0,
+   "2017": 1.0,
+   "2018": 1.0,
+   "2019": 1.0,
+   "2020": 1.0,
+   "2021": 1.0,
+   "2022": 1.0,
+   "2023": 1.0,
+   "2024": 1.0,
+   "2025": 0.979,
+   "2026": 1.0
+  },
+  "tyb": {
+   "1999": 0.9997,
+   "2000": 0.9988,
+   "2001": 0.9988,
+   "2002": 1.0,
+   "2003": 0.9997,
+   "2004": 0.9997,
+   "2005": 1.0,
+   "2006": 0.9997,
+   "2007": 1.0,
+   "2008": 1.0,
+   "2009": 1.0,
+   "2010": 1.0,
+   "2011": 1.0,
+   "2012": 0.9997,
+   "2013": 1.0,
+   "2014": 1.0,
+   "2015": 1.0,
+   "2016": 1.0,
+   "2017": 1.0,
+   "2018": 1.0,
+   "2019": 1.0,
+   "2020": 1.0,
+   "2021": 1.0,
+   "2022": 1.0,
+   "2023": 1.0,
+   "2024": 1.0,
+   "2025": 1.0,
+   "2026": 1.0
+  }
+ },
+ "tyb_lead_by_year": {
+  "1999": [
+   37.0,
+   40.0,
+   43.0
+  ],
+  "2000": [
+   38.0,
+   40.0,
+   43.0
+  ],
+  "2001": [
+   24.0,
+   39.0,
+   43.0
+  ],
+  "2002": [
+   22.0,
+   32.0,
+   46.0
+  ],
+  "2003": [
+   21.0,
+   31.0,
+   44.0
+  ],
+  "2004": [
+   21.0,
+   28.0,
+   41.0
+  ],
+  "2005": [
+   20.0,
+   27.0,
+   44.0
+  ],
+  "2006": [
+   18.0,
+   25.0,
+   31.0
+  ],
+  "2007": [
+   16.0,
+   23.0,
+   31.0
+  ],
+  "2008": [
+   17.0,
+   23.0,
+   31.0
+  ],
+  "2009": [
+   17.0,
+   22.0,
+   31.0
+  ],
+  "2010": [
+   16.0,
+   21.0,
+   43.29999999999836
+  ],
+  "2011": [
+   15.0,
+   21.0,
+   748.5
+  ],
+  "2012": [
+   15.0,
+   20.0,
+   27.0
+  ],
+  "2013": [
+   15.0,
+   21.0,
+   28.0
+  ],
+  "2014": [
+   16.0,
+   22.0,
+   28.0
+  ],
+  "2015": [
+   16.0,
+   21.0,
+   27.0
+  ],
+  "2016": [
+   15.0,
+   20.0,
+   27.0
+  ],
+  "2017": [
+   15.0,
+   21.0,
+   28.0
+  ],
+  "2018": [
+   15.0,
+   21.0,
+   28.0
+  ],
+  "2019": [
+   16.0,
+   21.0,
+   27.0
+  ],
+  "2020": [
+   11.0,
+   18.0,
+   25.0
+  ],
+  "2021": [
+   11.0,
+   16.0,
+   23.0
+  ],
+  "2022": [
+   13.0,
+   17.0,
+   24.0
+  ],
+  "2023": [
+   14.0,
+   17.0,
+   24.0
+  ],
+  "2024": [
+   11.0,
+   17.0,
+   24.0
+  ],
+  "2025": [
+   11.0,
+   17.0,
+   24.0
+  ],
+  "2026": [
+   10.0,
+   16.0,
+   23.0
+  ]
+ },
+ "post_min_missing_races": 0,
+ "pay_hjc_vs_sed": {
+  "win": {
+   "rows": 1348670,
+   "mismatch": 0
+  },
+  "place": {
+   "rows": 1348670,
+   "mismatch": 0
+  }
+ },
+ "pay_on_not_started": 0,
+ "races_without_hjc_win": 0,
+ "place_paid_by_started_entered": {
+  "started=4,entered=4,paid=0": 2,
+  "started=4,entered=5,paid=0": 1,
+  "started=4,entered=5,paid=2": 2,
+  "started=4,entered=6,paid=0": 1,
+  "started=5,entered=5,paid=2": 93,
+  "started=5,entered=6,paid=2": 9,
+  "started=5,entered=7,paid=2": 1,
+  "started=6,entered=6,paid=2": 278,
+  "started=6,entered=7,paid=2": 20,
+  "started=6,entered=8,paid=3": 1,
+  "started=7,entered=7,paid=2": 826,
+  "started=7,entered=8,paid=2": 27,
+  "started=7,entered=8,paid=3": 45,
+  "started=7,entered=9,paid=2": 1,
+  "started=8,entered=8,paid=3": 2102,
+  "started=8,entered=8,paid=4": 4,
+  "started=8,entered=9,paid=3": 120,
+  "started=9,entered=9,paid=3": 92427,
+  "started=9,entered=9,paid=4": 226,
+  "started=9,entered=9,paid=5": 2
+ },
+ "not_started": {
+  "rows": 5321,
+  "in_kyi": 5321,
+  "prev_price": 5321,
+  "t10_price": 2503,
+  "tyb_price": 2181,
+  "tyb_flagged_cancel": 3217,
+  "races": 5115
+ },
+ "started_without_kyi": 0,
+ "races_kyi_only": 0,
+ "place_pay_below_final_low": {
+  "rows": 287314,
+  "below": 695
+ },
+ "win_pay_vs_final_odds": {
+  "rows": 96305,
+  "differs": 233
+ },
+ "vs_timed_odds": {
+  "rows": 822325,
+  "t10_win": 0,
+  "t10_place": 0,
+  "fin_place": 0,
+  "tyb_win": 0,
+  "tyb_place": 0
+ },
+ "vs_r6_tyb": {
+  "rows": 1353991,
+  "tyb_win": 0,
+  "lead": 0
+ },
+ "pay_vs_db_win": {
+  "rows": 819405,
+  "mismatch": 0
+ },
+ "pay_vs_db_place": {
+  "rows": 819405,
+  "mismatch": 0
+ },
+ "universe_races": {
+  "prev": {
+   "races": 92582,
+   "1999-2002": 13227,
+   "2003-2009": 23226,
+   "2010-2018": 29931,
+   "2019-2026": 26198,
+   "share_of_flat": 1.0,
+   "races_with_later_scratch": 4992,
+   "place_no_sale_races": 2
+  },
+  "t10": {
+   "races": 78892,
+   "1999-2002": 10812,
+   "2003-2009": 19863,
+   "2010-2018": 25684,
+   "2019-2026": 22533,
+   "share_of_flat": 0.8521,
+   "races_with_later_scratch": 2121,
+   "place_no_sale_races": 0
+  },
+  "tyb": {
+   "races": 88158,
+   "1999-2002": 12373,
+   "2003-2009": 21753,
+   "2010-2018": 28488,
+   "2019-2026": 25544,
+   "share_of_flat": 0.9522,
+   "races_with_later_scratch": 2023,
+   "place_no_sale_races": 0
+  }
+ }
+}

@@ -1,0 +1,80 @@
+{
+ "round": 7,
+ "sealed_at": "2026-12-16T15:42:42",
+ "prereg_sha256": "41914ceb1cc16e70a4a535a44f5b72b23cd8bdcc7686f084e438882223b8d996",
+ "data_sha256": {
+  "artifacts/roi_loop/winplace/panel.parquet": "9ea02ff8e65b2db59c332b90e076e20d941f7535def104f52aeb8e7e5aeb3547",
+  "artifacts/roi_loop/winplace/r7/pred.parquet": "8fbc2b631777781034d64fc51457b984429f2e8075b29cd678c8322f2aeff911",
+  "artifacts/roi_loop/winplace/r7/pre.json": "0f5b1c4ba8fb824bb5a943387786a240455a63fd4e0a05bd590a011ea4e7b108"
+ },
+ "provenance_sha256": {
+  "entries.parquet": "7a2fecee3bd790acf24667dfdf63cb6f4dbeb3b53f338297c0aef4c36ca928b8",
+  "extra_f.parquet": "5f533143e8ebca302c7007dc6ffd694e51cdb03a15dbd041d353830582f0607f",
+  "extra_x.parquet": "01cbbad481fa4223113dfa907bfee754ac6316dbcbf9b388545c54d33fbe06a5",
+  "all/extra_f.parquet": "5a0372ff45e6c6b6dec01176f7deb00b1e45ba781e1bac195a84d6360fe71639",
+  "f_models_and_values": {
+   "files": 50,
+   "digest": "3860b7b4e2a4e1f25c08713edf67bb460271fcbfbd5d152943500be69cab9cee"
+  }
+ },
+ "pre": {
+  "bets_by_year": {
+   "plan": {
+    "2019": 426,
+    "2020": 288,
+    "2021": 286,
+    "2022": 269,
+    "2023": 195,
+    "2024": 219,
+    "2025": 156,
+    "2026": 119
+   },
+   "C1": {
+    "2019": 24523,
+    "2020": 25193,
+    "2021": 25359,
+    "2022": 25262,
+    "2023": 25072,
+    "2024": 24980,
+    "2025": 24843,
+    "2026": 21141
+   },
+   "C2": {
+    "2019": 426,
+    "2020": 288,
+    "2021": 286,
+    "2022": 269,
+    "2023": 195,
+    "2024": 219,
+    "2025": 156,
+    "2026": 119
+   },
+   "C3": {},
+   "current": {
+    "2019": 3128,
+    "2020": 3088,
+    "2021": 3107,
+    "2022": 3083,
+    "2023": 2997,
+    "2024": 2989,
+    "2025": 2924,
+    "2026": 2462
+   }
+  },
+  "leak": {
+   "2019": true,
+   "2023": true,
+   "2026": true
+  },
+  "null_090": {
+   "NONE": 200,
+   "REFERENCE_BUY": 0,
+   "ADOPT": 0
+  },
+  "null_ok": true,
+  "ok": true
+ },
+ "f_started_rows_identical": "5 seeds × 373,392 頭",
+ "dev_years_identical": "2003〜2018 年の M1 の予測は開発とビット一致",
+ "seen": "2019 年以降の回収率は 1 つも計算していない"
+}

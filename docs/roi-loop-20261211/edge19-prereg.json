@@ -1,0 +1,35 @@
+{
+ "name": "edge19(2019 年以降にモデルの優位が落ちたかの診断)",
+ "written_at": "2026-12-16",
+ "user_decision": "診断に進む(2026-12-16)",
+ "status": "事後の診断。採否は決めない。第 7 回の不採用は変わらない。採点の年をもう一度使うので、2019〜2026 年は未見のデータではない。回収率は計算しない",
+ "main": {
+  "what": "前日の単勝の上積み = 対数損失(市場だけの M00) − 対数損失(M1)。どちらも、その年より前だけで作った学外の確率(第 7 回で封印した pred.parquet)を、レースの中で合計 1 に直したもの。取消になる馬も含む。同着は半分ずつ",
+  "delta": "Δ = 2019〜2025 年の平均 − 2011〜2018 年の平均。年ごとのレース平均を 1 つの値とし、年を同じ重みで平均する。2026 年は途中までなので外す",
+  "interval": "Welch の両側 95% 区間(8 年対 7 年)",
+  "reading": {
+   "DECLINED": "区間の上端 < −0.010 → 優位が大きく落ちた",
+   "NO_LARGE_DECLINE": "区間の下端 > −0.010 → 大きな低下は無い",
+   "UNCLEAR": "どちらでもない → 判別できない"
+  },
+  "line": "−0.010 は、優位が約 2 割落ちた世界(第 7 回の規則の期待回収率が 129% → 117%)に当たる。edge-trend-20261216.md の表"
+ },
+ "secondary": "第 7 回の規則が買った馬(有効な券)の、実際の的中数 ÷ モデルの的中の確率の合計。2 つの期間で並べる(開催日の再標本化の 95% 区間)。判断の分かれ目には使わず、記述する",
+ "next": {
+  "DECLINED": "市場にまだ織り込まれていない情報を足す・f を近い年で学び直す案",
+  "NO_LARGE_DECLINE": "買う馬の選び方(期待払戻が高すぎる馬の割り引き)と点数を増やす設計の案",
+  "UNCLEAR": "この 1 案の続きはやめ、別の券種・時点へ移る"
+ },
+ "not_allowed": "この結果から年・帯・場で区切って良いところを探すこと。線や期間を替えてやり直すこと",
+ "dry_run": "2003〜2010 年と 2011〜2018 年で試し、前の調査の値(0.0220・0.0266)と一致",
+ "code_sha256": {
+  "scripts/roi_loop/winplace/edge19.py": "7f2ed1ebfd33c5736b3b37369eb5fe991357393af3400bc68d1e685b3297bb7d",
+  "scripts/roi_loop/winplace/r7.py": "9f4927d43d85c5d8b7934106fe99a1a8716cdf25f838d6959b43e7eafc2dfbd5",
+  "scripts/roi_loop/winplace/frames.py": "08ea51c9aed5fdf7c3e9704d3fb5a08e0dd43c95ef761a387775b1b5438c7eb6",
+  "scripts/roi_loop/winplace/dev.py": "4dcff3d378dfaf259f5717dfbeea8ea0265c1beef06b84c6f5525625e8267198"
+ },
+ "data_sha256": {
+  "artifacts/roi_loop/winplace/panel.parquet": "9ea02ff8e65b2db59c332b90e076e20d941f7535def104f52aeb8e7e5aeb3547",
+  "artifacts/roi_loop/winplace/r7/pred.parquet": "8fbc2b631777781034d64fc51457b984429f2e8075b29cd678c8322f2aeff911"
+ }
+}
