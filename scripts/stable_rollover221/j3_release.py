@@ -83,38 +83,38 @@ def _shas(path):
     return out
 
 
-def tree():
-    """'base' (unpatched), 'patched', or 'other' (neither list matches)."""
+def tree(after=None):
+    """'base' (unpatched), 'patched', or 'other' (neither list matches). `after`: another wiring's list (J5)."""
     now = {name: c.file_sha(ROOT / name) for name in MODULES}
-    if now == _shas(AFTER_SHAS):
+    if now == _shas(after or AFTER_SHAS):
         return "patched"
     return "base" if now == _shas(BASE_SHAS) else "other"
 
 
-def patched_sources():
+def patched_sources(patch_file=None, after=None):
     """The two patched files, made from the base bytes in a temporary folder (the working tree is not touched)."""
-    c.require(tree() == "base", "J3_BASE_DIFFERS")
+    c.require(tree(after) == "base", "J3_BASE_DIFFERS")
     with tempfile.TemporaryDirectory() as tmp:
         for name in MODULES:
             target = Path(tmp) / name
             target.parent.mkdir(parents=True)
             target.write_bytes((ROOT / name).read_bytes())
-        subprocess.run(["git", "apply", str(PATCH)], cwd=tmp, check=True, capture_output=True)
+        subprocess.run(["git", "apply", str(patch_file or PATCH)], cwd=tmp, check=True, capture_output=True)
         out = {name: (Path(tmp) / name).read_bytes() for name in MODULES}
     c.require(
-        {name: __import__("hashlib").sha256(raw).hexdigest() for name, raw in out.items()} == _shas(AFTER_SHAS),
+        {name: __import__("hashlib").sha256(raw).hexdigest() for name, raw in out.items()} == _shas(after or AFTER_SHAS),
         "J3_PATCH_RESULT_DIFFERS",
     )
     return {name: raw.decode() for name, raw in out.items()}
 
 
 @contextlib.contextmanager
-def live_patch():
+def live_patch(patch_file=None, after=None):
     """Re-execute the patched sources into the live module objects of this process only (and back afterwards)."""
-    if tree() == "patched":  # applied: the live modules already are the patched ones
+    if tree(after) == "patched":  # applied: the live modules already are the patched ones
         yield
         return
-    sources = patched_sources()
+    sources = patched_sources(patch_file, after)
     loaded = []
     try:
         for name in (SERVING_FILE, FORECAST_FILE):

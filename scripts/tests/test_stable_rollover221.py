@@ -762,3 +762,248 @@ def test_j3_runtime_pins_cover_the_imported_package_modules():
     out = subprocess.run([sys.executable, "-c", code], cwd=j3.ROOT, capture_output=True, text=True, check=True)
     loaded = {Path(line).resolve() for line in out.stdout.split()}
     assert loaded and loaded <= set(j3.RUNTIME_PINS)
+
+
+# ---- 221 J5: X26 (the July v24 extended over 2027H1) and its wiring on top of J3 ----
+
+from scripts.stable_rollover221 import j5_release as j5  # noqa: E402
+from scripts.stable_rollover221 import v24_extension as x26  # noqa: E402
+
+
+def _peer_rows(day):
+    import pandas as pd
+
+    return pd.DataFrame({
+        "race_date": [day] * 3, "race_id": ["202701050101"] * 3, "horse_id": ["a", "b", "c"],
+        "horse_number": [1, 2, 3], "track_code": [2] * 3, "age": [3, 4, 5], "sex_code": [1, 2, 1],
+        "field_size": [3] * 3,
+    })
+
+
+def test_x26_lifts_replace_only_the_upper_date_bound():
+    import inspect
+
+    for module, name, replacements in x26.LIFTS:
+        original = inspect.getsource(getattr(module, name))
+        lifted = x26.lifted_source(module, name, replacements)
+        expected = original
+        for old, new in replacements:
+            assert original.count(old) == 1 and x26.VALID_UNTIL in new or "X26_" in new
+            expected = expected.replace(old, new)
+        assert lifted == expected and lifted != original
+        changed = [b for a, b in zip(original.splitlines(), lifted.splitlines(), strict=True) if a != b]
+        assert changed and all(x26.VALID_UNTIL in line or '"X26_' in line for line in changed)
+        function = x26.lifted_function(module, name, replacements)
+        assert function.__globals__ is getattr(module, name).__globals__
+
+
+def test_x26_lifted_runtime_rows_accept_the_window_and_still_refuse_after_it():
+    module, name, replacements = x26.LIFTS[0]
+    reg = {"period": dict(x26.TRAINED_PERIOD), "predictor_order": []}
+    with pytest.raises(Exception, match="DIRT_PEER_JULY_INFERENCE_SCOPE"):
+        getattr(module, name)(_peer_rows("2027-01-05"), reg)
+    lifted = x26.lifted_function(module, name, replacements)
+    assert len(lifted(_peer_rows("2027-01-05"), reg)) == 3
+    assert len(lifted(_peer_rows("2026-12-13"), reg)) == len(getattr(module, name)(_peer_rows("2026-12-13"), reg))
+    for day in ("2027-07-01", "2026-06-30"):
+        with pytest.raises(Exception, match="X26_DIRT_PEER_JULY_EXTENDED_SCOPE"):
+            lifted(_peer_rows(day), reg)
+
+
+def test_x26_lifted_context_is_scoped_and_routes_turf_only_from_the_v17_folder(tmp_path):
+    from scripts.jrdb_archive200 import stable_turf_annual_adopted_runtime as turf_runtime
+
+    originals = [getattr(m, n) for m, n, _ in x26.LIFTS] + [turf_runtime.predict]
+    with x26.lifted(x26.c.ROOT, tmp_path):
+        assert all(getattr(m, n) is not o for (m, n, _), o in zip(x26.LIFTS, originals, strict=False))
+        with pytest.raises(Exception, match="X26_TURF_CALLER"):
+            turf_runtime.predict(x26.c.ROOT, None, None, None, None, None, release_dir=tmp_path)
+        with pytest.raises(Exception, match="X26_TURF_CALLER"):
+            turf_runtime.predict(x26.c.ROOT, None, None, None, None, None)
+    assert [getattr(m, n) for m, n, _ in x26.LIFTS] + [turf_runtime.predict] == originals
+
+
+@pytest.fixture
+def x26_folder(tmp_path):
+    from horseracing_eval import stable_forecast as serving
+
+    from scripts.stable_rollover221 import rehearsal
+
+    if not (rehearsal.EXTENSION / "extension.json").exists() or not x26.EVIDENCE_SOURCE.exists():
+        pytest.skip("turf extension or J4 evidence not present")
+    parent = serving.turf_clock_profile_activation(x26.c.ROOT, now=_at("2026-12-17T09:00"))
+    path = x26.prepare(x26.c.ROOT, tmp_path / "x26", parent, turf_dir=rehearsal.EXTENSION)
+    return path.parent, x26.c.read(path), parent
+
+
+def _x26_reseal(folder, **changes):
+    record = x26.c.read(folder / "manifest.json")
+    (folder / "manifest.json").write_text(json.dumps(x26.c.seal({**record, **changes}, "release_sha")))
+    return x26.c.read(folder / "manifest.json")
+
+
+def test_x26_load_binds_the_deployed_chain(x26_folder):
+    folder, record, parent = x26_folder
+    assert x26.load(x26.c.ROOT, record, parent, folder=folder)[0] == record
+    assert record["valid_window"] == ["2027-01-01", "2027-07-01"] and len(record["chain"]) == 7
+    assert record["chain"][x26.routes.FLAT_EXPOSURE_SPECIALIST_MODEL]["release_sha"] == x26.V24_RELEASE_SHA
+    with pytest.raises(Exception, match="X26_RELEASE_BINDING"):
+        x26.load(x26.c.ROOT, record, {**parent, "release_sha": "b" * 64}, folder=folder)
+    with _patch.object(x26, "_folder_digest", lambda folder: "0" * 64), \
+         pytest.raises(Exception, match="X26_RELEASE_BINDING"):
+        x26.load(x26.c.ROOT, record, parent, folder=folder)
+
+
+@pytest.mark.parametrize("changes", [
+    {"valid_window": ["2027-01-01", "2027-07-02"]}, {"trained_period": {"anchor": "2027-01-01", "next_anchor": "2027-07-01"}},
+    {"lifts": []}, {"decision": {}}, {"code_sha": {}}, {"note": "x"},
+])
+def test_x26_load_refuses_a_changed_record(x26_folder, changes):
+    folder, _, parent = x26_folder
+    record = _x26_reseal(folder, **changes)
+    with pytest.raises(Exception, match="X26_RELEASE_BINDING"):
+        x26.load(x26.c.ROOT, record, parent, folder=folder)
+
+
+def test_x26_load_refuses_changed_evidence_or_turf(x26_folder):
+    folder, record, parent = x26_folder
+    evidence = folder / x26.EVIDENCE_FILE
+    evidence.write_bytes(evidence.read_bytes() + b" ")
+    with pytest.raises(Exception, match="X26_EVIDENCE_FILE"):
+        x26.load(x26.c.ROOT, record, parent, folder=folder)
+
+
+def test_x26_predict_refuses_days_outside_the_window(x26_folder):
+    folder, record, _ = x26_folder
+    for day in (_dt.date(2026, 12, 31), _dt.date(2027, 7, 1)):
+        with pytest.raises(Exception, match="X26_PREDICT_RELEASE_OR_WINDOW"):
+            x26.predict(x26.c.ROOT, record, day, None, None, None, None, history_receipts=(), ukc_member=None,
+                        bac_member=None, form_archive_sha=None, folder=folder)
+
+
+@pytest.fixture
+def j5_root(tmp_path):
+    from horseracing_eval import stable_forecast as serving
+
+    real = serving.artifact_root(j5.ROOT)
+    if not (real / "turf-clock-profile-active.json").exists():
+        pytest.skip("production activation records not present")
+    for path in real.glob("*.json"):
+        (tmp_path / path.name).write_bytes(path.read_bytes())
+    with j5.live_patch(), _patch.object(serving, "artifact_root", lambda root: tmp_path):
+        yield serving, tmp_path
+
+
+def _activate_flat(serving, model, *, effective="2027-01-05", now="2027-01-04T10:00", override=None):
+    parent = serving.turf_clock_profile_activation(j5.ROOT, now=_at(now))
+    release = {"release_sha": ("c" if model == j5.X26 else "a") * 64, "parent_release_sha": parent["release_sha"],
+               "base_release_sha": parent["base_release_sha"]}
+    record = j3.activation_record(model, release, parent, j3.FLAT_PARENT_FIELD, now=_at(now), effective=effective,
+                                  valid_until="2027-07-01")
+    if override:
+        record = j3.c.seal({**record, **override}, "active_sha")
+    j5._paths(model)[0].write_text(json.dumps(record))
+    return record
+
+
+def test_j5_patch_file_is_the_built_patch_and_keeps_j3(j5_root):
+    serving, _ = j5_root
+    text, after = j5.patch_text()
+    assert j5.PATCH.read_text() == text and j5.AFTER_SHAS.read_text() == after
+    assert j5.tree() == "base" and j3.tree() == "base"
+    assert {j5.H25, j5.X26} <= serving.VERSIONED_MODELS and j5.O9 in serving.OBSTACLE_MODELS
+
+
+def test_j5_routes_x26_inside_its_window(j5_root):
+    serving, _ = j5_root
+    assert _flat(serving, "2027-01-05") == serving.TURF_CLOCK_PROFILE_MODEL
+    _activate_flat(serving, j5.X26)
+    assert _flat(serving, "2027-01-04") == serving.TURF_CLOCK_PROFILE_MODEL
+    assert _flat(serving, "2027-01-05") == j5.X26
+    assert _flat(serving, "2027-06-30") == j5.X26
+    assert _flat(serving, "2027-07-01") == serving.TURF_CLOCK_PROFILE_MODEL
+    assert _flat(serving, "2026-12-20", now="2027-01-05T07:00") == serving.FLAT_EXPOSURE_SPECIALIST_MODEL
+
+
+def test_j5_x26_and_h25_on_the_same_day_are_refused(j5_root):
+    serving, _ = j5_root
+    _activate_flat(serving, j5.X26)
+    _activate_flat(serving, j5.H25, effective="2027-03-01")
+    assert _flat(serving, "2027-02-27", now="2027-02-27T07:00") == j5.X26
+    with pytest.raises(Exception, match="STABLE_FLAT_2027H1_RELEASES_OVERLAP"):
+        _flat(serving, "2027-03-01", now="2027-03-01T07:00")
+
+
+def test_j5_x26_stop_hands_over_to_h25(j5_root):
+    serving, _ = j5_root
+    active = _activate_flat(serving, j5.X26)
+    stop = j3.stop_record(active, now=_at("2027-02-27T12:00"), stop_from="2027-03-01")
+    j5._paths(j5.X26)[1].write_text(json.dumps(stop))
+    _activate_flat(serving, j5.H25, effective="2027-03-01", now="2027-02-27T13:00")
+    assert _flat(serving, "2027-02-28", now="2027-02-28T07:00") == j5.X26
+    assert _flat(serving, "2027-03-01", now="2027-03-01T07:00") == j5.H25
+
+
+@pytest.mark.parametrize("changes, code", [
+    ({"turf_clock_profile_release_sha": "b" * 64}, "STABLE_FLAT_EXTENDED_2027H1_PARENT_RELEASE_CHANGED"),
+    ({"valid_until": "2027-07-02"}, "STABLE_HALFYEAR_2027H1_ACTIVE_INVALID"),
+    ({"note": "x"}, "STABLE_HALFYEAR_2027H1_ACTIVE_INVALID"),
+])
+def test_j5_x26_activation_rejected(j5_root, changes, code):
+    serving, _ = j5_root
+    _activate_flat(serving, j5.X26, override=changes)
+    with pytest.raises(Exception, match=code):
+        _flat(serving, "2027-01-10", now="2027-01-10T07:00")
+
+
+def test_j5_x26_overlap_with_a_2026_generation_is_rejected(j5_root):
+    serving, _ = j5_root
+    with _patch.object(serving, "HALFYEAR_2027H1_FROM", "2026-07-01"):
+        parent = serving.turf_clock_profile_activation(j5.ROOT, now=_at("2026-12-16T10:00"))
+        release = {"release_sha": "c" * 64, "parent_release_sha": parent["release_sha"],
+                   "base_release_sha": parent["base_release_sha"]}
+        record = j3.activation_record(j5.X26, release, parent, j3.FLAT_PARENT_FIELD, now=_at("2026-12-16T10:00"),
+                                      effective="2026-12-20", valid_until="2027-07-01",
+                                      window=("2026-07-01", "2027-07-01"))
+        j5._paths(j5.X26)[0].write_text(json.dumps(record))
+        with pytest.raises(Exception, match="STABLE_FLAT_GENERATIONS_OVERLAP"):
+            _flat(serving, "2026-12-20", now="2026-12-20T07:00")
+
+
+def test_j5_activate_and_stop_commands(j5_root):
+    import contextlib
+
+    serving, _ = j5_root
+
+    def installed(model, folder, now):
+        parent = serving.turf_clock_profile_activation(j5.ROOT, now=now)
+        return {"release_sha": "c" * 64, "parent_release_sha": parent["release_sha"],
+                "base_release_sha": parent["base_release_sha"]}
+
+    with _patch.object(j5, "tree", lambda: "patched"), \
+         _patch.object(j3, "_activation_locks", contextlib.nullcontext), \
+         _patch.object(j5, "_verify_installed", installed):
+        value = j5.activate(j5.X26, "2027-01-05", now=_at("2027-01-04T12:00"))
+        assert value["model_version"] == j5.X26 and value["valid_until"] == "2027-07-01"
+        assert _flat(serving, "2027-01-05") == j5.X26
+        with pytest.raises(Exception, match="J5_ACTIVATION_EXISTS"):
+            j5.activate(j5.X26, "2027-01-06", now=_at("2027-01-04T12:00"))
+        j5.stop(j5.X26, "2027-02-01", now=_at("2027-01-31T12:00"))
+        assert _flat(serving, "2027-02-01", now="2027-02-01T07:00") == serving.TURF_CLOCK_PROFILE_MODEL
+        assert _flat(serving, "2027-01-31", now="2027-02-01T07:00") == j5.X26
+
+
+def test_j5_runtime_pins_cover_the_imported_package_modules():
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    code = (
+        "import sys, scripts.stable_rollover221.h25_release, scripts.stable_rollover221.o9_release,"
+        " scripts.stable_rollover221.v24_extension\n"
+        "print('\\n'.join(m.__file__ for n, m in list(sys.modules.items())"
+        " if n.startswith('scripts.stable_rollover221') and getattr(m, '__file__', None)))"
+    )
+    out = subprocess.run([sys.executable, "-c", code], cwd=j5.ROOT, capture_output=True, text=True, check=True)
+    loaded = {Path(line).resolve() for line in out.stdout.split()}
+    assert loaded and loaded <= set(j5.RUNTIME_PINS)

@@ -1,0 +1,62 @@
+{
+  "schema": "stable-rollover221-j4-extension-protocol-v1",
+  "decided": "2026-12-16 (user: この比べ方で進める — compare (a) H25 only, (b) the July v24 dirt held, (c) the v24 dirt refitted in January, on past anchors). Frozen before any score of this comparison is computed (PROTOCOL_SHA in j4_extension.py). codex unavailable: usage limit until 2026-12-22; a self-review checklist was done instead (spec 221 §16).",
+  "question": "For the first half of 2027, which dirt route should production use: (A) the H25 dirt only (the v17-type margin blend refitted at the January anchor), (B) the v24 dirt chain fitted at the previous July anchor, held for one more half-year without refitting, or (C) the v24 dirt chain refitted at the January anchor?",
+  "kind": "Retrospective, selection-conditioned deployment criterion; not independent confirmation. The scored races (2026-01-04..2026-11-01, the latest reservoir of the dirt campaign) were used to develop and judge v24's later components (campaign rounds 030-043) and for the v24-v16 audit, so the v24 recipe (arms B and C) is favoured against A by selection; C vs B compares the same recipe and is less affected. There is no target-period fitting leakage: every model is fitted before its anchor, features are race-day as-of with a 7-day lag, and the correction coefficients of 2026 were fitted on 2025 fields only. Only two transitions are observed (2026-01 and 2026-07), with shared recipes and overlapping training histories. The intervals exclude recipe/policy-selection uncertainty.",
+  "arms": {
+    "A": "margin blend (control 0.5 + decisive_result_weight 0.5) refitted at the anchor of the half-year: stable-dirt-finish-margin-study-20261203-v2 predictions/decisive_result_weight_half-archive.parquet (report 65c79dc1...). The 2026-07 half is recomputed from the production dirt base models (training/2026-07-01/dirt-finish-margin-blend-v1) and must equal the file within 1e-12.",
+    "B": "the v24 dirt chain (root v21 with peer/connection-history/UKC-age features, the 25% direction expert on its gate, the 25% exposure expert on its disjoint gate) of the previous anchor (2025-07-01 for 2026H1, 2026-01-01 for 2026H2), from the saved models of the walk-forward, applied to the next half-year without refitting. On its own half-year it must equal the archived walk-forward bitwise.",
+    "C": "the v24 dirt chain refitted at the anchor of the half-year: the archived walk-forward column v23_confirmed_limited_dirt_specialist of stable-goal-annual-dirt-v23-documented-exposure-20261205-v1 (report 0d80f6fe...). For 2026H2 this is the production v24 dirt."
+  },
+  "correction": "All arms go through the same annual correction graph (stable_goal_annual_dirt_v21_body_load_latest._correct, 2026 coefficients of stable-goal-annual-dirt-latest-stock-20261205-v1). C after correction must equal the archived corrected column within 1e-12.",
+  "race_set": "The 2026 rows of the reservoir's immutable matched evaluation keys (complete official dirt fields matched to the archive; some official races are excluded). Half-year = 2026-01-01 (January-June) or 2026-07-01 (July-November 1). The result applies to the included races only. Every arm must be present, finite and within [0, 1] for every runner.",
+  "metrics": {
+    "winner_nll": "per race -log(sum of win_probability over the winners), clipped at 1e-12; mean over races",
+    "top2_bce": "all runners, raw binary cross-entropy of top2_probability against label top2 (no renormalisation), clipped to [1e-12, 1-1e-12]; mean over runners",
+    "top3_bce": "the same for top3_probability against label top3"
+  },
+  "interval": "pooled difference = sum over units of (loss_b - loss_a) / number of units. Paired bootstrap resampling whole race days with replacement within each half-year (stratified), 4000 draws, numpy default_rng seed of turf_analogue (SEED), one draw matrix shared by the three metrics; 2.5% and 97.5% quantiles. Same code as turf_analogue (Losses, draws, difference, verdict).",
+  "primary": {
+    "scope": "both 2026 half-years pooled, after the correction",
+    "comparisons": {
+      "B_minus_A": "does holding the July v24 dirt beat the H25 dirt?",
+      "C_minus_B": "is refitting the v24 dirt in January better than holding it? (decides only if B_minus_A is IMPROVES)",
+      "C_minus_A": "is the refitted v24 dirt better than the H25 dirt? (decides only if B_minus_A is not IMPROVES)"
+    },
+    "verdict": {
+      "IMPROVES": "all three metrics have their 95% upper bound < 0",
+      "HARM": "not IMPROVES and any metric has its 95% lower bound > 0",
+      "INCONCLUSIVE": "otherwise"
+    },
+    "margins": "none",
+    "route": {
+      "B_from_january_then_C": "B_minus_A IMPROVES and C_minus_B IMPROVES",
+      "B_from_january_through_june": "B_minus_A IMPROVES and C_minus_B not IMPROVES",
+      "A_from_january_then_C": "B_minus_A not IMPROVES and C_minus_A IMPROVES",
+      "A_from_january_through_june": "B_minus_A not IMPROVES and C_minus_A not IMPROVES"
+    },
+    "action": {
+      "B_from_january": "propose to the user to revise decision A: hold the July v24 dirt (with the July turf already held by H25) from the first 2027 race day. Production refuses days after 2027-01-01 in three places, so this needs new period-bounded versions and wiring; production changes need the user's approval.",
+      "A_from_january": "H25 as prepared (J3) from January; decision A stands.",
+      "then_C": "build the January refit of the v24 dirt chain (inputs extended to 12-24, fits after 2027-01-01, technical checks on January cards) and switch to it when ready, with the user's approval.",
+      "through_june": "no refit of the v24 dirt chain for 2027H1."
+    },
+    "verdict_note": "Each comparison is an intersection-union rule (all three must pass; no multiplicity adjustment). Only one of C_minus_B and C_minus_A is used, fixed by B_minus_A. HARM uses unadjusted per-metric lower bounds: a signal, not a familywise claim. Half-years are not gated separately; they are diagnostic."
+  },
+  "supporting": [
+    "each primary comparison by half-year (2026-01-01 alone, 2026-07-01 alone), after the correction",
+    "each primary comparison before the correction (raw), pooled"
+  ],
+  "supporting_rule": "Supporting results are reported and do not change the primary verdicts or the route.",
+  "integrity": [
+    "B on its own half-year equals the archived walk-forward bitwise (current v23 and v24 columns) for both anchors 2025-07-01 and 2026-01-01",
+    "A's 2026-07 half recomputed from the production dirt base equals the archived file within 1e-12",
+    "C after the correction equals the archived corrected v24 within 1e-12",
+    "every arm finite and within [0, 1] on every scored runner; no duplicate keys"
+  ],
+  "not_covered": "Turf (all three routes hold the July turf of decision (i) via H25; dirt races only here). The actual 2027 fits, live serving and the production code needed for B. The comparison judges routes, not the specific 2027 models.",
+  "provenance": "score accepts only a tape with its sealed tape-report.json: the parquet sha must equal the report, the report's code pins (j4_extension.py, turf_analogue.py, the walk-forward fit module) must equal the files at scoring time, the half-year counts must equal the report, and every arm must be finite and within [0, 1].",
+  "scoring_code": {
+    "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf"
+  }
+}
