@@ -3454,6 +3454,51 @@
    "source": "artifacts/stable-base2007/develop/over-sk/sk_kyi_rest-v1",
    "approximate": false,
    "note": "development run over another candidate (seen period); recorded automatically"
+  },
+  {
+   "id": "stage2-chain-diagnostic-chain-diagnostic-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "diagnostic: how much the correction graph adds on top of the S+K foundation (and on the current one)",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 4,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": "SEEN",
+    "metrics": {
+     "winner_nll": [
+      -0.0014757714699133336,
+      -0.006456501947295861,
+      0.003196998585556714
+     ],
+     "top2_bce": [
+      -0.00012117621532304247,
+      -0.0006325464704567002,
+      0.00036987005404993126
+     ],
+     "top3_bce": [
+      -0.0006146906807003844,
+      -0.0011607098200185116,
+      -7.657118813335915e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/stage2/chain-diagnostic-v1",
+   "approximate": false,
+   "note": "diagnostic on the stage 2 tapes (seen period); metrics are chain_on_sk pooled"
   }
  ],
  "reservations": [
@@ -3496,5 +3541,5 @@
    "reason": "Never scored by the stable obstacle line (inventory 2026-12-17; 2007-2014 were fit years only). For a fixed candidate's confirmation only; the analogue must keep as many years of history as production."
   }
  ],
- "ledger_sha": "dbe8b9472c438cbf23a1d606f4181a418548f349963f62725d455c8e2d2ce711"
+ "ledger_sha": "171eef679aab5ab57883eae69cbcaa2d68e169b2ba30702cfce8eba2d3d17c89"
 }
