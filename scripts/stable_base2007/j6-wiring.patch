@@ -1,0 +1,151 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -48,6 +48,8 @@
+ OBSTACLE_HALFYEAR_2027H1_MODEL = "jrdb-stable-pl-obstacle-halfyear-2027h1-v9"
+ # 221 J5: the July v24 extended over the 2027 first half (no refit; parent v16).
+ FLAT_EXTENDED_2027H1_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
++# 224 J6: X26 with its four foundation trees refitted with S+K (parent v16; switched in after X26 stops).
++FLAT_SK_2027H1_MODEL = "jrdb-stable-pl-flat-sk-2027h1-v27"
+ HALFYEAR_2027H1_FROM = "2027-01-01"
+ HALFYEAR_2027H1_UNTIL = "2027-07-01"
+ OBSTACLE_MODELS = {OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL, OBSTACLE_HALFYEAR_2027H1_MODEL}
+@@ -59,6 +61,7 @@
+     TURF_CLOCK_PROFILE_MODEL, FLAT_ANNUAL_MODEL, FLAT_PEER_MODEL, FLAT_CONNECTION_MODEL,
+     FLAT_CONNECTION_HISTORY_MODEL, FLAT_UKC_AGE_MODEL, FLAT_TURN_SPECIALIST_MODEL,
+     FLAT_EXPOSURE_SPECIALIST_MODEL, FLAT_HALFYEAR_2027H1_MODEL, FLAT_EXTENDED_2027H1_MODEL,
++    FLAT_SK_2027H1_MODEL,
+     *OBSTACLE_MODELS,
+ }
+ PROBABILITIES = ("win_probability", "top2_probability", "top3_probability")
+@@ -267,6 +270,18 @@
+ 
+ def flat_halfyear_2027h1_stop_path(root: Path) -> Path:
+     return artifact_root(root) / "flat-halfyear-2027h1-stop.json"
++
++
++def flat_sk_2027h1_release_path(root: Path) -> Path:
++    return artifact_root(root) / "releases" / FLAT_SK_2027H1_MODEL / "manifest.json"
++
++
++def flat_sk_2027h1_activation_path(root: Path) -> Path:
++    return artifact_root(root) / "flat-sk-2027h1-active.json"
++
++
++def flat_sk_2027h1_stop_path(root: Path) -> Path:
++    return artifact_root(root) / "flat-sk-2027h1-stop.json"
+ 
+ 
+ def flat_extended_2027h1_release_path(root: Path) -> Path:
+@@ -352,6 +367,13 @@
+     )
+ 
+ 
++def flat_sk_2027h1_activation(root: Path, *, now):
++    return _halfyear_2027h1_activation(
++        flat_sk_2027h1_activation_path(root), FLAT_SK_2027H1_MODEL,
++        "turf_clock_profile_release_sha", now=now,
++    )
++
++
+ def flat_extended_2027h1_activation(root: Path, *, now):
+     return _halfyear_2027h1_activation(
+         flat_extended_2027h1_activation_path(root), FLAT_EXTENDED_2027H1_MODEL,
+@@ -370,6 +392,12 @@
+     """(activation, in use on day): in use from effective_date to the earlier of valid_until and a sealed stop."""
+     value = flat_halfyear_2027h1_activation(root, now=now)
+     stop = _halfyear_2027h1_stop(flat_halfyear_2027h1_stop_path(root), value, now=now)
++    return value, _halfyear_2027h1_in_use(value, stop, day)
++
++
++def flat_sk_2027h1_in_use(root: Path, day: dt.date, *, now):
++    value = flat_sk_2027h1_activation(root, now=now)
++    stop = _halfyear_2027h1_stop(flat_sk_2027h1_stop_path(root), value, now=now)
+     return value, _halfyear_2027h1_in_use(value, stop, day)
+ 
+ 
+@@ -743,6 +771,7 @@
+     )
+     halfyear_2027h1, use_halfyear_2027h1 = flat_halfyear_2027h1_in_use(root, day, now=now)
+     extended_2027h1, use_extended_2027h1 = flat_extended_2027h1_in_use(root, day, now=now)
++    sk_2027h1, use_sk_2027h1 = flat_sk_2027h1_in_use(root, day, now=now)
+     use_flat_annual = flat_annual is not None and (
+         dt.date.fromisoformat(flat_annual["effective_date"])
+         <= day
+@@ -902,6 +931,19 @@
+             "STABLE_FLAT_GENERATIONS_OVERLAP",
+         )
+         require(not use_halfyear_2027h1, "STABLE_FLAT_2027H1_RELEASES_OVERLAP")
++    if use_sk_2027h1:
++        require(
++            use_turf_clock_profile
++            and sk_2027h1["turf_clock_profile_release_sha"] == turf_clock_profile["release_sha"]
++            and sk_2027h1["base_release_sha"] == turf_clock_profile["base_release_sha"],
++            "STABLE_FLAT_SK_2027H1_PARENT_RELEASE_CHANGED",
++        )
++        require(
++            not (use_flat_annual or use_flat_peer or use_flat_connection or use_flat_connection_history
++                 or use_flat_ukc_age or use_turn_specialist or use_exposure_specialist),
++            "STABLE_FLAT_GENERATIONS_OVERLAP",
++        )
++        require(not (use_halfyear_2027h1 or use_extended_2027h1), "STABLE_FLAT_2027H1_RELEASES_OVERLAP")
+     if use_identity:
+         require(
+             use_season
+@@ -940,6 +982,8 @@
+                                 return halfyear_2027h1
+                             if use_extended_2027h1:
+                                 return extended_2027h1
++                            if use_sk_2027h1:
++                                return sk_2027h1
+                             if use_exposure_specialist:
+                                 return exposure_specialist
+                             if use_turn_specialist:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -682,10 +682,15 @@
+     active = serving.active_release(ROOT, now=now)
+     selected = selected_override or serving.release_for(ROOT, day, now=now)
+     if selected and selected["model_version"] in (
+-        serving.FLAT_HALFYEAR_2027H1_MODEL, serving.FLAT_EXTENDED_2027H1_MODEL,
++        serving.FLAT_HALFYEAR_2027H1_MODEL, serving.FLAT_EXTENDED_2027H1_MODEL, serving.FLAT_SK_2027H1_MODEL,
+     ):
+         # 221 J3/J5: the parent v16 is written first, so a failure of H25/X26 leaves v16 in place.
+-        if selected["model_version"] == serving.FLAT_EXTENDED_2027H1_MODEL:
++        if selected["model_version"] == serving.FLAT_SK_2027H1_MODEL:
++            # 224 J6: X27 stands on the installed X26 folder (its record names X26's release_sha).
++            from scripts.stable_base2007 import x27_release as release_module
++
++            location = serving.flat_sk_2027h1_release_path(ROOT).parent
++        elif selected["model_version"] == serving.FLAT_EXTENDED_2027H1_MODEL:
+             from scripts.stable_rollover221 import v24_extension as release_module
+ 
+             location = serving.flat_extended_2027h1_release_path(ROOT).parent
+@@ -703,7 +708,7 @@
+         )
+         arguments = (day, rows, posts, declared, members, cutoff, now, clock)
+         _publish_flat(*arguments, stage_refined=stage_refined, runs=runs, selected_override=stock)
+-        record, folder = release_module.load(ROOT, selected, stock, folder=location)
++        record, folder = release_module.load(ROOT, selected, stock, folder=location)[:2]
+         return _publish_flat(
+             *arguments, stage_refined=stage_refined, runs=runs,
+             selected_override=stock, annual=record, annual_folder=folder,
+@@ -913,6 +918,19 @@
+ 
+             morning.require(annual_folder is not None, "STABLE_FLAT_HALFYEAR_2027H1_FOLDER_MISSING")
+             extra["folder"] = annual_folder
++        elif annual["model"] == serving.FLAT_SK_2027H1_MODEL:
++            from scripts.stable_base2007 import x27_release as foundation
++
++            morning.require(annual_folder is not None, "STABLE_FLAT_SK_2027H1_FOLDER_MISSING")
++            extra.update(
++                folder=annual_folder, parent=serving.turf_clock_profile_activation(ROOT, now=now),
++                ukc_member=members["UKC"], bac_member=members["BAC"],
++                form_archive_sha=history_release["release_sha"], kyi_member=members.get("KYI"),
++                sed_members=[
++                    member for member in _recent(day - dt.timedelta(days=ability.LAG), cutoff)
++                    if member.day > HISTORY_END
++                ],
++            )
+         elif annual["model"] == serving.FLAT_EXTENDED_2027H1_MODEL:
+             from scripts.stable_rollover221 import v24_extension as foundation
+ 
