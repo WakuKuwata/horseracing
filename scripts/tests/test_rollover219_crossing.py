@@ -327,4 +327,4 @@ def test_the_real_lists_keep_every_file_of_stage_one_in_the_crossing_list():
     assert set(extension) <= set(base) <= set(after)
     assert all(base[p] == extension[p] for p in extension)
     lists = [str(p.relative_to(real.ROOT)) for p in (stage_one.AFTER_SHAS, crossing.AFTER_SHAS)]
-    assert list(real.SUPERSEDING_LISTS) == lists
+    assert list(real.SUPERSEDING_LISTS)[:2] == lists  # 219 stage 2b's list follows (its own test)

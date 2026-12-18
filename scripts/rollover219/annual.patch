@@ -1,0 +1,420 @@
+diff --git a/eval/src/horseracing_eval/annual_vintage219.py b/eval/src/horseracing_eval/annual_vintage219.py
+index 26b0f78..beb218f 100644
+--- a/eval/src/horseracing_eval/annual_vintage219.py
++++ b/eval/src/horseracing_eval/annual_vintage219.py
+@@ -107,7 +107,7 @@ def validate(activation, *, check_evidence=False):
+         "ANNUAL_VINTAGE_INVALID",
+     )
+     # 切り替え元: 今の 2026 年版のモデル一式と品質ファイル。延長の記録も(あれば)正しいこと。
+-    extension_last = X.last_day(activation)
++    extension_last = X.extension_last_day(activation)
+     require(
+         activation.get("model_year") == X.MODEL_VINTAGE
+         and value["replaces_model_set_sha"] == X.model_set_sha(activation)
+@@ -134,7 +134,7 @@ def vintage_for_day(activation, day):
+         return ANNUAL
+     if day <= X.REGISTERED_THROUGH:
+         return REGISTERED
+-    require(X.covers(activation, day), "SOURCE_MODEL_YEAR_UNSUPPORTED")
++    require(day <= X.extension_last_day(activation), "SOURCE_MODEL_YEAR_UNSUPPORTED")
+     return EXTENDED
+ 
+ 
+@@ -150,7 +150,7 @@ def require_vintage(activation, day, used):
+ def last_day(activation):
+     """有効化文書が提供できる最後の日。"""
+     value = validate(activation)
+-    return SERVING_THROUGH if value is not None else X.last_day(activation)
++    return SERVING_THROUGH if value is not None else X.extension_last_day(activation)
+ 
+ 
+ def audit(activation, day):
+diff --git a/eval/src/horseracing_eval/jrdb_production204.py b/eval/src/horseracing_eval/jrdb_production204.py
+index ff948f9..cbcbfbd 100644
+--- a/eval/src/horseracing_eval/jrdb_production204.py
++++ b/eval/src/horseracing_eval/jrdb_production204.py
+@@ -3,6 +3,8 @@
+ from __future__ import annotations
+ 
+ import datetime as dt
++import hashlib
++import json
+ import math
+ 
+ from . import jrdb_production203 as prior
+@@ -282,6 +284,29 @@ def lead_minutes(post, official_at):
+     return int((post - official_at).total_seconds() // 60)
+ 
+ 
++def _annual_winner_for_receipt(activation, day):
++    """(promotion sha, model shas) of the annual winner that served ``day``.
++
++    219 stage 2b: on a 2027-model day it is the sealed annual manifest's annual15, whose seal
++    (``annual_sha``) stands where the 2026 promotion's sha stood. Otherwise the 2026 promotion.
++    """
++    from . import annual_vintage219
++
++    if annual_vintage219.vintage_for_day(activation, day) == annual_vintage219.ANNUAL:
++        record = annual_vintage219.validate(activation)
++        path = regular(record["manifest"]["path"])
++        raw = path.read_bytes()
++        require(
++            hashlib.sha256(raw).hexdigest() == record["manifest"]["file_sha"],
++            "SOURCE_SK204_RECEIPT_NOT_QUALIFIED",
++        )
++        manifest = json.loads(raw)
++        require(manifest.get("annual_sha") == record["manifest"]["annual_sha"], "SOURCE_SK204_RECEIPT_NOT_QUALIFIED")
++        return manifest["annual_sha"], [m["files"]["model.txt"] for m in manifest["models"]["annual15"]]
++    release = validate_annual_winner(activation)[0]
++    return release["promotion_sha"], [i["model"]["file_sha"] for i in release["models"]]
++
++
+ def validate_receipt(receipt, activation):
+     day = dt.date.fromisoformat(receipt["race_date"])
+     release = validate_adoption(activation, day=day)
+@@ -314,19 +339,20 @@ def validate_receipt(receipt, activation):
+         and adjustment.get("log_change_cap") == MARKET_LOG_CHANGE_CAP,
+         "SOURCE_SK204_RECEIPT_NOT_QUALIFIED",
+     )
+-    annual = validate_annual_winner(activation) if annual_winner_applies(activation, day) else None
++    annual = _annual_winner_for_receipt(activation, day) if annual_winner_applies(activation, day) else None
+     if annual is not None:
+         require(
+-            blend.get("annual_winner_promotion_sha") == annual[0]["promotion_sha"],
++            blend.get("annual_winner_promotion_sha") == annual[0],
+             "SOURCE_SK204_RECEIPT_NOT_QUALIFIED",
+         )
+     else:
+         require("annual_winner_promotion_sha" not in blend, "SOURCE_SK204_RECEIPT_NOT_QUALIFIED")
+     for head, items in release["models"].items():
++        shas = [i["model"]["file_sha"] for i in items]
+         if annual is not None and head == HEAD:
+-            items = annual[0]["models"]
++            shas = annual[1]
+         require(
+-            audit["model_shas"].get(head) == [i["model"]["file_sha"] for i in items],
++            audit["model_shas"].get(head) == shas,
+             "SOURCE_SK204_RECEIPT_NOT_QUALIFIED",
+         )
+     policy = active_calibration(activation, day)
+diff --git a/eval/src/horseracing_eval/vintage_extension219.py b/eval/src/horseracing_eval/vintage_extension219.py
+index 2c1dae0..3c4f4fe 100644
+--- a/eval/src/horseracing_eval/vintage_extension219.py
++++ b/eval/src/horseracing_eval/vintage_extension219.py
+@@ -136,12 +136,24 @@ def validate(activation, *, check_evidence=False):
+     return value
+ 
+ 
+-def last_day(activation):
+-    """The last day the activation's models may serve: registered, or the extension's expiry."""
++def extension_last_day(activation):
++    """The last day the 2026 models may serve: registered, or the extension's expiry."""
+     value = validate(activation)
+     return REGISTERED_THROUGH if value is None else dt.date.fromisoformat(value["expires"])
+ 
+ 
++def last_day(activation):
++    """The last day this activation serves.
++
++    219 stage 2b: with a sealed annual record (``annual_vintage219``) the 2027 models take over
++    from its first day, so the activation serves through 2027-12-31. Without one this is the
++    extension's (or the registered) last day, exactly as before.
++    """
++    from . import annual_vintage219
++
++    return annual_vintage219.last_day(activation)
++
++
+ def covers(activation, day):
+     """True only for a day the extension itself adds (after the registered window)."""
+     require(type(day) is dt.date, "VINTAGE_EXTENSION_INPUT_INVALID")
+@@ -164,7 +176,11 @@ def sk_adoption(activation, day):
+ 
+ def audit(activation, day):
+     """What a prediction made under the extension records about the models it used."""
+-    if not covers(activation, day):
++    if not covers(activation, day) or day > extension_last_day(activation):
++        return None  # 219 stage 2b: a 2027-model day records the annual audit instead
++    from . import annual_vintage219
++
++    if annual_vintage219.vintage_for_day(activation, day) != annual_vintage219.EXTENDED:
+         return None
+     value = validate(activation)
+     return {
+diff --git a/eval/tests/unit/test_annual_vintage219.py b/eval/tests/unit/test_annual_vintage219.py
+index 04c9009..dc1841c 100644
+--- a/eval/tests/unit/test_annual_vintage219.py
++++ b/eval/tests/unit/test_annual_vintage219.py
+@@ -142,3 +142,35 @@ def test_changed_manifest_file_is_caught_at_release(tmp_path):
+     (tmp_path / "annual-2027.json").write_text("{}")
+     with pytest.raises(SourceNotReady, match="ANNUAL_VINTAGE_EVIDENCE_CHANGED"):
+         A.validate(act, check_evidence=True)
++
++
++def test_extension_module_follows_the_annual_record(tmp_path):
++    """第 1 段の呼び出し側(203/204/187/191/入口/2a/朝の処理)は last_day と covers だけを見る。"""
++    ext = extended(base_activation(), tmp_path)
++    act = with_annual(ext, tmp_path)
++    assert X.extension_last_day(act) == D(2027, 2, 28)
++    assert X.last_day(ext) == D(2027, 2, 28) and X.last_day(act) == D(2027, 12, 31)
++    assert X.covers(act, D(2027, 6, 1)) and not X.covers(ext, D(2027, 6, 1))
++    assert X.audit(act, D(2027, 2, 5))["model_vintage"] == 2026
++    assert X.audit(act, D(2027, 2, 6)) is None and X.audit(act, D(2027, 6, 1)) is None
++
++
++def test_annual_winner_shas_for_a_2027_receipt_come_from_the_manifest(tmp_path):
++    from horseracing_eval import jrdb_production204 as R
++
++    act = with_annual(extended(base_activation(), tmp_path), tmp_path)
++    path = tmp_path / "annual-2027.json"
++    doc = json.loads(path.read_text())
++    doc["models"] = {"annual15": [{"files": {"model.txt": f"{i:064x}"}} for i in range(15)]}
++    doc.pop("annual_sha")
++    doc["annual_sha"] = digest(doc)
++    path.write_text(json.dumps(doc))
++    evidence = tmp_path / "annual-evidence.json"
++    record = A.build(extended(base_activation(), tmp_path), authorized_on=D(2027, 2, 5),
++                     effective_from=D(2027, 2, 6), manifest_path=path, manifest_doc=doc, evidence_path=evidence)
++    act = {**extended(base_activation(), tmp_path), A.KEY: record}
++    sha, models = R._annual_winner_for_receipt(act, D(2027, 2, 6))
++    assert sha == doc["annual_sha"] and models == [f"{i:064x}" for i in range(15)]
++    path.write_text(json.dumps({**doc, "status": "x"}))
++    with pytest.raises(SourceNotReady):
++        R._annual_winner_for_receipt(act, D(2027, 2, 6))
+diff --git a/scripts/source_exclusive180/eve_prediction.py b/scripts/source_exclusive180/eve_prediction.py
+index a6a6a47..9831e21 100644
+--- a/scripts/source_exclusive180/eve_prediction.py
++++ b/scripts/source_exclusive180/eve_prediction.py
+@@ -259,6 +259,12 @@ def _feature_rows(history, entry, prices, *, race_id, day):
+     return finalize_native_features(features)
+ 
+ 
++def _annual_audit(production, day):
++    from horseracing_eval import annual_vintage219
++
++    return annual_vintage219.audit(production.activation, day)
++
++
+ def compute_eve_forecast(
+     runtime, quote, *, race_id, day, clock=lambda: dt.datetime.now(dt.UTC)
+ ):
+@@ -379,5 +385,11 @@ def compute_eve_forecast(
+             "unknown_race_day_fields": ["going", "weather", "weight", "weight_diff"],
+             "previous_day_calibration_validated": False,
+             **({vintage_extension219.AUDIT_KEY: extension} if extension is not None else {}),
++            # 219 stage 2b: an eve forecast by the 2027 models names them like the others.
++            **(
++                {"annual_vintage": _annual_audit(production, day)}
++                if production.binding.get("model_vintage") is not None
++                else {}
++            ),
+         },
+     }
+diff --git a/scripts/source_exclusive180/service.py b/scripts/source_exclusive180/service.py
+index b62f195..d6844a4 100644
+--- a/scripts/source_exclusive180/service.py
++++ b/scripts/source_exclusive180/service.py
+@@ -50,6 +50,7 @@ from horseracing_training.source_exclusive180.dataset import (
+ )
+ from horseracing_training.source_exclusive180.production import (
+     SK_TIME_BLEND_POLICY,
++    load_annual_production,
+     load_native_production,
+     predict_native,
+ )
+@@ -409,7 +410,15 @@ def load_runtime(config_path, *, day, policy, clock=lambda: dt.datetime.now(dt.U
+     )
+     entry = _read(metadata["path"], metadata["file_sha"])
+     require(identity_sha(entry) == metadata["semantic_sha"], "NATIVE_ENTRY_RECEIPT_CHANGED")
+-    production = load_native_production(
++    # 219 stage 2b: one model year per day, chosen by the activation's sealed records.
++    from horseracing_eval import annual_vintage219
++
++    loader = (
++        load_annual_production
++        if annual_vintage219.vintage_for_day(config, day) == annual_vintage219.ANNUAL
++        else load_native_production
++    )
++    production = loader(
+         config["registration_path"],
+         expected_registration_file_sha=config["registration_file_sha"],
+         quality_path=config["quality_path"],
+diff --git a/training/src/horseracing_training/source_exclusive180/production.py b/training/src/horseracing_training/source_exclusive180/production.py
+index 5dcd6cc..dc9a45c 100644
+--- a/training/src/horseracing_training/source_exclusive180/production.py
++++ b/training/src/horseracing_training/source_exclusive180/production.py
+@@ -180,8 +180,19 @@ def _code_pins(activation):
+         )
+     if activation.get(head_display210.KEY) is not None:
+         required.add(str(Path(head_display210.__file__).resolve()))
++    if activation.get("annual_vintage") is not None:
++        # 219 stage 2b: the annual loader and its manifest check.
++        from scripts.rollover219.annual import manifest as annual_manifest
++
++        from horseracing_training.annual219 import serving
++
++        required.update(str(Path(m.__file__).resolve()) for m in (serving, annual_manifest))
+     if activation.get(vintage_extension219.KEY) is not None:
++        # 219 stage 2b: the extension's last day asks the annual record, sealed or not.
++        from horseracing_eval import annual_vintage219
++
+         required.add(str(Path(vintage_extension219.__file__).resolve()))
++        required.add(str(Path(annual_vintage219.__file__).resolve()))
+         if activation.get("jrdb_b50_adoption") is not None:
+             # 219 stage 2a: the choice of the past/relative builders for an extended day.
+             from scripts.source_exclusive180 import input_generation
+@@ -197,7 +208,7 @@ def _code_pins(activation):
+         )
+ 
+ 
+-def load_native_production(
++def _verified_documents(
+     registration_path,
+     *,
+     expected_registration_file_sha,
+@@ -205,9 +216,8 @@ def load_native_production(
+     expected_quality_file_sha,
+     activation,
+     expected_activation_sha,
+-    booster_factory=None,
+ ):
+-    """Load exact 2026 completed jobs and their own train-only categorical maps."""
++    """The activation, registration and quality checks both model years share (219 stage 2b)."""
+     for digest in (
+         expected_registration_file_sha,
+         expected_quality_file_sha,
+@@ -246,6 +256,28 @@ def load_native_production(
+         and any(passes[h] == "PASS" for h in ("win77", "win100")),
+         "NO_QUALIFIED_NATIVE_WIN_HEAD",
+     )
++    return reg, quality
++
++
++def load_native_production(
++    registration_path,
++    *,
++    expected_registration_file_sha,
++    quality_path,
++    expected_quality_file_sha,
++    activation,
++    expected_activation_sha,
++    booster_factory=None,
++):
++    """Load exact 2026 completed jobs and their own train-only categorical maps."""
++    reg, quality = _verified_documents(
++        registration_path,
++        expected_registration_file_sha=expected_registration_file_sha,
++        quality_path=quality_path,
++        expected_quality_file_sha=expected_quality_file_sha,
++        activation=activation,
++        expected_activation_sha=expected_activation_sha,
++    )
+     pins = activation.get("completed_receipt_shas", {})
+     require(
+         set(pins) == set(SEEDS)
+@@ -442,6 +474,73 @@ def load_native_production(
+     return NativeProduction(reg, quality, activation, heads, binding)
+ 
+ 
++def load_annual_production(
++    registration_path,
++    *,
++    expected_registration_file_sha,
++    quality_path,
++    expected_quality_file_sha,
++    activation,
++    expected_activation_sha,
++    booster_factory=None,
++):
++    """219 stage 2b: the 2027 models named by the activation's sealed annual record.
++
++    The activation, the 2026 registration and the 2026 quality file are checked exactly as for
++    the 2026 models: the 2027 models inherit the 2026 quality verdicts (user decision D9-a). The
++    models come from the sealed annual manifest instead of completed 2026 jobs, which need target
++    predictions a 2027 model cannot have. The returned bundle has the same shape, so prediction
++    is unchanged; its binding also names the model year and the manifest.
++    """
++    from horseracing_eval import annual_vintage219
++
++    from horseracing_training.annual219 import serving
++
++    reg, quality = _verified_documents(
++        registration_path,
++        expected_registration_file_sha=expected_registration_file_sha,
++        quality_path=quality_path,
++        expected_quality_file_sha=expected_quality_file_sha,
++        activation=activation,
++        expected_activation_sha=expected_activation_sha,
++    )
++    try:
++        record = annual_vintage219.validate(activation, check_evidence=True)
++    except ValueError:
++        raise NativeUnavailable("ANNUAL_VINTAGE_NOT_VALID") from None
++    require(record is not None, "ANNUAL_VINTAGE_NOT_REGISTERED")
++    try:
++        doc, heads, annual_binding = serving.load_annual_heads(
++            record["manifest"]["path"],
++            expected_annual_sha=record["manifest"]["annual_sha"],
++            activation=activation,
++            booster_factory=booster_factory,
++        )
++    except (ValueError, KeyError, OSError):
++        raise NativeUnavailable("ANNUAL_MODELS_NOT_VALID") from None
++    require(
++        doc.get("status") == "COMPLETE"
++        and doc["reused_from_activation"]["quality_file_sha"] == expected_quality_file_sha,
++        "ANNUAL_MODELS_NOT_VALID",
++    )
++    binding = {
++        "source_contract_sha": CONTRACT_SHA,
++        "registration_file_sha": expected_registration_file_sha,
++        "registration_sha": reg["registration_sha"],
++        "quality_file_sha": expected_quality_file_sha,
++        "quality_semantic_sha": identity_sha(quality),
++        "activation_sha": expected_activation_sha,
++        "model_vintage": annual_vintage219.MODEL_VINTAGE,
++        "annual_sha": doc["annual_sha"],
++        "vintage_sha": record["vintage_sha"],
++        "completed_receipt_shas": annual_binding["completed_receipt_shas"],
++        "model_manifest_shas": annual_binding["model_manifest_shas"],
++        "model_shas": annual_binding["model_shas"],
++    }
++    binding["binding_sha"] = identity_sha(binding)
++    return NativeProduction(reg, quality, activation, heads, binding)
++
++
+ def build_native_live_features(projection):
+     """Use the native dataset numerical recipe and exactly its missing-person mask."""
+     from horseracing_live.source_exclusive180 import validate_native_live_projection
+@@ -670,6 +769,19 @@ def predict_native(
+         SERVING_FROM <= day <= vintage_extension219.last_day(production.activation),
+         "NATIVE_SERVING_DATE_NOT_REGISTERED",
+     )
++    if (
++        production.activation.get("annual_vintage") is not None
++        or production.binding.get("model_vintage") is not None
++    ):
++        # 219 stage 2b: the loaded model year must be the day's; never a mixture.
++        from horseracing_eval import annual_vintage219
++
++        loaded = (
++            annual_vintage219.ANNUAL
++            if production.binding.get("model_vintage") == annual_vintage219.MODEL_VINTAGE
++            else annual_vintage219.REGISTERED
++        )
++        annual_vintage219.require_vintage(production.activation, day, loaded)
+     generation = None
+     if production.activation.get("jrdb_b50_adoption") is not None:
+         from scripts.source_exclusive180 import input_generation
+@@ -904,6 +1016,11 @@ def predict_native(
+     if extension is not None:
+         # 219: every prediction under the extension says which year's models made it.
+         audit[vintage_extension219.AUDIT_KEY] = extension
++    if production.binding.get("model_vintage") is not None:
++        from horseracing_eval import annual_vintage219
++
++        # 219 stage 2b: a prediction by the 2027 models names them and their manifest.
++        audit[annual_vintage219.KEY] = annual_vintage219.audit(production.activation, day)
+     if blend_audit is not None:
+         audit["blend"] = blend_audit
+     if relative_audit is not None:
