@@ -208,16 +208,19 @@ def pre_campaign_entries():
 
 
 def reservations():
-    reason = ("Never scored by the stable line (inventory 2026-12-17). For a fixed candidate's confirmation only; "
-              "the analogue must shift its history start so that it has as many years of history as production. "
-              "The prepared flat materials (stable-refinement300 features) start in 2016, so a flat confirmation here "
-              "first needs materials rebuilt from the earlier JRDB rows (2007 onward).")
+    reason = ("Never scored by the stable obstacle line (inventory 2026-12-17; 2007-2014 were fit years only). "
+              "For a fixed candidate's confirmation only; the analogue must keep as many years of history as production.")
+    window_reason = ("Never scored by the stable flat line (inventory 2026-12-17). Stage 1 of the two-stage protocol "
+                     "(docs/validation-ledger/two-stage-protocol.md): one frozen batch of at most 4 candidates, once. "
+                     "Option A chosen by the user on 2026-12-17; materials rebuilt from 2007 (base2007.md).")
     return [
-        {"id": "stable-flat-2017", "family": "stable-flat", "surfaces": ["turf", "dirt"], "from": "2017-01-01",
-         "until": "2018-01-01", "reserved_on": "2026-12-17", "max_uses": 1, "reason": reason},
-        {"id": "stable-flat-2018", "family": "stable-flat", "surfaces": ["turf", "dirt"], "from": "2018-01-01",
+        {"id": "stable-flat-2013-2015", "family": "stable-flat", "surfaces": ["turf", "dirt"], "from": "2013-01-01",
+         "until": "2016-01-01", "reserved_on": "2026-12-17", "max_uses": 1,
+         "reason": window_reason + " Window A (first batch)."},
+        {"id": "stable-flat-2016-2018", "family": "stable-flat", "surfaces": ["turf", "dirt"], "from": "2016-01-01",
          "until": "2019-01-01", "reserved_on": "2026-12-17", "max_uses": 1,
-         "reason": reason + " Dirt 2018 was read once before as a holdout check; counted as already read for dirt."},
+         "reason": window_reason + " Window B (second batch). 2016 trained production but was never scored; "
+                   "dirt 2018 was read once before as a holdout check."},
         {"id": "stable-obstacle-2013-2014", "family": "stable-obstacle", "surfaces": ["obstacle"],
          "from": "2013-01-01", "until": "2015-01-01", "reserved_on": "2026-12-17", "max_uses": 1, "reason": reason},
     ]

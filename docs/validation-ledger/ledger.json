@@ -2509,34 +2509,754 @@
    "source": "docs/roi-loop-20261211/past-cycle-protocol.md",
    "approximate": true,
    "note": "pointer only; the ROI loop keeps its own ledger of periods and alpha"
+  },
+  {
+   "id": "base2007-develop-noise_control-noise_control-v1",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + noise_control",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top3_bce": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/runs/noise_control-v1",
+   "approximate": false,
+   "note": "development run (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-drop_idm_control-drop_idm_control-v1",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + drop_idm_control",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top3_bce": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/runs/drop_idm_control-v1",
+   "approximate": false,
+   "note": "development run (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-drop_idm_group_control-drop_idm_group_control-v1",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + drop_idm_group_control",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.005618571472608126,
+      0.0038946005866509754,
+      0.007390917856587963
+     ],
+     "top2_bce": [
+      0.0010108921685848587,
+      0.00082061787818373,
+      0.0012029293534528583
+     ],
+     "top3_bce": [
+      0.0014123375805355294,
+      0.0011958759123874396,
+      0.0016374187689910712
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/runs/drop_idm_group_control-v1",
+   "approximate": false,
+   "note": "development run (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-jrdb_s-jrdb_s-v1",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_s",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0011593844589976561,
+      -0.001865716656029174,
+      -0.0004956320040235818
+     ],
+     "top2_bce": [
+      -0.00016996685296974932,
+      -0.00024501076609341363,
+      -9.80977517011818e-05
+     ],
+     "top3_bce": [
+      -0.00019996986770002295,
+      -0.00028655303951836324,
+      -0.00011953216751470051
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/runs/jrdb_s-v1",
+   "approximate": false,
+   "note": "development run (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-jrdb_k-jrdb_k-v1",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_k",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.010758035244078668,
+      -0.012399963761448434,
+      -0.009123202439517445
+     ],
+     "top2_bce": [
+      -0.001265853703969898,
+      -0.0014311863781287383,
+      -0.0011042313847624552
+     ],
+     "top3_bce": [
+      -0.0017703903635256318,
+      -0.001965956844920077,
+      -0.0015734663446069362
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/runs/jrdb_k-v1",
+   "approximate": false,
+   "note": "development run (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-jrdb_sk-jrdb_sk-v1",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.011087601530651105,
+      -0.012720569239939371,
+      -0.009409633104009264
+     ],
+     "top2_bce": [
+      -0.0013406276349786329,
+      -0.00151089215228634,
+      -0.0011726782271266388
+     ],
+     "top3_bce": [
+      -0.0018370448552571458,
+      -0.0020362447534090513,
+      -0.0016347219646654836
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/runs/jrdb_sk-v1",
+   "approximate": false,
+   "note": "development run (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-ukc_age-ukc_age-v1",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + ukc_age",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.00013693607360427284,
+      -0.0007258423195696613,
+      0.00043038629270598477
+     ],
+     "top2_bce": [
+      -2.792487993156489e-06,
+      -6.35780457332639e-05,
+      5.760134946349458e-05
+     ],
+     "top3_bce": [
+      -7.2602052718640445e-06,
+      -7.148731634710564e-05,
+      5.687480088613385e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/runs/ukc_age-v1",
+   "approximate": false,
+   "note": "development run (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-dirt_peer-dirt_peer-v1",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + dirt_peer",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0010873570849795201,
+      -0.0017278880058543247,
+      -0.000431426146056558
+     ],
+     "top2_bce": [
+      -0.00011166096411451622,
+      -0.00018118698373968757,
+      -4.045305809690806e-05
+     ],
+     "top3_bce": [
+      -0.00012488653243760933,
+      -0.0002033005818008181,
+      -4.762316324123755e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/runs/dirt_peer-v1",
+   "approximate": false,
+   "note": "development run (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-jrdb_sk_dirt_peer-jrdb_sk_dirt_peer-v1",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk_dirt_peer",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.011599896607216479,
+      -0.0132885351388393,
+      -0.009839455349185254
+     ],
+     "top2_bce": [
+      -0.0014043229892370089,
+      -0.0015751990686772234,
+      -0.0012315681068200534
+     ],
+     "top3_bce": [
+      -0.0019517075684529729,
+      -0.002153298655910809,
+      -0.0017436769897161341
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/runs/jrdb_sk_dirt_peer-v1",
+   "approximate": false,
+   "note": "development run (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-jrdb_k_without_ninki-jrdb_k_without_ninki-v1",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_k_without_ninki",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.010514997605472993,
+      -0.01204408412634162,
+      -0.008929985967808366
+     ],
+     "top2_bce": [
+      -0.0012700648283530502,
+      -0.001425219293054913,
+      -0.0011090329793497025
+     ],
+     "top3_bce": [
+      -0.0017738383162841267,
+      -0.0019522099137424408,
+      -0.0015870042123452741
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/runs/jrdb_k_without_ninki-v1",
+   "approximate": false,
+   "note": "development run (seen period); recorded automatically"
+  },
+  {
+   "id": "stage1-stable-flat-2013-2015-jrdb_sk_dirt_peer",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "stage 1: base + jrdb_sk_dirt_peer on 2013-01-01..2016-01-01 (bundle of 3)",
+   "periods": [
+    {
+     "from": "2013-01-01",
+     "until": "2016-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": "7993a7ec9fbfd5d99222acda1996947d3a4231df089b215239c4e2adac6bc1ce",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "CLEAN",
+    "metrics": {
+     "winner_nll": [
+      -0.010145148703906263,
+      -0.01358036704281162,
+      -0.006699883463666593
+     ],
+     "top2_bce": [
+      -0.0013127106350289796,
+      -0.0016593365450720352,
+      -0.000968339274714723
+     ],
+     "top3_bce": [
+      -0.001623594635100607,
+      -0.0020247539024328613,
+      -0.0012160217972352289
+     ]
+    }
+   },
+   "decision": "stage 2 candidate: jrdb_sk_dirt_peer",
+   "source": "artifacts/stable-base2007/stage1/window-a-v1",
+   "approximate": false,
+   "note": "registered by stage1.run before any score was computed"
+  },
+  {
+   "id": "stage1-stable-flat-2013-2015-jrdb_sk",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "stage 1: base + jrdb_sk on 2013-01-01..2016-01-01 (bundle of 3)",
+   "periods": [
+    {
+     "from": "2013-01-01",
+     "until": "2016-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": "7993a7ec9fbfd5d99222acda1996947d3a4231df089b215239c4e2adac6bc1ce",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "CLEAN",
+    "metrics": {
+     "winner_nll": [
+      -0.009704901222388923,
+      -0.012944873766401039,
+      -0.006409215359417694
+     ],
+     "top2_bce": [
+      -0.0011935256081006783,
+      -0.001525738200729403,
+      -0.0008699639362300206
+     ],
+     "top3_bce": [
+      -0.0015434567308204748,
+      -0.0019436615198885616,
+      -0.0011472603710936235
+     ]
+    }
+   },
+   "decision": "not taken to stage 2",
+   "source": "artifacts/stable-base2007/stage1/window-a-v1",
+   "approximate": false,
+   "note": "registered by stage1.run before any score was computed"
+  },
+  {
+   "id": "stage1-stable-flat-2013-2015-dirt_peer",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "stage 1: base + dirt_peer on 2013-01-01..2016-01-01 (bundle of 3)",
+   "periods": [
+    {
+     "from": "2013-01-01",
+     "until": "2016-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": "7993a7ec9fbfd5d99222acda1996947d3a4231df089b215239c4e2adac6bc1ce",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0005204541650451148,
+      -0.0020782552177306215,
+      0.0010621864841736494
+     ],
+     "top2_bce": [
+      -5.211858836282186e-05,
+      -0.0002102787307607511,
+      0.00010989549912558855
+     ],
+     "top3_bce": [
+      1.6383513822214694e-05,
+      -0.00016501711665008935,
+      0.00019920908646102155
+     ]
+    }
+   },
+   "decision": "not taken to stage 2",
+   "source": "artifacts/stable-base2007/stage1/window-a-v1",
+   "approximate": false,
+   "note": "registered by stage1.run before any score was computed"
+  },
+  {
+   "id": "stage2-v24-plus-sk-2026",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "stage 2: v24 + S+K in the base trees (plan 1) does not harm 2026 H1/H2",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "e4f7524ef795d456ac48a63b5c82fd5ba614a49245a48d19c86eeca927554626",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "winner_nll": [
+      -0.005516333964176176,
+      -0.008819607725774186,
+      -0.002314440166351112
+     ],
+     "top2_bce": [
+      -0.0003394165135237616,
+      -0.0006614861431772008,
+      -1.6708051529413772e-05
+     ],
+     "top3_bce": [
+      -0.0005761587589019879,
+      -0.0009495932044552178,
+      -0.00018945933753492777
+     ]
+    }
+   },
+   "decision": "stage 2 NO_HARM (no-harm check; seen period, improvement not claimed)",
+   "source": "artifacts/stable-base2007/stage2/score-v1",
+   "approximate": false,
+   "note": "no-harm check on seen halves; registered before scoring"
+  },
+  {
+   "id": "stage2-v24-plus-sk-2026-cut-1101",
+   "recorded": "2026-12-17",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "stage 2 restricted to races through 2026-11-01 (turf tape ran to 11-15 against the protocol's 11-01)",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0058,
+      -0.00909,
+      -0.0025
+     ],
+     "top2_bce": [
+      -0.00047,
+      -0.00078,
+      -0.00017
+     ],
+     "top3_bce": [
+      -0.00073,
+      -0.0011,
+      -0.00038
+     ]
+    }
+   },
+   "decision": "no change to the stage 2 verdict (NO_HARM either way)",
+   "source": "artifacts/stable-base2007/stage2/score-v1",
+   "approximate": false,
+   "note": "computed after scoring; diagnostic only"
+  },
+  {
+   "id": "stage2-chain-v24-plus-sk-2026",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "stage 2 re-measured at the displayed level: v24 + S+K does not harm 2026 H1/H2 with turf after the v7-v16 graph",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "96a152c1e84a19c04d4879817a052d09abd5344bd7521fcdea71c56060bbec60",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN",
+    "metrics": {
+     "winner_nll": [
+      -0.004422904504412856,
+      -0.007012022117666429,
+      -0.0018777477076124902
+     ],
+     "top2_bce": [
+      -0.0003469664149689104,
+      -0.0005738942436726807,
+      -0.00012230987204699248
+     ],
+     "top3_bce": [
+      -0.0006082897369968135,
+      -0.0008710355231151396,
+      -0.00035352898790918564
+     ]
+    }
+   },
+   "decision": "stage 2 at the displayed level NO_HARM (no-harm check; seen period, improvement not claimed)",
+   "source": "artifacts/stable-base2007/stage2/chain-score-v1",
+   "approximate": false,
+   "note": "re-measure of stage2-v24-plus-sk-2026 (turf was scored before the graph); registered before scoring"
   }
  ],
  "reservations": [
   {
-   "id": "stable-flat-2017",
+   "id": "stable-flat-2013-2015",
    "family": "stable-flat",
    "surfaces": [
     "turf",
     "dirt"
    ],
-   "from": "2017-01-01",
-   "until": "2018-01-01",
+   "from": "2013-01-01",
+   "until": "2016-01-01",
    "reserved_on": "2026-12-17",
    "max_uses": 1,
-   "reason": "Never scored by the stable line (inventory 2026-12-17). For a fixed candidate's confirmation only; the analogue must shift its history start so that it has as many years of history as production. The prepared flat materials (stable-refinement300 features) start in 2016, so a flat confirmation here first needs materials rebuilt from the earlier JRDB rows (2007 onward)."
+   "reason": "Never scored by the stable flat line (inventory 2026-12-17). Stage 1 of the two-stage protocol (docs/validation-ledger/two-stage-protocol.md): one frozen batch of at most 4 candidates, once. Option A chosen by the user on 2026-12-17; materials rebuilt from 2007 (base2007.md). Window A (first batch)."
   },
   {
-   "id": "stable-flat-2018",
+   "id": "stable-flat-2016-2018",
    "family": "stable-flat",
    "surfaces": [
     "turf",
     "dirt"
    ],
-   "from": "2018-01-01",
+   "from": "2016-01-01",
    "until": "2019-01-01",
    "reserved_on": "2026-12-17",
    "max_uses": 1,
-   "reason": "Never scored by the stable line (inventory 2026-12-17). For a fixed candidate's confirmation only; the analogue must shift its history start so that it has as many years of history as production. The prepared flat materials (stable-refinement300 features) start in 2016, so a flat confirmation here first needs materials rebuilt from the earlier JRDB rows (2007 onward). Dirt 2018 was read once before as a holdout check; counted as already read for dirt."
+   "reason": "Never scored by the stable flat line (inventory 2026-12-17). Stage 1 of the two-stage protocol (docs/validation-ledger/two-stage-protocol.md): one frozen batch of at most 4 candidates, once. Option A chosen by the user on 2026-12-17; materials rebuilt from 2007 (base2007.md). Window B (second batch). 2016 trained production but was never scored; dirt 2018 was read once before as a holdout check."
   },
   {
    "id": "stable-obstacle-2013-2014",
@@ -2548,8 +3268,8 @@
    "until": "2015-01-01",
    "reserved_on": "2026-12-17",
    "max_uses": 1,
-   "reason": "Never scored by the stable line (inventory 2026-12-17). For a fixed candidate's confirmation only; the analogue must shift its history start so that it has as many years of history as production. The prepared flat materials (stable-refinement300 features) start in 2016, so a flat confirmation here first needs materials rebuilt from the earlier JRDB rows (2007 onward)."
+   "reason": "Never scored by the stable obstacle line (inventory 2026-12-17; 2007-2014 were fit years only). For a fixed candidate's confirmation only; the analogue must keep as many years of history as production."
   }
  ],
- "ledger_sha": "148b190ee3ef88e71f6df2a4cb23ac64c4c4f21ec68ed43e82ce3db995a2748a"
+ "ledger_sha": "63496fce0702b2da625acece761336f44aae50cc06ccf33bb77a6f84e5a71d0c"
 }

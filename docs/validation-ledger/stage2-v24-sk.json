@@ -1,0 +1,32 @@
+{
+ "schema": "stable-base2007-stage2-protocol-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-17",
+ "stage1_protocol_sha": "7993a7ec9fbfd5d99222acda1996947d3a4231df089b215239c4e2adac6bc1ce",
+ "candidate": "v24 + S+K (87 columns) in the base trees only (plan 1); dirt peer make-up is already in v24",
+ "trees_refitted": {
+  "turf": "the 2 trunk streams",
+  "dirt": "the 2 root v21 components"
+ },
+ "kept": "v3/v4 layers, category embedding, direction and exposure specialists: same-anchor records",
+ "anchors": [
+  "2026-01-01",
+  "2026-07-01"
+ ],
+ "scored_until": "2026-11-01",
+ "comparison": "candidate - same-anchor v24 (turf M; dirt C after the shared annual correction)",
+ "interval": "95%, days resampled within each half (turf_analogue.difference)",
+ "verdict": "NO_HARM if all three lower bounds <= 0 (turf and dirt pooled, both halves); else HARM. Improvement is recorded but not claimed (seen period)",
+ "tapes": {
+  "turf": "bad42baa031900a75cd6af17a54e934aea97c7606048cd58874e5c9c22f390f3",
+  "dirt": "fa1027f0a976c1cdc4ec663c38af3ba9cea6886244b7bf4a5525838c3605e86c"
+ },
+ "code": {
+  "scripts/stable_base2007/stage2.py": "1de0e4387bd49746ce25797fef7f813e217764567b1ccce92a8086aaade65d04",
+  "scripts/stable_base2007/candidates.py": "04e11af0b68d8ae3aa917e06d599d649216b5d1686fa1661ea513bd6e48f7ee8",
+  "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf",
+  "scripts/stable_rollover221/j4_extension.py": "6f243cce089f77042a537661802bd92ff340ab3b9ef17c598767bbf74e393031",
+  "scripts/validation_ledger.py": "0125765aa6b474d0b8f5e5f4e68894f2359670fd0512fe7a43e85128cb660302"
+ },
+ "protocol_sha": "e4f7524ef795d456ac48a63b5c82fd5ba614a49245a48d19c86eeca927554626"
+}

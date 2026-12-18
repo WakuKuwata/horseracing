@@ -16,7 +16,7 @@
    - CLEAN:判定に使った期間の半期が、同じ系統・面で一度も selection に使われていない。
    - SEEN:既読の期間での判定。採用には、取り置いた期間での confirmation の合格が別に要る。
    - MARGINAL:合格だが、どれかの指標の 95% 区間の上端が点推定の 1/4 より 0 に近い。SEEN と同じく確認が要る。
-3. 取り置いた期間は 1 回の確認で使い切る(max_uses)。使った後は普通の既読の期間として数える。
+3. 取り置いた期間は 1 回の判定・確認で使い切る(max_uses。同じ固定の手順で一緒に採点した束は 1 回)。使った後は普通の既読の期間として数える。
 
     live/.venv/bin/python -m scripts.validation_ledger check
     live/.venv/bin/python -m scripts.validation_ledger usage --family stable-flat [--surface dirt]
@@ -147,13 +147,21 @@ def usage(ledger, family, surface=None, *, before=None):
 
 
 def reservation_uses(ledger, item):
-    """Confirmation entries that used a reserved period (any overlap, same family and surface)."""
+    """Uses of a reserved period: decision or confirmation entries on it (any overlap, same family and surface).
+
+    Entries that share one frozen protocol (a bundle scored together) are one use; the use is named by the
+    protocol sha, or by the entry id when there is no protocol.
+    """
     wanted = set(halves(item))
-    return [
-        e["id"] for e in ledger["entries"]
-        if e["family"] == item["family"] and e["role"] == "confirmation" and set(e["surfaces"]) & set(item["surfaces"])
-        and e["recorded"] >= item["reserved_on"] and any(wanted & set(halves(p)) for p in e["periods"])
-    ]
+    uses = []
+    for e in ledger["entries"]:
+        if (e["family"] == item["family"] and e["role"] in ("decision", "confirmation")
+                and set(e["surfaces"]) & set(item["surfaces"]) and e["recorded"] >= item["reserved_on"]
+                and any(wanted & set(halves(p)) for p in e["periods"])):
+            key = e["protocol"] or e["id"]
+            if key not in uses:
+                uses.append(key)
+    return uses
 
 
 def status(ledger, family, surface, start, until):
@@ -185,6 +193,16 @@ def register(entry, path=LEDGER):
     """Add a not-yet-scored entry (result null). Run before any score is computed."""
     ledger = read(path)
     require(entry["result"] is None and entry["frozen_before_scoring"] is True, "LEDGER_REGISTER_AFTER_SCORING")
+    ledger["entries"].append(entry)
+    write(ledger, path)
+    return entry["id"]
+
+
+def note(entry, path=LEDGER):
+    """Add a development (selection) or diagnostic entry, with its result if any. Never for decisions."""
+    ledger = read(path)
+    require(entry["role"] in ("selection", "diagnostic") and entry["frozen_before_scoring"] is False,
+            "LEDGER_NOTE_ROLE")
     ledger["entries"].append(entry)
     write(ledger, path)
     return entry["id"]

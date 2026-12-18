@@ -68,6 +68,15 @@ def test_status_and_reservation_uses():
     assert state["clean"] is False and state["halves"]["2018H1"]["selection"] == ["c"]
 
 
+def test_reservation_counts_a_bundle_once():
+    reservation = {"id": "r", "family": "stable-flat", "surfaces": ["turf", "dirt"], "from": "2013-01-01",
+                   "until": "2016-01-01", "reserved_on": "2026-12-17", "max_uses": 1, "reason": "x"}
+    bundle = [{**_entry(n, "2026-12-20", "decision", "2013-01-01", "2016-01-01"), "protocol": "p" * 64}
+              for n in ("x", "y", "z")]
+    ledger = _ledger(*bundle, reservations=[reservation])
+    assert vl.reservation_uses(ledger, reservation) == ["p" * 64]
+
+
 def test_validate_rejects_bad_entries():
     ok = _ledger(_entry("a", "2026-12-01", "selection", "2025-01-01", "2026-01-01"))
     assert vl.validate(ok)

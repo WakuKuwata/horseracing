@@ -1,0 +1,32 @@
+{
+ "schema": "stable-base2007-stage2-chain-protocol-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-18",
+ "stage2_protocol_sha": "e4f7524ef795d456ac48a63b5c82fd5ba614a49245a48d19c86eeca927554626",
+ "why": "stage 2 scored turf before the v7-v16 graph that the displayed probabilities go through; dirt was already after its correction graph (bitwise equal to the v24 exposure expert's corrected tape)",
+ "candidate": "v24 + S+K (87 columns) in the base trees only (stage 2 plan 1), unchanged",
+ "turf": "stage 2 turf now/cand roots through the 2026 turf v16 graph (stable_goal_annual_turf_v16._inject, 2026 added as in stable_goal_batch100_turf_latest); rows: the graph's 2026 fields through 2026-11-01",
+ "dirt": "stage 2 dirt tape as scored (after the correction graph), unchanged",
+ "comparison": "candidate - now, turf after the graph and dirt pooled, both halves",
+ "interval": "95%, days resampled within each half (turf_analogue.difference)",
+ "verdict": "NO_HARM if all three lower bounds <= 0; else HARM. Improvement is recorded but not claimed (seen period). This re-measures the stage 2 decision; it does not replace the stage 2 record",
+ "supporting": [
+  "turf after the graph",
+  "turf before the graph on the same rows",
+  "dirt",
+  "each half"
+ ],
+ "tapes": {
+  "turf_chain": "294246060bb3f54532420abc240353b8496ead8dd28e62dab9b02e4b1edb6c1e",
+  "dirt": "fa1027f0a976c1cdc4ec663c38af3ba9cea6886244b7bf4a5525838c3605e86c"
+ },
+ "code": {
+  "scripts/stable_base2007/stage2_chain.py": "5559a32b5a13dca4bd53a16f111a2d980e98982d7dbfc01db355fb932aac4444",
+  "scripts/stable_base2007/stage2.py": "1de0e4387bd49746ce25797fef7f813e217764567b1ccce92a8086aaade65d04",
+  "scripts/jrdb_archive200/stable_goal_annual_turf_v16.py": "559a218858792daee5d8a72ee81fd7910ad20514196d97ec572519bda8e04010",
+  "scripts/jrdb_archive200/stable_goal_batch100_turf_latest.py": "36b34eb7b0d911f2bb75baa743cf02839a27615dc8c6701f306ded70622df8c2",
+  "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf",
+  "scripts/validation_ledger.py": "0125765aa6b474d0b8f5e5f4e68894f2359670fd0512fe7a43e85128cb660302"
+ },
+ "protocol_sha": "96a152c1e84a19c04d4879817a052d09abd5344bd7521fcdea71c56060bbec60"
+}
