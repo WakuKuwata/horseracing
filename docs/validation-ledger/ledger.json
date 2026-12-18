@@ -3229,6 +3229,231 @@
    "source": "artifacts/stable-base2007/stage2/chain-score-v1",
    "approximate": false,
    "note": "re-measure of stage2-v24-plus-sk-2026 (turf was scored before the graph); registered before scoring"
+  },
+  {
+   "id": "base2007-develop-over-jrdb_sk-jrdb_sk-jrdb_sk-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top3_bce": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/over-sk/jrdb_sk-v1",
+   "approximate": false,
+   "note": "development run over another candidate (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-over-jrdb_sk-sk_m1-sk_m1-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + sk_m1 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0005136339151926462,
+      -0.0010593434771956828,
+      6.343281993483283e-06
+     ],
+     "top2_bce": [
+      -3.8752274232973004e-05,
+      -9.442647623600206e-05,
+      2.008402460451332e-05
+     ],
+     "top3_bce": [
+      -4.3559503536231145e-05,
+      -0.00010588389275432792,
+      2.0810734650563405e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/over-sk/sk_m1-v1",
+   "approximate": false,
+   "note": "development run over another candidate (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-over-jrdb_sk-sk_t1-sk_t1-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + sk_t1 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.00010639208490262553,
+      -0.0002953232021601876,
+      8.551643840920144e-05
+     ],
+     "top2_bce": [
+      -3.899698087769426e-06,
+      -2.4672106620864302e-05,
+      1.7409504536564805e-05
+     ],
+     "top3_bce": [
+      -1.2151979396584433e-05,
+      -3.485094281089747e-05,
+      1.1410781760714666e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/over-sk/sk_t1-v1",
+   "approximate": false,
+   "note": "development run over another candidate (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-over-jrdb_sk-sk_t2-sk_t2-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + sk_t2 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -4.799386350541596e-06,
+      -0.0002393783498304206,
+      0.00022079155794836293
+     ],
+     "top2_bce": [
+      6.9794624350449165e-06,
+      -1.6541957022133548e-05,
+      3.0389083957636982e-05
+     ],
+     "top3_bce": [
+      -2.7396111359067914e-06,
+      -3.138112408954102e-05,
+      2.3837872123741608e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/over-sk/sk_t2-v1",
+   "approximate": false,
+   "note": "development run over another candidate (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-over-jrdb_sk-sk_kyi_rest-sk_kyi_rest-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + sk_kyi_rest vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -5.101317968259725e-05,
+      -0.00042698559925889425,
+      0.0003312094015000713
+     ],
+     "top2_bce": [
+      -4.7407171026817547e-07,
+      -4.1716004929670514e-05,
+      4.188357441382771e-05
+     ],
+     "top3_bce": [
+      -2.6559721621575033e-06,
+      -4.5109200185557676e-05,
+      4.105217076878342e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/over-sk/sk_kyi_rest-v1",
+   "approximate": false,
+   "note": "development run over another candidate (seen period); recorded automatically"
   }
  ],
  "reservations": [
@@ -3271,5 +3496,5 @@
    "reason": "Never scored by the stable obstacle line (inventory 2026-12-17; 2007-2014 were fit years only). For a fixed candidate's confirmation only; the analogue must keep as many years of history as production."
   }
  ],
- "ledger_sha": "63496fce0702b2da625acece761336f44aae50cc06ccf33bb77a6f84e5a71d0c"
+ "ledger_sha": "dbe8b9472c438cbf23a1d606f4181a418548f349963f62725d455c8e2d2ce711"
 }

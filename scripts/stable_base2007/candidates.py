@@ -110,6 +110,49 @@ DIRT_PEER = (
 )
 
 
+@cache
+def _material_table(material):
+    receipt = __import__("json").loads((MATERIALS / f"{material}.json").read_text())
+    path = MATERIALS / f"{material}.parquet"
+    if file_sha(path) != receipt["sha256"]:
+        raise ValueError(f"CANDIDATE_SOURCE_CHANGED: {material}")
+    return pd.read_parquet(path), tuple(receipt["columns"])
+
+
+def _material(material, columns):
+    def make(rows):
+        table, _ = _material_table(material)
+        table = table[["race_id", "horse_id", *columns]].astype({k: rows[k].dtype for k in JOIN})
+        out = rows.merge(table, on=JOIN, how="left", validate="one_to_one")
+        if not out[JOIN].equals(rows[JOIN]):
+            raise ValueError("CANDIDATE_JOIN_CHANGED_ROWS")
+        return out
+    return make
+
+
+def _material_columns(material, prefix=""):
+    path = MATERIALS / f"{material}.json"
+    if not path.exists():
+        return ()
+    return tuple(c for c in __import__("json").loads(path.read_text())["columns"] if c.startswith(prefix))
+
+
+def _jrdb179_group(group):
+    from .materials import JRDB179
+
+    names = {f"jrdb179_{c}" for c in JRDB179[group]}
+    return tuple(c for c in _material_columns("jrdb179") if c in names)
+
+
+def _sk_plus(material, columns):
+    return lambda rows: _material(material, columns)(_join("S", "K")(rows))
+
+
+_SK = _columns("S") + _columns("K")
+_M1, _T1, _T2 = _jrdb179_group("M1"), _jrdb179_group("T1"), _jrdb179_group("T2")
+_KYI_REST = _material_columns("kyi_rest")
+
+
 CANDIDATES = {
     c.name: c
     for c in (
@@ -132,6 +175,16 @@ CANDIDATES = {
                   "v24 idea (rounds 005/011): age and sex make-up of the other runners, dirt races only (NaN on turf)."),
         Candidate("jrdb_sk_dirt_peer", _columns("S") + _columns("K") + DIRT_PEER,
                   lambda rows: _dirt_peer(_join("S", "K")(rows)), 2007, "S+K and the dirt peer make-up together."),
+        # 12-18 S+K の次(docs/plan/stable-accuracy-candidates-20261218.md)。比べる相手は jrdb_sk(develop_over)。
+        Candidate("sk_m1", _SK + _M1, _sk_plus("jrdb179", _M1), 2009,
+                  "S+K plus 179 M1 (KYI entry/rest: starts since entry, stable days, rest reason). Filled from 2009."),
+        Candidate("sk_t1", _SK + _T1, _sk_plus("jrdb179", _T1), 2009,
+                  "S+K plus 179 T1 (CHA final workout conditions, no clocks). CHA from 2008-09."),
+        Candidate("sk_t2", _SK + _T2, _sk_plus("jrdb179", _T2), 2007,
+                  "S+K plus 179 T2 (CYB interim workouts: indices, course flags, type codes)."),
+        Candidate("sk_kyi_rest", _SK + _KYI_REST, _sk_plus("kyi_rest", _KYI_REST), 2007,
+                  "S+K plus the KYI fields not in K/M1/E1: hoof, body parts, gait, transport, prize and its in-race "
+                  "rank, class, demotion, gekiso type, rest-farm and stable ranks."),
         Candidate("jrdb_k_without_ninki", tuple(c for c in _columns("K") if c != "jrdb197_k_ninki_index"), _join("K"),
                   2007, "Diagnostic: K without the JRDB popularity index (39% of the gain in one 2024 fit)."),
     )
