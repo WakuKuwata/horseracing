@@ -49,3 +49,4 @@
 {"date": "2026-12-19", "kind": "exotic_r9_result", "pass": false, "result_sha256": "5e6a6d0a91d01d1920eed24a0944c7aac861985f554a88f8c8943c3df651e120", "verdict": "NONE"}
 {"advance": ["prev:C", "tyb:A"], "date": "2026-12-19", "kind": "info_screen_result", "note": "採点の前にパネルの読み込み場所の誤りを直した(判定の決まりは不変)", "result_sha256": "4c394a25520d1d6cf081bf48b9fb1f8a50c49484f1b3de5b747325749f2555ec"}
 {"date": "2026-12-19", "kind": "info_rebuild_prereg", "prereg_sha256": "9bcbdab073d5fd78f98e8599610bc5ca92feaac40790955ce64de2bd67b6d06a"}
+{"date": "2026-12-19", "go": ["prev", "tyb"], "kind": "info_rebuild_dev", "result_sha256": "dac83129aff12d40f32f9565a34f70fe7e0c13db114a7c8a8f409cfa80e6bd5a"}
