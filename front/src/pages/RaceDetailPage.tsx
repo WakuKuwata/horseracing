@@ -11,6 +11,7 @@ import { LiveRoiPanel } from "../components/LiveRoiPanel";
 import { OddsPanel } from "../components/OddsPanel";
 import { PurchaseCandidatesPanel } from "../components/PurchaseCandidatesPanel";
 import { RaceChaosPanel } from "../components/RaceChaosPanel";
+import { RaceRecommendationsPanel } from "../components/RaceRecommendationsPanel";
 import { RefreshButton } from "../components/RefreshButton";
 import { RoiPurchaseRecord } from "../components/RoiPurchaseRecord";
 import { StableForecastPanel } from "../components/StableForecastPanel";
@@ -150,6 +151,17 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
               predictions={[]} marks={marks} onMarkChange={setMark} />
           </section>
         </>
+      )}
+
+      {/* 時点ごとの参考の買い・候補のまとめ: 決まった後は発走後も出す(利用者は時刻に関係なくレースを開く) */}
+      {flatReady && raceQuery.data?.race_date && (
+        <RaceRecommendationsPanel
+          raceId={raceId}
+          raceDate={raceQuery.data.race_date}
+          entries={raceQuery.data.horses}
+          selection={purchaseCandidates.isError || purchaseCandidates.data?.race_id !== raceId ? undefined : selection}
+          selectionLoading={purchaseCandidates.isLoading}
+        />
       )}
 
       {flatReady && raceQuery.data && (

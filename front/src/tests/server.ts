@@ -52,7 +52,19 @@ export const LIMITED_RACE_NOT_DECIDED = {
   odds_at: null, horses: [], current_at: null, current: [], current_reason: null,
 };
 
+// 推奨のまとめ(RaceRecommendationsPanel): 前日と直前の日ごとの判断も、既定は「まだ決まっていない」。
+export const TIMED_DAY_NOT_DECIDED = {
+  status: "available", reason: null, version: "timed-v1", time_point: "prev", date: "", heartbeat: null,
+  notes: [], history: null, day: null, races: [], record: null,
+};
+export const LIMITED_DAY_EMPTY = {
+  status: "available", reason: null, version: "limited-v1", date: "", heartbeat: null, notes: [],
+  decisions: [], record: null,
+};
+
 export const server = setupServer(
   http.get("*/api/v1/limited/races/:id", () => HttpResponse.json(LIMITED_RACE_NOT_DECIDED)),
+  http.get("*/api/v1/timed/decisions", () => HttpResponse.json(TIMED_DAY_NOT_DECIDED)),
+  http.get("*/api/v1/limited/decisions", () => HttpResponse.json(LIMITED_DAY_EMPTY)),
   http.get("*/ops/v1/status", () => HttpResponse.json(OPS_STATUS_ACTIVE)),
 );

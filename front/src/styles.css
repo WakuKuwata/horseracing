@@ -1479,3 +1479,15 @@ td .win-rank-badge {
     font-size: 0.82rem;
   }
 }
+
+/* このレースの参考の買い・候補(時点ごと)。時点の下に決まる時刻、値の下に過去の回収率などを改行して出す。 */
+.race-recs-table th small,
+.race-recs-table td small {
+  display: block;
+  color: var(--muted);
+  font-weight: normal;
+}
+.race-recs-table td .badge {
+  display: inline-block;
+  margin: 0.1rem 0.3rem 0.1rem 0;
+}
