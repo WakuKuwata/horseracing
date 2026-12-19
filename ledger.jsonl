@@ -53,3 +53,4 @@
 {"date": "2026-12-19", "kind": "info_rebuild_result", "note": "1 回目は JSON 書き出しの型の誤りで止まり、数値は同じまま書き出しだけ直して再実行", "pass": false, "result_sha256": "ffca83e8a6d61e72058cc0ccc2ca78b0f2b48348b8b491ae91cb5108f9faef23", "verdict": {"prev": "NONE", "tyb": "NONE"}}
 {"date": "2026-12-19", "kind": "info_screen_cyb_prereg", "prereg_sha256": "1d77a205d8cf217d7103e5a3652cc5bc74345fdeb2b112d5e6d689489ae65095"}
 {"advance": [], "date": "2026-12-19", "kind": "info_screen_cyb_result", "result_sha256": "227ffa708f41c0874f963353ea9c0341ca96b644018f7b4219793fdd39eac56b", "screen_only_passed": ["prev:YX", "tyb:YX"]}
+{"at": "2026-12-19T21:00:34+09:00", "date": "2026-12-19", "kind": "settle", "settle_sha256": "7974d90d5583b252d21bb3be73cb2ae53206472e4a0d82deb68f21496552d016", "settled_new": 36, "unsettled": 0, "version": "forward-v1"}
