@@ -30,6 +30,7 @@ describe("期待値の列(補正モデル・全頭)", () => {
   it("使った補正とオッズを書く・使えない応答は出さない", () => {
     expect(pickLiveEv(TYB)).toMatchObject({ label: "直前の補正", odds: "13:30 のオッズ" });
     expect(pickLiveEv(PREV)).toMatchObject({ label: "前日の補正", odds: "前日の予想オッズ" });
+    expect(pickLiveEv({ ...TYB, stage: "t60" })).toMatchObject({ label: "60 分前の補正", odds: "13:30 のオッズ" });
     expect(pickLiveEv({ ...PREV, status: "unavailable", stage: null, horses: [] })).toBeNull();
     expect(pickLiveEv(undefined)).toBeNull();
   });

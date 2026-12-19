@@ -150,7 +150,7 @@ export function useLimitedRace(raceId: string, enabled: boolean, variant: "tyb" 
 }
 
 /** 227 v2: いつ開いても、そのときある最新の補正 × 最新の単勝オッズで出す期待値(/limited/races/{id}/live)。 */
-export type LiveEvStage = "tyb" | "t30" | "prev";
+export type LiveEvStage = "tyb" | "t30" | "t60" | "prev";
 
 export type LiveEvHorse = {
   horse_number: number;
@@ -165,7 +165,7 @@ export type LiveEvResponse = {
   reason: "not_decided" | "field_changed" | "invalid_race" | null;
   version: string;
   race_id: string;
-  /** 使った補正の段(情報の多い順に 直前 > 30 分前 > 前日) */
+  /** 使った補正の段(情報の多い順に 直前 > 30 分前 > 60 分前 > 前日) */
   stage: LiveEvStage | null;
   stage_decided_at: string | null;
   /** current = DB の今の単勝オッズ・decision = その判断のときのオッズ・kijun = JRDB の基準オッズ(前日の予想オッズ) */

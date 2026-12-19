@@ -8,6 +8,8 @@ x 分前ちょうどに作るという意味ではない。そこで期待値を
 
 - ``tyb``: 直前(limited-v1・JRDB の直前情報と馬体重)。記録の ev は e^f に比例する。
 - ``t30``: 発走 30 分前(limited-t30-v1・JRA 公式の馬体重)。同上。
+- ``t60``: 発走 60 分前(limited-t60-v1・馬体重が出た時点)。
+  30 分前の版と同じ作り方で、スロットだけが早い。
 - ``prev``: 前日 23:30(timed-v1・馬体重なし)。記録の p は softmax(a·log q + b·f) なので、
   年の係数 a・b(models/<年>/coef.json)から f を戻す。期待値は直前の表と同じ式
   softmax(log q + f) × オッズ で出す(a・b の較正をかけたほうは、帯と回収率が合わなかった)。
@@ -47,8 +49,12 @@ PREV_TABLE = live_roi.Table.model_validate(
 T30_VERSION: str | None = getattr(limited, "T30_VERSION", None)
 T30_ROOT_DIR: Path | None = getattr(limited, "T30_ROOT_DIR", None)
 
-Stage = Literal["tyb", "t30", "prev"]
-STAGES: tuple[Stage, ...] = ("tyb", "t30", "prev")  # 情報の多い順
+#: 発走 60 分前の版(馬体重が出た時点・scripts/roi_loop/limited/t60.py)
+T60_VERSION = "limited-t60-v1"
+T60_ROOT_DIR = repository_root() / "artifacts" / "roi_loop" / "limited-t60"
+
+Stage = Literal["tyb", "t30", "t60", "prev"]
+STAGES: tuple[Stage, ...] = ("tyb", "t30", "t60", "prev")  # 情報の多い順
 OddsSource = Literal["current", "decision", "kijun"]
 SkipReason = Literal[
     "not_decided", "unavailable", "field_changed", "invalid_file", "no_model_for_year"
@@ -147,6 +153,68 @@ def _limited_stage(
     )
 
 
+def _t60_stage(day: dt.date, race_id: str, now: dt.datetime, root: Path) -> _Stage | SkipReason:
+    """発走 60 分前の版(limited-t60-v1・scripts/roi_loop/limited/t60.py)。形は 30 分前の版と同じ。
+
+    limited の読み取りは版を 2 つしか受け付けないので、同じ止める条件をここで持つ
+    (整合の停止・表示なし・当日の監視の停止・版と日付の違い・時刻の順・発走前の公開)。
+    """
+    try:
+        st = json.loads((root / "state.json").read_text(encoding="utf-8"))
+        hb = dt.datetime.fromisoformat(st["heartbeat"])
+    except FileNotFoundError:
+        return "unavailable"
+    except (ValueError, KeyError, TypeError):
+        return "invalid_file"
+    if st.get("version") != T60_VERSION or st.get("integrity") or not st.get("display"):
+        return "unavailable"
+    if hb.tzinfo is None or hb > now + dt.timedelta(minutes=1):
+        return "invalid_file"
+    if day >= now.astimezone(limited.JST).date() and now - hb > limited.STALE_AFTER:
+        return "unavailable"
+    try:
+        lines = (
+            (root / day.isoformat() / "decisions.jsonl").read_text(encoding="utf-8").splitlines()
+        )
+        rows = [json.loads(x) for x in lines if x.strip()]
+    except FileNotFoundError:
+        return "not_decided"
+    except ValueError:
+        return "invalid_file"
+    if any(r.get("version") != T60_VERSION or r.get("date") != day.isoformat() for r in rows):
+        return "invalid_file"
+    row = next((r for r in rows if r.get("race_id") == race_id and r.get("status") == "OK"), None)
+    pub = next(
+        (r for r in rows if r.get("race_id") == race_id and r.get("status") == "PUBLISHED"), None
+    )
+    if row is None or pub is None or not pub.get("published_before_post"):
+        return "not_decided"
+    try:
+        numbers, odds, ev = row["horses"], row["odds"], row["ev"]
+        acquired = dt.datetime.fromisoformat(row["odds_observed_at"])
+        decided = dt.datetime.fromisoformat(row["decided_at"])
+        published = dt.datetime.fromisoformat(pub["published_at"])
+        post = dt.datetime.fromisoformat(row["post_at"])
+        ok = (
+            len(set(numbers)) == len(numbers)
+            and live_roi.consistent(odds, row["p"], ev)
+            and acquired <= decided <= published < post
+            and published <= now + dt.timedelta(minutes=1)
+        )
+    except (KeyError, TypeError, ValueError):
+        return "invalid_file"
+    if not ok:
+        return "invalid_file"
+    return _Stage(
+        stage="t60",
+        decided_at=decided,
+        post_at=post,
+        odds_at=acquired,
+        weight=dict(zip(numbers, ev, strict=True)),
+        odds=dict(zip(numbers, odds, strict=True)),
+    )
+
+
 def _prev_stage(
     day: dt.date, race_id: str, now: dt.datetime, root: Path, models: Path
 ) -> _Stage | SkipReason:
@@ -240,6 +308,7 @@ def read_live_ev(
     roots = roots or {
         "tyb": limited.ROOT_DIR,
         "t30": T30_ROOT_DIR,
+        "t60": T60_ROOT_DIR,
         "prev": TIMED_ROOT,
         "models": TIMED_MODELS,
     }
@@ -250,6 +319,8 @@ def read_live_ev(
         s = (
             _prev_stage(day, race_id, now, roots["prev"], roots["models"])
             if stage == "prev"
+            else _t60_stage(day, race_id, now, roots["t60"])
+            if stage == "t60"
             else _limited_stage(stage, day, race_id, now, roots)
         )
         if not isinstance(s, _Stage):

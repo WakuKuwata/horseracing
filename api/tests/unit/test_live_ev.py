@@ -8,7 +8,7 @@ import pytest
 
 from horseracing_api import limited
 from horseracing_api.limited import JST, VERSION, CurrentOdds
-from horseracing_api.live_ev import PREV_TABLE, read_live_ev
+from horseracing_api.live_ev import PREV_TABLE, T60_VERSION, read_live_ev
 from horseracing_api.live_roi import TABLE
 
 T30_VERSION = getattr(limited, "T30_VERSION", None)
@@ -45,7 +45,7 @@ def _softmax(u):
 
 
 def _roots(tmp_path):
-    r = {k: tmp_path / k for k in ("tyb", "t30", "prev", "models")}
+    r = {k: tmp_path / k for k in ("tyb", "t30", "t60", "prev", "models")}
     for p in r.values():
         p.mkdir()
     (r["models"] / "2026").mkdir()
@@ -152,7 +152,7 @@ def test_prev_alone_gives_ev_at_kijun_odds_without_ab(tmp_path):
     want = _ev(F, KIJUN)
     assert max(abs(h.ev - w) for h, w in zip(out.horses, want, strict=True)) < 1e-12
     assert out.bands == PREV_TABLE.bands
-    assert [s.stage for s in out.skipped] == ["tyb", "t30"]
+    assert [s.stage for s in out.skipped] == ["tyb", "t30", "t60"]
 
 
 def test_prev_with_current_odds_and_a_scratch(tmp_path):
@@ -221,7 +221,7 @@ def test_new_horse_in_field_is_field_changed(tmp_path):
 def test_nothing_decided(tmp_path):
     out = read_live_ev(RACE, DAY, _none(), _at(8, 0), _roots(tmp_path))
     assert out.status == "unavailable" and out.reason == "not_decided"
-    assert [s.reason for s in out.skipped] == ["unavailable", "unavailable", "unavailable"]
+    assert [s.reason for s in out.skipped] == ["unavailable"] * 4
 
 
 def test_prev_integrity_stop_and_missing_year(tmp_path):
@@ -243,3 +243,34 @@ def test_prev_broken_p_is_invalid(tmp_path):
     p.write_text(json.dumps(row) + "\n")
     out = read_live_ev(RACE, DAY, _none(), _at(8, 0), r)
     assert out.skipped[-1].reason == "invalid_file"
+
+
+def test_t60_is_used_between_prev_and_t30(tmp_path):
+    r = _roots(tmp_path)
+    _write_prev(r)
+    f60 = [0.3, -0.1, 0.0, 0.2, -0.2]
+    _write_limited(
+        r["t60"],
+        T60_VERSION,
+        f60,
+        [2.4, 4.2, 7.5, 16.0, 28.0],
+        "2026-12-19T09:06:00+09:00",
+        heartbeat="2026-12-19T09:10:00+09:00",
+    )
+    cur = CurrentOdds(observed_at=_at(9, 8), odds={1: 2.3, 2: 4.4, 3: 7.1, 4: 17.0, 5: 29.0})
+    out = read_live_ev(RACE, DAY, cur, _at(9, 10), r)
+    assert out.stage == "t60" and out.odds_source == "current" and out.bands == TABLE.bands
+    want = _ev(f60, [2.3, 4.4, 7.1, 17.0, 29.0])
+    assert max(abs(h.ev - w) for h, w in zip(out.horses, want, strict=True)) < 1e-12
+    # 監視が 10 分を超えて止まれば、前日の補正に戻る
+    out = read_live_ev(RACE, DAY, cur, _at(9, 21), r)
+    assert out.stage == "prev" and [s.reason for s in out.skipped][-1] == "unavailable"
+
+
+def test_t60_rejects_other_version_rows(tmp_path):
+    r = _roots(tmp_path)
+    _write_limited(r["t60"], T60_VERSION, F, KIJUN, "2026-12-19T09:06:00+09:00")
+    p = r["t60"] / DAY.isoformat() / "decisions.jsonl"
+    p.write_text(p.read_text().replace(T60_VERSION, "limited-t30-v1", 1))
+    out = read_live_ev(RACE, DAY, _none(), _at(9, 7), r)
+    assert out.status == "unavailable" and out.skipped[2].reason == "invalid_file"

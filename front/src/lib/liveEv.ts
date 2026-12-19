@@ -6,7 +6,7 @@ import { formatPostTime } from "./format";
  *
  * 期待値 = 補正モデルの勝率(市場の確率 × exp(補正))× 単勝オッズ。値 x の馬が過去におよそ x 回収した
  * ことを帯ごとに確かめた値だけを「期待値」と呼ぶ。
- * 時点に縛らず、開いたときにある最新の補正(前日 → 発走 30 分前 → 直前)と最新のオッズで API が計算する。
+ * 時点に縛らず、開いたときにある最新の補正(前日 → 発走 60 分前 → 30 分前 → 直前)と最新のオッズで API が計算する。
  * ここは並べるだけ。
  */
 export type LiveEv = {
@@ -21,6 +21,7 @@ export type LiveEv = {
 
 export const LIVE_EV_LABEL: Record<LiveEvStage, string> = {
   prev: "前日の補正",
+  t60: "60 分前の補正",
   t30: "30 分前の補正",
   tyb: "直前の補正",
 };
