@@ -51,3 +51,4 @@
 {"date": "2026-12-19", "kind": "info_rebuild_prereg", "prereg_sha256": "9bcbdab073d5fd78f98e8599610bc5ca92feaac40790955ce64de2bd67b6d06a"}
 {"date": "2026-12-19", "go": ["prev", "tyb"], "kind": "info_rebuild_dev", "result_sha256": "dac83129aff12d40f32f9565a34f70fe7e0c13db114a7c8a8f409cfa80e6bd5a"}
 {"date": "2026-12-19", "kind": "info_rebuild_result", "note": "1 回目は JSON 書き出しの型の誤りで止まり、数値は同じまま書き出しだけ直して再実行", "pass": false, "result_sha256": "ffca83e8a6d61e72058cc0ccc2ca78b0f2b48348b8b491ae91cb5108f9faef23", "verdict": {"prev": "NONE", "tyb": "NONE"}}
+{"date": "2026-12-19", "kind": "info_screen_cyb_prereg", "prereg_sha256": "1d77a205d8cf217d7103e5a3652cc5bc74345fdeb2b112d5e6d689489ae65095"}
