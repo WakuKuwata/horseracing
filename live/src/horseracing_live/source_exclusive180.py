@@ -151,13 +151,19 @@ def _pinned(value, expected):
 def _verify_jockey_change(proof, *, previous_id, values, supporting_hashes):
     require(
         isinstance(proof, dict)
-        and proof.get("match") == "name_and_birth_date"
+        and (
+            (
+                proof.get("match") == "name_and_birth_date"
+                and re.fullmatch(r"[0-9]{5}", str(proof.get("jra_jockey_id"))) is not None
+            )
+            # 地方・外国の騎手: JRA gives no rider ID, so none may be claimed.
+            or (proof.get("match") == "name_only_without_jra_id" and proof.get("jra_jockey_id") is None)
+        )
         and re.fullmatch(r"jrdb:jockey:[0-9]{5}", str(previous_id)) is not None
         and proof.get("previous_jockey_id") == previous_id
         and proof.get("jockey_id") == values["jockey_id"]
         and re.fullmatch(r"jrdb:jockey:[0-9]{5}", str(values["jockey_id"])) is not None
         and values["jockey_id"] != "jrdb:jockey:00000"
-        and re.fullmatch(r"[0-9]{5}", str(proof.get("jra_jockey_id"))) is not None
         and isinstance(proof.get("jockey_name"), str)
         and proof["jockey_name"].strip() not in {"", "未定"}
         and all(

@@ -392,6 +392,7 @@ SUPERSEDING_LISTS = (
     "specs/206-native-refresh-throughput/jockey-change.after-sha256.txt",
     "specs/206-native-refresh-throughput/race-scoped-changes.after-sha256.txt",
     "specs/206-native-refresh-throughput/t30-manual-refresh.after-sha256.txt",
+    "specs/206-native-refresh-throughput/jockey-without-jra-id.after-sha256.txt",
 )
 
 
