@@ -4,7 +4,7 @@ import type { EveForecastHorse, HorseEntry, HorseMarketEv, MarketEvResponse } fr
 import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatJstDateTime, formatPct, PLACEHOLDER } from "../lib/format";
 import { formatEv } from "../lib/limitedReason";
-import { LIVE_EV_PENDING, wholePct, type LiveEv } from "../lib/liveEv";
+import { LIVE_EV_PENDING, type LiveEv } from "../lib/liveEv";
 import { formatRatio, MARKET_RATIO_LABEL, MARKET_RATIO_NOTE, marketRatio, marketScale } from "../lib/marketRatio";
 import { isMorning8, isStableForecast } from "../lib/roiSource";
 import {
@@ -98,14 +98,13 @@ function LiveEvCard({ liveEv, horses }: { liveEv: LiveEv | null; horses: HorseEn
               </Link>
               <span className="forecast-summary__values">
                 <span>期待値 {formatEv(ev!.ev)}・{ev!.odds.toFixed(1)}倍</span>
-                <span>同じ帯の過去の回収率 {wholePct(ev!.past_roi)}</span>
               </span>
             </li>
           ))}
         </ol>
         <p className="forecast-summary__note">
-          期待値は、市場の確率に情報を足して補正した勝率 × その時点の単勝オッズです。
-          過去には期待値 1.0 以上の馬の単勝の回収率が約 109%、0.9〜1.0 が約 94%、0.7 未満が約 52% でした。利益を保証するものではありません。
+          期待値は、市場の確率を JRDB の情報で補正した勝率 × その時点の単勝オッズです。
+          1.0 は、計算の上で賭け金と同じだけ戻る値です。1 レースごとの結果は大きく振れ、利益を保証するものではありません。
         </p>
       </> : <p className="forecast-summary__note">{LIVE_EV_PENDING}。それまでは予想勝率で、勝ちそうな馬を見られます。</p>}
     </section>

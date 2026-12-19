@@ -25,7 +25,7 @@ export type LiveEv = {
 export const LIVE_EV_LABEL: Record<LiveEvStage, string> = { t30: "発走 30 分前", tyb: "直前" };
 
 export const LIVE_EV_TITLE =
-  "市場の確率に情報を足して補正した勝率 × その時点の単勝オッズ。過去の同じ帯の単勝の回収率と一緒に読む値で、利益を保証するものではありません";
+  "市場の確率を JRDB の情報で補正した勝率 × その時点の単勝オッズ。利益を保証するものではありません";
 
 /** 期待値の列がまだ空のときの説明 */
 export const LIVE_EV_PENDING = "期待値は発走 30 分前から出ます";
@@ -58,9 +58,4 @@ export function pickLiveEv(
   tyb: LimitedRaceResponse | undefined, t30: LimitedRaceResponse | undefined, raceDate: string, now?: Date,
 ): LiveEv | null {
   return pick("tyb", tyb, raceDate, now) ?? pick("t30", t30, raceDate, now);
-}
-
-/** 過去の回収率(整数 %)。 */
-export function wholePct(v: number): string {
-  return `${Math.round(v * 100)}%`;
 }

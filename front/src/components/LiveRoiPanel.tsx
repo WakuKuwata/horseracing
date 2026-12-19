@@ -31,7 +31,6 @@ const PLACE_REASON: Record<PlaceReason, string> = {
 
 type Entry = { horse_number?: number | null; horse_name?: string | null; entry_status?: string | null };
 
-const whole = (v: number) => `${Math.round(v * 100)}%`;
 
 function bandLabel(b: LiveRoiBand): string {
   if (b.upper === null) return `${b.lower.toFixed(1)} 以上`;
@@ -56,7 +55,6 @@ function HorseTable({ horses, recorded, entries, testId }: {
             <th>馬</th>
             <th>オッズ</th>
             <th>期待値</th>
-            <th>過去の回収率</th>
             <th>推定勝率</th>
             {recorded && <th>判断のとき</th>}
           </tr>
@@ -74,10 +72,6 @@ function HorseTable({ horses, recorded, entries, testId }: {
                 </td>
                 <td>{h.odds.toFixed(1)}</td>
                 <td>{formatEv(h.ev)}</td>
-                <td>
-                  <strong>{whole(h.past_roi)}</strong>
-                  <small>2019 年〜 {whole(h.past_roi_since_2019)}</small>
-                </td>
                 <td>{formatPct(h.p)}</td>
                 {recorded && <td>{b ? `${b.odds.toFixed(1)} 倍・期待値 ${formatEv(b.ev)}` : PLACEHOLDER}</td>}
               </tr>
@@ -99,7 +93,6 @@ function PlaceTable({ horses, entries }: { horses: PlaceHorse[]; entries: Entry[
             <th>馬</th>
             <th>複勝オッズ(下限)</th>
             <th>期待値</th>
-            <th>過去の回収率</th>
             <th>3 着内の確率</th>
           </tr>
         </thead>
@@ -114,12 +107,6 @@ function PlaceTable({ horses, entries }: { horses: PlaceHorse[]; entries: Entry[
                 </td>
                 <td>{h.place_odds_low.toFixed(1)}</td>
                 <td>{formatEv(h.ev)}</td>
-                <td>
-                  <strong>{whole(h.past_roi)}</strong>
-                  <small>
-                    下限 {whole(h.past_roi_lower95)}・2019 年〜 {whole(h.past_roi_since_2019)}
-                  </small>
-                </td>
                 <td>{formatPct(h.place_p)}</td>
               </tr>
             );
@@ -184,7 +171,7 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
 
   return (
     <section className="panel" aria-labelledby="live-roi-title" data-testid="live-roi-panel">
-      <h2 id="live-roi-title">直前の期待値と過去の回収率(単勝)</h2>
+      <h2 id="live-roi-title">直前の期待値(単勝)</h2>
       {query.error && <p className="note">読み込めませんでした(HTTP {query.error.status})。</p>}
       {data?.status === "unavailable" && (
         <p className="note" data-testid="live-roi-unavailable">
@@ -203,19 +190,22 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
               : `${formatPostTime(data.odds_at)} に取得したオッズでの値です。`}
             {data.current_reason && CURRENT_REASON[data.current_reason]}
           </p>
-          <h3>過去の回収率が 90% 以上の馬(期待値 0.9 以上)</h3>
+          <h3>期待値 0.9 以上の馬</h3>
           {over.length === 0
-            ? <p data-testid="live-roi-none">このレースに、過去の回収率が 90% 以上の馬はいません。</p>
+            ? <p data-testid="live-roi-none">このレースに、期待値 0.9 以上の馬はいません。</p>
             : <HorseTable horses={over} recorded={recorded} entries={entries} testId="live-roi-horse" />}
           {rest.length > 0 && (
             <details>
-              <summary>ほかの {rest.length} 頭(過去の回収率が 90% 未満)</summary>
+              <summary>ほかの {rest.length} 頭(期待値 0.9 未満)</summary>
               <HorseTable horses={rest} recorded={recorded} entries={entries} testId="live-roi-rest" />
             </details>
           )}
-          <details>
-            <summary>期待値ごとの過去の回収率(2003 年〜2026 年 11 月・単勝を 100 円ずつ)</summary>
+          <details data-testid="live-roi-bands-details">
+            <summary>期待値と呼んでよい根拠(過去の期待値の帯ごとの単勝の回収率)</summary>
             <BandTable bands={data.bands} testId="live-roi-bands" />
+            <div data-testid="live-roi-notes">
+              {data.notes.map((n) => <p className="note" key={n}>{n}</p>)}
+            </div>
           </details>
         </>
       )}
@@ -231,20 +221,18 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
             <PlaceTable horses={data.place} entries={entries} />
           )}
           <details>
-            <summary>複勝の期待値ごとの過去の回収率(2003 年〜2026 年 11 月・複勝を 100 円ずつ)</summary>
+            <summary>複勝の期待値と呼んでよい根拠(過去の期待値の帯ごとの複勝の回収率)</summary>
             <BandTable bands={data.place_bands} testId="live-roi-place-bands" />
+            <div data-testid="live-roi-place-notes">
+              {(data.place_notes ?? []).map((n) => (
+                <p className="note" key={n}>{n}</p>
+              ))}
+            </div>
           </details>
-          <div data-testid="live-roi-place-notes">
-            {(data.place_notes ?? []).map((n) => (
-              <p className="note" key={n}>{n}</p>
-            ))}
-          </div>
         </>
       )}
-      {data && (
-        <div data-testid="live-roi-notes">
-          {data.notes.map((n) => <p className="note" key={n}>{n}</p>)}
-        </div>
+      {data?.status === "available" && !stale && (
+        <p className="note">期待値は、市場の確率を JRDB の情報で補正した勝率 × そのときの単勝オッズです。1 レースごとの結果は大きく振れ、利益を保証するものではありません。</p>
       )}
     </section>
   );

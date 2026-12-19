@@ -37,14 +37,15 @@ describe("期待値の列(補正モデル・全頭)", () => {
     expect(pickLiveEv(undefined, { ...T30, heartbeat: "2999-12-19T04:00:00Z" }, "2999-12-19", NOW)).toBeNull();
   });
 
-  it("全頭の値と帯の過去の回収率を出し、取消馬は —、1.0 以上は印だけ・損益の色は使わない", async () => {
+  it("全頭の値を出し(過去の回収率は出さない)、取消馬は —、1.0 以上は印だけ・損益の色は使わない", async () => {
     const liveEv = pickLiveEv(undefined, T30, "2999-12-19", NOW);
     const { container } = renderWithProviders(
       <HorseEntriesTable variant="forecast" entries={entries} predictions={[]} liveEv={liveEv} />);
     const table = screen.getByRole("table", { name: "予想の出走表" });
     expect(within(table).getByRole("columnheader", { name: /^期待値/ })).toHaveTextContent("発走 30 分前");
     const cells = within(table).getAllByTestId("live-ev-cell").map((c) => c.textContent);
-    expect(cells).toEqual(["0.82過去 84%", "1.05過去 104%1.0 以上", "—"]);
+    expect(cells).toEqual(["0.82", "1.051.0 以上", "—"]);
+    expect(table.textContent).not.toMatch(/過去|回収率/);
     expect(table.textContent).not.toMatch(EXPECTED_RETURN_SCOPE);
     expect(container.querySelector(PROFIT_COLOUR_SELECTOR)).toBeNull();
     await userEvent.click(within(table).getByRole("button", { name: "期待値" }));
@@ -64,9 +65,10 @@ describe("期待値の列(補正モデル・全頭)", () => {
     expect(card).toHaveTextContent("期待値(直前・");
     const items = within(within(card).getByTestId("live-ev-top")).getAllByRole("listitem").map((li) => li.textContent);
     expect(items).toEqual([
-      "2番 ニ期待値 0.99・11.5倍同じ帯の過去の回収率 94%",
-      "1番 イチ期待値 0.91・3.1倍同じ帯の過去の回収率 94%",
+      "2番 ニ期待値 0.99・11.5倍",
+      "1番 イチ期待値 0.91・3.1倍",
     ]);
+    expect(card.textContent).not.toMatch(/過去|回収率/);
     expect(card.textContent).not.toMatch(EXPECTED_RETURN_SCOPE);
   });
 });

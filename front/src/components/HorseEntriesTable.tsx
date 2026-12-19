@@ -22,7 +22,7 @@ import {
 } from "../lib/attention";
 import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatEv } from "../lib/limitedReason";
-import { LIVE_EV_PENDING, LIVE_EV_TITLE, wholePct, type LiveEv } from "../lib/liveEv";
+import { LIVE_EV_PENDING, LIVE_EV_TITLE, type LiveEv } from "../lib/liveEv";
 import { formatRatio, MARKET_RATIO_LABEL, MARKET_RATIO_TITLE, marketRatio, marketScale } from "../lib/marketRatio";
 import { isStableForecast } from "../lib/roiSource";
 import { formatNum, formatPct, PLACEHOLDER } from "../lib/format";
@@ -659,9 +659,6 @@ export function HorseEntriesTable({
                         {h ? (
                           <>
                             <span className="cell-main">{formatEv(h.ev)}</span>
-                            <span className="cell-sub" title="同じ期待値の帯の、過去の単勝の回収率(2003〜2026 年)">
-                              過去 {wholePct(h.past_roi)}
-                            </span>
                             {h.ev >= 1 && <span className="cell-sub live-ev-mark">1.0 以上</span>}
                           </>
                         ) : PLACEHOLDER}

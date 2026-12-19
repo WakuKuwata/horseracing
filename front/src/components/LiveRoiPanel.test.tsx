@@ -52,17 +52,20 @@ describe("LiveRoiPanel", () => {
       .toEqual(["0.99", "1.00", "1.00", "0.90", "0.89", "1.10", "1.20", "1.17"]);
   });
 
-  it("期待値 0.9 以上の馬を高い順に、過去の回収率つきで並べる", async () => {
+  it("期待値 0.9 以上の馬を高い順に並べ、過去の回収率は帯の表(折りたたみ)にだけ出す", async () => {
     const { container } = show(base);
     const rows = await screen.findAllByTestId("live-roi-horse");
     expect(rows.map((r) => within(r).getAllByRole("cell")[0]?.textContent?.slice(0, 3))).toEqual(["2 ニ", "3 サ"]);
-    expect(rows[0]).toHaveTextContent("119%2019 年〜 120%");
+    expect(rows[0]).not.toHaveTextContent(/119%|2019 年/);
     expect(rows[0]).toHaveTextContent("振れが大きい");
-    expect(rows[1]).toHaveTextContent("94%");
+    // 馬の表には過去の回収率の列を置かない(帯の表の見出しにだけある)
+    expect(within(rows[0].closest("table")!).queryByRole("columnheader", { name: "過去の回収率" })).toBeNull();
     expect(rows[1]).not.toHaveTextContent("振れが大きい");
     expect(screen.getByTestId("live-roi-rest")).toHaveTextContent("イチ");
     expect(screen.getByTestId("live-roi-notes")).toHaveTextContent("保証するものではありません");
     expect(screen.getByTestId("live-roi-bands")).toHaveTextContent("0.9〜1.0過去 90% 以上94.3%92.0%");
+    expect(screen.getByTestId("live-roi-bands-details")).not.toHaveAttribute("open");
+    expect(screen.getByTestId("live-roi-bands-details")).toContainElement(screen.getByTestId("live-roi-notes"));
     // 買う導線・煽る語・損益の色を置かない
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
@@ -75,7 +78,7 @@ describe("LiveRoiPanel", () => {
     const rows = await screen.findAllByTestId("live-roi-place");
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent("3 サン3.41.26");
-    expect(rows[0]).toHaveTextContent("94%下限 91%・2019 年〜 98%");
+    expect(rows[0]).not.toHaveTextContent(/下限|2019 年/);
     expect(rows[0]).toHaveTextContent("37.3%");
     expect(screen.getByRole("heading", { name: "複勝(期待値 1.2 以上だけ・15:13 の判断のときの値)" })).toBeInTheDocument();
     expect(screen.getByTestId("live-roi-place-bands")).toHaveTextContent("1.2 以上過去 90% 以上94.1%90.5%97.8%");
@@ -129,7 +132,7 @@ describe("LiveRoiPanel", () => {
 
   it("該当する馬がいなければ、そう書く", async () => {
     show({ ...base, horses: [recorded[0]] });
-    expect(await screen.findByTestId("live-roi-none")).toHaveTextContent("90% 以上の馬はいません");
+    expect(await screen.findByTestId("live-roi-none")).toHaveTextContent("期待値 0.9 以上の馬はいません");
     expect(screen.queryByTestId("live-roi-horse")).toBeNull();
   });
 
