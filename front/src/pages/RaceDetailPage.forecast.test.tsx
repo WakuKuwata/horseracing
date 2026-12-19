@@ -282,13 +282,20 @@ describe("eight-o'clock view", () => {
     expect(screen.getByText(/発走前の自動予測がまだないため/)).toBeInTheDocument();
     expect(screen.getByTestId("morning8-scope")).toHaveTextContent("前向き集計の対象外");
     expect(screen.getByTestId("morning8-timing")).toHaveTextContent("オッズ公式時刻 2008/06/01 07:59");
-    expect(screen.getByText(/8時に取得したJRA公式オッズでの期待回収率を表示します/)).toBeInTheDocument();
+    expect(screen.getByText(/8時に取得したJRA公式オッズの市場との差を表示します/)).toBeInTheDocument();
     expect(screen.getByTestId("prospective-link")).toHaveTextContent("8時の表示は集計の対象外です");
     expect(screen.getByTestId("roi-odds-context")).toHaveTextContent("8時に取得したJRA公式単勝オッズ");
     expect(screen.queryByTestId("attention-note")).toBeNull();
     expect(screen.queryByTestId("attention-rules-panel")).toBeNull();
     const table = screen.getByRole("table", { name: "予想の出走表" });
-    expect(await within(table).findByText("123.7%")).toBeInTheDocument();
+    // オッズを使わないモデルの 勝率 × オッズ は期待回収率と呼ばず、市場との差(予想勝率 ÷ 市場の確率)で出す
+    // 1.237 × (1/3.1 + 1/5.4) = 0.63 倍
+    expect(await within(table).findByText("0.63倍")).toBeInTheDocument();
+    expect(within(table).queryByText("123.7%")).toBeNull();
+    expect(within(table).getByRole("columnheader", { name: /^市場との差/ })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: /^予想勝率/ })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "市場との比較" })).toHaveTextContent("回収率の見込みではありません");
+    expect(screen.queryByRole("region", { name: "配当との比較" })).toBeNull();
   });
 
   it("a sealed time-slot record wins over the 8時 view", async () => {

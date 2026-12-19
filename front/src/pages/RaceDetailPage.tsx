@@ -23,6 +23,7 @@ import { useBeforePurchaseCutoff } from "../lib/useBeforePurchaseCutoff";
 import { useForecastMarks } from "../lib/useForecastMarks";
 import { useForecastLiveRefresh } from "../lib/useForecastLiveRefresh";
 import { venueName } from "../lib/venues";
+import { MARKET_RATIO_NOTE } from "../lib/marketRatio";
 
 export function RaceDetailPage() {
   const { raceId = "" } = useParams();
@@ -182,13 +183,13 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
       {!obstacle && <section className="panel roi-overview" aria-labelledby="roi-overview-title">
         <div className="roi-overview__heading">
           <h2 id="roi-overview-title">予想・出走表</h2>
-          <span className="badge">期待回収率は検証中</span>
+          <span className="badge">{stableRoi || (!currentRoi) ? "市場との差は回収率ではありません" : "期待回収率は検証中"}</span>
         </div>
         <p className="note">
           {morningRoi
-            ? "発走前の自動予測がまだないため、JRDBモデルの勝率と8時に取得したJRA公式オッズから単勝の期待回収率を表示します。連対率・3着以内率も同じモデルで計算しています。"
+            ? "発走前の自動予測がまだないため、JRDBモデルの勝率と、8時に取得したJRA公式オッズから出した市場の確率との差(市場との差)を表示します。連対率・3着以内率も同じモデルで計算しています。"
             : stableRoi
-            ? "JRDBモデルの勝率と判定時のJRA公式オッズから単勝の期待回収率を表示します。連対率・3着以内率も同じモデルで計算しています。"
+            ? "JRDBモデルの勝率と、判定時のJRA公式オッズから出した市場の確率との差(市場との差)を表示します。連対率・3着以内率も同じモデルで計算しています。"
             : "ROI勝率と単勝の期待回収率を見比べ、自分の印を付けて予想できます。2着以内・3着以内は、それぞれ別に学習した独立モデルの推定です。着内予測の回収率は検証中です。"}
         </p>
         <div className="forecast-toolbar">
@@ -200,7 +201,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
             )}
             {currentRoi && (
               <p className="note" data-testid="forecast-model-info">
-                ROI勝率: {currentRoi.model_version}
+                {stableRoi ? "予想勝率" : "ROI勝率"}: {currentRoi.model_version}
                 {" ／ 種別: "}{roiSourceLabel(currentRoi.logic_version)}
                 {" ／ 計算日時: "}{formatJstDateTime(currentRoi.computed_at) ?? PLACEHOLDER}
                 {morningRoi && "odds_official_at" in currentRoi && typeof currentRoi.odds_official_at === "string"
@@ -237,12 +238,12 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                       marketEvFailed={!!marketEvError}
                     />
                     <details className="forecast-notes" open={effectiveMarketEv?.status !== "available" || !!marketEvError || !!attentionQuery.error}>
-                      <summary>期待回収率・注目条件の説明と計算時刻</summary>
+                      <summary>{stableRoi || (eveHorses && !currentRoi) ? "市場との差の説明と計算時刻" : "期待回収率・注目条件の説明と計算時刻"}</summary>
                       {eveHorses && !currentRoi ? (
                         <p className="note">
                           {eveHorses.some((horse) => horse.win_odds != null)
-                            ? "期待回収率は、モデルの勝率に予測時のJRA単勝オッズを掛けた推定値です。"
-                            : "期待回収率は、JRA単勝オッズを使った予測の計算後に表示します。"}
+                            ? MARKET_RATIO_NOTE
+                            : "市場との差は、JRA単勝オッズを使った予測の計算後に表示します。"}
                         </p>
                       ) : (
                         <ExpectedReturnNote

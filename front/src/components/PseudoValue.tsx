@@ -22,7 +22,9 @@ export type PseudoKind =
   | "roi_win_prob"
   | "roi_win_prob_mix"
   | "independent_top2_prob"
-  | "independent_top3_prob";
+  | "independent_top3_prob"
+  // 2026-12-19: 市場との差 = オッズを使わないモデルの勝率 ÷ 市場の確率(回収率の見込みではない)
+  | "market_ratio";
 
 const LABELS: Record<PseudoKind, string> = {
   estimated: "推定",
@@ -35,6 +37,7 @@ const LABELS: Record<PseudoKind, string> = {
   roi_win_prob_mix: "推定",
   independent_top2_prob: "推定",
   independent_top3_prob: "推定",
+  market_ratio: "推定",
 };
 
 const TITLES: Record<PseudoKind, string> = {
@@ -51,6 +54,7 @@ const TITLES: Record<PseudoKind, string> = {
     "市場混合後の推定勝率(市場混合の期待回収率÷計算時の単勝オッズ)。全頭合計が100%になるよう調整しています",
   independent_top2_prob: "2着以内を正解として別に学習した独立モデルの推定。予測精度の改善で表示に採用し、回収率は検証中です",
   independent_top3_prob: "3着以内を正解として別に学習した独立モデルの推定。予測精度の改善で表示に採用し、回収率は検証中です",
+  market_ratio: "オッズを使わない予測モデルの勝率 ÷ 単勝オッズから出した市場の確率。意見の差で、回収率の見込みではありません",
 };
 
 export function PseudoBadge({ kind, title }: { kind: PseudoKind; title?: string }) {

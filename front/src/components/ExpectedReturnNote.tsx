@@ -2,6 +2,7 @@ import type { ErrorInfo } from "../api/client";
 import type { MarketEvAvailable, MarketEvResponse, MarketEvUnavailable } from "../api/types";
 import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
 import { isMorning8, isSealedSlot } from "../lib/roiSource";
+import { MARKET_RATIO_NOTE } from "../lib/marketRatio";
 import {
   isNative180Version, LEGACY_HISTORICAL_SOURCE_TEXT, SOURCE_UNAVAILABLE_TEXT,
   TOP2_ORDER_WITHHELD, TOP2_ORDER_WITHHELD_TEXT, TOP2_USER_AUTHORIZED, TOP2_USER_AUTHORIZED_TEXT,
@@ -119,14 +120,14 @@ function NoteBody({
     const official = "odds_official_at" in marketEv && typeof marketEv.odds_official_at === "string"
       ? marketEv.odds_official_at : null;
     return <>
-      <p data-testid="expected-return-definition">期待回収率は、当日オッズを入力に使わないJRDBモデルの勝率 × 8時に取得したJRA公式単勝オッズです。出走表の単勝欄は今のオッズです。</p>
+      <p data-testid="expected-return-definition">{MARKET_RATIO_NOTE}ここでの市場の確率は、8時に取得したJRA公式単勝オッズから出しています。出走表の単勝欄は今のオッズです。</p>
       <p data-testid="morning8-timing">オッズ公式時刻 {formatJstDateTime(official) ?? PLACEHOLDER} ／ オッズ取得 {formatJstDateTime(marketEv.odds_observed_at)} ／ 予測計算 {formatJstDateTime(marketEv.computed_at)}</p>
       <p data-testid="morning8-scope">8時の表示は判断の記録ではなく、単勝候補・購入記録・注目条件・前向き集計の対象外です。発走前の自動予測ができると、そちらに切り替わります。</p>
     </>;
   }
   if (isSealedSlot(marketEv.logic_version)) {
     return <>
-      <p data-testid="expected-return-definition">期待回収率は、当日オッズを入力に使わないJRDBモデルの勝率 × 判定枠のJRA公式単勝オッズです。</p>
+      <p data-testid="expected-return-definition">{MARKET_RATIO_NOTE}ここでの市場の確率は、判定枠のJRA公式単勝オッズから出しています。</p>
       <p>オッズ取得 {formatJstDateTime(marketEv.odds_observed_at)} ／ 判定 {formatJstDateTime(marketEv.computed_at)}</p>
     </>;
   }

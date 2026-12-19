@@ -97,8 +97,8 @@ describe("EveForecastPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "前日予測を計算" }));
 
     const table = screen.getByRole("table", { name: "予想の出走表" });
-    const eveSort = within(table).getByRole("button", { name: "ROI勝率" });
-    await within(table).findByRole("columnheader", { name: "期待回収率" });
+    await within(table).findByRole("columnheader", { name: "市場との差" });
+    const eveSort = within(table).getByRole("button", { name: "予想勝率" });
     expect(within(table).getByRole("button", { name: /単勝.*▲/ })).toBeInTheDocument();
     expect(within(table).getAllByRole("columnheader")).toHaveLength(8);
     await userEvent.click(eveSort);
@@ -106,7 +106,9 @@ describe("EveForecastPanel", () => {
     expect(within(first).getByRole("link", { name: "イチ" })).toBeInTheDocument();
     expect(within(first).getByText("80.0%")).toBeInTheDocument();
     expect(within(first).getByText("2.3")).toBeInTheDocument();
-    expect(within(first).getByText("184.0%")).toBeInTheDocument();
+    // 0.8 × 2.3 = 1.84 を、市場の確率との比 0.8 ÷ ((1/2.3) ÷ (1/2.3 + 1/4.5)) = 1.21 倍で出す
+    expect(within(first).getByText("1.21倍")).toBeInTheDocument();
+    expect(within(first).queryByText("184.0%")).not.toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "勝利候補" })).getByText("80.0%")).toBeInTheDocument();
     expect(within(table).queryByRole("columnheader", { name: /市場混合/ })).not.toBeInTheDocument();
 
@@ -160,10 +162,10 @@ describe("EveForecastPanel", () => {
     const table = screen.getByRole("table", { name: "予想の出走表" });
     expect(within(table).getByText("80.0%")).toBeInTheDocument();
     expect(within(table).getByRole("button", { name: "単勝" })).toBeInTheDocument();
-    expect(within(table).getByRole("columnheader", { name: "期待回収率" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "市場との差" })).toBeInTheDocument();
     expect(within(table).queryByText("184.0%")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /前日予測/ })).not.toBeInTheDocument();
-    await userEvent.click(within(table).getByRole("button", { name: "ROI勝率" }));
+    await userEvent.click(within(table).getByRole("button", { name: "予想勝率" }));
     rerender(entriesWithEve(entries, raceDayRoi));
     expect(screen.queryByRole("region", { name: "前日予測" })).not.toBeInTheDocument();
     expect(within(table).getByRole("columnheader", { name: /ROI勝率.*▼/ })).toBeInTheDocument();
@@ -180,7 +182,7 @@ describe("EveForecastPanel", () => {
     const { rerender } = renderWithProviders(entriesWithEve());
     const table = screen.getByRole("table", { name: "予想の出走表" });
     await within(table).findByText("80.0%");
-    await userEvent.click(within(table).getByRole("button", { name: "ROI勝率" }));
+    await userEvent.click(within(table).getByRole("button", { name: "予想勝率" }));
     rerender(entriesWithEve([{ ...entries[0], entry_status: "cancelled" }, entries[1]]));
     expect(await screen.findByText(/出走構成が変わったため/)).toBeInTheDocument();
     expect(within(table).queryByText("80.0%")).not.toBeInTheDocument();

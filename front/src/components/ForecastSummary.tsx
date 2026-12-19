@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { EveForecastHorse, HorseEntry, HorseMarketEv, MarketEvResponse } from "../api/types";
 import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatJstDateTime, formatPct, PLACEHOLDER } from "../lib/format";
+import { formatRatio, MARKET_RATIO_LABEL, MARKET_RATIO_NOTE, marketRatio, marketScale } from "../lib/marketRatio";
 import { isMorning8, isStableForecast } from "../lib/roiSource";
 import {
   isNative180Version, native180PlaceHeads, TOP2_ORDER_WITHHELD, TOP2_ORDER_WITHHELD_TEXT,
@@ -46,9 +47,12 @@ function horseOrder(a: SummaryHorse, b: SummaryHorse) {
     || a.horse_id.localeCompare(b.horse_id);
 }
 
-function HorseFacts({ horse, rate, showRoi = true, stable = false }: {
+function HorseFacts({ horse, rate, showRoi = true, stable = false, scale = null }: {
   horse: SummaryHorse; rate?: "win" | "top3"; showRoi?: boolean; stable?: boolean;
+  /** オッズを使わないモデルのとき Σ(1/オッズ)。期待回収率の代わりに市場との差を出す。 */
+  scale?: number | null;
 }) {
+  const ratio = scale != null ? marketRatio(horse.roiReturn, scale) : null;
   const value = rate === "win" ? horse.roiWin : horse.roi?.top3_prob;
   return (
     <>
@@ -57,12 +61,15 @@ function HorseFacts({ horse, rate, showRoi = true, stable = false }: {
       </Link>
       <span className="forecast-summary__values">
         {rate && probability(value) && <span>
-          {rate === "win" ? "ROI勝率" : stable ? "3着以内率" : "3着以内率（独立モデル）"}{" "}
+          {rate === "win" ? (scale != null ? "予想勝率" : "ROI勝率") : stable ? "3着以内率" : "3着以内率（独立モデル）"}{" "}
           <PseudoValue kind={rate === "win" ? "roi_win_prob" : "independent_top3_prob"}>
             {formatPct(value)}
           </PseudoValue>
         </span>}
-        {showRoi && expectedReturn(horse.roiReturn) && (
+        {showRoi && scale != null && ratio != null && (
+          <span>{MARKET_RATIO_LABEL} <PseudoValue kind="market_ratio">{formatRatio(ratio)}</PseudoValue></span>
+        )}
+        {showRoi && scale == null && expectedReturn(horse.roiReturn) && (
           <span>期待回収率 <PseudoValue kind="expected_return">{formatPct(horse.roiReturn)}</PseudoValue></span>
         )}
       </span>
@@ -127,7 +134,12 @@ export function ForecastSummary({
   const otherAbovePar = fullWin ? roi.find((horse) =>
     !winLeaders.has(horse.horse_id) && horse.roiReturn! > 1,
   ) : undefined;
-  const roiState = useEve ? "期待回収率は単勝オッズの取得後に表示します。"
+  // 2026-12-19: オッズを使わないモデル(安定予測・8 時・前日の暫定)では、期待回収率の代わりに市場との差を出す
+  const oddsFree = stable || useEve;
+  const scale = !oddsFree ? null : useEve
+    ? marketScale((eveHorses ?? []).map((horse) => horse.win_odds))
+    : marketScale(validRoi?.horses.map((horse) => horse.odds_used) ?? []);
+  const roiState = useEve ? "市場との差は単勝オッズの取得後に表示します。"
     : marketEvLoading ? "ROI予測を読み込み中です。"
     : marketEvFailed ? "ROI予測を取得できませんでした。"
       : validRoi ? "出走構成に対応するROI予測の再計算待ちです。全頭の保存値の整合性を確認できません。"
@@ -141,26 +153,33 @@ export function ForecastSummary({
     <section className="forecast-summary" aria-label="自動予想サマリー">
       <h3>自動予想サマリー</h3>
       <p className="forecast-summary__note">{morning
-        ? "JRDBモデルの勝率・着内率と、8時に取得したJRA公式オッズでの期待回収率を表示します。"
+        ? "JRDBモデルの勝率・着内率と、8時に取得したJRA公式オッズの市場との差を表示します。"
         : stable
-        ? "JRDBモデルの勝率・着内率と判定枠の期待回収率を表示します。"
+        ? "JRDBモデルの勝率・着内率と、判定枠のJRA公式オッズの市場との差を表示します。"
         : "保存済みのROI勝率・独立した着内予測・期待回収率を整理しています。"}</p>
       <div className="forecast-summary__grid">
         <section className="forecast-summary__card" aria-label="勝利候補">
           <h4>勝利候補</h4>
-          <p className="forecast-summary__note">ROI勝率が高い順に最大3頭</p>
+          <p className="forecast-summary__note">{oddsFree ? "予想勝率" : "ROI勝率"}が高い順に最大3頭</p>
           {fullWin ? <ol className="forecast-summary__list">
-            {win.slice(0, 3).map((horse) => <li key={horse.horse_id}><HorseFacts horse={horse} rate="win" /></li>)}
+            {win.slice(0, 3).map((horse) => <li key={horse.horse_id}><HorseFacts horse={horse} rate="win" scale={scale} /></li>)}
           </ol> : <p className="forecast-summary__note">{roiState}</p>}
         </section>
         <section className="forecast-summary__card" aria-label="上位入着候補">
           <h4>上位入着候補</h4>
           <p className="forecast-summary__note">{stable ? "3着以内率が高い順に最大3頭" : "独立モデルの3着以内率が高い順に最大3頭"}</p>
           {fullTop3 ? <ol className="forecast-summary__list">
-            {top3.slice(0, 3).map((horse) => <li key={horse.horse_id}><HorseFacts horse={horse} rate="top3" stable={stable} /></li>)}
+            {top3.slice(0, 3).map((horse) => <li key={horse.horse_id}><HorseFacts horse={horse} rate="top3" stable={stable} showRoi={!oddsFree} /></li>)}
           </ol> : <p className="forecast-summary__note">{headsState}</p>}
         </section>
-        <section className="forecast-summary__card" aria-label="配当との比較">
+        {oddsFree ? <section className="forecast-summary__card" aria-label="市場との比較">
+          <h4>市場との比較</h4>
+          {fullRoi && scale != null ? <>
+            <p className="forecast-summary__note">モデルが市場より最も高く評価している馬</p>
+            <div className="forecast-summary__comparison"><HorseFacts horse={roi[0]} rate="win" scale={scale} /></div>
+            <p className="forecast-summary__note">{MARKET_RATIO_NOTE}</p>
+          </> : <p className="forecast-summary__note">{roiState}</p>}
+        </section> : <section className="forecast-summary__card" aria-label="配当との比較">
           <h4>配当との比較</h4>
           {fullRoi ? <>
             {roi[0].horse_id !== otherAbovePar?.horse_id && roi[0].horse_id !== leaderBelowPar?.horse_id && <>
@@ -178,19 +197,19 @@ export function ForecastSummary({
             {!fullWin && <p className="forecast-summary__note">全頭のROI勝率の整合性を確認できると、勝率の順位と期待回収率を比較できます。</p>}
             {fullWin && !leaderBelowPar && !otherAbovePar && <p className="forecast-summary__note">今回の表示条件に該当する比較対象はありません。</p>}
           </> : <p className="forecast-summary__note">{roiState}</p>}
-        </section>
+        </section>}
       </div>
       <p className="forecast-summary__note">
         {morning
-          ? "勝率・連対率・3着以内率は朝の同じ予測を使い、期待回収率は8時に取得したJRA公式オッズで計算します。発走前の自動予測ができると、そちらに切り替わります。"
-          : stable ? "勝率・連対率・3着以内率は朝の同じ予測を使い、期待回収率を枠ごとのJRA公式オッズで計算します。" : "ROI勝率はモデルの推定値で、全頭合計を100%に調整していません。"}
+          ? "勝率・連対率・3着以内率は朝の同じ予測を使い、市場との差は8時に取得したJRA公式オッズで計算します。発走前の自動予測ができると、そちらに切り替わります。"
+          : stable ? "勝率・連対率・3着以内率は朝の同じ予測を使い、市場との差を枠ごとのJRA公式オッズで計算します。" : "ROI勝率はモデルの推定値で、全頭合計を100%に調整していません。"}
         {!stable && (native
           ? validRoi?.independent_heads?.reason === TOP2_USER_AUTHORIZED
             || validRoi?.independent_heads?.reason === TOP2_ORDER_WITHHELD
             ? "3着以内は検証を通過した保存値だけを表示します。回収率の改善は未確認です。"
             : "2着以内・3着以内は、それぞれ検証を通過した保存値だけを表示します。回収率の改善は未確認です。"
           : "着内予測は精度改善で表示採用・回収率は検証中です。")}
-        100%は配当比較の表示上の区切りで、購入推奨ではありません。
+        {!oddsFree && "100%は配当比較の表示上の区切りで、購入推奨ではありません。"}
       </p>
       {native && validRoi?.independent_heads?.reason === "top2_quality_not_pass" && (
         <p className="forecast-summary__note" data-testid="native180-top2-quality">

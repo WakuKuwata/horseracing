@@ -21,6 +21,8 @@ import {
   type Level,
 } from "../lib/attention";
 import { eveExpectedReturn } from "../lib/eveForecast";
+import { formatRatio, MARKET_RATIO_LABEL, MARKET_RATIO_TITLE, marketRatio, marketScale } from "../lib/marketRatio";
+import { isStableForecast } from "../lib/roiSource";
 import { formatNum, formatPct, PLACEHOLDER } from "../lib/format";
 import {
   isNative180Version, native180PlaceHeads, TOP2_USER_AUTHORIZED, TOP2_USER_AUTHORIZED_TITLE,
@@ -289,9 +291,18 @@ export function HorseEntriesTable({
     [attention],
   );
   const liveEvColumns = evAvailable || attentionRace !== null;
+  // 2026-12-19: オッズを使わないモデル(安定予測・8 時・前日の暫定)の勝率 × オッズは回収率の見込みとして
+  // 確かめていないので、期待回収率の列を「市場との差」(予想勝率 ÷ 市場の確率)に替える。並びは同じ。
+  const oddsFree = eveWinPrimary || (marketEv?.status === "available" && isStableForecast(marketEv.logic_version));
+  const ratioScale = useMemo(() => {
+    if (!oddsFree) return null;
+    if (eveWinPrimary) return marketScale((eveHorses ?? []).map((horse) => horse.win_odds));
+    return marketEv?.status === "available" ? marketScale(marketEv.horses.map((horse) => horse.odds_used)) : null;
+  }, [oddsFree, eveWinPrimary, eveHorses, marketEv]);
   const evColumn = liveEvColumns || eveWinPrimary;
-  // 141: shown next to 期待回収率 whenever that column is; cells are "—" without a mixed value
-  const mixColumn = liveEvColumns;
+  // 141: shown next to 期待回収率 whenever that column is; cells are "—" without a mixed value.
+  // オッズを使わないモデルでは混合の値が無く、期待回収率と名の付く列は出さない(2026-12-19)。
+  const mixColumn = liveEvColumns && !oddsFree;
   // Evaluated at render (FR-006): not auto-refreshed; a refetch re-renders and re-evaluates it.
   const renderNow = now ?? Date.now();
 
@@ -374,8 +385,9 @@ export function HorseEntriesTable({
   const sortableColumns = [...BASE_COLUMNS];
   if (probColumn) {
     sortableColumns.push(...(roiProbabilities
-      ? [{ key: "roi_win" as const, label: "ROI勝率",
-          title: eveWinPrimary ? "前日時点で計算した暫定の1着率" : ROI_WIN_TITLE }]
+      ? [{ key: "roi_win" as const, label: oddsFree ? "予想勝率" : "ROI勝率",
+          title: eveWinPrimary ? "前日時点で計算した暫定の1着率"
+            : oddsFree ? "オッズを使わない予測モデルの勝率" : ROI_WIN_TITLE }]
       : PRED_COLUMNS));
   }
   // total columns for the expansion row colSpan
@@ -413,11 +425,11 @@ export function HorseEntriesTable({
             {evColumn && (
               <th
                 className="sortable num ev-head"
-                title={EV_HEADER_TITLE}
+                title={oddsFree ? MARKET_RATIO_TITLE : EV_HEADER_TITLE}
                 aria-sort={ariaSort("ev")}
                 onClick={() => toggle("ev")}
               >
-                期待回収率{sortMark("ev")}
+                {oddsFree ? MARKET_RATIO_LABEL : "期待回収率"}{sortMark("ev")}
               </th>
             )}
             {mixColumn && (
@@ -608,7 +620,15 @@ export function HorseEntriesTable({
                   )}
                   {evColumn && (
                     <td className="num ev-cell">
-                      {displayedReturn != null ? (
+                      {oddsFree ? (
+                        marketRatio(displayedReturn, ratioScale) != null ? (
+                          <span className="cell-main" data-testid="market-ratio">
+                            <PseudoValue kind="market_ratio">
+                              {formatRatio(marketRatio(displayedReturn, ratioScale))}
+                            </PseudoValue>
+                          </span>
+                        ) : PLACEHOLDER
+                      ) : displayedReturn != null ? (
                         <span className="cell-main">
                           <PseudoValue kind="expected_return">
                             {formatPct(displayedReturn, 1)}
