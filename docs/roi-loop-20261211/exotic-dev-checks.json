@@ -1,0 +1,18 @@
+{
+ "harville_sums_to_one": {
+  "exacta": 0.9999999999999998,
+  "trio": 0.9999999999999999,
+  "trifecta": 0.9999999999999998
+ },
+ "leak_2012_unchanged": {
+  "prev:exacta": true,
+  "prev:trio": true,
+  "prev:trifecta": true,
+  "t10:exacta": true,
+  "t10:trio": true,
+  "t10:trifecta": true,
+  "tyb:exacta": true,
+  "tyb:trio": true,
+  "tyb:trifecta": true
+ }
+}

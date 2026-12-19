@@ -1,0 +1,50 @@
+{
+ "exacta": {
+  "win_harville": {
+   "hits": 23375,
+   "mean_log_ratio": -0.10728691723853909,
+   "sd_log_ratio": 0.36408096299128734,
+   "median_ratio": 0.9043566023803854,
+   "corr_log": 0.9362936843019424
+  },
+  "place_legs": {
+   "hits": 23375,
+   "mean_log_ratio": -0.20586228997879266,
+   "sd_log_ratio": 0.37671793650692353,
+   "median_ratio": 0.8000743715145905,
+   "corr_log": 0.9290676814382843
+  }
+ },
+ "trio": {
+  "win_harville": {
+   "hits": 19608,
+   "mean_log_ratio": -0.11861331496571925,
+   "sd_log_ratio": 0.47719645049570464,
+   "median_ratio": 0.9273452512542134,
+   "corr_log": 0.9172765871871529
+  },
+  "place_legs": {
+   "hits": 19608,
+   "mean_log_ratio": -0.27617360289596765,
+   "sd_log_ratio": 0.39007581497296534,
+   "median_ratio": 0.7459122743528697,
+   "corr_log": 0.9336234068015767
+  }
+ },
+ "trifecta": {
+  "win_harville": {
+   "hits": 16702,
+   "mean_log_ratio": -0.13372939409160073,
+   "sd_log_ratio": 0.49582263476509886,
+   "median_ratio": 0.8966950388881871,
+   "corr_log": 0.9075739403712769
+  },
+  "place_legs": {
+   "hits": 16702,
+   "mean_log_ratio": -0.3419945089148675,
+   "sd_log_ratio": 0.4621546791015789,
+   "median_ratio": 0.7045853430282554,
+   "corr_log": 0.9126941616776346
+  }
+ }
+}

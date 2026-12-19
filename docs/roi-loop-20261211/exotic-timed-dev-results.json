@@ -1,0 +1,234 @@
+{
+ "prereg_sha256": "25e66a270c82b64c700a36e7911beb51b3e841005e469f5666eb526dd0991a8d",
+ "z_select": 3.452432937387535,
+ "by_time_point": {
+  "t10": {
+   "nested_picks": {
+    "2013": {
+     "tp": "t10",
+     "kind": "trio",
+     "thr": 1.0,
+     "cap": 200.0,
+     "per_race": 10,
+     "stake": "flat100"
+    },
+    "2014": {
+     "tp": "t10",
+     "kind": "trio",
+     "thr": 1.0,
+     "cap": null,
+     "per_race": 3,
+     "stake": "flat100"
+    },
+    "2015": {
+     "tp": "t10",
+     "kind": "trio",
+     "thr": 1.0,
+     "cap": 200.0,
+     "per_race": 3,
+     "stake": "flat100"
+    },
+    "2016": {
+     "tp": "t10",
+     "kind": "trio",
+     "thr": 1.0,
+     "cap": 200.0,
+     "per_race": 10,
+     "stake": "flat100"
+    },
+    "2017": {
+     "tp": "t10",
+     "kind": "exacta",
+     "thr": 1.0,
+     "cap": null,
+     "per_race": 3,
+     "stake": "target100000"
+    },
+    "2018": {
+     "tp": "t10",
+     "kind": "exacta",
+     "thr": 1.0,
+     "cap": null,
+     "per_race": 3,
+     "stake": "target100000"
+    }
+   },
+   "nested": {
+    "bets": 17314,
+    "races": 8751,
+    "hits": 759,
+    "cost": 17907200.0,
+    "paid": 19538840.0,
+    "roi": 1.0911164224446033,
+    "lower95": 0.9456301429658128,
+    "se": 0.0884493775585557,
+    "roi_top10_zeroed": 0.9152754199428162,
+    "realized_over_expected": 1.0462698158043078,
+    "by_year": {
+     "2013": 1.310723551455751,
+     "2014": 1.313040563191418,
+     "2015": 0.9518865076969514,
+     "2016": 0.8609707635537894,
+     "2017": 0.942687541386813,
+     "2018": 1.2438029452324666
+    },
+    "days": 656
+   },
+   "final_plan": {
+    "tp": "t10",
+    "kind": "exacta",
+    "thr": 1.0,
+    "cap": null,
+    "per_race": 3,
+    "stake": "target100000"
+   },
+   "final_dev": {
+    "bets": 19408,
+    "races": 9582,
+    "hits": 743,
+    "cost": 66669300.0,
+    "paid": 76149080.0,
+    "roi": 1.1421910834522035,
+    "lower95": 1.0689697126281712,
+    "se": 0.04451543263441556,
+    "roi_top10_zeroed": 1.0805097698640904,
+    "realized_over_expected": 1.0957038194219502,
+    "by_year": {
+     "2010": 1.223187170982564,
+     "2011": 0.971868319794784,
+     "2012": 1.2180294703305456,
+     "2013": 1.1078335889121707,
+     "2014": 1.2100409772930338,
+     "2015": 1.0718256607305598,
+     "2016": 1.2564093570980668,
+     "2017": 0.942687541386813,
+     "2018": 1.2438029452324666
+    },
+    "days": 976
+   },
+   "scoring_needed_roi": 1.164559241215626,
+   "conditions": {
+    "1_nested_lower95_gt_1": false,
+    "2_nested_years_gt_1_at_least_4": false,
+    "3_nested_top10_zeroed_gt_1": false,
+    "4_nested_realized_over_expected_in_range": true,
+    "5_final_dev_roi_ge_needed": false
+   },
+   "go_to_scoring": false
+  },
+  "tyb": {
+   "nested_picks": {
+    "2013": {
+     "tp": "tyb",
+     "kind": "exacta",
+     "thr": 1.0,
+     "cap": null,
+     "per_race": 3,
+     "stake": "target100000"
+    },
+    "2014": {
+     "tp": "tyb",
+     "kind": "exacta",
+     "thr": 1.0,
+     "cap": null,
+     "per_race": 3,
+     "stake": "target100000"
+    },
+    "2015": {
+     "tp": "tyb",
+     "kind": "exacta",
+     "thr": 1.0,
+     "cap": null,
+     "per_race": 3,
+     "stake": "target100000"
+    },
+    "2016": {
+     "tp": "tyb",
+     "kind": "exacta",
+     "thr": 1.0,
+     "cap": null,
+     "per_race": 3,
+     "stake": "target100000"
+    },
+    "2017": {
+     "tp": "tyb",
+     "kind": "exacta",
+     "thr": 1.1,
+     "cap": null,
+     "per_race": 10,
+     "stake": "target100000"
+    },
+    "2018": {
+     "tp": "tyb",
+     "kind": "exacta",
+     "thr": 1.1,
+     "cap": null,
+     "per_race": 10,
+     "stake": "target100000"
+    }
+   },
+   "nested": {
+    "bets": 19454,
+    "races": 8159,
+    "hits": 465,
+    "cost": 40754900.0,
+    "paid": 45114920.0,
+    "roi": 1.1069814917960785,
+    "lower95": 1.0260221649639285,
+    "se": 0.04921977585458347,
+    "roi_top10_zeroed": 1.0445607767409564,
+    "realized_over_expected": 1.029448114099964,
+    "by_year": {
+     "2013": 1.0591304347826087,
+     "2014": 1.078638202451478,
+     "2015": 1.085455522375722,
+     "2016": 1.1369169401016535,
+     "2017": 1.2471450448479544,
+     "2018": 1.2646256275922287
+    },
+    "days": 651
+   },
+   "final_plan": {
+    "tp": "tyb",
+    "kind": "exacta",
+    "thr": 1.1,
+    "cap": null,
+    "per_race": 10,
+    "stake": "target100000"
+   },
+   "final_dev": {
+    "bets": 12753,
+    "races": 4744,
+    "hits": 245,
+    "cost": 18203000.0,
+    "paid": 23919480.0,
+    "roi": 1.3140405427676756,
+    "lower95": 1.1695098923724976,
+    "se": 0.08786839632839986,
+    "roi_top10_zeroed": 1.1858830961929352,
+    "realized_over_expected": 1.1359359814876646,
+    "by_year": {
+     "2010": 0.9984208610175662,
+     "2011": 1.9573256397390868,
+     "2012": 1.7296560298383754,
+     "2013": 1.2419943409113083,
+     "2014": 1.2952845528455283,
+     "2015": 1.2331882365431575,
+     "2016": 1.438776267413229,
+     "2017": 1.2471450448479544,
+     "2018": 1.2646256275922287
+    },
+    "days": 938
+   },
+   "scoring_needed_roi": 1.324821208531993,
+   "conditions": {
+    "1_nested_lower95_gt_1": true,
+    "2_nested_years_gt_1_at_least_4": true,
+    "3_nested_top10_zeroed_gt_1": true,
+    "4_nested_realized_over_expected_in_range": true,
+    "5_final_dev_roi_ge_needed": false
+   },
+   "go_to_scoring": false
+  }
+ }
+}

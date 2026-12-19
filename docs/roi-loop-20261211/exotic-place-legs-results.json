@@ -1,0 +1,116 @@
+{
+ "prereg_sha256": "1aa696088181983c7f0e95d8ba6b89e24f4aa4926d814b682368e4ec9898e56a",
+ "z_select": 3.260767488420533,
+ "nested_picks": {
+  "2013": {
+   "tp": "tyb",
+   "kind": "trio",
+   "thr": 1.0,
+   "cap": null,
+   "per_race": 10,
+   "stake": "target100000"
+  },
+  "2014": {
+   "tp": "tyb",
+   "kind": "trio",
+   "thr": 1.0,
+   "cap": null,
+   "per_race": 10,
+   "stake": "target100000"
+  },
+  "2015": {
+   "tp": "tyb",
+   "kind": "trio",
+   "thr": 1.0,
+   "cap": null,
+   "per_race": 10,
+   "stake": "target100000"
+  },
+  "2016": {
+   "tp": "tyb",
+   "kind": "trio",
+   "thr": 1.0,
+   "cap": null,
+   "per_race": 10,
+   "stake": "target100000"
+  },
+  "2017": {
+   "tp": "tyb",
+   "kind": "trifecta",
+   "thr": 1.1,
+   "cap": null,
+   "per_race": 10,
+   "stake": "target100000"
+  },
+  "2018": {
+   "tp": "tyb",
+   "kind": "trifecta",
+   "thr": 1.1,
+   "cap": null,
+   "per_race": 10,
+   "stake": "target100000"
+  }
+ },
+ "nested": {
+  "bets": 53105,
+  "races": 11971,
+  "hits": 1172,
+  "cost": 74752400.0,
+  "paid": 74757760.0,
+  "roi": 1.0000717033834365,
+  "lower95": 0.9523696856094774,
+  "se": 0.029000767601655045,
+  "roi_top10_zeroed": 0.9762311310406088,
+  "realized_over_expected": 0.9026053860989224,
+  "by_year": {
+   "2013": 1.0635159474422282,
+   "2014": 1.0484377199676949,
+   "2015": 1.0223318325903639,
+   "2016": 0.9504339360798691,
+   "2017": 0.9555555555555556,
+   "2018": 0.818324453580568
+  },
+  "days": 656
+ },
+ "final_plan": {
+  "tp": "tyb",
+  "kind": "trio",
+  "thr": 1.0,
+  "cap": null,
+  "per_race": 10,
+  "stake": "target100000"
+ },
+ "final_dev": {
+  "bets": 61927,
+  "races": 17697,
+  "hits": 2185,
+  "cost": 148958900.0,
+  "paid": 143474020.0,
+  "roi": 0.9631785680479649,
+  "lower95": 0.9297803518348773,
+  "se": 0.02030467372041298,
+  "roi_top10_zeroed": 0.9491879974946109,
+  "realized_over_expected": 0.8809404175508603,
+  "by_year": {
+   "2010": 0.9474459046142568,
+   "2011": 0.8831741763019743,
+   "2012": 0.9768739123556399,
+   "2013": 1.0635159474422282,
+   "2014": 1.0484377199676949,
+   "2015": 1.0223318325903639,
+   "2016": 0.9504339360798691,
+   "2017": 0.9215608306001338,
+   "2018": 0.8790570548342569
+  },
+  "days": 954
+ },
+ "scoring_needed_roi": 1.0708928235022181,
+ "conditions": {
+  "1_nested_lower95_gt_1": false,
+  "2_nested_years_gt_1_at_least_4": false,
+  "3_nested_top10_zeroed_gt_1": false,
+  "4_nested_realized_over_expected_in_range": true,
+  "5_final_dev_roi_ge_needed": false
+ },
+ "go_to_scoring": false
+}

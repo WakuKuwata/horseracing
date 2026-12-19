@@ -1,0 +1,32 @@
+{
+ "id": "exotic-place-legs-v1",
+ "written": "2026-12-19",
+ "design": "docs/roi-loop-20261211/exotic-place-legs-design-20261219.md",
+ "design_sha256": "44500ca86c1fbc613fe9ddc620e8798d1b8238352f24309f17e65749f76c3f9a",
+ "base_prereg": "exotic-dev-v1",
+ "base_prereg_sha256": "136f796f024dc91189f9e4097f1788e1871240d82d5cde45df8c4bf96dcac411",
+ "seen_before": [
+  "exotic-dev-results.json(記述用の時点 × 券種の表)",
+  "exotic-timed-dev-results.json(30 分前は条件 5 だけ落ち・選ばれたのは Harville の馬単)",
+  "exotic-place-legs-price.json(値段の推定の誤差。回収率ではない)"
+ ],
+ "not_seen": "複勝で 2・3 着を推定した組の回収率(どの期間・どの案も)",
+ "time_point": "tyb(発走 3〜45 分前)",
+ "kinds": [
+  "trio",
+  "trifecta"
+ ],
+ "plans": 96,
+ "change": "組の確率の 2 着以降を複勝の比で作る(市場 = 30 分前の複勝オッズ・モデル = M1 の複勝の確率)。ほかは exotic-dev-v1 と同じ",
+ "alpha": "0.05/90(r = 9 の枠・1 案)",
+ "z_select": 3.260767488420533,
+ "after": "通れば 2019-01〜2026-11-08 で 1 回だけ採点(別に承認・30 分前の M1 の 2019〜26 年の予測を作ってから)。通らなければ 30 分前の組合せはこの形で打ち止め。結果を見た後の改訂はしない",
+ "code_sha256": {
+  "scripts/roi_loop/exotic/place_legs.py": "c9c6986b94d1faa9502ee1ca6ba69fee54c7d99eabc97f52dfa16ce5d4897c8a",
+  "scripts/roi_loop/exotic/dev.py": "86b0c479745fa85b692f01be9fddb393dace5f1516c06598f43ed6534e7232c3"
+ },
+ "data_sha256": {
+  "artifacts/roi_loop/exotic/pl/combos_tyb_trio.parquet": "c565ce7a5dcdcf0729527b7ccf997b89f362e0e03babc8f75a3058ef8cdfcac6",
+  "artifacts/roi_loop/exotic/pl/combos_tyb_trifecta.parquet": "fda1db8630b9671d357eddd7cded13ae10f1a78d081b3334701c913890286752"
+ }
+}

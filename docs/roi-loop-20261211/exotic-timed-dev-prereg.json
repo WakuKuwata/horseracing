@@ -1,0 +1,36 @@
+{
+ "id": "exotic-timed-dev-v1",
+ "written": "2026-12-19",
+ "design": "docs/roi-loop-20261211/exotic-timed-design-20261219.md",
+ "design_sha256": "fb19c13f4e8db978eb92e6407d56ab56676782ba3fd26113d56a2a4c49edb272",
+ "base_prereg": "exotic-dev-v1",
+ "base_prereg_sha256": "136f796f024dc91189f9e4097f1788e1871240d82d5cde45df8c4bf96dcac411",
+ "seen_before": [
+  "exotic-dev-results.json の記述用の表(時点 × 券種ごとの 2010〜2018 年で一番よい案の回収率)",
+  "exotic-dev-v1 の入れ子(432 案から選んだ結果。6 年とも前日の馬単)"
+ ],
+ "not_seen": "10 時・30 分前それぞれに範囲を絞った入れ子と最終の案",
+ "time_points": [
+  "t10",
+  "tyb"
+ ],
+ "plans_per_time_point": 144,
+ "unchanged": "exotic-dev-v1 の式・候補・買い方・再校正・精算・期間・300 点・条件 1〜5(dev.py をそのまま使う)",
+ "alpha_round": "0.05/90(r = 9 の枠)",
+ "alpha_per_plan": "0.05/180",
+ "z_select": 3.452432937387535,
+ "score_years": 7.85,
+ "after": "通った時点だけを 2019-01〜2026-11-08 で 1 回採点(別に承認)。通らなかった時点は推定の値段での組合せを打ち止め。結果を見た後の改訂はしない",
+ "code_sha256": {
+  "scripts/roi_loop/exotic/timed_dev.py": "5389ece6efd954080779430b29c587ae9386b795be0c9dcbdfedb25fa76361d7",
+  "scripts/roi_loop/exotic/dev.py": "86b0c479745fa85b692f01be9fddb393dace5f1516c06598f43ed6534e7232c3"
+ },
+ "data_sha256": {
+  "artifacts/roi_loop/exotic/combos_t10_exacta.parquet": "bb02fb30828b9fa139b1dce09e6890638dd50ff10ac0c0b301072ed543f05e39",
+  "artifacts/roi_loop/exotic/combos_t10_trio.parquet": "0bf3eea9b759963ef0a336c116089724c8e75a831207f26e881fba107949b1fa",
+  "artifacts/roi_loop/exotic/combos_t10_trifecta.parquet": "ba05568cc9ef7b56c860dc083e80e0d0ae896a4e66869bc2625726c3a3a309c0",
+  "artifacts/roi_loop/exotic/combos_tyb_exacta.parquet": "89c401c7dae33e87b3f9ec2b9b71bfc3623791004a206d24af6ba7c2299b4765",
+  "artifacts/roi_loop/exotic/combos_tyb_trio.parquet": "b26ab81ec23c675e6d008064394d3b0e64c29e7e304318aa6f3ef95a7f98293e",
+  "artifacts/roi_loop/exotic/combos_tyb_trifecta.parquet": "cde2ba97b1fd530bfc38e0429999a865d7b2112e42a18dd3c1f5acff42f13e34"
+ }
+}
