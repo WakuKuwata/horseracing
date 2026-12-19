@@ -43,3 +43,4 @@
 {"date": "2026-12-19", "kind": "exotic_timed_dev_result", "pass": false, "result_sha256": "83199f6488c5a406da25d603e3ee26ee3c5c0b60f90e81bb546db8a0ac5b8473"}
 {"date": "2026-12-19", "kind": "exotic_place_legs_prereg", "prereg_sha256": "1aa696088181983c7f0e95d8ba6b89e24f4aa4926d814b682368e4ec9898e56a"}
 {"date": "2026-12-19", "kind": "exotic_place_legs_result", "pass": false, "result_sha256": "f561650aa2923144e6bb6705d3cea255749db0076cd8d10bfdb2e1e190a4967f"}
+{"date": "2026-12-19", "kind": "info_screen_prereg", "prereg_sha256": "2d5bfcc022784fcead37048cd97f8672d62d56143d932a1a63986918be520610"}
