@@ -295,9 +295,9 @@ describe("eight-o'clock view", () => {
     expect(within(table).queryByRole("columnheader", { name: /^市場との差/ })).toBeNull();
     expect(within(table).getAllByTestId("market-ratio").map((e) => e.textContent)).toContain("市場との差 0.63倍 推定");
     expect(within(table).getByRole("columnheader", { name: /^予想勝率/ })).toBeInTheDocument();
-    // 補正モデルの期待値はまだ無い(30 分前から)。列は出し、値は —
-    expect(within(table).getByRole("columnheader", { name: /^期待値/ })).toHaveTextContent("30 分前から");
-    expect(screen.getByRole("region", { name: "期待値" })).toHaveTextContent("期待値は発走 30 分前から出ます");
+    // 補正モデルの期待値はまだ無い(前日 23:30 ごろから)。列は出し、値は —
+    expect(within(table).getByRole("columnheader", { name: /^期待値/ })).toHaveTextContent("前日 23:30 ごろから");
+    expect(screen.getByRole("region", { name: "期待値" })).toHaveTextContent("期待値は前日 23:30 ごろから出ます");
     expect(screen.queryByRole("region", { name: "配当との比較" })).toBeNull();
   });
 

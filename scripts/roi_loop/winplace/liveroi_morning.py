@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -59,6 +60,51 @@ def later_odds(m: pd.DataFrame) -> dict:
     return out
 
 
+PREV_PERIOD = {"2003-2009": (2003, 2009), "2010-2018": (2010, 2018), "2019-2026": (2019, 2026)}
+PREV_OUT = D.DOC / "live-ev-prev-20261219.json"
+
+
+def prev_cell(d: pd.DataFrame) -> dict:
+    x = LR.roi(d) | {"period": {k: LR.roi(d[d.year.between(*v)]) for k, v in PREV_PERIOD.items()}}
+    last = x["period"]["2019-2026"].get("roi")
+    x["reference"] = bool(x["bets"] >= LR.MIN and x["roi"] >= LR.LINE and x["lower95"] >= LR.LINE and last is not None and last >= LR.LINE)
+    return x
+
+
+def prev_check() -> dict:
+    """前日(23:30)に出せる値: 馬体重なしの補正 × JRDB 基準オッズ(前日の予想オッズ)。
+    期待値 = softmax(log q + f) × O(直前の表と同じ式。timed-v1 の a・b の較正は使わない=較正したほうは帯と回収率が合わない)。
+    同じ補正のまま確定のオッズに替えた場合も。"""
+    m = frame("prev", 2003)
+    e = np.exp(m.f)
+    fin = e / (e / m.odds).groupby(m.race_id).transform("sum")
+    fb = pd.cut(fin, LR.EV, right=False)
+    u = m.a * m.log_q + m.b * m.f
+    cal = pd.Series(r6._softmax(u.to_numpy(), m.race_id) * m.O.to_numpy(), index=m.index)
+    return {"races": int(m.race_id.nunique()), "rows": len(m), "all": prev_cell(m),
+            "ev": {str(k): prev_cell(g) for k, g in m.groupby(pd.cut(m.ev, LR.EV, right=False), observed=True)},
+            "ge_1.0": prev_cell(m[m.ev >= 1.0]),
+            "at_final_odds": {"ev": {str(k): LR.roi(g) for k, g in m.assign(ev=fin).groupby(fb, observed=True)}},
+            "final_odds_ge_1.0": prev_cell(m.assign(ev=fin)[fin >= 1.0]),
+            "calibrated_ab": {str(k): LR.roi(g) for k, g in m.assign(ev=cal).groupby(pd.cut(cal, LR.EV, right=False), observed=True)}}
+
+
+def freeze_prev(path: Path) -> None:
+    """前日の帯の表(PREV_OUT)から、API が読む帯の表だけを写す(計算し直さない)。形は live_roi_v1.json と同じ。"""
+    rep = json.loads(PREV_OUT.read_text())
+    bands = []
+    for (key, x), lo, hi in zip(rep["ev"].items(), LR.EV[:-1], LR.EV[1:], strict=True):
+        if key != f"[{float(lo)}, {float(hi)})":
+            raise ValueError(f"帯の並びが違う: {key}")
+        bands.append({"lower": float(lo), "upper": None if np.isinf(hi) else float(hi), "bets": x["bets"], "hit_rate": x["hit_rate"], "roi": x["roi"],
+                      "roi_lower95": x["lower95"], "roi_since_2019": x["period"]["2019-2026"]["roi"],
+                      "roi_at_final_odds": rep["at_final_odds"]["ev"][key]["roi"], "reference": x["reference"]})
+    out = {"table": "live-ev-prev-v1", "model": "timed-v1 の補正 f(馬体重なし)× JRDB 基準オッズ", "period": "2003-01-01..2026-11-08",
+           "source": str(PREV_OUT.relative_to(D.ROOT)), "source_sha256": hashlib.sha256(PREV_OUT.read_bytes()).hexdigest(),
+           "all_horses_roi": rep["all"]["roi"], "bands": bands}
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
+
+
 def main() -> None:
     m = frame("t10", 2012)
     late = LR.table()[["race_id", "horse_number", "ev"]].rename(columns={"ev": "ev_late"})
@@ -81,6 +127,7 @@ def main() -> None:
                     "per_race_ev_ge1_morning": float(m.assign(k=m.ev >= 1).groupby("race_id").k.sum().mean())},
     }
     rep["later_odds"] = later_odds(m)
+    PREV_OUT.write_text(json.dumps(prev_check(), ensure_ascii=False, indent=1, default=float) + "\n")
     OUT.write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=float) + "\n")
     f = lambda x: f"{x['bets']:7d} 的中 {x['hit_rate']:.3f} 見込み {x['expected']:.2f} 実際 {x['roi']:.3f} 下限 {x['lower95']:.3f}"  # noqa: E731
     print(rep["rows"], rep["races"], "lead", rep["lead_median_min"])
@@ -97,4 +144,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    freeze_prev(Path(sys.argv[2])) if sys.argv[1:2] == ["freeze-prev"] else main()

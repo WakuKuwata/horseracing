@@ -64,6 +64,11 @@ export const LIMITED_DAY_EMPTY = {
 
 export const server = setupServer(
   http.get("*/api/v1/limited/races/:id", () => HttpResponse.json(LIMITED_RACE_NOT_DECIDED)),
+  http.get("*/api/v1/limited/races/:id/live", () => HttpResponse.json({
+    status: "unavailable", reason: "not_decided", version: "live-ev-v1", race_id: "000000000000", stage: null,
+    stage_decided_at: null, odds_source: null, odds_at: null, post_at: null, horses: [], excluded: [], skipped: [],
+    notes: [], bands: [],
+  })),
   http.get("*/api/v1/limited/races/:id/t30", () =>
     HttpResponse.json({ ...LIMITED_RACE_NOT_DECIDED, version: "limited-t30-v1" })),
   http.get("*/api/v1/timed/decisions", () => HttpResponse.json(TIMED_DAY_NOT_DECIDED)),

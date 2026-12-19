@@ -87,7 +87,7 @@ function LiveEvCard({ liveEv, horses }: { liveEv: LiveEv | null; horses: HorseEn
     .sort((a, b) => b.ev!.ev - a.ev!.ev || (a.horse.horse_number ?? 0) - (b.horse.horse_number ?? 0)) : [];
   return (
     <section className="forecast-summary__card" aria-label="期待値">
-      <h4>期待値{liveEv && `(${liveEv.label}・${liveEv.at})`}</h4>
+      <h4>期待値{liveEv && `(${liveEv.label}・${liveEv.odds})`}</h4>
       {liveEv && ranked.length > 0 ? <>
         <p className="forecast-summary__note">期待値が高い順に最大3頭</p>
         <ol className="forecast-summary__list" data-testid="live-ev-top">
@@ -103,10 +103,10 @@ function LiveEvCard({ liveEv, horses }: { liveEv: LiveEv | null; horses: HorseEn
           ))}
         </ol>
         <p className="forecast-summary__note">
-          期待値は、市場の確率を JRDB の情報で補正した勝率 × その時点の単勝オッズです。
+          期待値は、市場の確率を JRDB の情報で補正した勝率 × 単勝オッズです。補正もオッズも、開いたときにある最新のものを使うので、オッズが動けば値も動きます。
           1.0 は、計算の上で賭け金と同じだけ戻る値です。1 レースごとの結果は大きく振れ、利益を保証するものではありません。
         </p>
-      </> : <p className="forecast-summary__note">{LIVE_EV_PENDING}。それまでは予想勝率で、勝ちそうな馬を見られます。</p>}
+      </> : <p className="forecast-summary__note">{LIVE_EV_PENDING}。</p>}
     </section>
   );
 }

@@ -438,7 +438,7 @@ export function HorseEntriesTable({
             {liveEvColumn && (
               <th
                 className="sortable num live-ev-head"
-                title={liveEv ? `${LIVE_EV_TITLE}(${liveEv.label}・${liveEv.at} のオッズ)` : `${LIVE_EV_TITLE}。${LIVE_EV_PENDING}`}
+                title={liveEv ? `${LIVE_EV_TITLE}(${liveEv.label}・${liveEv.odds})` : `${LIVE_EV_TITLE}。${LIVE_EV_PENDING}`}
                 aria-sort={ariaSort("live_ev")}
                 onClick={() => toggle("live_ev")}
               >
@@ -446,7 +446,7 @@ export function HorseEntriesTable({
                   期待値{sortMark("live_ev")}
                 </button>
                 <span className="cell-sub live-ev-stage" data-testid="live-ev-stage">
-                  {liveEv ? `${liveEv.label}・${liveEv.at}` : "30 分前から"}
+                  {liveEv ? `${liveEv.label}・${liveEv.odds}` : "前日 23:30 ごろから"}
                 </span>
               </th>
             )}

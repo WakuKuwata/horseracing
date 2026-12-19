@@ -379,3 +379,8 @@ def _err(status: int, code: str, detail: str) -> JSONResponse:
     return JSONResponse(
         status_code=status, content={"status": status, "code": code, "detail": detail}
     )
+
+
+# 227 v2: いつ開いても最新の補正 × 最新のオッズで出す期待値。
+# この router に経路を足す(app.py は変えない)
+from . import live_ev as _live_ev  # noqa: E402,F401

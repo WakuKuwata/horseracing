@@ -147,3 +147,48 @@ export function useLimitedRace(raceId: string, enabled: boolean, variant: "tyb" 
     refetchInterval: 60_000,
   });
 }
+
+/** 227 v2: いつ開いても、そのときある最新の補正 × 最新の単勝オッズで出す期待値(/limited/races/{id}/live)。 */
+export type LiveEvStage = "tyb" | "t30" | "prev";
+
+export type LiveEvHorse = {
+  horse_number: number;
+  odds: number;
+  p: number;
+  ev: number;
+  volatile: boolean;
+};
+
+export type LiveEvResponse = {
+  status: "available" | "unavailable";
+  reason: "not_decided" | "field_changed" | "invalid_race" | null;
+  version: string;
+  race_id: string;
+  /** 使った補正の段(情報の多い順に 直前 > 30 分前 > 前日) */
+  stage: LiveEvStage | null;
+  stage_decided_at: string | null;
+  /** current = DB の今の単勝オッズ・decision = その判断のときのオッズ・kijun = JRDB の基準オッズ(前日の予想オッズ) */
+  odds_source: "current" | "decision" | "kijun" | null;
+  odds_at: string | null;
+  post_at: string | null;
+  horses: LiveEvHorse[];
+  /** 補正を作ったときにはいて、今は出走しない馬(外して計算し直した) */
+  excluded: number[];
+  skipped: { stage: LiveEvStage; reason: string }[];
+  notes: string[];
+  bands: LiveRoiBand[];
+};
+
+export function useLiveEvRace(raceId: string, enabled: boolean) {
+  return useQuery<LiveEvResponse, ErrorInfo>({
+    queryKey: ["live-ev", raceId],
+    enabled,
+    queryFn: async () => {
+      const res = await fetch(`${window.location.origin}/api/v1/limited/races/${encodeURIComponent(raceId)}/live`);
+      const body: unknown = await res.json().catch(() => null);
+      if (!res.ok) throw parseApiError(res.status, body);
+      return body as LiveEvResponse;
+    },
+    refetchInterval: 60_000,
+  });
+}
