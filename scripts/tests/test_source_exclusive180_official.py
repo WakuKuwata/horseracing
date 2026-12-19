@@ -184,12 +184,19 @@ def collect(fixture):
 
 
 @pytest.mark.parametrize("changed_race", [2, 11])
-def test_weighted_jockey_change_only_stops_the_affected_race(fixture, changed_race):
+@pytest.mark.parametrize(
+    "replacement_html",
+    ["<span>☆</span>田山 旺佑（53.0kg）<span>に変更</span>", "<span>未定</span>"],
+    ids=["confirmed", "pending"],
+)
+def test_weighted_jockey_change_only_stops_the_affected_race(
+    fixture, changed_race, replacement_html
+):
     fixture.bodies["I"] = (
         "<p>11月1日（日曜） 開催情報</p><div class='kaisai_list_unit'><table>"
         f"<caption>4回東京11日</caption><tbody><tr><th>{changed_race}</th><td>"
         "<dl><dt>騎手変更</dt><dd>15番 <span>▲</span>和田 陽希（51.0kg）"
-        "<span>から</span><br><span>☆</span>田山 旺佑（53.0kg）<span>に変更</span>"
+        f"<span>から</span><br>{replacement_html}"
         "</dd></dl></td></tr></tbody></table></div>"
     ).encode("cp932")
     if changed_race == 11:
@@ -197,6 +204,82 @@ def test_weighted_jockey_change_only_stops_the_affected_race(fixture, changed_ra
             collect(fixture)
     else:
         assert collect(fixture)["win_place_quotes"][RID]["source"] == "jra_official"
+
+
+@pytest.mark.parametrize("race_number", [2, 11])
+def test_unknown_change_format_blocks_only_the_affected_race(fixture, race_number):
+    fixture.bodies["I"] = (
+        "<p>11月1日（日曜） 開催情報</p><div class='kaisai_list_unit'><table>"
+        f"<caption>4回東京11日</caption><tbody><tr><th>{race_number}</th><td>"
+        "<dl><dt>騎手変更</dt><dd>15番 内容を確認中</dd></dl>"
+        "</td></tr></tbody></table></div>"
+    ).encode("cp932")
+    if race_number == 11:
+        with pytest.raises(O.OfficialNotReady, match="OFFICIAL_PAGE_PARSE_FAILED"):
+            collect(fixture)
+    else:
+        assert collect(fixture)["win_place_quotes"][RID]["source"] == "jra_official"
+
+
+@pytest.mark.parametrize("birth_date_matches", [True, False])
+def test_collect_matches_changed_jockey_using_pinned_sources(fixture, birth_date_matches):
+    from scripts.tests.test_source_exclusive180_entries import record
+
+    day = O.parse_entries_day(fixture.bodies["D"].decode("cp932"), expected_date=DAY)
+    field = next(block.payload.horses for block in day.races if block.race_id == RID)
+    horse = next(r for r in field if r.jockey_id and r.jockey_weight and r.jockey_name)
+    original = next(r for r in fixture.entry["native_rows"] if r["horse_id"] == horse.horse_id)
+    original["jockey_id"] = "jrdb:jockey:10598"
+
+    kza_file = fixture.tmp / "KZA261031.txt"
+    kza_file.write_bytes(
+        record("KZA", {"code": "10598", "name": "斎藤新", "birth_date": dt.date(2001, 2, 9)})
+        + record("KZA", {
+            "code": "10620", "name": horse.jockey_name.replace(" ", ""),
+            "birth_date": dt.date(2004, 3, 9),
+        })
+    )
+    profiles = fixture.tmp / "jra-profiles.jsonl"
+    profiles.write_text(json.dumps({
+        "kind": "jockey",
+        "canonical_id": horse.jockey_id,
+        "name": horse.jockey_name,
+        "birth_date": "2004-03-09" if birth_date_matches else "2004-03-10",
+        "fetched_at": "2026-10-31T10:00:00+09:00",
+    }))
+    fixture.collector.jockey_sources = {
+        "kza": {
+            "path": str(kza_file),
+            "sha256": hashlib.sha256(kza_file.read_bytes()).hexdigest(),
+            "observed_at": "2026-10-31T10:00:00+09:00",
+        },
+        "jra_profiles": {
+            "path": str(profiles),
+            "sha256": hashlib.sha256(profiles.read_bytes()).hexdigest(),
+        },
+    }
+    fixture.bodies["I"] = (
+        "<p>11月1日（日曜） 開催情報</p><div class='kaisai_list_unit'><table>"
+        "<caption>4回東京11日</caption><tbody><tr><th>11</th><td><dl><dt>騎手変更</dt>"
+        f"<dd>{horse.horse_number}番 斎藤 新（56.0kg）から "
+        f"{horse.jockey_name}（{horse.jockey_weight}kg）に変更</dd>"
+        "</dl></td></tr></tbody></table></div>"
+    ).encode("cp932")
+    if not birth_date_matches:
+        with pytest.raises(O.OfficialNotReady, match="OFFICIAL_PERSON_CROSSWALK_REQUIRED"):
+            collect(fixture)
+        return
+    result = collect(fixture)
+    rider = next(r for r in result["receipts"] if r.get("person_changes_state") == "verified")
+    proof = rider["jockey_changes"][str(horse.horse_number)]
+    assert proof["jra_jockey_id"] == horse.jockey_id
+    assert proof["entry_body_sha256"] == hashlib.sha256(fixture.bodies["D"]).hexdigest()
+    values = next(row["values"] for row in rider["rows"] if row["horse_id"] == horse.horse_id)
+    assert values["jockey_id"] == "jrdb:jockey:10620"
+    assert values["jockey_weight"] == horse.jockey_weight
+    profiles.write_text("{}")
+    with pytest.raises(O.OfficialNotReady, match="OFFICIAL_PERSON_CROSSWALK_REQUIRED"):
+        collect(fixture)
 
 
 def test_real_parsers_make_pinned_whole_field_receipts_and_never_archive_odds(fixture):

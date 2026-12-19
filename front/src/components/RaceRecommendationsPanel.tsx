@@ -68,7 +68,9 @@ function NearPost({ raceId, raceDate, entries }: { raceId: string; raceDate: str
   if (q.isLoading) return <>読み込み中…</>;
   if (!d) return <>読み込めませんでした</>;
   if (d.status === "unavailable" && d.reason === "not_decided")
-    return raceDate < todayJst() ? <>このレースでは出ていません</> : <>まだ決まっていません(発走 30〜3 分前に決まります)</>;
+    return raceDate < todayJst() ? <>このレースでは出ていません</> : <>JRDB の直前情報を待っています(発走 30〜3 分前に決まります)</>;
+  if (d.status === "unavailable" && d.reason === "acquisition_failed")
+    return <>締切までに判断に使える JRDB の直前情報がそろいませんでした</>;
   if (d.status === "unavailable" || isLimitedStale(raceDate, d.heartbeat)) return <>止まっています(下の「直前の期待値」に理由があります)</>;
   const picked = new Set(
     (day.error ? undefined : day.data)?.decisions.find((x) => x.race_id === raceId)?.candidates.map((c) => c.horse_number) ?? [],
@@ -102,14 +104,25 @@ function ThirtyMin({ raceId, raceDate, entries }: { raceId: string; raceDate: st
   if (q.isLoading) return <>読み込み中…</>;
   if (!d) return <>読み込めませんでした</>;
   if (d.status === "unavailable" && d.reason === "not_decided")
-    return raceDate < todayJst() ? <>このレースでは出ていません</> : <>まだ決まっていません(発走 30 分前の JRA 公式オッズが届くと決まります)</>;
+    return raceDate < todayJst() ? <>このレースでは出ていません</> : <>取得待ち(発走 30 分前の JRA 公式オッズが届くと決まります)</>;
+  if (d.status === "unavailable" && d.reason === "auto_fetch_failed")
+    return <>JRA 公式データの自動取得に失敗しました。発走 15 分前までに「データ更新」でオッズと馬体重がそろえば判断します</>;
+  if (d.status === "unavailable" && d.reason === "awaiting_decision")
+    return <>締切までに取得したデータを確認しています</>;
+  if (d.status === "unavailable" && d.reason === "acquisition_failed")
+    return <>発走 15 分前までに判断に使える JRA 公式オッズと馬体重がそろいませんでした</>;
   if (d.status === "unavailable" || isLimitedStale(raceDate, d.heartbeat)) return <>止まっています</>;
   // 決まった後に新しいオッズが入っていれば、そのオッズで計算し直した値を出す(無ければ判断のときの値)
   const now = d.current.length > 0;
   const win = (now ? d.current : d.horses).filter((h) => h.reference);
   return (
     <>
-      {d.odds_at && <small>{formatPostTime(d.odds_at)} のオッズで判断</small>}
+      {d.odds_at && (
+        <small>
+          {d.decision_source === "manual_refresh" ? "手動更新で取得した " : ""}
+          {formatPostTime(d.odds_at)} のオッズで判断
+        </small>
+      )}
       {now && d.current_at && <small>{formatPostTime(d.current_at)} のオッズで計算し直した値</small>}
       {win.length === 0 && <>期待値 0.9 以上の馬はいません</>}
       {win.map((h) => (
@@ -176,7 +189,7 @@ export function RaceRecommendationsPanel({
             <Row title="前日" when="前日 23:30 に決まる" where={<Link to={`/timed?date=${raceDate}`}>参考の買い(前日)の画面</Link>}>
               <PrevDay raceId={raceId} raceDate={raceDate} entries={entries} />
             </Row>
-            <Row title="発走 30 分前" when="JRA 公式の馬体重とオッズで決まる" where={<a href="#live-roi-title">下の「直前の期待値」</a>}>
+            <Row title="発走 30 分前" when="JRA 公式の馬体重とオッズで決まる。自動取得に失敗したときは発走 15 分前まで手動更新で補えます" where={<a href="#live-roi-title">下の「直前の期待値」</a>}>
               <ThirtyMin raceId={raceId} raceDate={raceDate} entries={entries} />
             </Row>
             <Row title="発走 30〜3 分前" when="JRDB の直前情報で決まる" where={<a href="#live-roi-title">下の「直前の期待値」</a>}>

@@ -259,6 +259,24 @@ def test_worker_exclusive_success_never_passes_existing_fetcher_to_legacy(config
     assert not S.allow_legacy_fetcher()
 
 
+@pytest.mark.parametrize("origin", ["manual_ui", "daily_bulk", "corner_backfill"])
+def test_only_manual_commit_is_indexed_for_t30(configured, origin):
+    task = job()
+    task.summary = {"refresh_origin": origin}
+    assert S.dispatch_claimed(Mock(), task, launch=successful_launch)
+    assert task.status == JobStatus.SUCCEEDED
+    index = S.ROOT / "artifacts/source-exclusive180/service/2026-11-21/manual-refresh" / task.scope_value
+    files = list(index.glob("*.json"))
+    if origin != "manual_ui":
+        assert not files
+        return
+    published, = files
+    body = json.loads(published.read_text())
+    assert body["job_id"] == str(task.ingestion_job_id)
+    assert body["result_file_sha"] == task.summary["native_result_file_sha"]
+    assert body["commit_file_sha"] == task.summary["native_commit_file_sha"]
+
+
 @pytest.mark.parametrize("failure", ["wrong_model", "missing_commit", "wrong_contract"])
 def test_unqualified_child_output_is_terminal_failure(configured, failure):
     def launch(command, **kwargs):

@@ -756,8 +756,14 @@ def test_the_phase0_expectation_follows_the_219_releases_that_changed_its_files(
     extension = X._shas(X.ROOT / X.SUPERSEDING_LISTS[0])
     changed = {p for p in set(phase0) & set(extension) if phase0[p] != extension[p]}
     assert {p.name for p in changed} == {"scheduler.py", "source_exclusive180.py"}
-    # Whichever state the checkout is in, the expectation is what is on disk for those files.
+    # A subsequent release can keep the current version or replace these files again.
     now = X._phase0_after_now()
-    applied = any((X.ROOT / n).is_file() and X._matches(X.ROOT / n) for n in X.SUPERSEDING_LISTS)
-    assert all(now[p] == (extension if applied else phase0)[p] for p in changed)
+    applied = [
+        X._shas(X.ROOT / name)
+        for name in reversed(X.SUPERSEDING_LISTS)
+        if (X.ROOT / name).is_file() and X._matches(X.ROOT / name)
+    ]
+    for path in changed:
+        expected = next((listing[path] for listing in applied if path in listing), phase0[path])
+        assert now[path] == expected
     assert set(now) == set(phase0)  # nothing of 219's own joins what may be re-pinned

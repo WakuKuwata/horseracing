@@ -89,7 +89,7 @@ OFFICIAL_COLUMNS = {
         }
     ),
     "odds": frozenset({"odds"}),
-    "changes": frozenset({"entry_status", "weight", "weight_diff", "jockey_weight"}),
+    "changes": frozenset({"entry_status", "weight", "weight_diff", "jockey_weight", "jockey_id"}),
 }
 RACE_COLUMNS = frozenset(
     {
@@ -148,6 +148,31 @@ def _pinned(value, expected):
     )
 
 
+def _verify_jockey_change(proof, *, previous_id, values, supporting_hashes):
+    require(
+        isinstance(proof, dict)
+        and proof.get("match") == "name_and_birth_date"
+        and re.fullmatch(r"jrdb:jockey:[0-9]{5}", str(previous_id)) is not None
+        and proof.get("previous_jockey_id") == previous_id
+        and proof.get("jockey_id") == values["jockey_id"]
+        and re.fullmatch(r"jrdb:jockey:[0-9]{5}", str(values["jockey_id"])) is not None
+        and values["jockey_id"] != "jrdb:jockey:00000"
+        and re.fullmatch(r"[0-9]{5}", str(proof.get("jra_jockey_id"))) is not None
+        and isinstance(proof.get("jockey_name"), str)
+        and proof["jockey_name"].strip() not in {"", "未定"}
+        and all(
+            SHA.fullmatch(str(proof.get(key))) is not None
+            for key in ("kza_sha256", "jra_profiles_sha256", "entry_body_sha256")
+        )
+        and isinstance(supporting_hashes, list)
+        and proof["entry_body_sha256"] in supporting_hashes
+        and type(values.get("jockey_weight")) in (int, float)
+        and math.isfinite(values["jockey_weight"])
+        and values["jockey_weight"] > 0,
+        "OFFICIAL_PERSON_CROSSWALK_REQUIRED",
+    )
+
+
 @dataclass(frozen=True)
 class NativeLiveProjection:
     raw_rows: pd.DataFrame
@@ -167,7 +192,7 @@ def build_native_live_projection(
     day,
     cutoff,
     policy,
-    max_odds_age_seconds=30,
+    max_odds_age_seconds=None,
     race_ids=None,
     expected_history_fast_sha=None,
 ):
@@ -176,9 +201,10 @@ def build_native_live_projection(
     Official receipt shape: source/contract, kind(header|odds|changes), race_id,
     race_date, source_url, body_sha256, observed_at, rows=[{horse_id,
     horse_number, values:{column:value}}]. Odds also carry ``official_at``;
-    changes carry ``person_changes_state='none'`` until a source-only crosswalk
-    adapter exists. Each adopted column receives its own source/time/body hash.
+    Changes that update a jockey carry source-only crosswalk evidence.
+    Each adopted column receives its own source/time/body hash.
     Missing header, live win quote, or cancellation confirmation refuses readiness.
+    An age limit applies only when the caller explicitly supplies one.
     """
     try:
         validate_serving_policy(policy)
@@ -189,9 +215,12 @@ def build_native_live_projection(
         type(day) is dt.date and cutoff.astimezone(JST).date() == day, "CURRENT_JST_DAY_REQUIRED"
     )
     require(
-        type(max_odds_age_seconds) in (int, float)
-        and math.isfinite(max_odds_age_seconds)
-        and max_odds_age_seconds > 0,
+        max_odds_age_seconds is None
+        or (
+            type(max_odds_age_seconds) in (int, float)
+            and math.isfinite(max_odds_age_seconds)
+            and max_odds_age_seconds > 0
+        ),
         "QUOTE_AGE_LIMIT_INVALID",
     )
     require(isinstance(history, NativeDataset), "VERIFIED_NATIVE_DATASET_REQUIRED")
@@ -379,13 +408,21 @@ def build_native_live_projection(
             require(
                 official_at <= when
                 and official_at.astimezone(JST).date() == day
-                and (cutoff - when).total_seconds() <= max_odds_age_seconds,
+                and (
+                    max_odds_age_seconds is None
+                    or (cutoff - when).total_seconds() <= max_odds_age_seconds
+                ),
                 "LIVE_QUOTE_TIME_INVALID",
             )
+        jockey_proofs = {}
         if kind == "changes":
+            jockey_proofs = receipt.get("jockey_changes", {})
             require(
-                receipt.get("person_changes_state") == "none", "OFFICIAL_PERSON_CROSSWALK_REQUIRED"
+                isinstance(jockey_proofs, dict)
+                and receipt.get("person_changes_state") == ("verified" if jockey_proofs else "none"),
+                "OFFICIAL_PERSON_CROSSWALK_REQUIRED",
             )
+        verified_jockeys = set()
         seen = set()
         for item in receipt.get("rows", []):
             key = (rid, item.get("horse_id"), item.get("horse_number"))
@@ -398,6 +435,15 @@ def build_native_live_projection(
                 and set(values).issubset(OFFICIAL_COLUMNS[kind]),
                 "OFFICIAL_COLUMN_NOT_ALLOWED",
             )
+            if "jockey_id" in values:
+                number = str(key[2])
+                _verify_jockey_change(
+                    jockey_proofs.get(number),
+                    previous_id=rows[key].get("jockey_id"),
+                    values=values,
+                    supporting_hashes=receipt.get("supporting_body_sha256"),
+                )
+                verified_jockeys.add(number)
             for column, value in values.items():
                 transform = {}
                 if column == "going":
@@ -427,6 +473,7 @@ def build_native_live_projection(
                     rows[key]["horse_row_updated_at"] = when
                     rows[key]["odds_observed_fallback"] = False
         require(seen == fields[rid], "OFFICIAL_WHOLE_FIELD_DIFFERS")
+        require(verified_jockeys == set(jockey_proofs), "OFFICIAL_PERSON_CROSSWALK_REQUIRED")
     for rid, field in fields.items():
         for column in RACE_COLUMNS:
             require(

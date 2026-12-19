@@ -230,13 +230,20 @@ def test_result_columns_and_official_person_mapping_are_not_silently_adopted(dat
         project(data)
 
 
-def test_stale_or_final_odds_are_not_a_live_quote(data):
+def test_quote_age_limit_is_optional_and_final_odds_are_rejected(data):
     data[2][1]["observed_at"] = "2026-11-21T09:56:00+09:00"
     data[2][1]["official_at"] = "2026-11-21T09:55:00+09:00"
+    assert not project(data).current_rows.empty
     with pytest.raises(L.ProjectionNotReady, match="LIVE_QUOTE_TIME_INVALID"):
-        project(data)
+        project(data, max_odds_age_seconds=30)
     data[2][1]["official_at"] = None
     with pytest.raises(L.ProjectionNotReady, match="AWARE_RECEIPT_TIME_REQUIRED"):
+        project(data)
+
+
+def test_unverified_jockey_cannot_replace_native_id(data):
+    data[2][2]["rows"][0]["values"]["jockey_id"] = "jrdb:jockey:10620"
+    with pytest.raises(L.ProjectionNotReady, match="OFFICIAL_PERSON_CROSSWALK_REQUIRED"):
         project(data)
 
 

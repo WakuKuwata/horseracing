@@ -27,12 +27,14 @@ from horseracing_scrape.jra.parse.entries import parse_entries_day
 from horseracing_scrape.jra.parse.odds import parse_win_odds
 from horseracing_scrape.jra.parse.payouts import parse_payouts_day
 from horseracing_scrape.jra.parse.results import parse_results_day
+from horseracing_scrape.jrdb.normalize import norm_name
 from horseracing_training.jrdb_feature_cycle179.records import identity_sha
 from horseracing_training.source_exclusive180.contract import (
     CONTRACT_SHA,
     VERSION,
 )
 
+from scripts.source_exclusive180.jockeys import JockeyCrosswalk, JockeyMatchRequired
 from scripts.source_exclusive180.serving_policy import validate_serving_policy
 
 JST = dt.timezone(dt.timedelta(hours=9))
@@ -250,6 +252,7 @@ class OfficialCollector:
         results_parser=parse_results_day,
         payouts_parser=parse_payouts_day,
         baba_parser=parse_kaisai_info,
+        jockey_sources=None,
     ):
         _policy(policy_path, expected_policy_sha)
         require(
@@ -263,6 +266,7 @@ class OfficialCollector:
             expected_policy_sha,
         )
         self.clock, self.walker_factory = clock, walker_factory
+        self.jockey_sources = jockey_sources
         self.parsers = dict(
             entries=entries_parser,
             changes=changes_parser,
@@ -308,13 +312,13 @@ class OfficialCollector:
             self.entries_cache[key] = pages
         return pages
 
-    def _parse(self, route, response, day):
+    def _parse(self, route, response, day, **options):
         try:
             if route == "baba":
                 return self.parsers[route](
                     response.text, fetched_at=response.fetched_at
                 )
-            return self.parsers[route](response.text, expected_date=day)
+            return self.parsers[route](response.text, expected_date=day, **options)
         except ValueError:
             raise OfficialNotReady("OFFICIAL_PAGE_PARSE_FAILED") from None
 
@@ -433,11 +437,16 @@ class OfficialCollector:
         response = self._response(
             self.fetcher.post(CHANGES_URL, CHANGES_CNAME, kind=KIND_CHANGES), day
         )
-        changes = self._parse("changes", response, day)
-        require(
-            not any(x.kind == "jockey" and x.race_id in fields for x in changes),
-            "OFFICIAL_PERSON_CROSSWALK_REQUIRED",
-        )
+        changes = self._parse("changes", response, day, race_ids=fields.keys())
+        rider_changes = [
+            change for change in changes if change.kind == "jockey" and change.race_id in fields
+        ]
+        crosswalk = None
+        if rider_changes:
+            try:
+                crosswalk = JockeyCrosswalk(self.jockey_sources, observed_at=response.fetched_at)
+            except JockeyMatchRequired:
+                raise OfficialNotReady("OFFICIAL_PERSON_CROSSWALK_REQUIRED") from None
         _policy(self.policy_path, self.policy_sha)
         baba_response = self._response(
             self.fetcher.post(ACCESS_J_URL, ACCESS_J_CNAME, kind=KIND_ACCESS_J), day
@@ -451,6 +460,49 @@ class OfficialCollector:
         for rid, field in fields.items():
             entries_response, entry = self._block("entries", day, rid)
             entry_rows = _canonical_rows(entry.horses, field)
+            race_changes = [change for change in rider_changes if change.race_id == rid]
+            changed_numbers = {change.horse_number for change in race_changes}
+            require(
+                len(race_changes) == len(changed_numbers)
+                and changed_numbers <= set(field)
+                and all(change.new_jockey_name for change in race_changes),
+                "OFFICIAL_PERSON_CROSSWALK_REQUIRED",
+            )
+            if any(
+                norm_name(change.new_jockey_name)
+                != norm_name(entry_rows[change.horse_number].jockey_name)
+                for change in race_changes
+            ):
+                # A shared entries page can predate the change notice.
+                self.entries_cache.pop((day, rid[4:6], day), None)
+                receipts = [receipt for receipt in receipts if receipt["race_id"] != rid]
+                receipts.extend(
+                    self.collect_headers(
+                        entry_receipt=entry_receipt,
+                        expected_entry_receipt_sha=expected_entry_receipt_sha,
+                        day=day,
+                        race_ids=[rid],
+                    )
+                )
+                entries_response, entry = self._block("entries", day, rid)
+                entry_rows = _canonical_rows(entry.horses, field)
+            jockey_proofs = {}
+            for change in race_changes:
+                number = change.horse_number
+                try:
+                    jockey_proofs[str(number)] = crosswalk.resolve(
+                        change,
+                        original_id=field[number].get("jockey_id"),
+                        official_entry=entry_rows[number],
+                        entry_body_sha256=entries_response.raw_sha256,
+                    )
+                except JockeyMatchRequired:
+                    raise OfficialNotReady("OFFICIAL_PERSON_CROSSWALK_REQUIRED") from None
+                weight = entry_rows[number].jockey_weight
+                require(
+                    weight is not None and math.isfinite(weight) and weight > 0,
+                    "OFFICIAL_PERSON_CROSSWALK_REQUIRED",
+                )
             track_item = {
                 "芝": "going_turf",
                 "ダ": "going_dirt",
@@ -513,6 +565,12 @@ class OfficialCollector:
                 current_post is not None and _time(self.clock()) < _time(current_post),
                 "OFFICIAL_LIVE_RACE_ALREADY_STARTED",
             )
+            change_values = {n: {"entry_status": statuses[n]} for n in field}
+            for number in changed_numbers:
+                change_values[number].update(
+                    jockey_id=jockey_proofs[str(number)]["jockey_id"],
+                    jockey_weight=entry_rows[number].jockey_weight,
+                )
             receipts.append(
                 self._receipt(
                     response,
@@ -520,9 +578,10 @@ class OfficialCollector:
                     day=day,
                     rid=rid,
                     field=field,
-                    values={n: {"entry_status": statuses[n]} for n in field},
-                    person_changes_state="none",
+                    values=change_values,
+                    person_changes_state="verified" if jockey_proofs else "none",
                     supporting_body_sha256=[entries_response.raw_sha256],
+                    **({"jockey_changes": jockey_proofs} if jockey_proofs else {}),
                 )
             )
             walker = self.walker_factory(self.fetcher, date=day)
@@ -560,6 +619,12 @@ class OfficialCollector:
                     "OFFICIAL_CANCELLATION_SNAPSHOTS_DIFFER",
                 )
                 current[n] = {"entry_status": row.entry_status}
+                if n in changed_numbers:
+                    require(
+                        row.jockey_weight is None
+                        or row.jockey_weight == entry_rows[n].jockey_weight,
+                        "OFFICIAL_PERSON_CROSSWALK_REQUIRED",
+                    )
                 for column in ("weight", "weight_diff", "jockey_weight"):
                     value = getattr(row, column)
                     if value is not None:

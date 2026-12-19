@@ -382,10 +382,16 @@ SUPERSEDING_KINDS = ("NATIVE_REFRESH206_PHASE2_V1",)
 
 
 #: The same for releases kept outside this module (219: the 2027 extension changes scheduler.py and
-#: the activation contract; its input-crossing patch is a superset of that list). In release order.
+#: the activation contract; its input-crossing patch and the annual-model code are supersets of that
+#: list, each of the one before). In release order.
 SUPERSEDING_LISTS = (
     "scripts/rollover219/extension.after-sha256.txt",
     "scripts/rollover219/crossing.after-sha256.txt",
+    "scripts/rollover219/annual.after-sha256.txt",
+    "specs/206-native-refresh-throughput/quote-window.after-sha256.txt",
+    "specs/206-native-refresh-throughput/jockey-change.after-sha256.txt",
+    "specs/206-native-refresh-throughput/race-scoped-changes.after-sha256.txt",
+    "specs/206-native-refresh-throughput/t30-manual-refresh.after-sha256.txt",
 )
 
 

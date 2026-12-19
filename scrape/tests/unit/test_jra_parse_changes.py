@@ -55,3 +55,42 @@ def test_jockey_change_formats():
     row2 = "<tr class='change'><th>3</th><td><dl><dt>騎手変更</dt><dd>7番 テスト馬 なぞ</dd></dl></td></tr>"
     with pytest.raises(ParseError):
         parse_changes(base + row2 + "</tbody></table></div></body></html>", expected_date=D)
+
+
+@pytest.mark.parametrize(
+    ("replacement_html", "new_jockey"),
+    [
+        ("<span>☆</span>田山 旺佑（53.0kg）<span>に変更</span>", "田山 旺佑"),
+        ("<span>未定</span>", None),
+    ],
+)
+def test_jockey_change_with_allowance_and_weights_without_horse_name(
+    replacement_html, new_jockey
+):
+    html = (
+        "<p>11月23日（月曜） 開催情報</p><div class='kaisai_list_unit'><table>"
+        "<caption>3回福島6日</caption><tbody><tr><th>2</th><td><dl><dt>騎手変更</dt>"
+        "<dd>15番 <span>▲</span>和田 陽希（51.0kg）<span>から</span><br>"
+        f"{replacement_html}</dd>"
+        "</dl></td></tr></tbody></table></div>"
+    )
+    change, = parse_changes(html, expected_date=datetime.date(2026, 11, 23))
+    assert (change.race_id, change.horse_number, change.horse_name) == ("202603030602", 15, None)
+    assert change.kind == "jockey"
+    assert (change.old_jockey_name, change.new_jockey_name) == ("和田 陽希", new_jockey)
+
+
+def test_multiple_weighted_jockey_changes_in_one_detail():
+    html = (
+        "<p>11月1日（日曜） 開催情報</p><div class='kaisai_list_unit'><table>"
+        "<caption>4回東京11日</caption><tbody><tr><th>11</th><td><dl><dt>騎手変更</dt>"
+        "<dd>5番 斎藤 新（58.0kg）<span>から</span><br>"
+        "秋山 稔樹（58.0kg）<span>に変更</span><br>"
+        "11番 西塚 洸二（58.0kg）<span>から</span><br>"
+        "今村 聖奈（58.0kg）<span>に変更</span><br>"
+        "12番 斎藤 新（56.0kg）<span>から</span>未定"
+        "</dd></dl></td></tr></tbody></table></div>"
+    )
+    assert [(c.horse_number, c.new_jockey_name) for c in parse_changes(html, expected_date=D)] == [
+        (5, "秋山 稔樹"), (11, "今村 聖奈"), (12, None)
+    ]

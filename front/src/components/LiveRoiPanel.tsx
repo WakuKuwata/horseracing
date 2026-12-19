@@ -2,6 +2,7 @@ import {
   useLimitedRace,
   type CurrentReason,
   type LimitedHorse,
+  type LimitedRaceResponse,
   type LiveRoiBand,
   type PlaceHorse,
   type PlaceReason,
@@ -28,6 +29,21 @@ const PLACE_REASON: Record<PlaceReason, string> = {
   tyb_mismatch: "判断に使った JRDB の直前情報のファイルが判断の記録と合わないため、複勝は出していません。",
   place_odds_missing: "判断のときの複勝オッズがそろっていないため、複勝は出していません。",
 };
+
+function unavailableReason(reason: LimitedRaceResponse["reason"]): string {
+  switch (reason) {
+    case "not_decided":
+      return "JRDB の直前情報を待っています(発走の 30〜3 分前が目安)。";
+    case "acquisition_failed":
+      return "締切までに判断に使える JRDB の直前情報がそろいませんでした。";
+    case "auto_fetch_failed":
+    case "awaiting_decision":
+    case null:
+      return REASON_LABEL.integrity_failed;
+    default:
+      return REASON_LABEL[reason] ?? REASON_LABEL.integrity_failed;
+  }
+}
 
 type Entry = { horse_number?: number | null; horse_name?: string | null; entry_status?: string | null };
 
@@ -175,9 +191,7 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
       {query.error && <p className="note">読み込めませんでした(HTTP {query.error.status})。</p>}
       {data?.status === "unavailable" && (
         <p className="note" data-testid="live-roi-unavailable">
-          {data.reason === "not_decided"
-            ? "JRDB の直前情報が届いてから出ます(発走の 30〜3 分前が目安)。発走までに届かなかったレースでは出ません。"
-            : REASON_LABEL[data.reason ?? "integrity_failed"] ?? REASON_LABEL.integrity_failed}
+          {unavailableReason(data.reason)}
           {reasonDetail(data.detail) && `(${reasonDetail(data.detail)})`}
         </p>
       )}

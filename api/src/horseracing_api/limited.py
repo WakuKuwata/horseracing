@@ -20,6 +20,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
+from horseracing_eval import stable_slots
 from horseracing_eval.independent_heads import repository_root
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
@@ -28,9 +29,19 @@ from . import live_roi, live_roi_place, queries
 from .deps import get_session
 
 ROOT_DIR = repository_root() / "artifacts" / "roi_loop" / "limited"
+#: 226: 発走 30 分前の版(scripts/roi_loop/limited/t30.py が書く)。
+#: 式と帯の表は limited-v1 と同じで、入力の時点だけが違う
+T30_ROOT_DIR = repository_root() / "artifacts" / "roi_loop" / "limited-t30"
+T30_EVENTS_ROOT = repository_root() / "artifacts" / "jrdb-morning184" / "runs"
+T30_VERSION = "limited-t30-v1"
 JST = dt.timezone(dt.timedelta(hours=9))
 STALE_AFTER = dt.timedelta(minutes=10)
 VERSION = "limited-v1"
+TYB_UNSUITABLE = frozenset({
+    "NO_VERSION_IN_WINDOW", "RACE_NOT_IN_VERSION", "ROSTER_MISMATCH", "POST_TIME_UNKNOWN",
+    "ACQUIRED_OUTSIDE_WINDOW", "ACQUIRED_TOO_LATE", "FIELD_NOT_COMPLETE",
+    "ODDS_TAKEN_OUTSIDE_WINDOW", "ODDS_TAKEN_AFTER_ACQUISITION",
+})
 
 NOTES = [
     "過去データだけの検証(2003〜2009 年・1 回だけの採点)で、"
@@ -118,7 +129,7 @@ class LimitedDecisionsResponse(BaseModel):
 
 
 class _State(BaseModel):
-    version: Literal["limited-v1"]
+    version: Literal["limited-v1", "limited-t30-v1"]
     heartbeat: dt.datetime
     integrity: list[str]
     display: bool
@@ -135,30 +146,43 @@ def _candidate(horse_number: int, odds: float, p: float, ev: float) -> LimitedCa
 
 
 def _decisions(
-    path: Path, day: dt.date, now: dt.datetime
-) -> list[tuple[LimitedDecision, dict]]:
+    path: Path, day: dt.date, now: dt.datetime, version: str = VERSION
+) -> tuple[list[tuple[LimitedDecision, dict]], set[str]]:
     """判断の行と公開の印(PUBLISHED)を突き合わせ、発走前に公開したものだけを返す。
 
-    画面用の形と、全頭の値が入った元の行の組で返す。
+    画面用の形と全頭の値が入った元の行の組、および判断を出せなかったレースを返す。
     版・日付・時刻の関係が規則に合わない行が 1 つでもあれば ValueError(ファイルごと信用しない)。
     """
     if not path.exists():
-        return []
+        return [], set()
     rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
     pub = {r["race_id"]: r for r in rows if r.get("status") == "PUBLISHED"}
     out: list[tuple[LimitedDecision, dict]] = []
+    unavailable = set()
     for r in rows:
-        if r.get("version") != VERSION or r.get("date") != day.isoformat():
+        if r.get("version") != version or r.get("date") != day.isoformat():
             raise ValueError("version_or_date")
-        if r.get("status") != "OK":
+        status = r.get("status")
+        if status != "OK":
+            failed = (
+                isinstance(status, str)
+                and (status.startswith("T30_") if version == T30_VERSION else status in TYB_UNSUITABLE)
+            )
+            if failed or status == "FIELD_UNDER_5":
+                unavailable.add(r["race_id"])
             continue
         p = pub.get(r["race_id"])
         if p is None or not p.get("published_before_post"):
+            if p is not None:
+                unavailable.add(r["race_id"])
             continue
         post = dt.datetime.fromisoformat(r["post_at"])
         decided = dt.datetime.fromisoformat(r["decided_at"])
         published = dt.datetime.fromisoformat(p["published_at"])
-        acquired = dt.datetime.fromisoformat(r["tyb_acquired_at"])
+        # 判断に使ったオッズの時刻(limited-v1 は TYB の受領・226 は JRA 公式オッズの観測)
+        acquired = dt.datetime.fromisoformat(
+            r["tyb_acquired_at"] if version == VERSION else r["odds_observed_at"]
+        )
         in_order = acquired <= decided <= published < post
         if not (in_order and published <= now + dt.timedelta(minutes=1)):
             raise ValueError("time_order")
@@ -171,7 +195,10 @@ def _decisions(
         # 掲載規則(期待値 > 1.0)に合わない行は信用しない
         if any(c.ev <= 1.0 for c in cands) or len(cands) != len(cset):
             raise ValueError("candidate_rule_violated")
-        place, place_reason = live_roi_place.place_reference(r)
+        # 複勝の帯の表は TYB の複勝オッズで測ったもので、226 では出さない
+        place, place_reason = (
+            live_roi_place.place_reference(r) if version == VERSION else ([], None)
+        )
         out.append(
             (
                 LimitedDecision(
@@ -191,7 +218,7 @@ def _decisions(
                 r,
             )
         )
-    return sorted(out, key=lambda x: x[0].post_at)
+    return sorted(out, key=lambda x: x[0].post_at), unavailable
 
 
 def read_limited(
@@ -201,12 +228,12 @@ def read_limited(
 
 
 def _read(
-    day: dt.date, root: Path, now: dt.datetime
-) -> tuple[LimitedDecisionsResponse, dict[str, dict]]:
-    """一覧の応答と、{race_id: 判断の元の行}(表示してよいものだけ)。"""
+    day: dt.date, root: Path, now: dt.datetime, version: str = VERSION
+) -> tuple[LimitedDecisionsResponse, dict[str, dict], set[str]]:
+    """一覧の応答と表示できる判断の元の行、判断を出せなかったレース。"""
 
-    def stop(**kw) -> tuple[LimitedDecisionsResponse, dict[str, dict]]:
-        return LimitedDecisionsResponse(status="unavailable", **kw), {}
+    def stop(**kw) -> tuple[LimitedDecisionsResponse, dict[str, dict], set[str]]:
+        return LimitedDecisionsResponse(status="unavailable", **({"version": version} | kw)), {}, set()
 
     try:
         raw = (root / "state.json").read_text(encoding="utf-8")
@@ -216,7 +243,9 @@ def _read(
         st = _State.model_validate(json.loads(raw))
     except (ValueError, ValidationError):
         return stop(reason="invalid_file", date=day)
-    base = {"date": day, "heartbeat": st.heartbeat, "record": st.record}
+    base = {"date": day, "heartbeat": st.heartbeat, "record": st.record, "version": version}
+    if st.version != version:
+        return stop(reason="invalid_file", **base)
     if st.integrity:
         reason, detail = _stop_reason(st.integrity)
         return stop(reason=reason, detail=detail, **base)
@@ -228,7 +257,7 @@ def _read(
     if day >= now.astimezone(JST).date() and now - st.heartbeat > STALE_AFTER:
         return stop(reason="stale", **base)
     try:
-        decisions = _decisions(root / day.isoformat() / "decisions.jsonl", day, now)
+        decisions, unavailable = _decisions(root / day.isoformat() / "decisions.jsonl", day, now, version)
     except (ValueError, KeyError, TypeError, ValidationError):
         return stop(reason="invalid_file", **base)
     return (
@@ -236,6 +265,7 @@ def _read(
             status="available", decisions=[d for d, _ in decisions], **base
         ),
         {d.race_id: row for d, row in decisions},
+        unavailable,
     )
 
 
@@ -253,12 +283,12 @@ class LimitedHorse(LimitedCandidate):
 
 
 CurrentReason = Literal["after_post", "field_changed", "odds_missing", "no_newer_odds"]
+DecisionUnavailable = Literal["not_decided", "auto_fetch_failed", "awaiting_decision", "acquisition_failed"]
 
 
 class LimitedRaceResponse(BaseModel):
     status: Literal["available", "unavailable"]
-    #: not_decided = このレースの判断がまだ無い(直前情報が届いていない・発走前に公開できなかった)
-    reason: Reason | Literal["not_decided"] | None = None
+    reason: Reason | DecisionUnavailable | None = None
     detail: list[str] = []
     version: str = VERSION
     race_id: str
@@ -269,6 +299,8 @@ class LimitedRaceResponse(BaseModel):
     decided_at: dt.datetime | None = None
     #: 判断に使ったオッズが届いた時刻
     odds_at: dt.datetime | None = None
+    #: 発走30分前の自動取得に失敗し、手動更新のJRA公式データを採用した場合
+    decision_source: Literal["manual_refresh"] | None = None
     #: 判断に使ったオッズでの値(記録のまま・全頭)
     horses: list[LimitedHorse] = []
     #: 今のオッズで計算し直した値(読み取り時に計算・保存しない)。使えないときは空と理由
@@ -305,24 +337,75 @@ def _current_reason(
     return None
 
 
+def _t30_auto_fetch_failed(race_id: str, post_at: dt.datetime, now: dt.datetime) -> bool:
+    """対象回の封印済み結果から、JRA公式のオッズを取得できなかったことを確認する。"""
+    day = post_at.astimezone(JST).date()
+    pattern = re.compile(rf"prediction-{re.escape(race_id)}-[0-9a-f]{{10}}-30")
+    events = T30_EVENTS_ROOT / day.isoformat() / "events"
+    for event in events.glob(f"prediction-{race_id}-*-30"):
+        if pattern.fullmatch(event.name) is None:
+            continue
+        try:
+            row = stable_slots.read_sealed(event / "result.json", "event_sha")
+            capture = row["official_win_place_snapshot"]["status"]
+            if (
+                row.get("event_key") == event.name and row.get("kind") == "prediction"
+                and row.get("race_id") == race_id and row.get("offset_minutes") == 30
+                and stable_slots.instant(row["reference_post"]) == post_at
+                and post_at - dt.timedelta(minutes=30)
+                <= stable_slots.instant(row["started_at"])
+                <= stable_slots.instant(row["completed_at"]) <= now
+                and (capture == "ODDS_CAPTURE_UNAVAILABLE" or (
+                    capture == "OFFICIAL_QUOTE_NOT_COLLECTED" and row.get("status") == "NOT_READY"
+                    and row.get("reasons")
+                ))
+            ):
+                return True
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return False
+
+
 def read_limited_race(
     race_id: str,
     day: dt.date,
     current: CurrentOdds,
     root: Path | None = None,
     now: dt.datetime | None = None,
+    version: str = VERSION,
+    *,
+    post_at: dt.datetime | None = None,
 ) -> LimitedRaceResponse:
-    """1 レースの全頭の期待値と、その帯の過去の回収率(specs/222)。止める条件は一覧と同じ。"""
+    """1 レースの全頭の期待値と、その帯の過去の回収率(specs/222)。止める条件は一覧と同じ。
+
+    version=T30_VERSION なら発走 30 分前の版(specs/226)。
+    読む置き場と、判断に使ったオッズの時刻の欄だけが違う。
+    """
     now = now or dt.datetime.now(JST)
-    res, rows = _read(day, root or ROOT_DIR, now)
-    base = {"race_id": race_id, "heartbeat": res.heartbeat}
+    res, rows, unavailable = _read(day, root or (ROOT_DIR if version == VERSION else T30_ROOT_DIR), now, version)
+    base = {"race_id": race_id, "heartbeat": res.heartbeat, "version": version}
     if res.status == "unavailable":
         return LimitedRaceResponse(
             status="unavailable", reason=res.reason, detail=res.detail, **base
         )
     row = rows.get(race_id)
     if row is None:
-        return LimitedRaceResponse(status="unavailable", reason="not_decided", **base)
+        unavailable_reason: DecisionUnavailable = "not_decided"
+        if race_id in unavailable:
+            unavailable_reason = "acquisition_failed"
+        elif post_at is not None and post_at.utcoffset() is not None and day == now.astimezone(JST).date():
+            if version == T30_VERSION:
+                if now >= post_at:
+                    unavailable_reason = "acquisition_failed"
+                elif now >= post_at - dt.timedelta(minutes=15):
+                    unavailable_reason = "awaiting_decision"
+                elif _t30_auto_fetch_failed(race_id, post_at, now):
+                    unavailable_reason = "auto_fetch_failed"
+            elif now >= post_at - dt.timedelta(minutes=3):
+                unavailable_reason = "acquisition_failed"
+        return LimitedRaceResponse(
+            status="unavailable", reason=unavailable_reason, post_at=post_at, **base,
+        )
     decided = next(d for d in res.decisions if d.race_id == race_id)
     numbers, odds, ev = row["horses"], row["odds"], row["ev"]
     if len(set(numbers)) != len(numbers) or not live_roi.consistent(odds, row["p"], ev):
@@ -335,11 +418,16 @@ def read_limited_race(
         recomputed = [
             _horse(n, o, e / o, e) for n, o, e in zip(numbers, now_odds, now_ev, strict=True)
         ]
+    odds_source = row.get("odds_source")
     return LimitedRaceResponse(
         status="available",
         post_at=decided.post_at,
         decided_at=decided.decided_at,
         odds_at=decided.tyb_acquired_at,
+        decision_source="manual_refresh" if (
+            version == T30_VERSION and isinstance(odds_source, dict)
+            and odds_source.get("kind") == "manual_refresh"
+        ) else None,
         horses=[_horse(*x) for x in zip(numbers, odds, row["p"], ev, strict=True)],
         current_at=current.observed_at if reason is None else None,
         current=recomputed,
@@ -359,6 +447,16 @@ def limited_decisions(
 
 @router.get("/limited/races/{race_id}", response_model=LimitedRaceResponse)
 def limited_race(race_id: str, session: Annotated[Session, Depends(get_session)]):
+    return _race(race_id, session, VERSION)
+
+
+@router.get("/limited/races/{race_id}/t30", response_model=LimitedRaceResponse)
+def limited_race_t30(race_id: str, session: Annotated[Session, Depends(get_session)]):
+    """226: 発走 30 分前(JRA 公式の馬体重とオッズ)で決めた期待値。形は limited/races と同じ。"""
+    return _race(race_id, session, T30_VERSION)
+
+
+def _race(race_id: str, session: Session, version: str):
     if not re.fullmatch(r"[0-9]{12}", race_id):
         return _err(422, "invalid_race_id", "race_id must be 12 digits")
     race = queries.get_race(session, race_id)
@@ -372,7 +470,7 @@ def limited_race(race_id: str, session: Annotated[Session, Depends(get_session)]
             for number, _hid, odds, _updated in queries.win_odds(session, race_id)
         },
     )
-    return read_limited_race(race_id, race.race_date, current)
+    return read_limited_race(race_id, race.race_date, current, version=version, post_at=race.post_time)
 
 
 def _err(status: int, code: str, detail: str) -> JSONResponse:

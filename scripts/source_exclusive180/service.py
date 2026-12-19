@@ -22,7 +22,7 @@ import uuid
 import pandas as pd
 from sqlalchemy import delete, func, select, text
 
-from horseracing_db.models.core import Race, RaceHorse, RaceResult
+from horseracing_db.models.core import Jockey, Race, RaceHorse, RaceResult
 from horseracing_db.models.market_ev import MarketEvPrediction
 from horseracing_db.models.provenance import (
     RaceFieldProvenance,
@@ -537,6 +537,8 @@ def adopted_official_rows(projection, official_receipts):
             proof["observed_at"],
             proof.get("official_at"),
         )
+        if proof["column"] == "jockey_id":
+            row["jockey_change"] = receipt["jockey_changes"][str(key[2])]
     return result
 
 
@@ -569,12 +571,10 @@ def persist_native_refresh(
     model_version,
     computed_at,
     clock,
-    write_at=None,
     minimum_seconds_to_post=0,
 ):
     """Update current official fields and this native EV series in one caller transaction."""
     validate_native_live_projection(projection)
-    write_at = write_at or computed_at
     require(callable(clock), "NATIVE_RUNTIME_CLOCK_REQUIRED")
     receipt = _read(receipt_path, receipt_file_sha)
     require(
@@ -672,6 +672,10 @@ def persist_native_refresh(
         "NATIVE_RUNTIME_NEWER_DATABASE_HEADER_EXISTS",
     )
     ep = {(p.horse_id, p.field_group): p for p in horse_proofs}
+    projected_jockeys = {
+        (row.race_id, row.horse_id, row.horse_number): row.jockey_id
+        for row in projection.current_rows.itertuples()
+    }
     for e in entries:
         require(
             (e.horse_id, "entry_static") in ep and ep[e.horse_id, "entry_static"].source == "jrdb",
@@ -681,6 +685,31 @@ def persist_native_refresh(
             require(
                 value is None or re.fullmatch(rf"jrdb:{kind}:[0-9]{{5}}", str(value)),
                 "NATIVE_RUNTIME_PERSON_NOT_NATIVE",
+            )
+        key = (rid, e.horse_id, e.horse_number)
+        changes = adopted[key]
+        prior = ep.get((e.horse_id, "jockey"))
+        has_official_jockey = prior is not None and prior.source == "jra_official"
+        if "jockey_id" in changes:
+            new_id, observed, _ = changes["jockey_id"]
+            require(
+                e.jockey_id in {new_id, changes["jockey_change"]["previous_jockey_id"]}
+                or (has_official_jockey and db_time(prior.observed_at) < observed),
+                "OFFICIAL_PERSON_CROSSWALK_REQUIRED",
+            )
+            require(
+                not has_official_jockey
+                or db_time(prior.observed_at) < observed
+                or (
+                    e.jockey_id == new_id
+                    and e.jockey_weight == Decimal(str(changes["jockey_weight"][0]))
+                ),
+                "OFFICIAL_PERSON_CROSSWALK_REQUIRED",
+            )
+        elif key in projected_jockeys and has_official_jockey:
+            require(
+                e.jockey_id == projected_jockeys[key],
+                "OFFICIAL_PERSON_CROSSWALK_REQUIRED",
             )
     values = prediction.frame.sort_values("horse_number")
     require(set(values.race_id) == {rid}, "NATIVE_PREDICTION_RACE_DIFFERS")
@@ -693,7 +722,13 @@ def persist_native_refresh(
         "NATIVE_RUNTIME_ACTIVE_FIELD_DIFFERS",
     )
 
-    def fresh_write_window():
+    observations = pd.to_datetime(projection.current_rows.horse_row_updated_at, utc=True)
+    require(
+        observations.notna().all() and observations.le(computed_at).all(),
+        "LIVE_QUOTE_TIME_INVALID",
+    )
+
+    def check_write_window():
         now = clock()
         require(
             computed_at.tzinfo is not None
@@ -712,15 +747,8 @@ def persist_native_refresh(
                 ),
                 "NATIVE_EARLY_SK_WINDOW_ELAPSED",
             )
-        observations = pd.to_datetime(projection.current_rows.horse_row_updated_at, utc=True)
-        require(
-            observations.notna().all()
-            and ((pd.Timestamp(now) - observations).dt.total_seconds().between(0, 30)).all(),
-            "NATIVE_RUNTIME_QUOTE_EXPIRED",
-        )
-        return now
 
-    write_at = fresh_write_window()
+    check_write_window()
     with session.begin_nested():
         first = adopted[next(iter(adopted))]
         for column in (
@@ -797,6 +825,19 @@ def persist_native_refresh(
                 )
             if "jockey_weight" in row:
                 entry.jockey_weight = row["jockey_weight"][0]
+            if "jockey_id" in row:
+                new_id, observed, _ = row["jockey_id"]
+                if session.get(Jockey, new_id) is None:
+                    session.add(
+                        Jockey(jockey_id=new_id, jockey_name=row["jockey_change"]["jockey_name"])
+                    )
+                entry.jockey_id = new_id
+                _provenance(
+                    session,
+                    RaceHorseFieldProvenance,
+                    {"race_id": rid, "horse_id": entry.horse_id, "field_group": "jockey"},
+                    observed,
+                )
         session.execute(
             delete(MarketEvPrediction).where(
                 MarketEvPrediction.race_id == rid,
@@ -810,10 +851,6 @@ def persist_native_refresh(
                 "NATIVE_RUNTIME_RAW_PROBABILITY_OUT_OF_RANGE",
             )
             odds_time = current[rid, row.horse_id].horse_row_updated_at
-            require(
-                0 <= (write_at - pd.Timestamp(odds_time).to_pydatetime()).total_seconds() <= 30,
-                "NATIVE_RUNTIME_QUOTE_EXPIRED",
-            )
             probability, price = Decimal(str(row.p_raw)), Decimal(str(row.odds))
             session.add(
                 MarketEvPrediction(
@@ -833,9 +870,9 @@ def persist_native_refresh(
                     computed_at=computed_at,
                 )
             )
-        fresh_write_window()
+        check_write_window()
         session.flush()
-        fresh_write_window()
+        check_write_window()
     return {
         "race_rows": 1,
         "entry_rows": len(entries),
@@ -1212,6 +1249,7 @@ class RuntimeBackend:
                     policy_path=policy_path,
                     expected_policy_sha=policy_sha,
                     clock=self.clock,
+                    jockey_sources=runtime.get("config", {}).get("official_jockey_sources"),
                 )
                 if self._cache_policy_sha != policy_sha:
                     self._entries_cache.clear()
@@ -1438,7 +1476,6 @@ class RuntimeBackend:
                 model_version=receipt["model_version"],
                 computed_at=dt.datetime.fromisoformat(receipt["computed_at"]),
                 clock=self.clock,
-                write_at=self.clock(),
                 minimum_seconds_to_post=minimum_seconds_to_post,
             )
         marker = {

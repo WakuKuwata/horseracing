@@ -559,9 +559,8 @@ def _live_clock(projection, clock):
     )
     observations = pd.to_datetime(projection.current_rows.horse_row_updated_at, utc=True)
     require(
-        observations.notna().all()
-        and ((pd.Timestamp(now) - observations).dt.total_seconds() <= 30).all(),
-        "NATIVE_LIVE_QUOTE_EXPIRED",
+        observations.notna().all() and observations.le(captured).all(),
+        "LIVE_QUOTE_TIME_INVALID",
     )
     return now
 

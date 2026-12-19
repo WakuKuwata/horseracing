@@ -34,12 +34,22 @@ class FakePolicy:
         self.refusals.append((refusal.status_code, refusal.url, refusal.retry_after_s))
 
 
-def _fetcher(handler, *, policy=None, guard=None, archive_dir=None, robots=True, cache=None):
+def _fetcher(
+    handler,
+    *,
+    policy=None,
+    guard=None,
+    wait_for_capture=None,
+    archive_dir=None,
+    robots=True,
+    cache=None,
+):
     transport = httpx.MockTransport(handler)
     client = httpx.Client(transport=transport, follow_redirects=False)
     return JraFetcher(
         policy=policy or FakePolicy(),
         capture_guard=guard,
+        wait_for_capture=wait_for_capture,
         archive_dir=archive_dir,
         client=client,
         respect_robots=robots,
@@ -263,6 +273,46 @@ def test_capture_guard_checked_before_and_after_the_slot():
     with pytest.raises(CaptureWindowRefused):
         f.post(URL, "x/00", kind=KIND_INDEX_D)
     assert f.requests_sent == 0
+
+
+@pytest.mark.parametrize("opens_at", ["before", "during", "after"])
+def test_capture_wait_returns_to_reservation_before_sending_post(opens_at):
+    actions = []
+    open_hold = opens_at == "before"
+    window = object()
+
+    def reserve(url):
+        nonlocal open_hold
+        if not actions and opens_at == "during":
+            raise CaptureWindowRefused(url, window)
+        if not actions and opens_at == "after":
+            open_hold = True
+        actions.append("reserve")
+
+    def wait(refusal):
+        nonlocal open_hold
+        assert refusal.detail is window
+        actions.append("wait")
+        open_hold = False
+
+    def send(request):
+        assert request.method == "POST"
+        actions.append("send")
+        return _page(SJIS_OK)
+
+    policy = FakePolicy()
+    policy.pre_request = reserve
+    fetcher = _fetcher(
+        send,
+        policy=policy,
+        robots=False,
+        guard=lambda: window if open_hold else None,
+        wait_for_capture=wait,
+    )
+    fetcher.post(URL, "x/00", kind=KIND_INDEX_D)
+    expected = ["wait", "reserve", "send"]
+    assert actions == (["reserve", *expected] if opens_at == "after" else expected)
+    assert fetcher.requests_sent == 1
 
 
 # --- archive allow-list -----------------------------------------------------------------

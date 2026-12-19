@@ -622,10 +622,34 @@ def _committed_receipt(result, out, *, day, race_id):
     }
 
 
+def _publish_manual_refresh(out, *, day, race_id, run_id, details, result_file_sha):
+    """Index a verified manual update for the independent T30 reader."""
+    from .native_spool206 import _publish
+
+    root = ROOT / "artifacts/source-exclusive180/service" / day.isoformat() / "manual-refresh" / race_id
+    require(not any(p.is_symlink() for p in (root, *root.parents)), "NATIVE_OUTPUT_SYMLINK_REFUSED")
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    receipt = {
+        "kind": "NATIVE180_MANUAL_REFRESH_V1",
+        "day": day.isoformat(),
+        "race_id": race_id,
+        "job_id": out.parent.name,
+        "attempt_id": out.name,
+        "run_id": run_id,
+        "published_at": dt.datetime.now(dt.UTC).isoformat(),
+        "result_file_sha": result_file_sha,
+        "compute_file_sha": details["native_receipt_file_sha"],
+        "commit_file_sha": details["native_commit_file_sha"],
+    }
+    _publish(root / f"{out.parent.name}-{out.name}.json", receipt)
+
+
 def dispatch_claimed(session, job, *, env=None, launch=None):
     """Return False only for a validated legacy policy. Every exclusive outcome is terminal."""
     env = os.environ if env is None else env
     launch = subprocess.run if launch is None else launch
+    summary = getattr(job, "summary", None)
+    manual = isinstance(summary, dict) and summary.get("refresh_origin") == "manual_ui"
     safe_details = {}
     try:
         mode, policy, policy_sha = source_mode(env=env)
@@ -750,6 +774,19 @@ def dispatch_claimed(session, job, *, env=None, launch=None):
                     "native_race_failures": details.get("native_race_failures", []),
                 },
             )
+        if manual and race_id is not None and details["native_status"] == "NATIVE_REFRESH_COMMITTED":
+            try:
+                _publish_manual_refresh(
+                    out,
+                    day=day,
+                    race_id=race_id,
+                    run_id=result["run_id"],
+                    details=details,
+                    result_file_sha=safe_details["native_result_file_sha"],
+                )
+            except (OSError, DispatchRefused):
+                # Receipt publication is independent of the already committed update.
+                safe_details["manual_refresh_receipt_status"] = "unavailable"
         return _complete(
             session,
             job,

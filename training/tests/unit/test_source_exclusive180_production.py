@@ -548,10 +548,19 @@ def test_real_strict_morning_seal_binds_native_field_and_selected_kyi(frozen, pr
     assert predict(model, projection, additions=additions).audit["head"] == "win77"
 
 
-def test_completed_after_quote_expiry_is_unavailable(frozen, projection):
+def test_prediction_can_complete_over_30_seconds_after_quote_before_post(frozen, projection):
     model = load(frozen)
-    calls = iter((CUTOFF, CUTOFF + dt.timedelta(seconds=31)))
-    with pytest.raises(P.NativeUnavailable, match="NATIVE_LIVE_QUOTE_EXPIRED"):
+    completed = CUTOFF + dt.timedelta(seconds=90)
+    calls = iter((CUTOFF, completed))
+    result = P.predict_native(model, projection, clock=lambda: next(calls))
+    assert dt.datetime.fromisoformat(result.audit["completed_at"]) == completed
+
+
+def test_prediction_completing_at_post_is_unavailable(frozen, projection):
+    model = load(frozen)
+    post = dt.datetime.fromisoformat(projection.audit["post_times"][RID])
+    calls = iter((CUTOFF, post))
+    with pytest.raises(P.NativeUnavailable, match="NATIVE_PREDICTION_OUTSIDE_RACE_WINDOW"):
         P.predict_native(model, projection, clock=lambda: next(calls))
 
 

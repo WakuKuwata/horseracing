@@ -12,9 +12,9 @@ import pytest
 from sqlalchemy import event, select
 from sqlalchemy.schema import CreateTable
 
-from horseracing_db.models.core import Race, RaceHorse
+from horseracing_db.models.core import Jockey, Race, RaceHorse
 from horseracing_db.models.market_ev import MarketEvPrediction
-from horseracing_db.models.provenance import RaceFieldProvenance
+from horseracing_db.models.provenance import RaceFieldProvenance, RaceHorseFieldProvenance
 from horseracing_training.source_exclusive180.production import NativePrediction
 from horseracing_training.source_exclusive180.dataset import native_frame_sha
 from horseracing_training.source_exclusive180.dataset import NativeDataset
@@ -1184,18 +1184,26 @@ def test_raw_float_receipt_keeps_model_precision(pending):
     )
 
 
-def test_lock_delay_expiring_quote_refuses_before_current_rows_change(pending):
+@pytest.mark.parametrize("reaches_post", [False, True])
+def test_lock_delay_allows_older_quote_until_post(pending, reaches_post):
     now = [CUTOFF]
+    post = dt.datetime.fromisoformat(pending.projection.audit["post_times"][RID])
 
     def delay(_con, _cursor, statement, *args):
         if "FROM races" in statement:
-            now[0] = CUTOFF + dt.timedelta(seconds=31)
+            now[0] = post if reaches_post else CUTOFF + dt.timedelta(seconds=90)
 
     event.listen(pending.session.bind, "before_cursor_execute", delay)
-    with pytest.raises(S.ServiceNotReady, match="NATIVE_RUNTIME_QUOTE_EXPIRED"):
-        persist(pending, clock=lambda: now[0])
-    assert list(pending.session.scalars(select(MarketEvPrediction))) == []
-    assert pending.session.get(Race, RID).weather is None
+    if reaches_post:
+        with pytest.raises(S.ServiceNotReady, match="NATIVE_RUNTIME_WRITE_AFTER_POST"):
+            persist(pending, clock=lambda: now[0])
+        assert list(pending.session.scalars(select(MarketEvPrediction))) == []
+        assert pending.session.get(Race, RID).weather is None
+    else:
+        written = persist(pending, clock=lambda: now[0])
+        rows = list(pending.session.scalars(select(MarketEvPrediction)))
+        assert len(rows) == written["market_rows"] == 2
+        assert pending.session.get(Race, RID).weather == "晴"
 
 
 def test_early_write_stops_when_the_official_window_closes_under_lock(pending):
@@ -1374,6 +1382,7 @@ def test_newer_native_compute_in_either_series_cannot_be_overwritten(pending, he
         (True, 89, "winSK204", 0.648, None, "jrdb_sk_market_adoption"),
         (True, 89, "winSK10", 0.648, "NATIVE_EARLY_SK_BLEND_REQUIRED", "jrdb_sk_market_adoption"),
         (False, 15, "winSK", 0.5, None, "jrdb_sk_market_adoption"),
+        (False, 15, "win77", None, None, "official_jockey_sources"),
     ],
 )
 def test_runtime_commits_matching_receipt_marker_and_only_native_series(
@@ -1385,6 +1394,24 @@ def test_runtime_commits_matching_receipt_marker_and_only_native_series(
         receipt["observed_at"] = (computed - dt.timedelta(seconds=10)).isoformat()
         if receipt["kind"] == "odds":
             receipt["official_at"] = (computed - dt.timedelta(seconds=15)).isoformat()
+    jockey_changed = adoption == "official_jockey_sources"
+    if jockey_changed:
+        notice = next(r for r in pending.official if r["kind"] == "changes")
+        notice["rows"][0]["values"].update(jockey_id="jrdb:jockey:10620", jockey_weight=54.0)
+        notice.update(
+            person_changes_state="verified",
+            supporting_body_sha256=["a" * 64],
+            jockey_changes={"1": {
+                "match": "name_and_birth_date",
+                "previous_jockey_id": "jrdb:jockey:00123",
+                "jockey_id": "jrdb:jockey:10620",
+                "jra_jockey_id": "01200",
+                "jockey_name": "変更後騎手",
+                "entry_body_sha256": "a" * 64,
+                "kza_sha256": "b" * 64,
+                "jra_profiles_sha256": "c" * 64,
+            }},
+        )
     raw = pending.projection.raw_rows.loc[
         pending.projection.raw_rows.race_id != RID
     ].copy()
@@ -1435,6 +1462,10 @@ def test_runtime_commits_matching_receipt_marker_and_only_native_series(
 
     def predict(_production, projection, **_):
         assert captures == [observed_quote]
+        if jockey_changed:
+            row = projection.current_rows.loc[projection.current_rows.horse_number == 1].iloc[0]
+            assert row.jockey_id == "jrdb:jockey:10620"
+            assert row.jockey_weight == 54.0
         frame = projection.current_rows[
             ["race_id", "horse_id", "horse_number", "race_date", "odds"]
         ].copy()
@@ -1512,6 +1543,14 @@ def test_runtime_commits_matching_receipt_marker_and_only_native_series(
     rows = list(pending.session.scalars(select(MarketEvPrediction)))
     assert {str(r.run_id) for r in rows} == {marker["run_id"]}
     assert all(r.model_version == S.MODEL_VERSIONS[head] for r in rows)
+    if jockey_changed:
+        horse = pending.session.get(RaceHorse, (RID, "2023100001"))
+        assert horse.jockey_id == "jrdb:jockey:10620"
+        assert float(horse.jockey_weight) == 54.0
+        assert pending.session.get(Jockey, horse.jockey_id).jockey_name == "変更後騎手"
+        proof = pending.session.get(RaceHorseFieldProvenance, (RID, horse.horse_id, "jockey"))
+        assert proof.source == "jra_official"
+        assert receipt["official_receipts"][-1]["jockey_changes"]["1"]["jra_jockey_id"] == "01200"
     if early:
         assert receipt["prediction_audit"]["sk_blend"]["weights"]["winSK"] == 0.648
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 import datetime
 import re
 
@@ -13,6 +14,11 @@ from ._common import hhmm_on, nfkc, soup, text_of
 
 _CAPTION_RE = re.compile(r"(\d{1,2})回(\S+?)(\d{1,2})日")
 _NUM_NAME_RE = re.compile(r"(\d{1,2})\s*番\s*(\S+)")
+_JOCKEY_CHANGE_BOUNDARY = re.compile(r"\s+(?=[0-9]{1,2}\s*番)")
+_WEIGHTED_JOCKEY_RE = re.compile(
+    r"(\d{1,2})\s*番\s*[▲△☆◇★]?\s*([^()]+?)\s*\(\d+(?:\.\d+)?\s*kg\)\s*"
+    r"から\s*(?:未定|[▲△☆◇★]?\s*([^()]+?)\s*\(\d+(?:\.\d+)?\s*kg\)\s*に変更)"
+)
 _KINDS = {
     "出走取消": "cancel",
     "競走除外": "exclude",
@@ -21,8 +27,10 @@ _KINDS = {
 }
 
 
-def parse_changes(html: str, *, expected_date: datetime.date) -> tuple[JraChange, ...]:
-    """Every change on the page, as (race_id, kind, …). An empty page is a valid empty tuple.
+def parse_changes(
+    html: str, *, expected_date: datetime.date, race_ids: Collection[str] | None = None
+) -> tuple[JraChange, ...]:
+    """Parse the requested races, or every race when no scope is supplied.
 
     The page is "today's" page; the caller passes the date it believes it is. The page body must
     mention that date (e.g. 「2026年11月1日」) or we refuse — a stale page must not be applied to
@@ -58,13 +66,18 @@ def parse_changes(html: str, *, expected_date: datetime.date) -> tuple[JraChange
                 raise ParseError(
                     f"changes: cannot build race_id for {vc} {kai}回{nichime}日 {race_no}R"
                 )
+            if race_ids is not None and race_id not in race_ids:
+                continue
             for dl in tr.select("dl"):
                 kind_txt = text_of(dl.select_one("dt"))
                 kind = _KINDS.get(kind_txt)
                 if kind is None:  # 馬体重超過・ブリンカー等: not ours (FR-012 scope)
                     continue
                 for dd in dl.select("dd"):
-                    out.append(_change(race_id, kind, text_of(dd), expected_date))
+                    detail = text_of(dd)
+                    # JRA can put several riders in one dd and also wrap each rider's text.
+                    details = _JOCKEY_CHANGE_BOUNDARY.split(detail) if kind == "jockey" else [detail]
+                    out.extend(_change(race_id, kind, item, expected_date) for item in details)
     return tuple(out)
 
 
@@ -84,7 +97,18 @@ def _change(race_id: str, kind: str, dd: str, date: datetime.date) -> JraChange:
             old_post_time=hhmm_on(date, times[0]),
             new_post_time=hhmm_on(date, times[1]),
         )
-    # jockey: 「N番 馬名 旧騎手 → 新騎手」 or 「…から…に変更」 (format from the site's own text)
+    weighted = _WEIGHTED_JOCKEY_RE.fullmatch(dd)
+    if weighted:
+        number, old, new = weighted.groups()
+        # A pending replacement still counts as a jockey change for this race.
+        return JraChange(
+            race_id,
+            kind,
+            horse_number=int(number),
+            old_jockey_name=old.strip(),
+            new_jockey_name=new.strip() if new is not None else None,
+        )
+    # Older reports include a horse name before the two jockeys.
     m = _NUM_NAME_RE.search(dd)
     rest = dd[m.end() :] if m else dd
     old = new = None

@@ -106,7 +106,7 @@ export type LiveRoiBand = {
 export type CurrentReason = "after_post" | "field_changed" | "odds_missing" | "no_newer_odds";
 export type LimitedRaceResponse = {
   status: "available" | "unavailable";
-  reason: LimitedReason | "not_decided" | null;
+  reason: LimitedReason | "not_decided" | "auto_fetch_failed" | "awaiting_decision" | "acquisition_failed" | null;
   detail: string[];
   version: string;
   race_id: string;
@@ -116,6 +116,7 @@ export type LimitedRaceResponse = {
   post_at: string | null;
   decided_at: string | null;
   odds_at: string | null;
+  decision_source?: "manual_refresh" | null;
   /** 判断に使ったオッズでの値(全頭) */
   horses: LimitedHorse[];
   current_at: string | null;

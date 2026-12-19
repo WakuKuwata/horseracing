@@ -94,7 +94,7 @@ describe("RaceRecommendationsPanel", () => {
 
   it("30 分前の版は、新しいオッズがあればそれで計算し直した値を出す", async () => {
     const t30: LimitedRaceResponse = {
-      ...live, version: "limited-t30-v1", place: [], odds_at: "2026-12-19T14:57:00+09:00",
+      ...live, version: "limited-t30-v1", place: [], odds_at: "2026-12-19T14:57:00+09:00", decision_source: "manual_refresh",
       current_at: "2026-12-19T15:05:00+09:00",
       current: [
         { horse_number: 1, odds: 2.2, p: 0.42, ev: 0.92, past_roi: 0.94, past_roi_since_2019: 0.95, reference: true, volatile: false },
@@ -109,6 +109,27 @@ describe("RaceRecommendationsPanel", () => {
     expect(win).not.toHaveTextContent("過去の回収率");
     expect(screen.getAllByTestId("race-rec-t30-win")).toHaveLength(1);
     expect(screen.getByText(/計算し直した値/)).toBeInTheDocument();
+    expect(screen.getByText(/手動更新で取得した/)).toBeInTheDocument();
+  });
+
+  it("JRA の自動取得失敗と JRDB の取得待ちを区別する", async () => {
+    server.use(http.get("*/api/v1/limited/races/:id/t30", () =>
+      HttpResponse.json({ ...LIMITED_RACE_NOT_DECIDED, version: "limited-t30-v1", reason: "auto_fetch_failed" })));
+    show();
+    expect(await screen.findByText(/自動取得に失敗しました。発走 15 分前までに「データ更新」/)).toBeInTheDocument();
+    expect(screen.getByText(/JRDB の直前情報を待っています/)).toBeInTheDocument();
+  });
+
+  it("適格なデータが締切に間に合わなかったときは取得待ちと区別する", async () => {
+    server.use(
+      http.get("*/api/v1/limited/races/:id", () =>
+        HttpResponse.json({ ...LIMITED_RACE_NOT_DECIDED, reason: "acquisition_failed" })),
+      http.get("*/api/v1/limited/races/:id/t30", () =>
+        HttpResponse.json({ ...LIMITED_RACE_NOT_DECIDED, version: "limited-t30-v1", reason: "acquisition_failed" })),
+    );
+    show();
+    expect(await screen.findByText(/発走 15 分前までに判断に使える JRA/)).toBeInTheDocument();
+    expect(await screen.findByText(/締切までに判断に使える JRDB/)).toBeInTheDocument();
   });
 
   it("30 分前の版が止まっているときは、止まっていると出す", async () => {

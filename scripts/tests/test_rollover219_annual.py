@@ -180,7 +180,10 @@ def test_the_real_lists_keep_every_file_of_stage_2a_in_the_annual_list():
         "annual_vintage219.py", "jrdb_production204.py", "vintage_extension219.py",
         "test_annual_vintage219.py", "eve_prediction.py", "service.py", "production.py",
     }
-    assert list(real.SUPERSEDING_LISTS)[-1] == str(annual.AFTER_SHAS.relative_to(real.ROOT))
+    releases = list(real.SUPERSEDING_LISTS)
+    assert releases.index(str(crossing.AFTER_SHAS.relative_to(real.ROOT))) < releases.index(
+        str(annual.AFTER_SHAS.relative_to(real.ROOT))
+    )
 
 
 # --- the record ---------------------------------------------------------------------------------------

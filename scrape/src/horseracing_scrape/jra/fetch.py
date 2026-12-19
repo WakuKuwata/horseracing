@@ -90,6 +90,7 @@ class JraFetcher:
         *,
         policy: RequestPoliteness,
         capture_guard: CaptureGuard | None = None,
+        wait_for_capture: Callable[[CaptureWindowRefused], None] | None = None,
         archive_dir: str | Path | None = None,
         client: httpx.Client | None = None,
         robots_cache_store: robots_cache.RobotsCache | None = None,
@@ -101,6 +102,7 @@ class JraFetcher:
             raise ValueError("JraFetcher requires a RequestPoliteness (shared slot) — no bypass")
         self._policy = policy
         self._guard = capture_guard
+        self._wait_for_capture = wait_for_capture
         self.archive_dir = Path(archive_dir) if archive_dir else None
         self._client = client or httpx.Client(
             follow_redirects=False, timeout=TIMEOUT_S, headers={"User-Agent": USER_AGENT}
@@ -136,9 +138,18 @@ class JraFetcher:
 
     # --- the four steps before every send ---------------------------------------
     def _before_send(self, url: str) -> None:
-        self._guard_check(url)
-        self._policy.pre_request(url)
-        self._guard_check(url)
+        while True:
+            try:
+                self._guard_check(url)
+                self._policy.pre_request(url)
+                self._guard_check(url)
+            except CaptureWindowRefused as refusal:
+                if self._wait_for_capture is None:
+                    raise
+                self._wait_for_capture(refusal)
+                # A hold may start after reservation. Take a fresh slot before sending.
+            else:
+                return
 
     def _guard_check(self, url: str) -> None:
         if self._guard is None:
