@@ -18,7 +18,6 @@ import { dayReason } from "../pages/TimedPage";
 type Entry = { horse_number?: number | null; horse_name?: string | null };
 
 const whole = (v: number) => `${Math.round(v * 100)}%`;
-const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`;
 
 function nameOf(entries: Entry[], n: number): string {
   return entries.find((e) => e.horse_number === n)?.horse_name ?? PLACEHOLDER;
@@ -57,11 +56,6 @@ function PrevDay({ raceId, raceDate, entries }: { raceId: string; raceDate: stri
         単勝 {r.pick.horse_number} 番 {nameOf(entries, r.pick.horse_number)}・予想オッズ {r.pick.O.toFixed(1)} 倍・期待値{" "}
         {r.pick.ev.toFixed(2)}
       </span>
-      {d.history && (
-        <small>
-          同じ決め方の過去の回収率 {pct1(d.history.roi)}(下限 {pct1(d.history.lower)}・{d.history.period})
-        </small>
-      )}
       {s && <small>結果: {s.refund ? "返還" : s.returned > 0 ? `的中(100 円あたり ${s.returned.toLocaleString()} 円)` : "不的中"}</small>}
     </>
   );
@@ -75,7 +69,7 @@ function NearPost({ raceId, raceDate, entries }: { raceId: string; raceDate: str
   if (!d) return <>読み込めませんでした</>;
   if (d.status === "unavailable" && d.reason === "not_decided")
     return raceDate < todayJst() ? <>このレースでは出ていません</> : <>まだ決まっていません(発走 30〜3 分前に決まります)</>;
-  if (d.status === "unavailable" || isLimitedStale(raceDate, d.heartbeat)) return <>止まっています(下の「直前の期待値と過去の回収率」に理由があります)</>;
+  if (d.status === "unavailable" || isLimitedStale(raceDate, d.heartbeat)) return <>止まっています(下の「直前の期待値」に理由があります)</>;
   const picked = new Set(
     (day.error ? undefined : day.data)?.decisions.find((x) => x.race_id === raceId)?.candidates.map((c) => c.horse_number) ?? [],
   );
@@ -84,11 +78,10 @@ function NearPost({ raceId, raceDate, entries }: { raceId: string; raceDate: str
   return (
     <>
       {d.decided_at && <small>{formatPostTime(d.decided_at)} の判断・そのときのオッズの値</small>}
-      {win.length === 0 && place.length === 0 && <>過去の回収率が 90% 以上の帯に入る馬はいません</>}
+      {win.length === 0 && place.length === 0 && <>期待値 0.9 以上の馬はいません</>}
       {win.map((h) => (
         <span key={`w${h.horse_number}`} className="badge badge--history" data-testid="race-rec-near-win">
-          単勝 {h.horse_number} 番 {nameOf(entries, h.horse_number)}・{h.odds.toFixed(1)} 倍・期待値 {formatEv(h.ev)}・過去の回収率{" "}
-          {whole(h.past_roi)}
+          単勝 {h.horse_number} 番 {nameOf(entries, h.horse_number)}・{h.odds.toFixed(1)} 倍・期待値 {formatEv(h.ev)}
           {picked.has(h.horse_number) && "・限定運用の候補"}
           {h.volatile && "・30 倍以上で振れが大きい"}
         </span>
@@ -96,9 +89,36 @@ function NearPost({ raceId, raceDate, entries }: { raceId: string; raceDate: str
       {place.map((h) => (
         <span key={`p${h.horse_number}`} className="badge badge--history" data-testid="race-rec-near-place">
           複勝 {h.horse_number} 番 {nameOf(entries, h.horse_number)}・{h.place_odds_low.toFixed(1)} 倍(下限)・期待値{" "}
-          {formatEv(h.ev)}・過去の回収率 {whole(h.past_roi)}
+          {formatEv(h.ev)}
         </span>
       ))}
+    </>
+  );
+}
+
+function ThirtyMin({ raceId, raceDate, entries }: { raceId: string; raceDate: string; entries: Entry[] }) {
+  const q = useLimitedRace(raceId, true, "t30");
+  const d = q.error ? undefined : q.data;
+  if (q.isLoading) return <>読み込み中…</>;
+  if (!d) return <>読み込めませんでした</>;
+  if (d.status === "unavailable" && d.reason === "not_decided")
+    return raceDate < todayJst() ? <>このレースでは出ていません</> : <>まだ決まっていません(発走 30 分前の JRA 公式オッズが届くと決まります)</>;
+  if (d.status === "unavailable" || isLimitedStale(raceDate, d.heartbeat)) return <>止まっています</>;
+  // 決まった後に新しいオッズが入っていれば、そのオッズで計算し直した値を出す(無ければ判断のときの値)
+  const now = d.current.length > 0;
+  const win = (now ? d.current : d.horses).filter((h) => h.reference);
+  return (
+    <>
+      {d.odds_at && <small>{formatPostTime(d.odds_at)} のオッズで判断</small>}
+      {now && d.current_at && <small>{formatPostTime(d.current_at)} のオッズで計算し直した値</small>}
+      {win.length === 0 && <>期待値 0.9 以上の馬はいません</>}
+      {win.map((h) => (
+        <span key={`t${h.horse_number}`} className="badge badge--history" data-testid="race-rec-t30-win">
+          単勝 {h.horse_number} 番 {nameOf(entries, h.horse_number)}・{h.odds.toFixed(1)} 倍・期待値 {formatEv(h.ev)}
+          {h.volatile && "・30 倍以上で振れが大きい"}
+        </span>
+      ))}
+      <small>補正は「発走 30〜3 分前」と同じで、使うオッズと馬体重の時点だけが早い版です</small>
     </>
   );
 }
@@ -119,7 +139,6 @@ function Fifteen({ selection, loading, entries }: { selection: WinRankSelection 
           {whole(h.expected_return)}
         </span>
       ))}
-      <small>この条件の過去の回収率 107.6%(2018〜2026 年・1,139 点)</small>
     </>
   );
 }
@@ -142,7 +161,7 @@ export function RaceRecommendationsPanel({
       <h2 id="race-recs-title">このレースの参考の買い・候補(時点ごと)</h2>
       <p className="note">
         時点ごとに決まった参考の買い・候補を、決まった後は発走後もここに並べます。値は、それぞれの判断のときのものです。
-        過去の回収率は研究の値で、利益は保証されません。朝(8 時・10 時)に決まるものはありません。
+        発走 30 分前・30〜3 分前は、単勝は期待値 0.9 以上、複勝は 1.2 以上の馬だけを並べます。全頭の期待値は出走表の「期待値」の列にあります。利益は保証されません。朝(8 時・10 時)に決まるものはありません。
       </p>
       <div className="table-scroll">
         <table className="race-recs-table">
@@ -157,7 +176,10 @@ export function RaceRecommendationsPanel({
             <Row title="前日" when="前日 23:30 に決まる" where={<Link to={`/timed?date=${raceDate}`}>参考の買い(前日)の画面</Link>}>
               <PrevDay raceId={raceId} raceDate={raceDate} entries={entries} />
             </Row>
-            <Row title="発走 30〜3 分前" when="JRDB の直前情報で決まる" where={<a href="#live-roi-title">下の「直前の期待値と過去の回収率」</a>}>
+            <Row title="発走 30 分前" when="JRA 公式の馬体重とオッズで決まる" where={<a href="#live-roi-title">下の「直前の期待値」</a>}>
+              <ThirtyMin raceId={raceId} raceDate={raceDate} entries={entries} />
+            </Row>
+            <Row title="発走 30〜3 分前" when="JRDB の直前情報で決まる" where={<a href="#live-roi-title">下の「直前の期待値」</a>}>
               <NearPost raceId={raceId} raceDate={raceDate} entries={entries} />
             </Row>
             <Row title="発走 15 分前" when="JRA 公式オッズで決まる" where={<a href="#purchase-candidates-title">下の「単勝候補」</a>}>

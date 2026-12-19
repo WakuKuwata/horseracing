@@ -54,13 +54,15 @@ describe("RaceRecommendationsPanel", () => {
       <RaceRecommendationsPanel raceId={RACE} raceDate="2026-12-13" entries={entries} selection={undefined} selectionLoading={false} />,
     );
     expect(await screen.findByText("この日は出ていません")).toBeInTheDocument();
-    expect(await screen.findByText("このレースでは出ていません")).toBeInTheDocument();
+    // 30 分前と 30〜3 分前の 2 行とも
+    expect(await screen.findAllByText("このレースでは出ていません")).toHaveLength(2);
   });
 
   it("決まっていない時点は、いつ決まるかを出す", async () => {
     show({ status: "pending", candidates: [] });
     expect(await screen.findByText(/前日 23:30 に決まります/)).toBeInTheDocument();
     expect(await screen.findByText(/発走 30〜3 分前に決まります/)).toBeInTheDocument();
+    expect(await screen.findByText(/発走 30 分前の JRA 公式オッズが届くと決まります/)).toBeInTheDocument();
     expect(screen.getByText(/発走 15 分前に決まります/)).toBeInTheDocument();
   });
 
@@ -74,12 +76,13 @@ describe("RaceRecommendationsPanel", () => {
     show(evaluated);
     const prev = await screen.findByTestId("race-rec-prev");
     expect(prev).toHaveTextContent("単勝 2 番 ニ・予想オッズ 6.8 倍・期待値 1.12");
-    expect(screen.getByText(/過去の回収率 96\.6%\(下限 92\.5%/)).toBeInTheDocument();
+    // 過去の回収率は、この表には出さない(2026-12-19 利用者の判断)
+    expect(screen.getByTestId("race-recs").textContent).not.toMatch(/過去の回収率/);
     const near = await screen.findByTestId("race-rec-near-win");
     expect(near).toHaveTextContent("単勝 3 番 サン・5.0 倍");
-    expect(near).toHaveTextContent("過去の回収率 104%");
+    expect(near).toHaveTextContent("期待値");
     expect(await screen.findByText(/限定運用の候補/)).toBeInTheDocument();
-    expect(screen.getAllByTestId("race-rec-near-win")).toHaveLength(1); // 90% 未満の帯の馬は出さない
+    expect(screen.getAllByTestId("race-rec-near-win")).toHaveLength(1); // 期待値 0.9 未満の馬は出さない
     expect(screen.getByTestId("race-rec-near-place")).toHaveTextContent("複勝 1 番 イチ・1.4 倍(下限)");
     // 15 分前の候補は、表示期限を過ぎても出す
     expect(screen.getByTestId("race-rec-15")).toHaveTextContent("単勝 3 番 サン・5.2 倍・期待回収率 131%");
@@ -87,6 +90,32 @@ describe("RaceRecommendationsPanel", () => {
     expect(panel.textContent ?? "").not.toMatch(EXPECTED_RETURN_SCOPE);
     expect(panel.querySelector(PROFIT_COLOUR_SELECTOR)).toBeNull();
     expect(within(panel).getByRole("link", { name: /参考の買い\(前日\)の画面/ })).toHaveAttribute("href", `/timed?date=${DAY}`);
+  });
+
+  it("30 分前の版は、新しいオッズがあればそれで計算し直した値を出す", async () => {
+    const t30: LimitedRaceResponse = {
+      ...live, version: "limited-t30-v1", place: [], odds_at: "2026-12-19T14:57:00+09:00",
+      current_at: "2026-12-19T15:05:00+09:00",
+      current: [
+        { horse_number: 1, odds: 2.2, p: 0.42, ev: 0.92, past_roi: 0.94, past_roi_since_2019: 0.95, reference: true, volatile: false },
+        { horse_number: 3, odds: 4.0, p: 0.21, ev: 0.84, past_roi: 0.84, past_roi_since_2019: 0.85, reference: false, volatile: false },
+      ],
+      current_reason: null,
+    };
+    server.use(http.get("*/api/v1/limited/races/:id/t30", () => HttpResponse.json(t30)));
+    show();
+    const win = await screen.findByTestId("race-rec-t30-win");
+    expect(win).toHaveTextContent("単勝 1 番 イチ・2.2 倍・期待値");
+    expect(win).not.toHaveTextContent("過去の回収率");
+    expect(screen.getAllByTestId("race-rec-t30-win")).toHaveLength(1);
+    expect(screen.getByText(/計算し直した値/)).toBeInTheDocument();
+  });
+
+  it("30 分前の版が止まっているときは、止まっていると出す", async () => {
+    server.use(http.get("*/api/v1/limited/races/:id/t30", () =>
+      HttpResponse.json({ ...LIMITED_RACE_NOT_DECIDED, version: "limited-t30-v1", reason: "stale" })));
+    show();
+    expect(await screen.findByText("止まっています")).toBeInTheDocument();
   });
 
   it("前日の判断が止まっているときは、止まっていると出す", async () => {

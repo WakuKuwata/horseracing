@@ -129,13 +129,17 @@ export type LimitedRaceResponse = {
   place_bands?: LiveRoiBand[];
 };
 
-/** 1 レースの全頭の期待値と、その帯の過去の回収率(specs/222)。 */
-export function useLimitedRace(raceId: string, enabled: boolean) {
+/**
+ * 1 レースの全頭の期待値と、その帯の過去の回収率(specs/222)。
+ * variant="t30" は発走 30 分前の JRA 公式の馬体重とオッズで決めた版(specs/226)。形は同じ。
+ */
+export function useLimitedRace(raceId: string, enabled: boolean, variant: "tyb" | "t30" = "tyb") {
   return useQuery<LimitedRaceResponse, ErrorInfo>({
-    queryKey: ["limited-race", raceId],
+    queryKey: ["limited-race", raceId, variant],
     enabled,
     queryFn: async () => {
-      const res = await fetch(`${window.location.origin}/api/v1/limited/races/${encodeURIComponent(raceId)}`);
+      const tail = variant === "t30" ? "/t30" : "";
+      const res = await fetch(`${window.location.origin}/api/v1/limited/races/${encodeURIComponent(raceId)}${tail}`);
       const body: unknown = await res.json().catch(() => null);
       if (!res.ok) throw parseApiError(res.status, body);
       return body as LimitedRaceResponse;

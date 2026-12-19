@@ -64,6 +64,8 @@ export const LIMITED_DAY_EMPTY = {
 
 export const server = setupServer(
   http.get("*/api/v1/limited/races/:id", () => HttpResponse.json(LIMITED_RACE_NOT_DECIDED)),
+  http.get("*/api/v1/limited/races/:id/t30", () =>
+    HttpResponse.json({ ...LIMITED_RACE_NOT_DECIDED, version: "limited-t30-v1" })),
   http.get("*/api/v1/timed/decisions", () => HttpResponse.json(TIMED_DAY_NOT_DECIDED)),
   http.get("*/api/v1/limited/decisions", () => HttpResponse.json(LIMITED_DAY_EMPTY)),
   http.get("*/ops/v1/status", () => HttpResponse.json(OPS_STATUS_ACTIVE)),
