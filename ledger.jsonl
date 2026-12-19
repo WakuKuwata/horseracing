@@ -45,3 +45,4 @@
 {"date": "2026-12-19", "kind": "exotic_place_legs_result", "pass": false, "result_sha256": "f561650aa2923144e6bb6705d3cea255749db0076cd8d10bfdb2e1e190a4967f"}
 {"date": "2026-12-19", "kind": "info_screen_prereg", "prereg_sha256": "2d5bfcc022784fcead37048cd97f8672d62d56143d932a1a63986918be520610"}
 {"date": "2026-12-19", "kind": "exotic_r9_prereg", "note": "利用者の決定(2026-12-19)で 12-21 を待たず当日に採点", "prereg_sha256": "0922ff068fe9b8e5ba50755d1563831989840b848b2ee52eaaac4f6eea6fb872"}
+{"date": "2026-12-19", "kind": "exotic_r9_seal", "prereg_sha256": "0922ff068fe9b8e5ba50755d1563831989840b848b2ee52eaaac4f6eea6fb872", "seal_sha256": "12b39e93316311a4587d7953f4628c81018fe7b074bfa4c1b98bcb1149a752a4"}
