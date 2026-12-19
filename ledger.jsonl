@@ -46,3 +46,4 @@
 {"date": "2026-12-19", "kind": "info_screen_prereg", "prereg_sha256": "2d5bfcc022784fcead37048cd97f8672d62d56143d932a1a63986918be520610"}
 {"date": "2026-12-19", "kind": "exotic_r9_prereg", "note": "利用者の決定(2026-12-19)で 12-21 を待たず当日に採点", "prereg_sha256": "0922ff068fe9b8e5ba50755d1563831989840b848b2ee52eaaac4f6eea6fb872"}
 {"date": "2026-12-19", "kind": "exotic_r9_seal", "prereg_sha256": "0922ff068fe9b8e5ba50755d1563831989840b848b2ee52eaaac4f6eea6fb872", "seal_sha256": "12b39e93316311a4587d7953f4628c81018fe7b074bfa4c1b98bcb1149a752a4"}
+{"date": "2026-12-19", "kind": "exotic_r9_result", "pass": false, "result_sha256": "5e6a6d0a91d01d1920eed24a0944c7aac861985f554a88f8c8943c3df651e120", "verdict": "NONE"}
