@@ -292,9 +292,12 @@ describe("eight-o'clock view", () => {
     // 1.237 × (1/3.1 + 1/5.4) = 0.63 倍
     expect(await within(table).findByText("0.63倍")).toBeInTheDocument();
     expect(within(table).queryByText("123.7%")).toBeNull();
-    expect(within(table).getByRole("columnheader", { name: /^市場との差/ })).toBeInTheDocument();
+    expect(within(table).queryByRole("columnheader", { name: /^市場との差/ })).toBeNull();
+    expect(within(table).getAllByTestId("market-ratio").map((e) => e.textContent)).toContain("市場との差 0.63倍 推定");
     expect(within(table).getByRole("columnheader", { name: /^予想勝率/ })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "市場との比較" })).toHaveTextContent("回収率の見込みではありません");
+    // 補正モデルの期待値はまだ無い(30 分前から)。列は出し、値は —
+    expect(within(table).getByRole("columnheader", { name: /^期待値/ })).toHaveTextContent("30 分前から");
+    expect(screen.getByRole("region", { name: "期待値" })).toHaveTextContent("期待値は発走 30 分前から出ます");
     expect(screen.queryByRole("region", { name: "配当との比較" })).toBeNull();
   });
 

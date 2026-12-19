@@ -1491,3 +1491,13 @@ td .win-rank-badge {
   display: inline-block;
   margin: 0.1rem 0.3rem 0.1rem 0;
 }
+
+/* 2026-12-19: 補正モデルの期待値の列(全頭)。損益の色は使わない */
+.entries-table th.live-ev-head { white-space: nowrap; }
+.entries-table th.live-ev-head .live-ev-stage { display: block; font-weight: normal; font-size: 0.75rem; opacity: 0.8; }
+.entries-table td.live-ev-cell .cell-main { font-variant-numeric: tabular-nums; font-weight: 600; }
+.entries-table td.live-ev-cell .live-ev-mark {
+  display: inline-block; margin-top: 2px; padding: 0 4px;
+  border: 1px solid currentColor; border-radius: 3px; font-size: 0.7rem; opacity: 0.85;
+}
+.entries-table td.prob-cell .market-ratio-sub { opacity: 0.85; }

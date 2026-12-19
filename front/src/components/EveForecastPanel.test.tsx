@@ -97,10 +97,12 @@ describe("EveForecastPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "前日予測を計算" }));
 
     const table = screen.getByRole("table", { name: "予想の出走表" });
-    await within(table).findByRole("columnheader", { name: "市場との差" });
+    // オッズを使わない前日の暫定は、勝率×オッズ を列にせず、予想勝率の下に「市場との差」を添える
+    await within(table).findByRole("button", { name: "予想勝率" });
+    expect(within(table).queryByRole("columnheader", { name: "市場との差" })).not.toBeInTheDocument();
     const eveSort = within(table).getByRole("button", { name: "予想勝率" });
     expect(within(table).getByRole("button", { name: /単勝.*▲/ })).toBeInTheDocument();
-    expect(within(table).getAllByRole("columnheader")).toHaveLength(8);
+    expect(within(table).getAllByRole("columnheader")).toHaveLength(7);
     await userEvent.click(eveSort);
     const first = within(table).getAllByRole("row")[1];
     expect(within(first).getByRole("link", { name: "イチ" })).toBeInTheDocument();
@@ -162,7 +164,7 @@ describe("EveForecastPanel", () => {
     const table = screen.getByRole("table", { name: "予想の出走表" });
     expect(within(table).getByText("80.0%")).toBeInTheDocument();
     expect(within(table).getByRole("button", { name: "単勝" })).toBeInTheDocument();
-    expect(within(table).getByRole("columnheader", { name: "市場との差" })).toBeInTheDocument();
+    expect(within(table).queryByRole("columnheader", { name: "市場との差" })).not.toBeInTheDocument();
     expect(within(table).queryByText("184.0%")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /前日予測/ })).not.toBeInTheDocument();
     await userEvent.click(within(table).getByRole("button", { name: "予想勝率" }));

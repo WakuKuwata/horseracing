@@ -21,6 +21,8 @@ import {
   type Level,
 } from "../lib/attention";
 import { eveExpectedReturn } from "../lib/eveForecast";
+import { formatEv } from "../lib/limitedReason";
+import { LIVE_EV_PENDING, LIVE_EV_TITLE, wholePct, type LiveEv } from "../lib/liveEv";
 import { formatRatio, MARKET_RATIO_LABEL, MARKET_RATIO_TITLE, marketRatio, marketScale } from "../lib/marketRatio";
 import { isStableForecast } from "../lib/roiSource";
 import { formatNum, formatPct, PLACEHOLDER } from "../lib/format";
@@ -57,13 +59,14 @@ type ColKey =
   | "top2"
   | "top3"
   | "ev"
-  | "ev_mix";
+  | "ev_mix"
+  | "live_ev";
 
 type Row = HorseEntry & { pred?: Pred };
 
-const NUMERIC: ColKey[] = ["horse_number", "weight", "odds", "win", "roi_win", "ev", "ev_mix"];
+const NUMERIC: ColKey[] = ["horse_number", "weight", "odds", "win", "roi_win", "ev", "ev_mix", "live_ev"];
 //: a first click on a "bigger is better" value column shows the largest first.
-const DESC_FIRST: ColKey[] = ["win", "roi_win", "ev", "ev_mix"];
+const DESC_FIRST: ColKey[] = ["win", "roi_win", "ev", "ev_mix", "live_ev"];
 
 // 市場評価 (q = odds converted to a win share) lives INSIDE the 単勝 cell as a sub-line — it is
 // the same information as the odds, so it shares the column (user decision 2026-07-02). Sorting
@@ -224,6 +227,7 @@ export function HorseEntriesTable({
   now,
   marks,
   onMarkChange,
+  liveEv,
 }: {
   variant?: "roi" | "prediction" | "forecast";
   entriesOnly?: boolean;
@@ -242,6 +246,8 @@ export function HorseEntriesTable({
   now?: Date | number;
   marks?: ForecastMarks;
   onMarkChange?: (horseId: string, mark: ForecastMark) => void;
+  /** 2026-12-19: 補正モデルの期待値(発走 30 分前・直前)。予想の出走表で全頭ぶん列に出す。null = まだ無い */
+  liveEv?: LiveEv | null;
 }) {
   // Sort = the user's explicit choice (a header click) or, until they click, a default derived
   // from the data: 単勝 ascending (人気順 — the market's own order, not a model/edge ordering)
@@ -299,7 +305,10 @@ export function HorseEntriesTable({
     if (eveWinPrimary) return marketScale((eveHorses ?? []).map((horse) => horse.win_odds));
     return marketEv?.status === "available" ? marketScale(marketEv.horses.map((horse) => horse.odds_used)) : null;
   }, [oddsFree, eveWinPrimary, eveHorses, marketEv]);
-  const evColumn = liveEvColumns || eveWinPrimary;
+  // オッズを使わないモデルの 勝率×オッズ は列にせず、予想勝率の下に「市場との差」として小さく添える
+  const evColumn = (liveEvColumns || eveWinPrimary) && !oddsFree;
+  // 補正モデルの期待値(全頭)。予想の出走表で、値がまだ無いときも列は出す(— と、いつから出るか)
+  const liveEvColumn = forecast && !entriesOnly && liveEv !== undefined;
   // 141: shown next to 期待回収率 whenever that column is; cells are "—" without a mixed value.
   // オッズを使わないモデルでは混合の値が無く、期待回収率と名の付く列は出さない(2026-12-19)。
   const mixColumn = liveEvColumns && !oddsFree;
@@ -350,6 +359,10 @@ export function HorseEntriesTable({
         const ev = evAvailable && row.entry_status === "started" ? evByHorse.get(row.horse_id) : null;
         return ev ? roiWinProbability(ev.expected_return, ev.odds_used) : null;
       }
+      if (key === "live_ev") {
+        return row.entry_status === "started" && row.horse_number != null
+          ? liveEv?.byNumber.get(row.horse_number)?.ev : null;
+      }
       if (key === "ev" || key === "ev_mix") {
         if (row.entry_status !== "started") return null;
         if (key === "ev" && eveWinPrimary) return eveExpectedReturn(eveByHorse.get(row.horse_id));
@@ -368,7 +381,7 @@ export function HorseEntriesTable({
       if (NUMERIC.includes(sortKey)) return ((av as number) - (bv as number)) * dir;
       return String(av).localeCompare(String(bv), "ja") * dir;
     });
-  }, [rows, sortKey, asc, evAvailable, evByHorse, eveByHorse, eveOddsPrimary, eveWinPrimary]);
+  }, [rows, sortKey, asc, evAvailable, evByHorse, eveByHorse, eveOddsPrimary, eveWinPrimary, liveEv]);
 
   function toggle(key: ColKey) {
     if (key === sortKey) setUserSort({ key, asc: !asc });
@@ -393,6 +406,7 @@ export function HorseEntriesTable({
   // total columns for the expansion row colSpan
   const totalCols =
     sortableColumns.length +
+    (liveEvColumn ? 1 : 0) +
     (evColumn ? 1 : 0) +
     (mixColumn ? 1 : 0) +
     (comparable ? 1 : 0) +
@@ -421,15 +435,30 @@ export function HorseEntriesTable({
                 </button>
               </th>
             ))}
+            {liveEvColumn && (
+              <th
+                className="sortable num live-ev-head"
+                title={liveEv ? `${LIVE_EV_TITLE}(${liveEv.label}・${liveEv.at} のオッズ)` : `${LIVE_EV_TITLE}。${LIVE_EV_PENDING}`}
+                aria-sort={ariaSort("live_ev")}
+                onClick={() => toggle("live_ev")}
+              >
+                <button type="button" className="table-sort-button">
+                  期待値{sortMark("live_ev")}
+                </button>
+                <span className="cell-sub live-ev-stage" data-testid="live-ev-stage">
+                  {liveEv ? `${liveEv.label}・${liveEv.at}` : "30 分前から"}
+                </span>
+              </th>
+            )}
             {/* 137: right after モデル勝率 (or after 単勝 without predictions); sortable (2026-10-31) */}
             {evColumn && (
               <th
                 className="sortable num ev-head"
-                title={oddsFree ? MARKET_RATIO_TITLE : EV_HEADER_TITLE}
+                title={EV_HEADER_TITLE}
                 aria-sort={ariaSort("ev")}
                 onClick={() => toggle("ev")}
               >
-                {oddsFree ? MARKET_RATIO_LABEL : "期待回収率"}{sortMark("ev")}
+                期待回収率{sortMark("ev")}
               </th>
             )}
             {mixColumn && (
@@ -615,20 +644,33 @@ export function HorseEntriesTable({
                       {!roiProbabilities && r.pred?.top3 != null && (
                         <span className="cell-sub">複勝 {formatPct(r.pred?.top3, 0)}</span>
                       )}
+                      {oddsFree && marketRatio(displayedReturn, ratioScale) != null && (
+                        <span className="cell-sub market-ratio-sub" data-testid="market-ratio" title={MARKET_RATIO_TITLE}>
+                          {MARKET_RATIO_LABEL} <PseudoValue kind="market_ratio">{formatRatio(marketRatio(displayedReturn, ratioScale))}</PseudoValue>
+                        </span>
+                      )}
                       <ProbBar value={p} max={probMax} variant="p" />
                     </td>
                   )}
+                  {liveEvColumn && (() => {
+                    const h = !cancelled && r.horse_number != null ? liveEv?.byNumber.get(r.horse_number) : undefined;
+                    return (
+                      <td className="num live-ev-cell" data-testid="live-ev-cell">
+                        {h ? (
+                          <>
+                            <span className="cell-main">{formatEv(h.ev)}</span>
+                            <span className="cell-sub" title="同じ期待値の帯の、過去の単勝の回収率(2003〜2026 年)">
+                              過去 {wholePct(h.past_roi)}
+                            </span>
+                            {h.ev >= 1 && <span className="cell-sub live-ev-mark">1.0 以上</span>}
+                          </>
+                        ) : PLACEHOLDER}
+                      </td>
+                    );
+                  })()}
                   {evColumn && (
                     <td className="num ev-cell">
-                      {oddsFree ? (
-                        marketRatio(displayedReturn, ratioScale) != null ? (
-                          <span className="cell-main" data-testid="market-ratio">
-                            <PseudoValue kind="market_ratio">
-                              {formatRatio(marketRatio(displayedReturn, ratioScale))}
-                            </PseudoValue>
-                          </span>
-                        ) : PLACEHOLDER
-                      ) : displayedReturn != null ? (
+                      {displayedReturn != null ? (
                         <span className="cell-main">
                           <PseudoValue kind="expected_return">
                             {formatPct(displayedReturn, 1)}

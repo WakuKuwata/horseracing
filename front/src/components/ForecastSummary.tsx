@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import type { EveForecastHorse, HorseEntry, HorseMarketEv, MarketEvResponse } from "../api/types";
 import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatJstDateTime, formatPct, PLACEHOLDER } from "../lib/format";
+import { formatEv } from "../lib/limitedReason";
+import { LIVE_EV_PENDING, wholePct, type LiveEv } from "../lib/liveEv";
 import { formatRatio, MARKET_RATIO_LABEL, MARKET_RATIO_NOTE, marketRatio, marketScale } from "../lib/marketRatio";
 import { isMorning8, isStableForecast } from "../lib/roiSource";
 import {
@@ -77,6 +79,39 @@ function HorseFacts({ horse, rate, showRoi = true, stable = false, scale = null 
   );
 }
 
+/** 期待値が高い順に最大 3 頭(補正モデルの値・全頭の値は出走表の「期待値」の列)。 */
+function LiveEvCard({ liveEv, horses }: { liveEv: LiveEv | null; horses: HorseEntry[] }) {
+  const ranked = liveEv ? horses
+    .map((horse) => ({ horse, ev: horse.horse_number != null ? liveEv.byNumber.get(horse.horse_number) : undefined }))
+    .filter((x) => x.ev !== undefined)
+    .sort((a, b) => b.ev!.ev - a.ev!.ev || (a.horse.horse_number ?? 0) - (b.horse.horse_number ?? 0)) : [];
+  return (
+    <section className="forecast-summary__card" aria-label="期待値">
+      <h4>期待値{liveEv && `(${liveEv.label}・${liveEv.at})`}</h4>
+      {liveEv && ranked.length > 0 ? <>
+        <p className="forecast-summary__note">期待値が高い順に最大3頭</p>
+        <ol className="forecast-summary__list" data-testid="live-ev-top">
+          {ranked.slice(0, 3).map(({ horse, ev }) => (
+            <li key={horse.horse_id}>
+              <Link className="forecast-summary__horse" to={`/horses/${horse.horse_id}`}>
+                {horse.horse_number ?? PLACEHOLDER}番 {horse.horse_name ?? horse.horse_id}
+              </Link>
+              <span className="forecast-summary__values">
+                <span>期待値 {formatEv(ev!.ev)}・{ev!.odds.toFixed(1)}倍</span>
+                <span>同じ帯の過去の回収率 {wholePct(ev!.past_roi)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="forecast-summary__note">
+          期待値は、市場の確率に情報を足して補正した勝率 × その時点の単勝オッズです。
+          過去には期待値 1.0 以上の馬の単勝の回収率が約 109%、0.9〜1.0 が約 94%、0.7 未満が約 52% でした。利益を保証するものではありません。
+        </p>
+      </> : <p className="forecast-summary__note">{LIVE_EV_PENDING}。それまでは予想勝率で、勝ちそうな馬を見られます。</p>}
+    </section>
+  );
+}
+
 /** Read-only summaries of the ROI snapshot and its independently learned place heads. */
 export function ForecastSummary({
   raceId,
@@ -85,6 +120,7 @@ export function ForecastSummary({
   eveHorses,
   marketEvLoading = false,
   marketEvFailed = false,
+  liveEv,
 }: {
   raceId: string;
   entries: HorseEntry[];
@@ -92,6 +128,8 @@ export function ForecastSummary({
   eveHorses?: EveForecastHorse[] | null;
   marketEvLoading?: boolean;
   marketEvFailed?: boolean;
+  /** 補正モデルの期待値(発走 30 分前・直前)。渡されたら 3 枚目のカードを期待値にする。null = まだ無い */
+  liveEv?: LiveEv | null;
 }) {
   const validRoi = !marketEvFailed && marketEv?.race_id === raceId && marketEv.status === "available" ? marketEv : null;
   const stable = isStableForecast(validRoi?.logic_version);
@@ -172,7 +210,7 @@ export function ForecastSummary({
             {top3.slice(0, 3).map((horse) => <li key={horse.horse_id}><HorseFacts horse={horse} rate="top3" stable={stable} showRoi={!oddsFree} /></li>)}
           </ol> : <p className="forecast-summary__note">{headsState}</p>}
         </section>
-        {oddsFree ? <section className="forecast-summary__card" aria-label="市場との比較">
+        {liveEv !== undefined ? <LiveEvCard liveEv={liveEv} horses={started} /> : oddsFree ? <section className="forecast-summary__card" aria-label="市場との比較">
           <h4>市場との比較</h4>
           {fullRoi && scale != null ? <>
             <p className="forecast-summary__note">モデルが市場より最も高く評価している馬</p>

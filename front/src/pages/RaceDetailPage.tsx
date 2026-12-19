@@ -24,6 +24,7 @@ import { useForecastMarks } from "../lib/useForecastMarks";
 import { useForecastLiveRefresh } from "../lib/useForecastLiveRefresh";
 import { venueName } from "../lib/venues";
 import { MARKET_RATIO_NOTE } from "../lib/marketRatio";
+import { useLiveEv } from "../lib/liveEv";
 
 export function RaceDetailPage() {
   const { raceId = "" } = useParams();
@@ -67,6 +68,8 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
   const beforeCutoff = useBeforePurchaseCutoff(selection?.expires_at);
   const rankCandidatesActive = beforeCutoff && selection?.status === "evaluated" && !raceQuery.data?.has_results;
   const marketEvQuery = useMarketEv(raceId, flatReady);
+  // 補正モデルの期待値(発走 30 分前・直前)。出走表の列とサマリーに出す
+  const liveEv = useLiveEv(raceId, raceQuery.data?.race_date, flatReady);
   const started = raceQuery.data?.horses.filter((h) => h.entry_status === "started") ?? [];
   // Two candidates: the automatic time-slot record (10 o'clock / T-90…T-5) and the stored market
   // prediction (`/market-ev`, rewritten by データ更新). Each is checked against today's field before
@@ -236,6 +239,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                       eveHorses={eveHorses}
                       marketEvLoading={marketEvLoading}
                       marketEvFailed={!!marketEvError}
+                      liveEv={liveEv}
                     />
                     <details className="forecast-notes" open={effectiveMarketEv?.status !== "available" || !!marketEvError || !!attentionQuery.error}>
                       <summary>{stableRoi || (eveHorses && !currentRoi) ? "市場との差の説明と計算時刻" : "期待回収率・注目条件の説明と計算時刻"}</summary>
@@ -270,6 +274,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                       winRankCandidates={rankCandidatesActive ? selection.candidates : undefined}
                       marks={marks}
                       onMarkChange={setMark}
+                      liveEv={liveEv}
                     />
                   </>
                 )}
