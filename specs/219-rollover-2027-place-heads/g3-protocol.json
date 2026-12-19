@@ -1,0 +1,48 @@
+{
+ "baseline": "2026",
+ "bootstrap": {
+  "resamples": 10000,
+  "seed": 20261228,
+  "unit": "meeting day"
+ },
+ "candidate": "2027",
+ "eligibility": [
+  "a race of the window with a committed receipt; its last committed receipt by completion time",
+  "both versions predicted it; every predicted horse has a result (finished, stopped or disqualified)",
+  "exactly one finished horse is first",
+  "top2/top3: only races where both versions have that head for every horse (paired). top2 fails the 2026 quality check and is hidden by both versions, so its unshown values (the top-2 head averaged on the rows the top-3 head gets) are compared. Both are descriptive."
+ ],
+ "kind": "ANNUAL219_G3_PROTOCOL_V1",
+ "ledger_entry": "219-g3-annual2027",
+ "manifest_annual_sha": "66b4c58710672d7e85ea6ca57d249ae1bc6ed08428e57d39d0fb822fd9e907a6",
+ "metrics": {
+  "difference": "per race: 2027 minus 2026 (positive = 2027 worse); point = mean over races",
+  "interval": "95% percentile interval of the race-weighted mean, resampling meeting days with replacement",
+  "top2_bce": "mean over the race's horses of the log loss of p_top2_raw (clipped to [1e-6, 1-1e-6]) against finished in 1-2",
+  "top3_bce": "the same for p_top3_raw against finished in 1-3",
+  "winner_nll": "-log(p_raw[winner] / sum(p_raw)) per race"
+ },
+ "predictions": "g3.py predict: each race's final committed receipt and its activation snapshot; code pins not checked",
+ "retrained_heads": [
+  "win77",
+  "win100",
+  "top2",
+  "top3",
+  "win112",
+  "win128",
+  "winCLR",
+  "winSK",
+  "winSK204Annual15"
+ ],
+ "role": "failure detection only: anything but the stop rule switches; the size of any improvement is descriptive",
+ "scorer_code_sha": "a7ad44953de02f14dffecbe2d703bfbf102826f75f13e3b134d79e77bc98c468",
+ "stop_rule": {
+  "difference": "candidate_minus_baseline",
+  "stop_when": "ci95_low > 0 and point > 0.01",
+  "target": "winner_nll"
+ },
+ "window": {
+  "from": "2026-11-09",
+  "through": "2026-12-27"
+ }
+}

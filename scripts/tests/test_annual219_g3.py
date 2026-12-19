@@ -60,6 +60,36 @@ def test_a_place_head_hidden_in_either_version_drops_that_target_for_both():
     assert "top2_bce" not in scores and "top3_bce" in scores and "winner_nll" in scores
 
 
+def test_a_hidden_top2_is_compared_on_its_unshown_values():
+    record = race("r", (0.5, 0.3, 0.2), (0.5, 0.3, 0.2))
+    for v, p in (("2026", 0.6), ("2027", 0.4)):
+        for n in ("1", "2", "3"):
+            record[v]["values"][n][1] = None
+        record[v]["top2_unshown"] = {"1": p, "2": 0.5, "3": 0.2}
+    scores = G.race_scores(record, {"r": RESULT})
+    shown = (-math.log(0.5) - math.log(0.8)) / 3
+    assert scores["top2_bce"] == pytest.approx((shown - math.log(0.6) / 3, shown - math.log(0.4) / 3))
+    assert record["2026"]["values"]["1"][1] is None  # the record itself is not changed
+
+
+def test_the_top2_capture_reads_the_rows_of_the_top3_head(monkeypatch):
+    import pandas as pd
+    from horseracing_training.source_exclusive180 import production as P
+
+    top2, top3, win = ["t2"], ["t3"], ["w"]
+    seen = []
+    monkeypatch.setattr(P, "_mean", lambda seeds, rows: (seen.append(seeds[0]), [0.1 * len(seeds[0])] * len(rows))[1])
+    production = type("Production", (), {"heads": {"top2": top2, "top3": top3, "winSK": win}})()
+    store = {}
+    original, mean = G._unshown_top2(production, store)
+    rows = pd.DataFrame({"horse_number": [3, 1]})
+    mean(win, rows)
+    assert store == {} and seen == ["w"]
+    mean(top3, rows)
+    assert seen == ["w", "t3", "t2"] and store == {3: pytest.approx(0.2), 1: pytest.approx(0.2)}
+    assert original is P._mean
+
+
 def test_the_interval_is_race_weighted_and_reproducible():
     by_day = {"d1": [0.01, 0.03], "d2": [-0.02], "d3": []}
     first, second = G.interval(by_day), G.interval(by_day)
@@ -87,7 +117,7 @@ def world(tmp_path, monkeypatch):
         path.write_text(json.dumps(G._seal({"kind": G.DAY_KIND, "day": day, "races": races}, "day_sha")))
         days[day] = {"path": str(path), "file_sha": M.sha(path)}
     index = G._seal({"kind": G.INDEX_KIND, "manifest": {"annual_sha": pending["annual_sha"]}, "window": K.WINDOW,
-                     "days": days}, "index_sha")
+                     "days": days, "code_sha": G.code_sha()}, "index_sha")
     (predictions / "index.json").write_text(json.dumps(index))
     monkeypatch.setattr(G, "served_days", lambda window=None: sorted(days))
     results = {r: RESULT for r in "abcd"}
@@ -139,6 +169,18 @@ def test_a_registered_score_completes_the_manifest(world):
     assert result["stops"] is False and read == [["a", "b", "c", "d"]]
     out, doc = K.complete(pending_path, tmp / "result.json", ledger_path=ledger)
     assert doc["status"] == "COMPLETE" and doc["g3"]["races"] == 3
+
+
+def test_predictions_made_by_other_code_are_refused(world):
+    _, protocol_path, ledger, predictions, outcomes, read, register, tmp = world
+    register()
+    index = json.loads((predictions / "index.json").read_text())
+    index = G._seal({**{k: v for k, v in index.items() if k != "index_sha"}, "code_sha": "1" * 64}, "index_sha")
+    (predictions / "index.json").write_text(json.dumps(index))
+    with pytest.raises(K.NotComplete, match="ANNUAL_G3_PREDICTIONS_NOT_FROM_FROZEN_CODE"):
+        G.score(predictions, tmp / "result.json", protocol_path=protocol_path, ledger_path=ledger,
+                now=NOW, read_outcomes=outcomes)
+    assert read == []
 
 
 def test_changed_predictions_are_refused(world):

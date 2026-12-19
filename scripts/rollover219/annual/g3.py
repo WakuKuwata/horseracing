@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import gc
 import json
 import math
 from pathlib import Path
@@ -53,8 +54,9 @@ ELIGIBILITY = [
     "a race of the window with a committed receipt; its last committed receipt by completion time",
     "both versions predicted it; every predicted horse has a result (finished, stopped or disqualified)",
     "exactly one finished horse is first",
-    "top2/top3: only races where both versions show that head for every horse (paired); top2 is shown only"
-    " from 2026-12-14 (the 210 authorization), so it counts only those days. Both are descriptive.",
+    "top2/top3: only races where both versions have that head for every horse (paired). top2 fails the 2026"
+    " quality check and is hidden by both versions, so its unshown values (the top-2 head averaged on the rows"
+    " the top-3 head gets) are compared. Both are descriptive.",
 ]
 
 
@@ -127,6 +129,26 @@ def annual_production(base, heads, binding):
     return NativeProduction(base.registration, base.quality, base.activation, {**base.heads, **replaced}, new)
 
 
+def _unshown_top2(production, store):
+    """predict_native's head average, also averaging the top-2 head on the rows it gives the top-3 head.
+
+    top2 fails the 2026 quality check (both versions inherit it), so predict_native hides it in every race;
+    G3 still compares its raw values on exactly the rows the shown heads use. Nothing shown changes.
+    """
+    from horseracing_training.source_exclusive180 import production as P
+
+    original = P._mean
+
+    def mean(seeds, rows):
+        values = original(seeds, rows)
+        if seeds is production.heads.get("top3") and "top2" in production.heads:
+            top2 = original(production.heads["top2"], rows)
+            store.update({int(n): float(v) for n, v in zip(rows["horse_number"], top2, strict=True)})
+        return values
+
+    return original, mean
+
+
 def _values(out):
     return {int(k): [None if v == "None" else float(v) for v in row] for k, row in out["values"].items()}
 
@@ -139,7 +161,7 @@ def predict_day(day, annual, *, policy):
 
     _pending, heads, binding = annual
     noon = dt.datetime.combine(dt.date.fromisoformat(day), dt.time(12), Z.JST)
-    runtimes, races = {}, []
+    races = []
     for path, receipt in final_receipts(day):
         record = {
             "race_id": receipt["race_id"],
@@ -151,27 +173,34 @@ def predict_day(day, annual, *, policy):
         try:
             snapshot = Path(receipt["model_config_snapshot_path"])
             K.require(C.file_sha(snapshot) == receipt["model_config_file_sha"], "ANNUAL_G3_SNAPSHOT_CHANGED")
-            if snapshot not in runtimes:
-                runtimes[snapshot] = service.load_runtime(
-                    snapshot, day=dt.date.fromisoformat(day), policy=policy, clock=lambda: noon
-                )
-            runtime = runtimes[snapshot]
+            # each receipt has its own snapshot; one runtime at a time keeps the memory flat
+            runtime = service.load_runtime(snapshot, day=dt.date.fromisoformat(day), policy=policy, clock=lambda: noon)
             versions = {
                 "2026": runtime,
                 "2027": {**runtime, "production": annual_production(runtime["production"], heads, binding)},
             }
             for name, value in versions.items():
-                out = Z._predict_again(value, policy, dt.date.fromisoformat(day), path, receipt)
+                from horseracing_training.source_exclusive180 import production as P
+
+                top2 = {}
+                original, P._mean = _unshown_top2(value["production"], top2)
+                try:
+                    out = Z._predict_again(value, policy, dt.date.fromisoformat(day), path, receipt)
+                finally:
+                    P._mean = original
                 record[name] = {
                     "head": out["head"],
                     "hidden_heads": out["hidden_heads"],
                     "identical_to_served": out["identical_to_served"],
                     "prediction_rows_sha": out["prediction_rows_sha"],
                     "values": _values(out),
+                    "top2_unshown": {str(n): v for n, v in sorted(top2.items())} if "top2" in out["hidden_heads"] else None,
                 }
         except Exception as error:  # recorded per race; scoring excludes it and says why
             record["refused"] = f"{type(error).__name__}: {str(error)[:200]}"
         races.append(record)
+        runtime = versions = None
+        gc.collect()
     return _seal({"kind": DAY_KIND, "day": day, "races": races}, "day_sha")
 
 
@@ -292,7 +321,12 @@ def race_scores(record, results):
     if len(first) != 1:
         return "NOT_ONE_WINNER"
     scores = {}
-    values = {v: {int(n): row for n, row in record[v]["values"].items()} for v in VERSIONS}
+    values = {v: {int(n): list(row) for n, row in record[v]["values"].items()} for v in VERSIONS}
+    for v in VERSIONS:  # a hidden top-2 is compared on its unshown values (see _unshown_top2)
+        unshown = record[v].get("top2_unshown") or {}
+        for n, row in values[v].items():
+            if row[1] is None and str(n) in unshown:
+                row[1] = unshown[str(n)]
     if any(set(values[v]) != set(status) for v in VERSIONS):
         return "FIELD_DIFFERS"
     win = []
@@ -338,6 +372,7 @@ def score(
         and index["window"] == proto["window"] and set(index["days"]) == set(served_days(proto["window"])),
         "ANNUAL_G3_PREDICTIONS_INCOMPLETE",
     )
+    K.require(index.get("code_sha") == proto["scorer_code_sha"], "ANNUAL_G3_PREDICTIONS_NOT_FROM_FROZEN_CODE")
     records = {}
     for day, ref in sorted(index["days"].items()):
         K.require(M.sha(ref["path"]) == ref["file_sha"], "ANNUAL_G3_PREDICTIONS_CHANGED")
