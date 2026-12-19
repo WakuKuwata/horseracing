@@ -4984,6 +4984,358 @@
    "source": "artifacts/stable-base2007/stage1/confirm-recipe-2011-2012-v1",
    "approximate": false,
    "note": "registered by stage1_recipe_confirm.run before any score was computed"
+  },
+  {
+   "id": "obstacle2007-develop-control-control-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation control vs the production obstacle foundation",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top3_bce": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle2007/develop/runs/control-v1",
+   "approximate": false,
+   "note": "obstacle development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle2007-develop-sk-sk-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation sk vs the production obstacle foundation",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.03846980123970083,
+      -0.054609532423787556,
+      -0.023070878060609284
+     ],
+     "top2_bce": [
+      -0.0059545906881493535,
+      -0.008097704636975461,
+      -0.0038079118066660827
+     ],
+     "top3_bce": [
+      -0.006981736937468558,
+      -0.009688090630044992,
+      -0.004314080273816855
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle2007/develop/runs/sk-v1",
+   "approximate": false,
+   "note": "obstacle development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle2007-develop-k-k-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k vs the production obstacle foundation",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.03608311621501869,
+      -0.05171999990987833,
+      -0.02080197651235854
+     ],
+     "top2_bce": [
+      -0.006154239163267687,
+      -0.008252472112663205,
+      -0.004124215024322208
+     ],
+     "top3_bce": [
+      -0.007167462838783332,
+      -0.009815245074911409,
+      -0.004550297283798735
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle2007/develop/runs/k-v1",
+   "approximate": false,
+   "note": "obstacle development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle2007-develop-s-s-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation s vs the production obstacle foundation",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.007930011358254446,
+      -0.014186617937906758,
+      -0.001841781759883192
+     ],
+     "top2_bce": [
+      0.00039714222944751737,
+      -0.0004744412877565064,
+      0.001266360487196269
+     ],
+     "top3_bce": [
+      0.00012608857139834704,
+      -0.00092371217030684,
+      0.001136170537307119
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle2007/develop/runs/s-v1",
+   "approximate": false,
+   "note": "obstacle development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle2007-develop-k_without_ninki-k_without_ninki-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k_without_ninki vs the production obstacle foundation",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.032816220421065745,
+      -0.04799478047874726,
+      -0.017496371674165172
+     ],
+     "top2_bce": [
+      -0.005663262232023874,
+      -0.007704653316529064,
+      -0.0035976641948271882
+     ],
+     "top3_bce": [
+      -0.007037964639956376,
+      -0.009644320008200667,
+      -0.004476435882629205
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle2007/develop/runs/k_without_ninki-v1",
+   "approximate": false,
+   "note": "obstacle development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle2007-develop-sk_without_ninki-sk_without_ninki-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation sk_without_ninki vs the production obstacle foundation",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0349347156070988,
+      -0.050773555946666604,
+      -0.019069434014640015
+     ],
+     "top2_bce": [
+      -0.0051335155775738646,
+      -0.007225246445001437,
+      -0.0029571765394895847
+     ],
+     "top3_bce": [
+      -0.006278731576723561,
+      -0.008923472281147737,
+      -0.0035862415359472276
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle2007/develop/runs/sk_without_ninki-v1",
+   "approximate": false,
+   "note": "obstacle development run (seen period); recorded automatically"
+  },
+  {
+   "id": "confirm-stable-obstacle-2011-2014-k",
+   "recorded": "2026-12-19",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "confirmation",
+   "question": "confirmation: obstacle foundation + k vs the production obstacle foundation on 2011-01-01..2015-01-01 (development 2018-2026 was IMPROVES)",
+   "periods": [
+    {
+     "from": "2011-01-01",
+     "until": "2015-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "05f95add77bff74917fe6c1074df0b74e9b86e0ce4f4fbcfa53d10cd6b460aed",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "CLEAN",
+    "metrics": {
+     "winner_nll": [
+      -0.04774711779755173,
+      -0.0747607864571742,
+      -0.021865280493662237
+     ],
+     "top2_bce": [
+      -0.004712480122157372,
+      -0.007934443916622971,
+      -0.0015758087709567155
+     ],
+     "top3_bce": [
+      -0.007216029545849973,
+      -0.010876947273529412,
+      -0.003583854835565079
+     ]
+    }
+   },
+   "decision": "confirmed",
+   "source": "artifacts/stable-obstacle2007/confirm/k-2011-2014-v1",
+   "approximate": false,
+   "note": "registered by stable_obstacle2007.confirm.run before any score was computed; uses reservations stable-obstacle-2011-2012, stable-obstacle-2013-2014"
+  },
+  {
+   "id": "stage2-obstacle-k-2019-2020",
+   "recorded": "2026-12-19",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "confirmation",
+   "question": "stage 2: obstacle foundation + k through the v2-v7 corrections (displayed level, v7) vs the production foundation through the same corrections, 2019-01-01..2021-01-01",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2021-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "a17af77ec51e471097ae6ee071d563bf6aa1f82dce3d977d54ce69fdefc18431",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "winner_nll": [
+      -0.05651945078113123,
+      -0.09058111055691291,
+      -0.022861708683755224
+     ],
+     "top2_bce": [
+      -0.007008217927811925,
+      -0.011317865269276325,
+      -0.0026817541942625103
+     ],
+     "top3_bce": [
+      -0.006733686133540019,
+      -0.012256644084249969,
+      -0.0011228637794684867
+     ]
+    }
+   },
+   "decision": "stage 2 at the displayed level NO_HARM (no-harm check; seen period, improvement not claimed)",
+   "source": "artifacts/stable-obstacle2007/stage2/k-v1",
+   "approximate": false,
+   "note": "no-harm check on seen halves; registered after the parity gate and before any score was computed"
   }
  ],
  "reservations": [
@@ -5037,7 +5389,19 @@
    "reserved_on": "2026-12-18",
    "max_uses": 1,
    "reason": "Never scored by the stable flat line (ledger status 2026-12-18). Reserved by the user's decision on 2026-12-18 for one confirmation of the recipe candidate stage 1 window B sent to stage 2 (IMPROVES but MARGINAL). Training history is short (from 2008)."
+  },
+  {
+   "id": "stable-obstacle-2011-2012",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "from": "2011-01-01",
+   "until": "2013-01-01",
+   "reserved_on": "2026-12-19",
+   "max_uses": 1,
+   "reason": "Never scored by the stable obstacle line (2007-2014 were fit years only). Reserved 2026-12-19 on the user's approval to join stable-obstacle-2013-2014 into one 2011-2014 window for the K confirmation (247 races alone is underpowered)."
   }
  ],
- "ledger_sha": "418fd3ac7d34665eb67384823aa9eedff31359c7539caa2720de412e67d30e59"
+ "ledger_sha": "4d87d18af160e251e664ddea7ac626fec6395d9f5955a78aacd0d5401a580ee8"
 }

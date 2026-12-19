@@ -1,0 +1,103 @@
+{
+ "schema": "stable-obstacle2007-stage2-protocol-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-19",
+ "role": "confirmation",
+ "stage1": {
+  "ledger_entry": "confirm-stable-obstacle-2011-2014-k",
+  "protocol_sha": "05f95add77bff74917fe6c1074df0b74e9b86e0ce4f4fbcfa53d10cd6b460aed"
+ },
+ "years": [
+  2019,
+  2020
+ ],
+ "period": {
+  "from": "2019-01-01",
+  "until": "2021-01-01"
+ },
+ "candidates": [
+  {
+   "name": "k",
+   "definition": {
+    "groups": [
+     "K"
+    ]
+   }
+  }
+ ],
+ "base": {
+  "name": "control",
+  "definition": {}
+ },
+ "foundations": {
+  "control": {
+   "2019-01-01": {
+    "path": "artifacts/stable-obstacle2007/develop/rows-v1/base/2019-01-01.parquet",
+    "sha256": "6cb030c6114867fbd70468194e3b598cda691426a5eb095034feedbb63f68cb4"
+   },
+   "2019-07-01": {
+    "path": "artifacts/stable-obstacle2007/develop/rows-v1/base/2019-07-01.parquet",
+    "sha256": "299dcbd1a97f2f4b1f5bd6996855a16cd85b288267a4d643957f9d10a2176abb"
+   },
+   "2020-01-01": {
+    "path": "artifacts/stable-obstacle2007/develop/rows-v1/base/2020-01-01.parquet",
+    "sha256": "5c5f369cba10248dd8905db605f14c2aafdb969daa52be0300838a392fa36be2"
+   },
+   "2020-07-01": {
+    "path": "artifacts/stable-obstacle2007/develop/rows-v1/base/2020-07-01.parquet",
+    "sha256": "5e6dae999f5f8e08136e6901337ad3ee5e6a113b0b953ee41aacf0b0e97bf458"
+   }
+  },
+  "k": {
+   "2019-01-01": {
+    "path": "artifacts/stable-obstacle2007/develop/runs/k-v1/predictions/2019-01-01.parquet",
+    "sha256": "a075669d4541e150040b91fe00e35fd863aa9653089c83b63944ebafa1a4ae48"
+   },
+   "2019-07-01": {
+    "path": "artifacts/stable-obstacle2007/develop/runs/k-v1/predictions/2019-07-01.parquet",
+    "sha256": "0dc939a0e13a5e7589bee4e60662c098d0ee4b6e4343d2733805f2dd2223f289"
+   },
+   "2020-01-01": {
+    "path": "artifacts/stable-obstacle2007/develop/runs/k-v1/predictions/2020-01-01.parquet",
+    "sha256": "6465f44de88187d107276e60884da7fe7a7a51e08bce52381010a11cc4b7d6b3"
+   },
+   "2020-07-01": {
+    "path": "artifacts/stable-obstacle2007/develop/runs/k-v1/predictions/2020-07-01.parquet",
+    "sha256": "d98d24f084ac5dec1f165ef52f0ec62acb054b564cfe39c74c301f59714cd6a6"
+   }
+  }
+ },
+ "record": {
+  "predictions_sha": "46790f304547ef572066fedbed42163feb5cea5552e862772c9803eae22aac37",
+  "report_sha": "2a40073452ae904a8d3b43a033ac167d52294b37ea07a2886778b6ead87c4a0b"
+ },
+ "chain": "stable_goal_hurdle_early_archive v2 replay: v2-v7 coefficients refitted on earlier years only, the same coefficients for both foundations; parity with the recorded halfyear_v1..v7 is required",
+ "decision_stage": "v7",
+ "comparisons": 1,
+ "interval": {
+  "method": "paired difference, days resampled with replacement within each half-year",
+  "two_sided_level": 0.95,
+  "draws": 4000,
+  "seed": 20261216
+ },
+ "metrics": [
+  "winner_nll",
+  "top2_bce",
+  "top3_bce"
+ ],
+ "verdict": "NO_HARM if all three lower bounds <= 0 at v7; else HARM. Improvement is recorded but not claimed (2019-2020 is a seen development period)",
+ "code": {
+  "scripts/stable_obstacle2007/stage2.py": "04557c496d29095706a8488864dace331f0ad4ff2d10e01c8cf3e4ef68d8b1ae",
+  "scripts/stable_obstacle2007/confirm.py": "56702b4da22ca58cb20df472526809c8bea422e85182c0f84a8f85983162bb5e",
+  "scripts/stable_obstacle2007/develop.py": "5a181a29373ebda4d677bea90c2173dd6720ad2f58ab83014959b9321efba202",
+  "scripts/stable_obstacle2007/materials.py": "df3b85eb6c7c583bc21ae0aa604be978bc7eac7649f26e2d4fe721a1386d7bf7",
+  "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf",
+  "scripts/jrdb_archive200/stable_production_training.py": "ebecf339fc3a9988dc657b6d8b09c4f74b9b19f9942a48bec2a2993aa81fa746",
+  "scripts/validation_ledger.py": "0125765aa6b474d0b8f5e5f4e68894f2359670fd0512fe7a43e85128cb660302",
+  "scripts/jrdb_archive200/stable_goal_hurdle_early_archive.py": "ff04dda5fb8d43b8d3f0245084f4618674832cd12b24f6fff7558010c1bf8829",
+  "scripts/jrdb_archive200/stable_goal_hurdle_early_archive_inputs.py": "05dc88fd4e2ad3c58064248f70abbdd56a8a2494615b780915ea956e96fbc3be",
+  "scripts/jrdb_archive200/stable_goal_hurdle_early_layers.py": "42c2095628e359f121e0b07e48868e499a8e54db82aa1b0d22f0c91e96fef556",
+  "scripts/jrdb_archive200/stable_goal_hurdle_early_middle.py": "daafd5692222917439d1028e32d0d708566aea3de12d6c0bb3128b7387dc1ed5"
+ },
+ "protocol_sha": "a17af77ec51e471097ae6ee071d563bf6aa1f82dce3d977d54ce69fdefc18431"
+}

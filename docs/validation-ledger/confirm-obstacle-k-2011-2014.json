@@ -1,0 +1,69 @@
+{
+ "schema": "stable-obstacle2007-confirmation-protocol-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-19",
+ "role": "confirmation",
+ "window": {
+  "reservations": [
+   "stable-obstacle-2011-2012",
+   "stable-obstacle-2013-2014"
+  ],
+  "from": "2011-01-01",
+  "until": "2015-01-01"
+ },
+ "anchors": [
+  "2011-01-01",
+  "2011-07-01",
+  "2012-01-01",
+  "2012-07-01",
+  "2013-01-01",
+  "2013-07-01",
+  "2014-01-01",
+  "2014-07-01"
+ ],
+ "base": {
+  "name": "control",
+  "definition": {}
+ },
+ "candidates": [
+  {
+   "name": "k",
+   "definition": {
+    "groups": [
+     "K"
+    ]
+   }
+  }
+ ],
+ "rows": {
+  "path": "artifacts/stable-obstacle2007/develop/rows-v1",
+  "receipt_sha": "98d68c1ba853bfa2ef34c868c054f208191f6dc659b318e028b52e2d8a9afd0b"
+ },
+ "materials": {
+  "K": "06da126f47f9534205805c1ff1e417a66584c086240708cc99480675356ecc3c"
+ },
+ "comparisons": 1,
+ "interval": {
+  "method": "paired difference, days resampled with replacement within each half-year",
+  "two_sided_level": 0.95,
+  "draws": 4000,
+  "seed": 20261216
+ },
+ "metrics": [
+  "winner_nll",
+  "top2_bce",
+  "top3_bce"
+ ],
+ "verdict": "IMPROVES if all three upper bounds < 0; HARM if any lower bound > 0; otherwise INCONCLUSIVE",
+ "selected_from": "development 2018-2026 (develop.py; 6 column candidates, recorded as selection entries)",
+ "note": "history from 2007 as in production: the first anchors train on few years (2011-01: results 2007-2009, calibration 2010)",
+ "code": {
+  "scripts/stable_obstacle2007/confirm.py": "56702b4da22ca58cb20df472526809c8bea422e85182c0f84a8f85983162bb5e",
+  "scripts/stable_obstacle2007/develop.py": "5a181a29373ebda4d677bea90c2173dd6720ad2f58ab83014959b9321efba202",
+  "scripts/stable_obstacle2007/materials.py": "df3b85eb6c7c583bc21ae0aa604be978bc7eac7649f26e2d4fe721a1386d7bf7",
+  "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf",
+  "scripts/jrdb_archive200/stable_production_training.py": "ebecf339fc3a9988dc657b6d8b09c4f74b9b19f9942a48bec2a2993aa81fa746",
+  "scripts/validation_ledger.py": "0125765aa6b474d0b8f5e5f4e68894f2359670fd0512fe7a43e85128cb660302"
+ },
+ "protocol_sha": "05f95add77bff74917fe6c1074df0b74e9b86e0ce4f4fbcfa53d10cd6b460aed"
+}
