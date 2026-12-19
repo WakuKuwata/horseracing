@@ -3499,6 +3499,1491 @@
    "source": "artifacts/stable-base2007/stage2/chain-diagnostic-v1",
    "approximate": false,
    "note": "diagnostic on the stage 2 tapes (seen period); metrics are chain_on_sk pooled"
+  },
+  {
+   "id": "base2007-develop-recipe-control-control-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant control vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top3_bce": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/control-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-trees164_lr03-trees164_lr03-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant trees164_lr03 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -8.410108153290144e-06,
+      -0.0004964515571245743,
+      0.00048412182480516173
+     ],
+     "top2_bce": [
+      -3.981392418066057e-05,
+      -9.451154786927062e-05,
+      1.5222078742150786e-05
+     ],
+     "top3_bce": [
+      -6.470578075221529e-05,
+      -0.000124095343137185,
+      -6.073208210509855e-06
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/trees164_lr03-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-trees160-trees160-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant trees160 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0016990020603562285,
+      -0.0025741522335930474,
+      -0.0007894464262180555
+     ],
+     "top2_bce": [
+      -0.0002532514879923267,
+      -0.0003538942436257714,
+      -0.00015194560095333265
+     ],
+     "top3_bce": [
+      -0.00043547345542365264,
+      -0.0005468573458068336,
+      -0.00032391940315806996
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/trees160-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-leaves31-leaves31-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant leaves31 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.001691771409151557,
+      0.0007404716057715143,
+      0.0026677300944126852
+     ],
+     "top2_bce": [
+      0.00020758093338931372,
+      0.00010373756763725861,
+      0.00031193014958138035
+     ],
+     "top3_bce": [
+      0.00021013361666189517,
+      9.687654574252178e-05,
+      0.00032357873382257224
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/leaves31-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-history2016-history2016-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant history2016 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.006484532182311104,
+      0.004775703280263848,
+      0.008164748648165684
+     ],
+     "top2_bce": [
+      0.0009730114795944223,
+      0.0007947910295659326,
+      0.0011574381748375969
+     ],
+     "top3_bce": [
+      0.0012433139540081956,
+      0.0010567013635732379,
+      0.0014369689784386075
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/history2016-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-history2011-history2011-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant history2011 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0012543413708478288,
+      0.00039916085590997584,
+      0.002143063721496563
+     ],
+     "top2_bce": [
+      0.00021292486012653515,
+      0.0001232272594051858,
+      0.00030775461657389
+     ],
+     "top3_bce": [
+      0.00021893232116558813,
+      0.00012081962065003299,
+      0.0003205887104538196
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/history2011-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-winner_first-winner_first-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant winner_first vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0031068550732284744,
+      -0.004235729644800791,
+      -0.0019997162951873025
+     ],
+     "top2_bce": [
+      1.2967612606242636e-05,
+      -0.00011045090549129196,
+      0.00013284813817056074
+     ],
+     "top3_bce": [
+      0.000470503170196928,
+      0.0003401001363129411,
+      0.0005999446924483225
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/winner_first-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-halflife6-halflife6-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant halflife6 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -4.792769552692456e-05,
+      -0.0008912180102657574,
+      0.000828279966104185
+     ],
+     "top2_bce": [
+      6.610783151975391e-05,
+      -2.4777001628782795e-05,
+      0.00015824738535028435
+     ],
+     "top3_bce": [
+      0.00010874255113109349,
+      1.0251461825387573e-05,
+      0.00021044363732711555
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/halflife6-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-leaf100-leaf100-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant leaf100 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.00013351967102021896,
+      -0.0001782457607177484,
+      0.00045217565949267615
+     ],
+     "top2_bce": [
+      2.7218343166273554e-05,
+      -8.756321804206057e-06,
+      6.168876095562459e-05
+     ],
+     "top3_bce": [
+      6.357801182876221e-06,
+      -3.0315578436086085e-05,
+      4.2568758876512855e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/leaf100-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-trees240-trees240-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant trees240 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.002128231086996051,
+      -0.0034964584166990035,
+      -0.0007095804292833967
+     ],
+     "top2_bce": [
+      -0.00031025464789512783,
+      -0.0004639459491168207,
+      -0.00015366206456286807
+     ],
+     "top3_bce": [
+      -0.000556568397218058,
+      -0.000727851293388825,
+      -0.0003804747318863579
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/trees240-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-trees320-trees320-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant trees320 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0017786677484288092,
+      -0.003520124198645032,
+      -4.845129800481835e-05
+     ],
+     "top2_bce": [
+      -0.0002614038221761043,
+      -0.00045354920913766555,
+      -6.488086050176534e-05
+     ],
+     "top3_bce": [
+      -0.00048558511655871545,
+      -0.00069965651102362,
+      -0.00026634554472522307
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/trees320-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-history2007-history2007-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant history2007 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -6.416743159066598e-05,
+      -0.0007499021109493064,
+      0.0006263568031000564
+     ],
+     "top2_bce": [
+      -1.2639259825270547e-05,
+      -8.638700714899305e-05,
+      6.0203424375220857e-05
+     ],
+     "top3_bce": [
+      -5.428066553075926e-05,
+      -0.000135954064131807,
+      2.3342011317919158e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/history2007-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-split-winner_first-trees240-split-winner_first-trees240-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: split:winner_first+trees240 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0031068550732284744,
+      -0.004235729644800791,
+      -0.0019997162951873025
+     ],
+     "top2_bce": [
+      -0.00031025464789512783,
+      -0.0004639459491168207,
+      -0.00015366206456286807
+     ],
+     "top3_bce": [
+      -0.000556568397218058,
+      -0.000727851293388825,
+      -0.0003804747318863579
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/split-winner_first-trees240-v1",
+   "approximate": false,
+   "note": "win head from one recipe, place heads from another (seen period)"
+  },
+  {
+   "id": "base2007-develop-recipe-bag5-bag5-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant bag5 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0009006298236701948,
+      -0.0014820488694605458,
+      -0.00027610965787323014
+     ],
+     "top2_bce": [
+      -0.00014409763785243465,
+      -0.00020887283879260195,
+      -7.589686170295677e-05
+     ],
+     "top3_bce": [
+      -0.0002349294126912939,
+      -0.00030925184829236845,
+      -0.0001572886989422763
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/bag5-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-winner_only-winner_only-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant winner_only vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0004730133054062188,
+      -0.0024526029277204893,
+      0.0014537458119791178
+     ],
+     "top2_bce": [
+      0.0008271612795773221,
+      0.0006057551284872391,
+      0.0010427529888860463
+     ],
+     "top3_bce": [
+      0.0019029566620793318,
+      0.001665928378188575,
+      0.0021341444066067497
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/winner_only-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-winner_6-winner_6-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant winner_6 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0034955082011218015,
+      -0.004976125489607205,
+      -0.002004604405080395
+     ],
+     "top2_bce": [
+      0.00023438060301015794,
+      6.848153549770604e-05,
+      0.0003950664771347855
+     ],
+     "top3_bce": [
+      0.0008880656794948231,
+      0.0007098411154578296,
+      0.0010631444765665397
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/winner_6-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-place_first-place_first-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant place_first vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.007262940890979731,
+      0.0061814536332648355,
+      0.008369340560931181
+     ],
+     "top2_bce": [
+      0.000563284226913995,
+      0.0004395488486152371,
+      0.0006837185961022288
+     ],
+     "top3_bce": [
+      0.00022443618277757097,
+      9.891843730883803e-05,
+      0.0003542715119270349
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/place_first-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-place_only-place_only-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant place_only vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.017384592956437475,
+      0.015680352313554562,
+      0.019072732787747123
+     ],
+     "top2_bce": [
+      0.001413856856801566,
+      0.0012446747213299778,
+      0.001588927857745355
+     ],
+     "top3_bce": [
+      0.0007451831938451122,
+      0.00055710015636156,
+      0.0009256306103660478
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/place_only-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-winner_first_trees240-winner_first_trees240-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant winner_first_trees240 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.004753467015426907,
+      -0.0065104026341665094,
+      -0.00286838608752356
+     ],
+     "top2_bce": [
+      -0.0001523955256097206,
+      -0.00034412711962206893,
+      4.478957693094833e-05
+     ],
+     "top3_bce": [
+      0.00019588186466586803,
+      -1.6712923907974257e-05,
+      0.0004212259286383635
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/winner_first_trees240-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-split-winner_first_trees240-trees240-split-winner_first_trees240-trees240-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: split:winner_first_trees240+trees240 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.004753467015426907,
+      -0.0065104026341665094,
+      -0.00286838608752356
+     ],
+     "top2_bce": [
+      -0.00031025464789512783,
+      -0.0004639459491168207,
+      -0.00015366206456286807
+     ],
+     "top3_bce": [
+      -0.000556568397218058,
+      -0.000727851293388825,
+      -0.0003804747318863579
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/split-winner_first_trees240-trees240-v1",
+   "approximate": false,
+   "note": "win head from one recipe, place heads from another (seen period)"
+  },
+  {
+   "id": "base2007-develop-recipe-winner_first_trees160-winner_first_trees160-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant winner_first_trees160 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.004675529458676073,
+      -0.006132932944713351,
+      -0.0032548036012140648
+     ],
+     "top2_bce": [
+      -0.00016944350872305196,
+      -0.000330364812771542,
+      -1.2556533923566685e-05
+     ],
+     "top3_bce": [
+      0.00019067194009296214,
+      1.639593251732924e-05,
+      0.00036419529833379825
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/winner_first_trees160-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-split-winner_first_trees160-trees240-split-winner_first_trees160-trees240-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: split:winner_first_trees160+trees240 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.004675529458676073,
+      -0.006132932944713351,
+      -0.0032548036012140648
+     ],
+     "top2_bce": [
+      -0.00031025464789512783,
+      -0.0004639459491168207,
+      -0.00015366206456286807
+     ],
+     "top3_bce": [
+      -0.000556568397218058,
+      -0.000727851293388825,
+      -0.0003804747318863579
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/split-winner_first_trees160-trees240-v1",
+   "approximate": false,
+   "note": "win head from one recipe, place heads from another (seen period)"
+  },
+  {
+   "id": "base2007-develop-recipe-bag5_trees240-bag5_trees240-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant bag5_trees240 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.005008282764145116,
+      -0.006414968338142088,
+      -0.003586154380747064
+     ],
+     "top2_bce": [
+      -0.0007588802836550234,
+      -0.0009049029663096416,
+      -0.000614073895216702
+     ],
+     "top3_bce": [
+      -0.0011594651361960856,
+      -0.001324133295858521,
+      -0.0009885541112622765
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/bag5_trees240-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-winner_first_trees240_bag5-winner_first_trees240_bag5-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant winner_first_trees240_bag5 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.009050268042647185,
+      -0.010737641370227988,
+      -0.007278079354201967
+     ],
+     "top2_bce": [
+      -0.0007373754062943003,
+      -0.000915171032648357,
+      -0.0005529400378001327
+     ],
+     "top3_bce": [
+      -0.0005890229066240993,
+      -0.0007921757650164102,
+      -0.0003833699888855864
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/winner_first_trees240_bag5-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-split-winner_first_trees240_bag5-bag5_trees240-split-winner_first_trees240_bag5-bag5_trees240-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: split:winner_first_trees240_bag5+bag5_trees240 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.009050268042647185,
+      -0.010737641370227988,
+      -0.007278079354201967
+     ],
+     "top2_bce": [
+      -0.0007588802836550234,
+      -0.0009049029663096416,
+      -0.000614073895216702
+     ],
+     "top3_bce": [
+      -0.0011594651361960856,
+      -0.001324133295858521,
+      -0.0009885541112622765
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/split-winner_first_trees240_bag5-bag5_trees240-v1",
+   "approximate": false,
+   "note": "win head from one recipe, place heads from another (seen period)"
+  },
+  {
+   "id": "base2007-develop-recipe-sub_trees240-sub_trees240-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant sub_trees240 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0036814528416044684,
+      -0.005264004728531843,
+      -0.0021128180715583914
+     ],
+     "top2_bce": [
+      -0.0005407743873170974,
+      -0.0007052802401549638,
+      -0.0003762665234314363
+     ],
+     "top3_bce": [
+      -0.0009024259682936273,
+      -0.0010881348998406743,
+      -0.000713775497493183
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/sub_trees240-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-bag5_trees400-bag5_trees400-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant bag5_trees400 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.006204776307011458,
+      -0.008101819941004377,
+      -0.004247652282683487
+     ],
+     "top2_bce": [
+      -0.0008934045939811133,
+      -0.001096933833230876,
+      -0.0006927333693954124
+     ],
+     "top3_bce": [
+      -0.0013628450867069666,
+      -0.001591392892523134,
+      -0.0011266985750720035
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/bag5_trees400-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-winner_first_trees400_bag5-winner_first_trees400_bag5-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant winner_first_trees400_bag5 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.009676548048900347,
+      -0.01187573371539248,
+      -0.007422629821565327
+     ],
+     "top2_bce": [
+      -0.0008071527818588635,
+      -0.0010327149747905863,
+      -0.0005718280394503172
+     ],
+     "top3_bce": [
+      -0.0006896437284472081,
+      -0.0009387802773404439,
+      -0.00042633856589669713
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/winner_first_trees400_bag5-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-recipe-split-winner_first_trees400_bag5-bag5_trees400-split-winner_first_trees400_bag5-bag5_trees400-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: split:winner_first_trees400_bag5+bag5_trees400 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.009676548048900347,
+      -0.01187573371539248,
+      -0.007422629821565327
+     ],
+     "top2_bce": [
+      -0.0008934045939811133,
+      -0.001096933833230876,
+      -0.0006927333693954124
+     ],
+     "top3_bce": [
+      -0.0013628450867069666,
+      -0.001591392892523134,
+      -0.0011266985750720035
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/split-winner_first_trees400_bag5-bag5_trees400-v1",
+   "approximate": false,
+   "note": "win head from one recipe, place heads from another (seen period)"
+  },
+  {
+   "id": "base2007-develop-recipe-bag5_trees600-bag5_trees600-v1",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk with recipe variant bag5_trees600 vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.004965367050350845,
+      -0.0072974361878438,
+      -0.0025916881400916895
+     ],
+     "top2_bce": [
+      -0.0007290905396915731,
+      -0.0009814143124374705,
+      -0.00048067847900620147
+     ],
+     "top3_bce": [
+      -0.0011446201013507872,
+      -0.0014300918904015328,
+      -0.0008616132617061587
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/recipe/bag5_trees600-v1",
+   "approximate": false,
+   "note": "development run of a recipe variant (seen period); recorded automatically"
+  },
+  {
+   "id": "stage1-stable-flat-2016-2018-recipe-split-winner_first_trees400_bag5-bag5_trees400",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "stage 1: base + jrdb_sk built as split-winner_first_trees400_bag5-bag5_trees400 vs the current recipe on 2016-01-01..2019-01-01 (bundle of 2)",
+   "periods": [
+    {
+     "from": "2016-01-01",
+     "until": "2019-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "7a971ca8c771b13f3f2acd5de9b43c30aad1b982c8564885c12826b784cc47e1",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "MARGINAL",
+    "metrics": {
+     "winner_nll": [
+      -0.005013519309269436,
+      -0.009402486843593714,
+      -0.0008290538464080213
+     ],
+     "top2_bce": [
+      -0.0005622977463336619,
+      -0.0009592068735561563,
+      -0.00017066961388899124
+     ],
+     "top3_bce": [
+      -0.0008709633244010523,
+      -0.001311827592697084,
+      -0.00043382326011906107
+     ]
+    }
+   },
+   "decision": "stage 2 candidate: split-winner_first_trees400_bag5-bag5_trees400",
+   "source": "artifacts/stable-base2007/stage1/window-b-recipe-v1",
+   "approximate": false,
+   "note": "registered by stage1_recipe.run before any score was computed"
+  },
+  {
+   "id": "stage1-stable-flat-2016-2018-recipe-bag5_trees400",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "stage 1: base + jrdb_sk built as bag5_trees400 vs the current recipe on 2016-01-01..2019-01-01 (bundle of 2)",
+   "periods": [
+    {
+     "from": "2016-01-01",
+     "until": "2019-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "7a971ca8c771b13f3f2acd5de9b43c30aad1b982c8564885c12826b784cc47e1",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "MARGINAL",
+    "metrics": {
+     "winner_nll": [
+      -0.004724317919878635,
+      -0.008376388877716823,
+      -0.0010526681293721665
+     ],
+     "top2_bce": [
+      -0.0005622977463336619,
+      -0.0009592068735561563,
+      -0.00017066961388899124
+     ],
+     "top3_bce": [
+      -0.0008709633244010523,
+      -0.001311827592697084,
+      -0.00043382326011906107
+     ]
+    }
+   },
+   "decision": "not taken to stage 2",
+   "source": "artifacts/stable-base2007/stage1/window-b-recipe-v1",
+   "approximate": false,
+   "note": "registered by stage1_recipe.run before any score was computed"
+  },
+  {
+   "id": "confirm-stable-flat-2011-2012-recipe-split-winner_first_trees400_bag5-bag5_trees400",
+   "recorded": "2026-12-18",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "confirmation: base + jrdb_sk built as split-winner_first_trees400_bag5-bag5_trees400 vs the current recipe on 2011-01-01..2013-01-01 (stage 1 window B was IMPROVES but MARGINAL)",
+   "periods": [
+    {
+     "from": "2011-01-01",
+     "until": "2013-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "19b8bd4d151ba37e713cde3e78ec002b754cc55c8d9022577c257f2d162441f4",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0033008767047893626,
+      -0.003010003706214841,
+      0.00954411593776347
+     ],
+     "top2_bce": [
+      0.0008076201015727865,
+      0.0002784792035105596,
+      0.0013317020667576284
+     ],
+     "top3_bce": [
+      0.000831246910953156,
+      0.00020396025877790442,
+      0.001440640125506263
+     ]
+    }
+   },
+   "decision": "not confirmed",
+   "source": "artifacts/stable-base2007/stage1/confirm-recipe-2011-2012-v1",
+   "approximate": false,
+   "note": "registered by stage1_recipe_confirm.run before any score was computed"
   }
  ],
  "reservations": [
@@ -3539,7 +5024,20 @@
    "reserved_on": "2026-12-17",
    "max_uses": 1,
    "reason": "Never scored by the stable obstacle line (inventory 2026-12-17; 2007-2014 were fit years only). For a fixed candidate's confirmation only; the analogue must keep as many years of history as production."
+  },
+  {
+   "id": "stable-flat-2011-2012",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "from": "2011-01-01",
+   "until": "2013-01-01",
+   "reserved_on": "2026-12-18",
+   "max_uses": 1,
+   "reason": "Never scored by the stable flat line (ledger status 2026-12-18). Reserved by the user's decision on 2026-12-18 for one confirmation of the recipe candidate stage 1 window B sent to stage 2 (IMPROVES but MARGINAL). Training history is short (from 2008)."
   }
  ],
- "ledger_sha": "171eef679aab5ab57883eae69cbcaa2d68e169b2ba30702cfce8eba2d3d17c89"
+ "ledger_sha": "418fd3ac7d34665eb67384823aa9eedff31359c7539caa2720de412e67d30e59"
 }
