@@ -56,3 +56,4 @@
 {"at": "2026-12-19T21:00:34+09:00", "date": "2026-12-19", "kind": "settle", "settle_sha256": "7974d90d5583b252d21bb3be73cb2ae53206472e4a0d82deb68f21496552d016", "settled_new": 36, "unsettled": 0, "version": "forward-v1"}
 {"alpha": "0.05/132", "date": "2026-12-20", "kind": "r11_prereg", "prereg_sha256": "72b39539dc58374ca611c89d4b63158f15e8307dc5fad06aabc5c7e132d9331e"}
 {"date": "2026-12-20", "go": ["prev", "tyb"], "kind": "r11_dev", "result_sha256": "6b11f3f47895dd75533719d749d14ad2023fa445bafe4eb31d6024933c05f782"}
+{"at": "2026-12-20T21:00:28+09:00", "date": "2026-12-20", "kind": "settle", "settle_sha256": "a5b58c9727fb2522d7b4f5e5755de3cc96017459fde03f2a0bc08bc08172dd9f", "settled_new": 36, "unsettled": 0, "version": "forward-v1"}
