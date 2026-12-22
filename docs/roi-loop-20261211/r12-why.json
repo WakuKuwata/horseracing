@@ -1,0 +1,145 @@
+{
+ "races": 20287,
+ "now": {
+  "bets": 21078,
+  "roi": 1.132,
+  "lower95": 1.0697,
+  "expected": 1.101,
+  "wins": 1818,
+  "odds_final_over_decision_all": 1.1074,
+  "odds_median": 15.1
+ },
+ "new": {
+  "bets": 29427,
+  "roi": 1.0753,
+  "lower95": 1.0255,
+  "expected": 1.12,
+  "wins": 2826,
+  "odds_final_over_decision_all": 0.992,
+  "odds_median": 14.9
+ },
+ "both": {
+  "bets": 15452,
+  "roi": 1.1866,
+  "lower95": 1.1138,
+  "expected": 1.165,
+  "wins": 1423,
+  "odds_final_over_decision_all": 1.0524,
+  "odds_median": 15.3
+ },
+ "added": {
+  "bets": 13975,
+  "roi": 0.9522,
+  "lower95": 0.8875,
+  "expected": 1.07,
+  "wins": 1403,
+  "odds_final_over_decision_all": 0.9292,
+  "odds_median": 14.4
+ },
+ "dropped": {
+  "bets": 5626,
+  "roi": 0.982,
+  "lower95": 0.8607,
+  "expected": 1.056,
+  "wins": 395,
+  "odds_final_over_decision_all": 1.2739,
+  "odds_median": 14.7
+ },
+ "same_count_top_ev_new": {
+  "bets": 21078,
+  "roi": 1.122,
+  "lower95": 1.0589,
+  "expected": 1.159,
+  "wins": 1968,
+  "odds_final_over_decision_all": 0.9895,
+  "odds_median": 15.5
+ },
+ "if_decided_at_final_odds": {
+  "now": {
+   "bets": 20143,
+   "roi": 1.1323,
+   "lower95": 1.0683,
+   "expected": 1.104,
+   "wins": 1683,
+   "odds_final_over_decision_all": 1.124,
+   "odds_median": 15.4
+  },
+  "new": {
+   "bets": 30592,
+   "roi": 1.0608,
+   "lower95": 1.008,
+   "expected": 1.093,
+   "wins": 2210,
+   "odds_final_over_decision_all": 1.1642,
+   "odds_median": 18.3
+  }
+ },
+ "agreement_vs_same_count": {
+  "top_ev_now": {
+   "bets": 15452,
+   "roi": 1.1663,
+   "lower95": 1.0919,
+   "expected": 1.132,
+   "wins": 1297,
+   "odds_final_over_decision_all": 1.1128,
+   "odds_median": 15.649999999999999
+  },
+  "both_by_year": {
+   "2012": 1.251,
+   "2013": 1.211,
+   "2014": 1.245,
+   "2015": 1.221,
+   "2016": 1.082,
+   "2017": 1.019,
+   "2018": 1.292
+  },
+  "top_by_year": {
+   "2012": 1.306,
+   "2013": 1.234,
+   "2014": 1.261,
+   "2015": 1.159,
+   "2016": 1.027,
+   "2017": 1.034,
+   "2018": 1.193
+  },
+  "now_by_year": {
+   "2012": 1.229,
+   "2013": 1.15,
+   "2014": 1.232,
+   "2015": 1.166,
+   "2016": 1.025,
+   "2017": 0.998,
+   "2018": 1.158
+  },
+  "both_minus_top_ci95": [
+   -0.0291,
+   0.0706
+  ],
+  "both_minus_now_ci95": [
+   0.008,
+   0.0993
+  ]
+ },
+ "by_gap_quintile(安定予測 − 判断時の市場)": {
+  "0": {
+   "odds_final_over_decision": 1.78,
+   "roi": 0.4962
+  },
+  "1": {
+   "odds_final_over_decision": 1.368,
+   "roi": 0.6945
+  },
+  "2": {
+   "odds_final_over_decision": 1.1694,
+   "roi": 0.764
+  },
+  "3": {
+   "odds_final_over_decision": 1.0567,
+   "roi": 0.7875
+  },
+  "4": {
+   "odds_final_over_decision": 0.9632,
+   "roi": 0.9147
+  }
+ }
+}
