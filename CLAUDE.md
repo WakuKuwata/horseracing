@@ -1,6 +1,9 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
-shell commands, and other important information, read the current plan:
+shell commands, and other important information, read the current plan
+at specs/179-jrdb-feature-cycle/plan.md
+
+[直前 feature]
 `specs/178-jrdb-primary-source/plan.md` (**MVP+US2+US3+US3.5+US4+Polish 実装済み(Phase 1〜10・2026-11-09・**main マージ済み f1eebe8a・push 済み**(ブランチ `178-jrdb-primary-source`=5e541e9a)・**R2 (1)〜(5) 実施済み 2026-11-09 10:12 JST**(複製でリハーサル→停止[別セッションの孤児 ops-api/worker も停止]→バックアップ `artifacts/db_backups/horseracing-pre0025-final-20261109-101030.dump`→本番 0025→再起動・health は head 一致・記録 `result-review.md`)・R2(6)=11/15 の通常運用確認・**認証情報は `config/.env.jrdb`・HEAD 到達確認済み(前日 15:40 JST 公開)**・次は R0a(利用者の規約確認)→R0(11/15・16 の診断)→R1(年度パック 1 年)・policy は全フラグ既定(jrdb_enabled false / netkeiba_enabled true)なので挙動不変・⏸ も worktree 内では実装済み(main 反映は R2)・US3=3a 列別修復 `jrdb/repair.py`(allowlist 10 列・parity 報告で実行時ゲート・別定義 5 列は拒否)+3b 別 DB 再構築 `jrdb/rebuild.py`(同 alembic head・URL 同一拒否・JRDB<現行の年は exit 1)+`availability.py`(来歴 job→summary.files の利用可能時刻)+T058 波及スクリプト(未実行=R6)・US3.5=`live/source_trial.py`(複製 DB 当日消去+継承状態凍結・JRDB 到着再生は本番 writer 経由・08:00 に未着なら緊急モード・BAC の期待集合・JSONL append)+T064a `near_post_source` policy 切替(`official_quote.py` 共有・fetcher_mismatch・fallback なし)+CLI `source-trial`(⏸ も worktree 内で実装)・US4=`scrape/netkeiba_policy.py`(`netkeiba_enabled` 既定 true・fetcher 構築前+要求ごとに再読・src の HttpFetcher 構築点 3 箇所を静的テストで固定・ops job は skipped+policy fingerprint・171 robots スクリプトも)+policy 6 キー(172 wrapper 許可リスト+型検査)+`jrdb-audit` の `stage`(段の状態・undetermined)+runbook `manual.md`・Polish 済(D26: held 承認 `jrdb-fetch --show-held`/`jrdb-apply-held FILE_ID --profile P --yes --replaces <current|none>`[承認待ち版・INV-F1 違反・差分不完全は拒否・writer 失敗時は承認をやり直さず同日 writer 再実行]・`_day_files` が別版名 `.<sha12>.txt` を読めなかった欠陥を修正・jrdb/README.md・D17 性能見積り=decode 1 日 30 ms・parity 1 年 ≈1 分・**再構築全期間 ≈2.6 時間で目標 2 時間超の見込み(年並列が候補)**・live/ の format だけの差分 28 ファイルは HEAD に戻した・codex 10 件中 5+一部 3 採用)・Rollout R0a〜R9 未着手・テスト: scrape unit 653+jrdb 統合 40+176 回帰 167/ops unit 57+統合 237/live unit 108+統合 110/scripts 113/db 0025 統合 7/features pin 32・codex D20 12 件・US3 16 件中 10・US3.5 12 件中 9・US4 10 件中 6+一部 2 採用(D23/D24/D25・Notion plugin を `-c` で外すと起動できる)・公開サンプル 2008-09-13 で `jrdb-parity` が着順/確定オッズ 100%・前 3F は 1200m のみ 100%)**(以下は tasks 時点↓ **tasks 済・2026-11-08・main 上に spec/plan/tasks のみ(ブランチ未作成・実装は別 worktree 推奨)・tasks.md=79 タスク+rollout 11 段(R0a〜R9)・codex レビューは spec 6 件+plan 6 件+tasks 11 件を全採用(research D15/D18)・analyze 済=HIGH 4 を反映(D19・US0 鮮度条件は 174 の捕捉窓そのもの・T050a 緊急モード結線 ⏸・T069 に `near_post_source`)・MEDIUM 7 も反映(A1/A2 受容・SC-005 から first_3f 外す・段 0 probe は DB に書かない・利用可能時刻は job summary 経由)・LOW 7 未修正・会員ページは利用者の Chrome で確認済み(research D16: 置き場 3 種・年度パック 1999〜2025・TYB 随時更新は T−14 分)・未確認は旧年 zip が最新形式か(R1 で 1 年分)・実装未着手**: JRDB(有料・Shift_JIS 固定長・LZH)を第 3 の writer として `scrape/jrdb/` に追加し、176 の `precedence.py`・来歴 2 表を共用。段 0 診断(公式 T−3 取得率・netkeiba 依存の棚卸し・各版の実到着時刻。合否に使わない)→ 1 読取専用 parity(列ごとに意味の一致/区分別の数値一致・`uncovered_reference_cells`)→ 2 writer(出走行とマスタ行の生成責任を KYI/UKC へ・FR-011a 別名規則を共用・緊急モード=公式出馬表から行生成)→ 3a 現行 DB の修復(基準合格列のみ)/ 3b **JRDB 正本の別 DB を 1999〜現在で再構築**(利用者方針: JRA-VAN でなく JRDB で取れたデータでモデルを作る。学習窓 2007〜・再学習と切替は別 spec)→ 3.5 netkeiba 非供給の隔離環境で 2 開催日の運用成立試験(全件)→ 4 policy で netkeiba 停止。**公開仕様書とサンプルの実測**: 馬 ID は 8→10 桁で 822 行 100% 結合、**騎手/調教師コードは JRDB 独自**(JRA 公式の人物ページ=URL が正規 ID の生年月日で id_mappings を作る)、**前 3F は 1200m 以外で別定義**・通過順(4 枠詰め)・脚質(語彙)・系統(体系)も別定義 → 現行 DB にはどの経路でも書かない(書込み先プロファイル `current|jrdb_canonical` 必須)。TYB は発走 15 分前(実測 T−14)なので T−3 は JRA 公式のまま(本番 near_post の取得元は policy `near_post_source` で切替・fallback 禁止=tasks T064a)。tasks の芯: ⏸ は import 経路で判定・R2 は投入停止→ジョブ終了確認→0025→コード切替(全フラグ既定 off)→起動・隔離試験は当日 00:00 時点の複製+締切時点採点+プロセス全体の netkeiba ブロック・replay は履歴依存項目を各投入直後に採点・製品値は PK 付き列値比較(xmin は不要書込みだけ)・人物写像の分母は対象データの一意コード。SED 速報版は入力にせず正式版(木)のみ。異内容ファイルの新旧は 速報→正式・日次→バックナンバー だけ自動、他は `held`。部分成功はレース単位(`jrdb_files.race_status`)。会員規約=個人利用・複製公表禁止 → 配信ファイルは repo/fixture に置かない・開催日 08:00〜19:00 は過去データ DL 禁止。スキーマは migration 0025(`Source.JRDB` CHECK 置換+`jrdb_files`)のみ。API/front 不変・利益は約束しない。)
 
 [直前 feature]
@@ -237,99 +240,8 @@ Scrape: polite netkeiba fetch (robots/rate-limit/cache/UA/backoff) of entries+od
 
 ## Codex agent の使用方針
 
-**Proactively use codex** — 以下のトリガーに該当したら、ユーザーが明示的に頼まなくても
-default で codex 系を起動する。「念のため」ではなく該当時は並走が既定動作。
+Codex(`codex:codex-rescue` agent・`/codex:rescue` など)は **利用者が明示的に頼んだときだけ** 使う。
+Claude から自発的に起動・提案しない(2026-12-17 利用者決定)。見送った理由の宣言も不要。
 
-### 目的
-
-Codex は作業量削減ではなく、**判断の校正**のために使う。このリポジトリは
-ML / features / training / serving / betting / ops / API が強く結合しており、
-小さな変更でもリーク、校正悪化、prediction parity 破壊、DB/API 契約破壊、
-backfill / ops job の冪等性破壊につながる。
-
-高リスク変更では、実装後ではなく作業開始直後・方針確定前に Codex を
-second opinion として呼び、Claude の暫定方針に穴がないか確認する。
-Codex は意思決定者ではない。最終判断は Claude が行い、既存 spec、
-constitution、テスト、実 DB E2E の制約と照合して採否を決める。
-
-### 起動トリガー（1 つでも該当したら使う）
-
-**ユーザー発話キーワード**（second opinion 系）:
-「設計どう思う」「2 案出して」「これで合ってる？」「比較して」「レビューして」
-「アーキ」「方針」「相談」「迷ってる」「どっち」「妥当？」
-→ `codex:codex-rescue` agent を Agent tool で並走させ意見を取る
-
-**作業内容（MUST）**:
-- 新規 spec / plan / 設計ドキュメントを書く / 更新する
-- 新規 API / service / module / CLI entrypoint / ops job を設計する
-- DB migration / schema / OpenAPI / 永続化形式 / artifact manifest を変更する
-- 複数パッケージ横断の refactor / migration / schema 変更を行う
-- features / training / eval / calibration / serving / betting のロジックを変更する
-- materialized features / fingerprint / parity / fail-closed / backfill / idempotency に触る
-- 同一バグで 1 回直して再発、または root cause が読めない
-
-**このリポジトリ固有の MUST 条件**:
-- as-of / strictly-before / same-day exclusion / 自馬除外 / market odds 非特徴化に触る
-- OOS 評価、fold、採用ゲート、ECE、calibration、feature ablation に触る
-- training / serving / eval の特徴量経路一致に触る
-- `FEATURE_VERSION`、model artifact、feature hash、manifest、parquet materialization に触る
-- prediction parity / bit parity / dtype drift / fail-closed に触る
-- recommendation / Kelly / ROI / pseudo odds / real odds / backtest 表示に触る
-- admin / ops から書き込みアクションを増やす
-
-**スタック時の追加ルール**:
-「もう一回試す」前に必ず codex を呼ぶ。再試行 2 回目は禁止。
-
-### Codex に確認させること
-
-Codex には原則として実装を依頼しない。まず以下を確認させる。
-
-- 設計の穴
-- 代替案
-- 主要リスク
-- 必要なテスト
-- 見落としそうな既存制約
-- このリポジトリ固有のリーク・パリティ・契約・冪等性リスク
-
-### 依頼テンプレート
-
-Codex を呼ぶときは、最低限以下を渡す。
-
-- 変更目的
-- 触る予定のファイル・パッケージ
-- Claude の暫定方針
-- 守るべき既存制約
-- 確認してほしい観点
-- 「実装は不要。レビューと代替案だけ返す」
-
-### 結果の扱い
-
-- codex 結果は鵜呑みにせず Claude 案と突き合わせる
-- 採用する指摘、採用しない指摘と理由、保留する論点を明示する
-- 追加するテスト、または追加しない理由を明示する
-- 残リスクがあれば明示する
-- Codex の指摘が 0 件でも、「差分比較した結果、追加変更なし」と明示する
-- Codex を呼んだ事実だけで完了扱いにしない
-
-### 使わない場面（狭めに定義）
-
-- 1 ファイル内の rename / typo / import 修正
-- 既に固まった方針の機械的な反映
-- テスト期待値だけの明白な更新
-- ドキュメントの表記ゆれ修正
-- ユーザーが明示的に「Claude だけで」「Codex なしで」と指示
-
-### 実行ルール
-
-- 並走時は Agent tool を単一メッセージから並列発火（Claude 自身の作業と同時進行）
-- 初回は `/codex:setup` で CLI 稼働を確認
-- 起動を見送った場合、応答の冒頭で「codex 不要と判断した理由」を 1 行宣言する
-  （これが最大の効き目 — 見送り判断が可視化される）
-
-### Codex 起動失敗時
-
-- 初回失敗時は `/codex:setup` または環境確認を行う
-- 同一タスクでの再試行は最大 1 回
-- 失敗した場合は `codex unavailable: 理由` を作業ログまたは spec summary に残す
-- 高リスク変更で Codex が使えない場合、Claude は代替セルフレビュー checklist を実施する
-- 連続して失敗する場合、機能実装ではなく Codex 環境復旧を別タスク化する
+- 高リスク変更(リーク・prediction parity・校正・DB/API 契約・冪等性など)は Claude 自身がセルフレビューする
+- 頼まれて使う場合は、実装は依頼せずレビューと代替案だけを求め、結果は鵜呑みにせず採否と理由を明示する
