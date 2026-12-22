@@ -10215,6 +10215,349 @@
    "source": "artifacts/stable-base2007/skb-text/confirm-v1/market-2026.json",
    "approximate": false,
    "note": "after the confirmation"
+  },
+  {
+   "id": "flow-on-v36-form-2019-2025",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "do the race-flow columns of past runs (SRB) improve the v36 form's stages",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "cc0be8b5433ba52ae256ed54400d346c891c0a3b56bca5f51e97921375d93c12",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0006285981364769225,
+      -0.0016749210893654666,
+      0.0004036749535104487
+     ],
+     "top2_bce": [
+      -0.00013880833940312366,
+      -0.00025647305206224114,
+      -1.2558388498969363e-05
+     ],
+     "top3_bce": [
+      -0.0001476153921363887,
+      -0.00028097936457327006,
+      -1.6404561941518767e-05
+     ]
+    }
+   },
+   "decision": "goes on",
+   "source": "artifacts/stable-base2007/flow/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. The same columns improved another model (roi-loop round 14) on 2010-2026"
+  },
+  {
+   "id": "flow-on-v36-form-2012-2018-and-2026",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "do the race-flow columns of past runs (SRB) improve the v36 form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "b0b78d3fd4d0c25038094d9b5ab940657759a5a5ca534df34f37949663e0abaa",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "old:winner_nll": [
+      -0.0006909695059126936,
+      -0.0023076167072101856,
+      0.0010116081890637774
+     ],
+     "old:top2_bce": [
+      5.338316524087116e-05,
+      -0.0001276085633073047,
+      0.00023536869920149102
+     ],
+     "old:top3_bce": [
+      -0.00019177256143515116,
+      -0.0003952282573544779,
+      1.0129835590168002e-05
+     ],
+     "recent:winner_nll": [
+      -0.00026051926356525937,
+      -0.0028715373182010666,
+      0.0023003253466126615
+     ],
+     "recent:top2_bce": [
+      -5.3073807408701284e-05,
+      -0.0003910969733194282,
+      0.000288774652929331
+     ],
+     "recent:top3_bce": [
+      -0.00023598380285812267,
+      -0.0005937836570856886,
+      0.00012718988209845723
+     ]
+    }
+   },
+   "decision": "closed",
+   "source": "artifacts/stable-base2007/flow/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates, and the same columns were scored on 2010-2026 in another model (roi-loop round 14)"
+  },
+  {
+   "id": "two-paths-on-v36-form-2024-2026",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "registered chain vs the S+K foundation, both in the v36 form, and a fixed half-and-half",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "foundation:winner_nll": [
+      0.0065233929761018,
+      0.0027417955575929896,
+      0.010318783826895373
+     ],
+     "foundation:top2_bce": [
+      0.0011598225143646514,
+      0.0007927775763271384,
+      0.0015410217788495832
+     ],
+     "foundation:top3_bce": [
+      0.0023018470795972104,
+      0.0018338706140390646,
+      0.002769460012152985
+     ],
+     "half:winner_nll": [
+      -0.001633883408269317,
+      -0.0035275205248461055,
+      0.000255529713919062
+     ],
+     "half:top2_bce": [
+      4.176291347976082e-06,
+      -0.00018018429879472728,
+      0.0001945142339177056
+     ],
+     "half:top3_bce": [
+      -0.00010499903775458025,
+      -0.0003321700820965084,
+      0.00012459015623034734
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/two-paths-v1",
+   "approximate": false,
+   "note": "seen period; not for adoption"
+  },
+  {
+   "id": "body-weight-on-v36-form-2019-2025",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "do body-weight columns (past runs / same day) improve the v36 form's stages",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "5a4ae1443e1b62a8a519c4e9bffbc50112e8cb8b50ecf2afffe73885f1e38355",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "past:winner_nll": [
+      -0.0009956561127309775,
+      -0.0022567256727611075,
+      0.00020909203979238135
+     ],
+     "past:top2_bce": [
+      -0.00012452193554230248,
+      -0.00024151806988185296,
+      -4.509644821411299e-06
+     ],
+     "past:top3_bce": [
+      -9.566582740450292e-05,
+      -0.0002220292013748716,
+      3.1422844003245614e-05
+     ],
+     "today:winner_nll": [
+      -0.0013346450641577626,
+      -0.002523059507843923,
+      -0.00012501118664993974
+     ],
+     "today:top2_bce": [
+      -0.00023051353487065968,
+      -0.0003542014317971774,
+      -0.00010208351413081877
+     ],
+     "today:top3_bce": [
+      -0.00020548827633685125,
+      -0.0003420230874918759,
+      -5.929136055912232e-05
+     ]
+    }
+   },
+   "decision": "goes on: today",
+   "source": "artifacts/stable-base2007/body-weight/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only"
+  },
+  {
+   "id": "body-weight-today-on-v36-form-2012-2018-and-2026",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "do past and same-day body-weight columns improve the v36 form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "63659e45691b16800e4c7120136dd72f7847c97fefea8af95bc7d839112ce5ac",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.0022999534476378578,
+      -0.0041106896487215945,
+      -0.00046606676166496727
+     ],
+     "old:top2_bce": [
+      -0.00020186952049777176,
+      -0.00038726467879172054,
+      -1.3117680224325805e-05
+     ],
+     "old:top3_bce": [
+      -0.0003555349860669711,
+      -0.0005622484834186749,
+      -0.00014693408793880913
+     ],
+     "recent:winner_nll": [
+      -0.002072657612063035,
+      -0.005463642863321895,
+      0.0013082349397896473
+     ],
+     "recent:top2_bce": [
+      -0.00027468574786124536,
+      -0.0006120559543887666,
+      6.460134339752857e-05
+     ],
+     "recent:top3_bce": [
+      -0.00028245261949346606,
+      -0.00069044874043543,
+      0.00013794284102512061
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/body-weight/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates; usable only after the weights are announced (about 60-70 minutes before the start)"
+  },
+  {
+   "id": "body-weight-today-after-2019-2025",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "what the body-weight candidate adds to the 10h and final win markets, and where it helps",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 12,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "10h:text": [
+      -0.00028513731944484474,
+      -0.0005312270643195876,
+      -3.840995864736617e-05
+     ],
+     "10h:shuffled": [
+      0.00012512237697283405,
+      2.2027708150167443e-05,
+      0.0002280878378345029
+     ],
+     "final:text": [
+      -0.00015166773216617892,
+      -0.00035683396934701393,
+      5.8229921735879775e-05
+     ],
+     "final:shuffled": [
+      0.00010178424466153439,
+      1.2555505082792841e-05,
+      0.00019254517995902513
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/body-weight/after-v1",
+   "approximate": false,
+   "note": "after the confirmation; not for adoption"
   }
  ],
  "reservations": [
@@ -10307,5 +10650,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "7a7156c66d5d60193473cf1d853593272a428fbe3ba8e30cf52fa7e3a11dd893"
+ "ledger_sha": "12faebdc4075c376caa55ac4ce722a7904636e1df26a0190ce8b80abc78771f6"
 }
