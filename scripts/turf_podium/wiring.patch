@@ -1,0 +1,153 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -11,6 +11,7 @@
+ from .eve_forecast import HORSE_ID, JST, RACE_ID
+ from .source_exclusive180 import digest, require
+ 
++TURF_PODIUM_MODEL = "jrdb-stable-pl-flat-turf-podium-v31"
+ DIRT_ROLLING_MODEL = "jrdb-stable-pl-flat-dirt-retention-v30"
+ TURF_ROLLING_MODEL = "jrdb-stable-pl-flat-turf-all3-v29"
+ SCHEMA = "jrdb-stable-forecast-v1"
+@@ -49,6 +50,7 @@
+ OBSTACLE_MODELS = {OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+ OBSTACLE_TRACK_CODE = 3
+ VERSIONED_MODELS = {
++    TURF_PODIUM_MODEL,
+     DIRT_ROLLING_MODEL,
+     TURF_ROLLING_MODEL,
+     REFINED_MODEL, TURF_MODEL, SURFACE_MODEL, DISTANCE_MODEL, SEASON_MODEL, TURF_IDENTITY_MODEL,
+@@ -636,7 +638,29 @@
+     return record if day >= first else None
+ 
+ 
++def turf_podium_path(root, day, kind):
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / TURF_PODIUM_MODEL / start.isoformat() / (kind + ".json")
++
++
++def turf_podium_for(root, day, *, now):
++    return _rolling_for(root, day, turf_podium_path, TURF_PODIUM_MODEL, "TURF_PODIUM", now)
++
++
+ def release_for(root: Path, day: dt.date, *, now, post=None):
++    parent = turf_podium_parent_for(root, day, now=now, post=post)
++    podium = turf_podium_for(root, day, now=now)
++    if podium is None:
++        return parent
++    require(parent is not None and parent["model_version"] == podium["parent_model"] == DIRT_ROLLING_MODEL
++            and parent["release_sha"] == podium["parent_release_sha"]
++            and parent["base_release_sha"] == podium["base_release_sha"]
++            and parent["valid_until"] == podium["valid_until"],
++            "STABLE_TURF_PODIUM_PARENT_CHANGED")
++    return podium
++
++
++def turf_podium_parent_for(root: Path, day: dt.date, *, now, post=None):
+     parent = dirt_parent_for(root, day, now=now, post=post)
+     rolling = dirt_rolling_for(root, day, now=now)
+     if rolling is None:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -684,9 +684,9 @@
+         serving.FLAT_ANNUAL_MODEL, serving.FLAT_PEER_MODEL, serving.FLAT_CONNECTION_MODEL,
+         serving.FLAT_CONNECTION_HISTORY_MODEL, serving.FLAT_UKC_AGE_MODEL,
+         serving.FLAT_TURN_SPECIALIST_MODEL, serving.FLAT_EXPOSURE_SPECIALIST_MODEL,
+-        serving.TURF_ROLLING_MODEL, serving.DIRT_ROLLING_MODEL,
++        serving.TURF_ROLLING_MODEL, serving.DIRT_ROLLING_MODEL, serving.TURF_PODIUM_MODEL,
+     ):
+-        if selected["model_version"] in (serving.TURF_ROLLING_MODEL, serving.DIRT_ROLLING_MODEL):
++        if selected["model_version"] in (serving.TURF_ROLLING_MODEL, serving.DIRT_ROLLING_MODEL, serving.TURF_PODIUM_MODEL):
+             return _publish_flat(
+                 day, rows, posts, declared, members, cutoff, now, clock,
+                 stage_refined=stage_refined, runs=runs,
+@@ -835,6 +835,7 @@
+     rolling = serving.turf_rolling_for(ROOT, day, now=now) if annual is not None else None
+     child_pending = set()
+     dirt_pending = set()
++    podium_pending = set()
+     if rolling is not None and rolling["parent_model"] == annual["model"]:
+         morning.require(rolling["parent_release_sha"] == annual["release_sha"],
+                         "STABLE_TURF_ROLLING_PARENT_CHANGED")
+@@ -850,7 +851,15 @@
+                 rid for rid in rows.race_id.unique()
+                 if not serving.forecast_path(ROOT, day, rid, model=serving.DIRT_ROLLING_MODEL).exists()
+             }
+-        pending[serving.TURF_CLOCK_PROFILE_MODEL].update(child_pending | dirt_pending)
++            podium = serving.turf_podium_for(ROOT, day, now=now)
++            if podium is not None:
++                morning.require(podium["parent_release_sha"] == retention["release_sha"],
++                                "STABLE_TURF_PODIUM_PARENT_CHANGED")
++                podium_pending = {
++                    rid for rid in rows.race_id.unique()
++                    if not serving.forecast_path(ROOT, day, rid, model=serving.TURF_PODIUM_MODEL).exists()
++                }
++        pending[serving.TURF_CLOCK_PROFILE_MODEL].update(child_pending | dirt_pending | podium_pending)
+     shadow_jobs, shadow_pending, shadow_status = [], set(), {}
+     if distance is not None and annual is None:
+         for name, projection_size in (("dirt_season_shadow", 3), ("dirt_residual_shadow", 6)):
+@@ -1132,7 +1141,7 @@
+                 ):
+                     input_fields["correction_graph_release_sha"] = target["release_sha"]
+             to_write = pending[version]
+-            if child_pending or dirt_pending:
++            if child_pending or dirt_pending or podium_pending:
+                 to_write = {rid for rid in to_write
+                             if not serving.forecast_path(ROOT, day, rid, model=output_version).exists()}
+             written[output_version] = 0 if not to_write else _write_forecasts(
+@@ -1146,7 +1155,7 @@
+                     serving.TURF_CLOCK_PROFILE_MODEL) else None,
+                 input_fields=input_fields,
+             )
+-            if child_pending or dirt_pending:
++            if child_pending or dirt_pending or podium_pending:
+                 from scripts.turf_rolling import runtime
+                 revised, proof = runtime.correct(
+                     ROOT, rolling, annual, rows, sizes, day, cutoff, form, recent_formal,
+@@ -1160,7 +1169,7 @@
+                         "turf_rolling": proof,
+                     },
+                 )
+-                if dirt_pending:
++                if dirt_pending or podium_pending:
+                     from scripts.dirt_rolling import runtime as dirt_runtime
+ 
+                     final, dirt_proof = dirt_runtime.correct(
+@@ -1168,7 +1177,7 @@
+                         out, identity_out, revised,
+                         (identity, draw, pace, turf_clock, dirt_opponent, dirt_weight, recent_teacher),
+                     )
+-                    written[serving.DIRT_ROLLING_MODEL] = _write_forecasts(
++                    written[serving.DIRT_ROLLING_MODEL] = 0 if not dirt_pending else _write_forecasts(
+                         day, rows, final, serving.DIRT_ROLLING_MODEL, retention["release_sha"],
+                         dirt_pending, posts, declared, cutoff, members, history, previous_sha, clock,
+                         dirt_cards=dirt_cards, input_fields={
+@@ -1176,6 +1185,20 @@
+                             "turf_rolling": proof, "dirt_rolling": dirt_proof,
+                         },
+                     )
++                    if podium_pending:
++                        from scripts.turf_podium import runtime as podium_runtime
++
++                        adjusted, podium_proof = podium_runtime.correct(
++                            ROOT, podium, retention, rows, day, cutoff, form, recent_formal, final, proof,
++                        )
++                        written[serving.TURF_PODIUM_MODEL] = _write_forecasts(
++                            day, rows, adjusted, serving.TURF_PODIUM_MODEL, podium["release_sha"],
++                            podium_pending, posts, declared, cutoff, members, history, previous_sha, clock,
++                            dirt_cards=dirt_cards, input_fields={
++                                "parent_release_sha": retention["release_sha"], "parent_inputs": input_fields,
++                                "turf_rolling": proof, "dirt_rolling": dirt_proof, "turf_podium": podium_proof,
++                            },
++                        )
+     for name, shadow, plan, races, width in shadow_jobs:
+         try:
+             proof = _input_metadata(distance["release_sha"], cutoff, members, history, previous_sha, dirt_cards)
+@@ -1191,6 +1214,8 @@
+         primary = serving.TURF_ROLLING_MODEL
+     if dirt_pending:
+         primary = serving.DIRT_ROLLING_MODEL
++    if podium_pending:
++        primary = serving.TURF_PODIUM_MODEL
+     return {"status": "STABLE_FORECAST_READY", "races_written": written.get(primary, 0),
+             **shadow_status}
+ 
