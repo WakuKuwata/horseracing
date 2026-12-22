@@ -29,6 +29,10 @@ export const LIVE_EV_LABEL: Record<LiveEvStage, string> = {
 export const LIVE_EV_TITLE =
   "市場の確率を JRDB の情報で補正した勝率 × 単勝オッズ。補正もオッズも、そのときある最新のものを使います。利益を保証するものではありません";
 
+/** 単勝の候補として並べる期待値の下限(2026-12-22 利用者の決定・docs/roi-loop-20261211/buy-lines-20261222.md)。
+ *  API の reference(過去の回収率が 90% 以上の帯 = 0.9 以上)とは別の線。 */
+export const BUY_LINE = 1.0;
+
 /** 期待値の列がまだ空のときの説明 */
 export const LIVE_EV_PENDING = "期待値は前日 23:30 ごろから出ます";
 

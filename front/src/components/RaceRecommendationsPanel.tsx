@@ -5,6 +5,7 @@ import { isStale as isTimedStale, useTimedDecisions } from "../api/timed";
 import type { WinRankSelection } from "../api/types";
 import { formatEv, isStale as isLimitedStale, todayJst } from "../lib/limitedReason";
 import { formatPostTime, PLACEHOLDER } from "../lib/format";
+import { BUY_LINE } from "../lib/liveEv";
 import { dayReason } from "../pages/TimedPage";
 
 /**
@@ -75,12 +76,12 @@ function NearPost({ raceId, raceDate, entries }: { raceId: string; raceDate: str
   const picked = new Set(
     (day.error ? undefined : day.data)?.decisions.find((x) => x.race_id === raceId)?.candidates.map((c) => c.horse_number) ?? [],
   );
-  const win = d.horses.filter((h) => h.reference);
+  const win = d.horses.filter((h) => h.ev >= BUY_LINE);
   const place = d.place ?? [];
   return (
     <>
       {d.decided_at && <small>{formatPostTime(d.decided_at)} の判断・そのときのオッズの値</small>}
-      {win.length === 0 && place.length === 0 && <>期待値 0.9 以上の馬はいません</>}
+      {win.length === 0 && place.length === 0 && <>期待値 {BUY_LINE.toFixed(1)} 以上の馬はいません</>}
       {win.map((h) => (
         <span key={`w${h.horse_number}`} className="badge badge--history" data-testid="race-rec-near-win">
           単勝 {h.horse_number} 番 {nameOf(entries, h.horse_number)}・{h.odds.toFixed(1)} 倍・期待値 {formatEv(h.ev)}
@@ -114,7 +115,7 @@ function ThirtyMin({ raceId, raceDate, entries }: { raceId: string; raceDate: st
   if (d.status === "unavailable" || isLimitedStale(raceDate, d.heartbeat)) return <>止まっています</>;
   // 決まった後に新しいオッズが入っていれば、そのオッズで計算し直した値を出す(無ければ判断のときの値)
   const now = d.current.length > 0;
-  const win = (now ? d.current : d.horses).filter((h) => h.reference);
+  const win = (now ? d.current : d.horses).filter((h) => h.ev >= BUY_LINE);
   return (
     <>
       {d.odds_at && (
@@ -124,7 +125,7 @@ function ThirtyMin({ raceId, raceDate, entries }: { raceId: string; raceDate: st
         </small>
       )}
       {now && d.current_at && <small>{formatPostTime(d.current_at)} のオッズで計算し直した値</small>}
-      {win.length === 0 && <>期待値 0.9 以上の馬はいません</>}
+      {win.length === 0 && <>期待値 {BUY_LINE.toFixed(1)} 以上の馬はいません</>}
       {win.map((h) => (
         <span key={`t${h.horse_number}`} className="badge badge--history" data-testid="race-rec-t30-win">
           単勝 {h.horse_number} 番 {nameOf(entries, h.horse_number)}・{h.odds.toFixed(1)} 倍・期待値 {formatEv(h.ev)}
@@ -174,7 +175,7 @@ export function RaceRecommendationsPanel({
       <h2 id="race-recs-title">このレースの参考の買い・候補(時点ごと)</h2>
       <p className="note">
         時点ごとに決まった参考の買い・候補を、決まった後は発走後もここに並べます。値は、それぞれの判断のときのものです。
-        発走 30 分前・30〜3 分前は、単勝は期待値 0.9 以上、複勝は 1.2 以上の馬だけを並べます。全頭の期待値は出走表の「期待値」の列にあります。利益は保証されません。朝(8 時・10 時)に決まるものはありません。
+        発走 30 分前・30〜3 分前は、単勝は期待値 {BUY_LINE.toFixed(1)} 以上、複勝は 1.2 以上の馬だけを並べます。全頭の期待値は出走表の「期待値」の列にあります。利益は保証されません。朝(8 時・10 時)に決まるものはありません。
       </p>
       <div className="table-scroll">
         <table className="race-recs-table">

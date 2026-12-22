@@ -32,7 +32,7 @@ const live: LimitedRaceResponse = {
   status: "available", reason: null, race_id: RACE, heartbeat: new Date().toISOString(),
   decided_at: "2026-12-19T15:14:00+09:00",
   horses: [
-    { horse_number: 1, odds: 2.0, p: 0.42, ev: 0.84, past_roi: 0.84, past_roi_since_2019: 0.85, reference: false, volatile: false },
+    { horse_number: 1, odds: 2.0, p: 0.42, ev: 0.95, past_roi: 0.94, past_roi_since_2019: 0.95, reference: true, volatile: false },
     { horse_number: 3, odds: 5.0, p: 0.21, ev: 1.05, past_roi: 1.04, past_roi_since_2019: 1.05, reference: true, volatile: false },
   ],
   place: [{ horse_number: 1, place_odds_low: 1.4, place_p: 0.9, ev: 1.26, past_roi: 0.94, past_roi_lower95: 0.9, past_roi_since_2019: 0.97 }],
@@ -82,7 +82,7 @@ describe("RaceRecommendationsPanel", () => {
     expect(near).toHaveTextContent("単勝 3 番 サン・5.0 倍");
     expect(near).toHaveTextContent("期待値");
     expect(await screen.findByText(/限定運用の候補/)).toBeInTheDocument();
-    expect(screen.getAllByTestId("race-rec-near-win")).toHaveLength(1); // 期待値 0.9 未満の馬は出さない
+    expect(screen.getAllByTestId("race-rec-near-win")).toHaveLength(1); // 期待値 1.0 未満の馬は(過去 90% 以上の帯でも)出さない
     expect(screen.getByTestId("race-rec-near-place")).toHaveTextContent("複勝 1 番 イチ・1.4 倍(下限)");
     // 15 分前の候補は、表示期限を過ぎても出す
     expect(screen.getByTestId("race-rec-15")).toHaveTextContent("単勝 3 番 サン・5.2 倍・期待回収率 131%");
@@ -97,8 +97,8 @@ describe("RaceRecommendationsPanel", () => {
       ...live, version: "limited-t30-v1", place: [], odds_at: "2026-12-19T14:57:00+09:00", decision_source: "manual_refresh",
       current_at: "2026-12-19T15:05:00+09:00",
       current: [
-        { horse_number: 1, odds: 2.2, p: 0.42, ev: 0.92, past_roi: 0.94, past_roi_since_2019: 0.95, reference: true, volatile: false },
-        { horse_number: 3, odds: 4.0, p: 0.21, ev: 0.84, past_roi: 0.84, past_roi_since_2019: 0.85, reference: false, volatile: false },
+        { horse_number: 1, odds: 2.2, p: 0.42, ev: 1.0, past_roi: 1.04, past_roi_since_2019: 1.02, reference: true, volatile: false },
+        { horse_number: 3, odds: 4.0, p: 0.21, ev: 0.92, past_roi: 0.94, past_roi_since_2019: 0.95, reference: true, volatile: false },
       ],
       current_reason: null,
     };
@@ -110,6 +110,18 @@ describe("RaceRecommendationsPanel", () => {
     expect(screen.getAllByTestId("race-rec-t30-win")).toHaveLength(1);
     expect(screen.getByText(/計算し直した値/)).toBeInTheDocument();
     expect(screen.getByText(/手動更新で取得した/)).toBeInTheDocument();
+  });
+
+  it("期待値 1.0 以上の馬がいない時点は、そう出す", async () => {
+    const none: LimitedRaceResponse = { ...live, horses: [live.horses[0]], place: [] };
+    server.use(
+      http.get("*/api/v1/limited/races/:id", () => HttpResponse.json(none)),
+      http.get("*/api/v1/limited/races/:id/t30", () => HttpResponse.json(none)),
+    );
+    show();
+    await expect.poll(() => screen.queryAllByText(/期待値 1\.0 以上の馬はいません/).length).toBe(2);
+    expect(screen.queryByTestId("race-rec-near-win")).toBeNull();
+    expect(screen.queryByTestId("race-rec-t30-win")).toBeNull();
   });
 
   it("JRA の自動取得失敗と JRDB の取得待ちを区別する", async () => {

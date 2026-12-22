@@ -9,11 +9,12 @@ import {
 } from "../api/limited";
 import { formatPct, formatPostTime, PLACEHOLDER } from "../lib/format";
 import { formatEv, isStale, REASON_LABEL, reasonDetail, todayJst } from "../lib/limitedReason";
+import { BUY_LINE } from "../lib/liveEv";
 
 /**
  * 発走の数十分前の期待値から見る、過去の回収率(specs/222)。
  *
- * 値と帯の判定は API が持ち、ここは並べるだけ。判断に使ったオッズでの値と、今のオッズで計算し
+ * 値と帯の判定は API が持ち、ここは買う線(BUY_LINE)で分けて並べるだけ。判断に使ったオッズでの値と、今のオッズで計算し
  * 直した値を分けて出す。購入の導線は置かず、損益の色も使わない。
  */
 
@@ -181,8 +182,8 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
   const usesCurrent = !!data && data.current.length > 0;
   const shown = [...(usesCurrent ? data.current : data?.horses ?? [])]
     .sort((a, b) => b.ev - a.ev || a.horse_number - b.horse_number);
-  const over = shown.filter((h) => h.reference);
-  const rest = shown.filter((h) => !h.reference);
+  const over = shown.filter((h) => h.ev >= BUY_LINE);
+  const rest = shown.filter((h) => h.ev < BUY_LINE);
   const recorded = usesCurrent ? data.horses : null;
 
   return (
@@ -204,13 +205,13 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
               : `${formatPostTime(data.odds_at)} に取得したオッズでの値です。`}
             {data.current_reason && CURRENT_REASON[data.current_reason]}
           </p>
-          <h3>期待値 0.9 以上の馬</h3>
+          <h3>期待値 {BUY_LINE.toFixed(1)} 以上の馬</h3>
           {over.length === 0
-            ? <p data-testid="live-roi-none">このレースに、期待値 0.9 以上の馬はいません。</p>
+            ? <p data-testid="live-roi-none">このレースに、期待値 {BUY_LINE.toFixed(1)} 以上の馬はいません。</p>
             : <HorseTable horses={over} recorded={recorded} entries={entries} testId="live-roi-horse" />}
           {rest.length > 0 && (
             <details>
-              <summary>ほかの {rest.length} 頭(期待値 0.9 未満)</summary>
+              <summary>ほかの {rest.length} 頭(期待値 {BUY_LINE.toFixed(1)} 未満)</summary>
               <HorseTable horses={rest} recorded={recorded} entries={entries} testId="live-roi-rest" />
             </details>
           )}

@@ -14,7 +14,7 @@ const horse = (horse_number: number, odds: number, ev: number, past_roi: number,
   horse_number, odds, p: ev / odds, ev, past_roi, past_roi_since_2019: past_roi + 0.01,
   reference: ev >= 0.9, volatile: odds >= 30, ...over,
 });
-const recorded = [horse(1, 2.0, 0.84, 0.8427), horse(2, 35.0, 1.24, 1.1938), horse(3, 5.0, 0.93, 0.9432)];
+const recorded = [horse(1, 2.0, 0.84, 0.8427), horse(2, 35.0, 1.24, 1.1938), horse(3, 5.0, 1.0, 1.0419), horse(4, 6.0, 0.99, 0.9432)];
 const base: LimitedRaceResponse = {
   status: "available", reason: null, detail: [], version: "limited-v1", race_id: "202606050411",
   heartbeat: "2026-12-19T15:20:00+09:00",
@@ -39,6 +39,7 @@ const entries = [
   { horse_number: 1, horse_name: "イチ", entry_status: "started" },
   { horse_number: 2, horse_name: "ニ", entry_status: "started" },
   { horse_number: 3, horse_name: "サン", entry_status: "started" },
+  { horse_number: 4, horse_name: "ヨン", entry_status: "started" },
 ];
 
 function show(body: unknown, { day = DAY, status = 200, rows = entries } = {}) {
@@ -52,7 +53,7 @@ describe("LiveRoiPanel", () => {
       .toEqual(["0.99", "1.00", "1.00", "0.90", "0.89", "1.10", "1.20", "1.17"]);
   });
 
-  it("期待値 0.9 以上の馬を高い順に並べ、過去の回収率は帯の表(折りたたみ)にだけ出す", async () => {
+  it("期待値 1.0 以上の馬を高い順に並べ(0.9 台はほかの馬に入れ)、過去の回収率は帯の表(折りたたみ)にだけ出す", async () => {
     const { container } = show(base);
     const rows = await screen.findAllByTestId("live-roi-horse");
     expect(rows.map((r) => within(r).getAllByRole("cell")[0]?.textContent?.slice(0, 3))).toEqual(["2 ニ", "3 サ"]);
@@ -61,7 +62,8 @@ describe("LiveRoiPanel", () => {
     // 馬の表には過去の回収率の列を置かない(帯の表の見出しにだけある)
     expect(within(rows[0].closest("table")!).queryByRole("columnheader", { name: "過去の回収率" })).toBeNull();
     expect(rows[1]).not.toHaveTextContent("振れが大きい");
-    expect(screen.getByTestId("live-roi-rest")).toHaveTextContent("イチ");
+    expect(screen.getAllByTestId("live-roi-rest").map((r) => r.textContent?.slice(0, 3))).toEqual(["4 ヨ", "1 イ"]);
+    expect(screen.getByText("ほかの 2 頭(期待値 1.0 未満)")).toBeInTheDocument();
     expect(screen.getByTestId("live-roi-notes")).toHaveTextContent("保証するものではありません");
     expect(screen.getByTestId("live-roi-bands")).toHaveTextContent("0.9〜1.0過去 90% 以上94.3%92.0%");
     expect(screen.getByTestId("live-roi-bands-details")).not.toHaveAttribute("open");
@@ -112,11 +114,11 @@ describe("LiveRoiPanel", () => {
   it("今のオッズがあれば計算し直した値で並べ、判断のときの値を添える", async () => {
     show({
       ...base, current_reason: null, current_at: "2026-12-19T15:19:30+09:00",
-      current: [horse(1, 2.3, 0.91, 0.9432), horse(2, 33.0, 1.34, 1.1938), horse(3, 4.0, 0.89, 0.8427)],
+      current: [horse(1, 2.3, 1.01, 1.0419), horse(2, 33.0, 1.34, 1.1938), horse(3, 4.0, 0.95, 0.9432), horse(4, 5.0, 0.8, 0.8427)],
     });
     const rows = await screen.findAllByTestId("live-roi-horse");
     expect(rows.map((r) => within(r).getAllByRole("cell")[0]?.textContent?.slice(0, 3))).toEqual(["2 ニ", "1 イ"]);
-    expect(rows[1]).toHaveTextContent("2.30.91");
+    expect(rows[1]).toHaveTextContent("2.31.01");
     expect(rows[1]).toHaveTextContent("2.0 倍・期待値 0.84");
     expect(screen.getByTestId("live-roi-time")).toHaveTextContent("15:19 に取得したオッズ");
     expect(screen.getByTestId("live-roi-time")).toHaveTextContent("15:13 に取得");
@@ -131,8 +133,8 @@ describe("LiveRoiPanel", () => {
   });
 
   it("該当する馬がいなければ、そう書く", async () => {
-    show({ ...base, horses: [recorded[0]] });
-    expect(await screen.findByTestId("live-roi-none")).toHaveTextContent("期待値 0.9 以上の馬はいません");
+    show({ ...base, horses: [recorded[0], recorded[3]] });
+    expect(await screen.findByTestId("live-roi-none")).toHaveTextContent("期待値 1.0 以上の馬はいません");
     expect(screen.queryByTestId("live-roi-horse")).toBeNull();
   });
 
@@ -144,7 +146,7 @@ describe("LiveRoiPanel", () => {
     expect(await screen.findByTestId("live-roi-unavailable")).toHaveTextContent("計算が止まっている");
     expect(screen.queryByTestId("live-roi-horse")).toBeNull();
     old.unmount();
-    show({ status: 500, code: "x", detail: "x" }, { status: 500 });
+    show({ status: 500, code: "x", detail: "x" }, { status: 500, day: todayJst() }); // 過去の日は枠ごと出さない
     expect(await screen.findByText(/読み込めませんでした/)).toBeInTheDocument();
     expect(screen.queryByTestId("live-roi-horse")).toBeNull();
   });
