@@ -15,6 +15,8 @@ from .source_exclusive180 import digest, require
 OUTCOME_STAGE_MODEL = "jrdb-stable-pl-flat-outcome-stage-v34"
 # v34 with top 2 / top 3 moved by their own stages (win unchanged).
 PLACE_STAGE_MODEL = "jrdb-stable-pl-flat-place-stage-v35"
+# v35 moved by the comments on each runner's last three runs.
+TEXT_STAGE_MODEL = "jrdb-stable-pl-flat-past-comments-v36"
 FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
 DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
 DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
@@ -57,6 +59,7 @@ OBSTACLE_FIELD_MODEL = "jrdb-stable-pl-obstacle-field-v9"
 OBSTACLE_MODELS = {OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
+    TEXT_STAGE_MODEL,
     PLACE_STAGE_MODEL,
     OUTCOME_STAGE_MODEL,
     FLAT_EXTENDED_MODEL,
@@ -705,7 +708,29 @@ def place_stage_for(root, day, *, now):
     return _rolling_for(root, day, place_stage_path, PLACE_STAGE_MODEL, "PLACE_STAGE", now)
 
 
+def text_stage_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / TEXT_STAGE_MODEL / start.isoformat() / (kind + ".json")
+
+
+def text_stage_for(root, day, *, now):
+    return _rolling_for(root, day, text_stage_path, TEXT_STAGE_MODEL, "TEXT_STAGE", now)
+
+
 def release_for(root: Path, day: dt.date, *, now, post=None):
+    parent = text_stage_parent_for(root, day, now=now, post=post)
+    comments = text_stage_for(root, day, now=now)
+    if comments is None:
+        return parent
+    require(parent is not None and parent["model_version"] == comments["parent_model"] == PLACE_STAGE_MODEL
+            and parent["release_sha"] == comments["parent_release_sha"]
+            and parent["base_release_sha"] == comments["base_release_sha"]
+            and parent["valid_until"] == comments["valid_until"],
+            "STABLE_TEXT_STAGE_PARENT_CHANGED")
+    return comments
+
+
+def text_stage_parent_for(root: Path, day: dt.date, *, now, post=None):
     parent = place_stage_parent_for(root, day, now=now, post=post)
     place = place_stage_for(root, day, now=now)
     if place is None:

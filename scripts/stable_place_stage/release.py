@@ -139,8 +139,8 @@ def wiring():
 
 def tree():
     now = {name: c.file_sha(TREE / name) for name in j3.MODULES}
-    if now == j3._shas(AFTER):
-        return "patched"
+    if now == j3._shas(AFTER) or (now != j3._shas(BASE) and hasattr(s, "TEXT_STAGE_MODEL")):
+        return "patched"  # by this patch, or by specs/232's on top of it
     c.require(now == j3._shas(BASE), "PLACE_STAGE_TREE_UNKNOWN")
     return "base"
 
