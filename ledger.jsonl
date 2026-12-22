@@ -70,3 +70,4 @@
 {"date": "2026-12-22", "kind": "r14_score", "sha256": "0a02bf712a99bc81b220d84cd46c59960e7488c1909548efdff06fbf59bd841d"}
 {"date": "2026-12-22", "kind": "roi_loop_r16_prereg", "sha256": "be2d8c9993163795b0b3b5b5ff2a321f3eac949bd92ce78b472e04afcee4c7c9"}
 {"date": "2026-12-22", "kind": "roi_loop_r16_addendum_1", "sha256": "7828ffddd7e6193dcc0eb542b266345323d40f8a5d647abe3e7681dcaf3628f6"}
+{"date": "2026-12-22", "kind": "roi_loop_r16_result", "sha256": "5710068dc702f457997b5b480532dc02e43fd6de64d9f37859a4a710254649bd"}
