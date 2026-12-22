@@ -1,0 +1,19 @@
+{
+ "name": "info-rebuild-v1(第 10 回)",
+ "date": "2026-12-19",
+ "from": "info-screen-v1 で進んだ 2 つ: 前日 × 調教 C・30 分前 × 全部 A(台帳 info_screen_result)",
+ "code": {"scripts/roi_loop/info_screen/rebuild.py": "8d0d2fd9eb4c1dccb8cfaebe42231caf2af8115977fb52893f3df417c967ab63", "scripts/roi_loop/info_screen/screen.py": "660512348448881599299a02be6185be0165c1133e2f36e7301880babee8a30d"},
+ "rules_fixed": {
+  "prev": "参考の買い(211)と同じ: 期待値 = p × r × 予想オッズ > 0.9・20 倍以下・レースで 1 頭(p・r は第 7 回と同じ作り。今の値 = r7/pred)",
+  "tyb": "直前の期待値(222)と同じ: p = 市場の比 × exp(f) をレースで合計 1・p × オッズ ≥ 1.0・全馬・判断が発走 30 分前以内"
+ },
+ "why_rules_fixed": "買い方を開発の年で選び直すと開発の年をもう一度使うので、決め方は画面のまま固定し、補正だけを替えて比べる",
+ "fit": "補正 f を 2001〜2026 年で毎年学び直し(学習 〜Y−2 年末・早期停止 Y−1 年・予測 Y 年・seed 1〜5 の平均)",
+ "dev": {"years": "2010〜2018", "go": "新しい補正の回収率 ≥ 今の補正の回収率(時点ごと)", "reads_2019_plus": false},
+ "score": {"years": "2019-01-01〜2026-11-08", "once": true, "alpha": "0.05/110(第 10 回)",
+  "interval": "開催日の復元抽出 20000 回・下限 = 推定値 − t の (1−α) 分位 × se",
+  "REPLACE": "下限 ≥ 90%・有効な購入 300 点以上・的中 30 以上・回収率が今の補正以上(すべて)",
+  "NONE": "それ以外。その時点の補正は今のまま",
+  "reported_not_gated": "今の補正との回収率の差の 95% 片側下限・的中率・レース数・年ごと"},
+ "no_revision_after_results": true
+}
