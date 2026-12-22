@@ -280,7 +280,7 @@ index 00000000..d9982064
 +        bundle = (additions or {}).get(kind)
 +        refuse_mixed(generation, kind, bundle.get("seal") if isinstance(bundle, dict) else None)
 diff --git a/scripts/source_exclusive180/service.py b/scripts/source_exclusive180/service.py
-index cc2d21be..b62f195c 100644
+index dda790ae..3caa4e34 100644
 --- a/scripts/source_exclusive180/service.py
 +++ b/scripts/source_exclusive180/service.py
 @@ -54,6 +54,7 @@ from horseracing_training.source_exclusive180.production import (
@@ -953,7 +953,7 @@ index 00000000..706237d6
 +    second = pipeline.run_morning(settings, F.DAY, clock=clock, backend=backend)
 +    assert second["status"] == "READY_112" and backend.calls.count("past") == 1
 diff --git a/training/src/horseracing_training/source_exclusive180/production.py b/training/src/horseracing_training/source_exclusive180/production.py
-index 980db75c..5dcd6ccd 100644
+index bf58634b..3dc07a79 100644
 --- a/training/src/horseracing_training/source_exclusive180/production.py
 +++ b/training/src/horseracing_training/source_exclusive180/production.py
 @@ -182,6 +182,11 @@ def _code_pins(activation):
@@ -968,7 +968,7 @@ index 980db75c..5dcd6ccd 100644
      require(
          isinstance(pins, dict) and required <= set(pins), "NATIVE_INFERENCE_SOURCE_PINS_MISSING"
      )
-@@ -665,6 +670,16 @@ def predict_native(
+@@ -664,6 +669,16 @@ def predict_native(
          SERVING_FROM <= day <= vintage_extension219.last_day(production.activation),
          "NATIVE_SERVING_DATE_NOT_REGISTERED",
      )
@@ -985,7 +985,7 @@ index 980db75c..5dcd6ccd 100644
      require(
          projection.audit.get("history_raw_rows_sha")
          == production.activation.get("history_raw_rows_sha"),
-@@ -721,19 +736,21 @@ def predict_native(
+@@ -720,19 +735,21 @@ def predict_native(
      clr_snapshot = None
      if head == "win112" and production.activation.get("jrdb_b50_adoption") is not None:
          from horseracing_eval.jrdb_production187 import head_quality as blend_quality
@@ -1010,7 +1010,7 @@ index 980db75c..5dcd6ccd 100644
  
              blended_rows = rows.merge(
                  past_frame[KEYS + list(P_FEATURES)], on=KEYS, how="left", validate="one_to_one"
-@@ -765,12 +782,12 @@ def predict_native(
+@@ -764,12 +781,12 @@ def predict_native(
      if head == "winB50" and production.activation.get("jrdb_clr_adoption") is not None:
          from horseracing_eval.jrdb_production191 import head_quality as clr_quality
          from scripts.jrdb_production191.model import mean_prediction

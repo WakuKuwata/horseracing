@@ -803,7 +803,7 @@ index 5579c5a2..a6a6a479 100644
          },
      }
 diff --git a/scripts/source_exclusive180/service.py b/scripts/source_exclusive180/service.py
-index a6d91506..cc2d21be 100644
+index 7ca17c26..dda790ae 100644
 --- a/scripts/source_exclusive180/service.py
 +++ b/scripts/source_exclusive180/service.py
 @@ -458,11 +458,11 @@ def load_runtime(config_path, *, day, policy, clock=lambda: dt.datetime.now(dt.U
@@ -998,7 +998,7 @@ index 00000000..e32f1bd0
 +    result = S.tick("unused", send=True, backend=backend, clock=at("07:30", NEW_YEAR))
 +    assert result["status"] == "EXPIRED" and backend.calls == []
 diff --git a/training/src/horseracing_training/source_exclusive180/production.py b/training/src/horseracing_training/source_exclusive180/production.py
-index 4b39260f..980db75c 100644
+index dd227170..bf58634b 100644
 --- a/training/src/horseracing_training/source_exclusive180/production.py
 +++ b/training/src/horseracing_training/source_exclusive180/production.py
 @@ -12,7 +12,7 @@ from pathlib import Path
@@ -1019,7 +1019,7 @@ index 4b39260f..980db75c 100644
      require(
          isinstance(pins, dict) and required <= set(pins), "NATIVE_INFERENCE_SOURCE_PINS_MISSING"
      )
-@@ -658,7 +660,11 @@ def predict_native(
+@@ -657,7 +659,11 @@ def predict_native(
      early_head = jrdb_production204.active_early_head(production.activation, day)
      use_annual = jrdb_production204.annual_winner_applies(production.activation, day)
  
@@ -1032,7 +1032,7 @@ index 4b39260f..980db75c 100644
      require(
          projection.audit.get("history_raw_rows_sha")
          == production.activation.get("history_raw_rows_sha"),
-@@ -877,6 +883,10 @@ def predict_native(
+@@ -876,6 +882,10 @@ def predict_native(
          "business_rows_written": 0,
          "new_fits": 0,
      }

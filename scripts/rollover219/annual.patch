@@ -211,7 +211,7 @@ index a6a6a47..9831e21 100644
          },
      }
 diff --git a/scripts/source_exclusive180/service.py b/scripts/source_exclusive180/service.py
-index b62f195..d6844a4 100644
+index 3caa4e3..3f8fd60 100644
 --- a/scripts/source_exclusive180/service.py
 +++ b/scripts/source_exclusive180/service.py
 @@ -50,6 +50,7 @@ from horseracing_training.source_exclusive180.dataset import (
@@ -240,7 +240,7 @@ index b62f195..d6844a4 100644
          expected_registration_file_sha=config["registration_file_sha"],
          quality_path=config["quality_path"],
 diff --git a/training/src/horseracing_training/source_exclusive180/production.py b/training/src/horseracing_training/source_exclusive180/production.py
-index 5dcd6cc..dc9a45c 100644
+index 3dc07a7..7b8c10c 100644
 --- a/training/src/horseracing_training/source_exclusive180/production.py
 +++ b/training/src/horseracing_training/source_exclusive180/production.py
 @@ -180,8 +180,19 @@ def _code_pins(activation):
@@ -386,7 +386,7 @@ index 5dcd6cc..dc9a45c 100644
  def build_native_live_features(projection):
      """Use the native dataset numerical recipe and exactly its missing-person mask."""
      from horseracing_live.source_exclusive180 import validate_native_live_projection
-@@ -670,6 +769,19 @@ def predict_native(
+@@ -669,6 +768,19 @@ def predict_native(
          SERVING_FROM <= day <= vintage_extension219.last_day(production.activation),
          "NATIVE_SERVING_DATE_NOT_REGISTERED",
      )
@@ -406,7 +406,7 @@ index 5dcd6cc..dc9a45c 100644
      generation = None
      if production.activation.get("jrdb_b50_adoption") is not None:
          from scripts.source_exclusive180 import input_generation
-@@ -904,6 +1016,11 @@ def predict_native(
+@@ -903,6 +1015,11 @@ def predict_native(
      if extension is not None:
          # 219: every prediction under the extension says which year's models made it.
          audit[vintage_extension219.AUDIT_KEY] = extension

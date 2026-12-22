@@ -754,8 +754,13 @@ def test_the_phase0_expectation_follows_the_219_releases_that_changed_its_files(
     """219's extension rewrites two phase-0 files; without this every later release is refused."""
     phase0 = X._shas(X.AFTER_SHAS)
     extension = X._shas(X.ROOT / X.SUPERSEDING_LISTS[0])
+    base = X._shas(X.ROOT / X.SUPERSEDING_LISTS[0].replace(".after-", ".base-"))
     changed = {p for p in set(phase0) & set(extension) if phase0[p] != extension[p]}
-    assert {p.name for p in changed} == {"scheduler.py", "source_exclusive180.py"}
+    # 219's own two; the rest are later 206 releases' files, listed unchanged by the patch: once 219
+    # is applied no 206 list matches whole any more, so 219's list has to know their bytes.
+    assert {p.name for p in changed if base.get(p) != extension[p]} == {"scheduler.py", "source_exclusive180.py"}
+    if X._matches(X.ROOT / X.SUPERSEDING_LISTS[0].replace(".after-", ".base-")):
+        assert {p for p, sha in X._phase0_after_now().items() if sha != phase0[p]} <= set(extension)
     # A subsequent release can keep the current version or replace these files again.
     now = X._phase0_after_now()
     applied = [
