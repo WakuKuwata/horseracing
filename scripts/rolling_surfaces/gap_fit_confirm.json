@@ -1,0 +1,8 @@
+{
+  "id":"gap-fit-2022-v1",
+  "parent":"gap_fit_protocol.json",
+  "evaluation":{"from":"2022-01-01","until":"2023-01-01"},
+  "arms":["control","both"],
+  "training":"Locked joint features and same production procedure as 2023, Jan/Jul refit; compare against dated historical model replay, no new arm selection.",
+  "decision":"Separate prior-year check after inspecting 2023. Require lower 3 metrics at both stages in 2022 and 2023 separately. A period with unavailable or non-equivalent layers can only be used for diagnosis. This is not a pristine ledger reservation."
+}

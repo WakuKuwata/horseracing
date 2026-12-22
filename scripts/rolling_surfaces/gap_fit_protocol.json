@@ -1,0 +1,11 @@
+{
+  "id": "gap-fit-2023-v1",
+  "selection": ["2024-01-06","2026-11-01"],
+  "evaluation": {"from":"2023-01-01","until":"2024-01-01"},
+  "scope": "2023 disjoint from this candidate search, previously used in other studies. No retuning. No serving changes.",
+  "turf": {"primary":"both","diagnostic":["pair","last"], "pair":"CHA paired result 1/2/3 indicators, missing all zero", "last":"CHA last 1F index continuous, missing retained", "final":"v31"},
+  "dirt": {"primary":"both","diagnostic":["entry","slope"], "entry":"KYI starts since entry indicators 1/2/3/4+, missing all zero", "slope":"CYB slope use 0/1, missing retained", "final":"v33"},
+  "fits":"Surface-specific experiment on common flat foundation. Refit at Jan and Jul, known results through anchor minus 8 days. Same incumbent setup including calibration. Use time-appropriate existing downstream correction weights for both arms. Neither current odds nor gap estimates as inputs.",
+  "decision":"Only the joint candidate for each surface is eligible. Lower pooled 2023 winner NLL per race and top2 and paid place Brier per runner at both raw and final. 7 or fewer starters pay top2. Report halves separately. SEEN requires additional confirmation under ledger policy. No selection from diagnostics.",
+  "uncertainty":"Paired bootstrap of race dates, 4000 draws per surface, seed 20231222, percentile 95%."
+}

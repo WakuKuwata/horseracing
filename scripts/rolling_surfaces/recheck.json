@@ -1,0 +1,16 @@
+{
+  "dirt_course": {
+    "choice": "restore_course only. Refit full opponent matrix on three-year chronological v9 forecasts, then restore coefficient rows 6:9 to control. All other stages and 0.95 share untouched. No further selection.",
+    "assessment": "2022-01-01 to 2024-12-31. Dates outside the 2025-2026 course search, used in other studies. Frozen rule applied to then-available coefficient vintages on BOTH arms. No backdating deployed 2024-selected matrices.",
+    "replication": "2025-01-01 to 2026-11-01 using deployed coefficients and exact previous recipe. For vintage sensitivity also score annual control on these same dates."
+  },
+  "dirt_age": {
+    "choice": "One feature family: dirt horses aged at least four, decline from previous form and IDM, recent trajectory and conversion of high finishes into wins. No same-day results. Refit global, direction and exposure roots each half. Keep specialist mixtures and all serving corrections unchanged. No blending with course candidate.",
+    "assessment": "2025-01-01 to 2026-11-01 vs current refitted roots, before and after fixed deployed production corrections. 2024 as additional earlier year using then-available corrections. Evaluate all fields. Age 4+ subgroup diagnostic only."
+  },
+  "hurdle": {
+    "assessment": "2024-01-01 to 2026-11-01. Three-year windows. Refit only experience or only IDM, hold remaining stages fixed. Multinomial primary, binary and independent secondary, both-stage refit as reference."
+  },
+  "metrics": "Same fields. Winner NLL, runner top2 and paid place Brier. Market error in points, mean of absolute residuals over six cells on groups fixed by final control vs normalized SED 10am market, thresholds 1.5 and 2/3. Prices for evaluation only. No current win/place prices in features. Calendar halves, Jan/Jul, outcomes through D-8 or earlier.",
+  "decision": "Require all four losses lower on final predictions across pooled and year comparisons. Inspect paired-day intervals and individual group regressions, plus raw roots for age. No deployment. Periods reused for earlier studies, not pristine holdouts."
+}

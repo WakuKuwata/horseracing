@@ -1,0 +1,15 @@
+{
+  "dirt": {
+    "scope": "2025-01-01 to 2026-11-01, 2838 races. Refit opp3 on the original 3y lagged windows and reproduce sealed forecasts.",
+    "diagnosis": "2025H2 place Brier, other halves separately. Compare live, opp3 and bypassing opponent only with identical incident stage. Assess coefficient groups by replacing one block at a time with the live block. Descriptive, not new candidates.",
+    "win": "Use complete fields first. Assess calibration when opp3 increases win vs live and vs no opponent. Fixed live market groups for post-hoc analysis only. Check direction in 2025 and 2026. Report observed rate and group size."
+  },
+  "hurdle": {
+    "scope": "2024-01-01 to 2026-11-01, 331 races; six rolling three-year refits Jan/Jul, labels through start minus 8 days. Existing stages after experience/IDM frozen.",
+    "primary": "independent: fit win by winner NLL and top2 and paid place by separate Brier objectives. Use top2 for small fields.",
+    "secondary": "binary: separate binary log losses",
+    "references": "Frozen live correction stack and previous 3-year shared multinomial exp3 on identical dated inputs.",
+    "adoption": "Require lower winner NLL, top2 and paid-place Brier, and fixed-market-group error in aggregate and consistent yearly improvements vs live. Inspect latest 12 months and paired-day 95% intervals. Reused historical dates. Decision only."
+  },
+  "prices": "Exclude same-day win/place odds from all inference and fitting, perturbation test. Join JRDB 10am only for scoring with previous eligibility and groups."
+}

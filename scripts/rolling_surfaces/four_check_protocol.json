@@ -1,0 +1,10 @@
+{
+ "id":"four-check-v1",
+ "periods":[{"from":"2024-01-01","until":"2026-01-01","note":"Two separate annual checks outside gap-five 2022-23. Previously seen for other research."}],
+ "locked":"Dirt gap-five four as registered, 10% exact win with CYB slope, bounded by frozen raw top2. Include matched no-slope diagnostic.",
+ "expert":"Turf 2007+ all_rival_and_pace turf only first-stage PL, no workout addition. Same bounded 10% win-only rule.",
+ "combo":"Dirt locked plus 10% conditional 2nd and 3rd marginals using the locked winner and re-trained incumbent v33 specialist recipes, then normal correction chain. Compare also to locked.",
+ "direct":"Turf CHA last furlong index directly in the two long-history PL trees. Replace conditional 2nd and 3rd scores within each stream with the first distribution fixed. Retain 75/25 structure. Freeze raw and corrected win, halve moves per race only for order.",
+ "common":"January and July refits, last result anchor minus 8 days. Keep incumbent dated correction parameters. Change raw inputs for fields of 8+ only. No same-day win or place odds. Winner NLL per race, top-two and paid-place Brier per runner, bootstrap days 4000 paired draws seed 20231222. Report annual, half-yearly and pooled.",
+ "decision":"Strictly lower all six errors each year and pooled. Additionally report fixed-head target for locked/expert (win), direct (top2 and place) at both layers with other outputs no worse. Mark reused periods, no deployment."
+}

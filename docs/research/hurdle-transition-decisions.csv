@@ -1,0 +1,8 @@
+model,archive,early,holdout,main,improves_on_one,eligible
+only_one,False,True,True,True,,False
+surprise,False,False,False,False,,False
+form,False,False,False,False,,False
+combined,False,False,False,False,,False
+one_surprise,False,False,False,True,False,False
+one_form,False,False,False,True,False,False
+one_combined,False,False,False,True,False,False

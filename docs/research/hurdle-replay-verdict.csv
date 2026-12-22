@@ -1,0 +1,17 @@
+model,holdout,archive,early,main,all,2024-25,through_h1,latest_year,2026H2,eligible,exploratory,win,top2,place,market_pp
+both,False,False,False,True,False,False,False,True,True,False,False,-0.0014508833808087,-4.540868583066504e-05,-9.542546826224696e-05,-0.0142427309555652
+both_maiden_only,False,False,False,True,True,False,False,True,True,False,True,-0.002832613460600012,-0.00012046579487774683,-0.00014550270243772207,-0.0199796270808017
+both_scaled,False,False,False,True,False,False,False,True,True,False,False,-0.0003763203520703,-5.577784079791773e-05,-6.491814268438893e-05,-0.0275184573365643
+class_all,False,False,False,True,False,False,False,True,True,False,False,-0.0003763203520703,-5.4094896576723814e-05,-2.426598528849475e-05,-0.0166840881980454
+class_retention,False,False,False,True,False,False,False,True,True,False,False,-0.0014508833808087,-5.4094896576723814e-05,-2.426598528849475e-05,-0.0193825360103754
+class_win,False,False,False,True,False,False,False,True,False,False,False,-0.0003763203520703,-3.959358372997855e-05,-8.668056055795257e-05,-0.0024349261412281
+fixed,False,False,False,True,False,False,False,True,True,False,False,-0.0014508833808087,-3.959358372997855e-05,-8.668056055795257e-05,-0.0051333739535577
+fixed_maiden_only,False,False,False,True,False,False,False,True,True,False,True,-0.002832613460600012,-0.00011677937436899792,-0.0001389438674107855,-0.011407284210845248
+maiden,False,False,False,False,False,False,False,False,False,False,False,0.0010054097277209,-5.84644035757412e-06,1.5463080618921723e-05,-0.0039888040159419
+near_maiden_scaled_op,False,True,False,True,True,False,False,True,True,False,True,-0.002832613460600012,-9.152846045787717e-05,-0.00013296846149230568,-0.026401001005619484
+place,False,False,False,True,False,False,False,True,True,False,False,-0.0014508833808087,-3.959358372997855e-05,-9.459234855086707e-05,-0.0111524296003175
+place_scaled,False,False,False,True,False,False,False,True,True,False,False,-0.0003763203520703,-5.4094896576723814e-05,-6.505638790431178e-05,-0.0237756894295957
+pooled,False,False,False,False,False,False,False,False,False,False,False,0.0,9.014261256396258e-06,7.045137064146549e-06,-0.0015523579194876
+promotion,False,True,False,True,True,False,False,True,True,False,False,-0.0028326134606,-8.784203994912825e-05,-0.0001264096264653,-0.017828658135663
+two,False,False,False,True,False,False,False,True,True,False,False,-0.0014508833808087,-4.540868583066504e-05,-8.7513680269327e-05,-0.0082236753088098
+two_scaled,False,False,False,True,False,False,False,True,True,False,False,-0.0003763203520703,-5.577784079791773e-05,-2.412774006854519e-05,-0.0204268561050122

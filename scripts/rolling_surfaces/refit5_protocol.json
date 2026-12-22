@@ -1,0 +1,12 @@
+{
+ "id":"refit5-v1",
+ "dirt":[{"from":"2024-01-01","until":"2026-01-01","note":"Same two calendar years as four-check. Seen."}],
+ "turf":[{"from":"2023-01-01","until":"2024-01-01","note":"Primary. Disjoint from four-check but other workout research used 2023."},{"from":"2022-01-01","until":"2023-01-01","note":"Sensitivity only. H1 v29, H2 v31 with short history."}],
+ "full":"Dirt, frozen 10% CYB slope exact winner replacing raw win only. Refit conditional conversion, draw, pace, rivals, incident, residual history, joint ranks, second and third layers on dated inputs. Fixed routing, weights and independent specialists. Diagnostic same retraining on incumbent root.",
+ "swap":"Dirt same 10% specialist, remove existing win-conversion layer, other models fixed to dated production.",
+ "podium":"Dirt same 10% specialist, recalibrate joint v32 model on dated changed parent forecasts. Other layers fixed to dated production.",
+ "direct":"Turf identical four-check direct. Add CHA last index to both full PL streams. Recompute conditional second and third marginals holding win fixed at raw and final.",
+ "joint":"Turf direct plus turf-only exact winner PL using both_rival_sources and CHA last index, bounded 10% on win at foundation. Allow final win to move.",
+ "common":"January and July rolling origins. Through D-8, no current win/place odds. Raw and after production corrections. 8+ fields; score all fields, paid place = top2 below eight. Day paired bootstrap 4000 seed 20231222.",
+ "decision":"Strict improvement means negative deltas for all six metrics, both annual and pooled in primary years. Also report targeted check: dirt raw win improved with other raw outputs unchanged and all final metrics improved; turf direct win equal and both other metrics improved at both layers. Diagnostic comparisons do not select a winner. No deployment."
+}

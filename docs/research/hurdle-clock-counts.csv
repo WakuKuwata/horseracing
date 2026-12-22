@@ -1,0 +1,9 @@
+scope,population,races,runners,market_races,target,both,par_pair,pace,course
+holdout,lower,126,1564,69,118,110,110,118,118
+holdout,all,126,1564,69,160,150,150,160,160
+archive,lower,370,4520,164,361,336,335,361,361
+archive,all,370,4520,164,500,471,470,500,500
+early,lower,244,2783,94,211,193,191,211,211
+early,all,244,2783,94,310,289,284,310,310
+main,lower,331,3777,123,284,267,262,284,284
+main,all,331,3777,123,416,394,388,416,416

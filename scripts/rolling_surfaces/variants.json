@@ -1,0 +1,18 @@
+{
+  "dirt": {
+    "primary": ["2025-01-01","2026-11-02"],
+    "baseline": "Current deployed draw, pace, opponent and incident coefficients applied to common dated v24 foundation. Pre-2025 upstream history uses dated coefficients.",
+    "secondary": "2024-01-01 through 2026-11-01 with the earlier annual reference updated on both sides.",
+    "opp3": "Refit opponent only, keep existing 95% blend and all other correction matrices frozen.",
+    "noincident3": "Refit draw, pace and opponent. Keep last incident correction frozen and active."
+  },
+  "hurdle": {
+    "primary": ["2024-01-01","2026-11-02"],
+    "baseline": "Current frozen correction stack on dated half-year roots",
+    "exp3": "Refit only experience and IDM.",
+    "clock5,clock7,clock10": "Refit only clock and form using 5, 7 or 10 years. Do not silently pad insufficient history."
+  },
+  "cutoff": "Jan/Jul anchor minus N calendar years through anchor minus 8 days inclusive. Dated upstream predictions for each learning row. No target day JRA win or place prices.",
+  "metrics": "Winner NLL, top 2 and paid place Brier, absolute group mean error across 2 groups x 3 heads. Attach SED 10:00 only after inference. Define groups by incumbent probability vs normalized implied win using 1.5 and 2/3 thresholds.",
+  "adoption": "Assess each arm on the same whole fields. Require all four pooled losses lower; retain prior consistency criterion across calendar years. Inspect latest year, annual and half-year directions and day-paired 95% intervals. Treat partial data and mixed annual outcomes as insufficient for promotion. Previously researched dates; not a fresh independent confirmation. Decision only."
+}

@@ -1,0 +1,6 @@
+{
+ "id":"refit5-v1-joint-followup",
+ "periods":[{"from":"2024-01-01","until":"2026-01-01","note":"Dated follow-up on four-check data previously used for direct. 2023 primary results known."}],
+ "question":"Freeze refit5 joint from 2023 and 2022 and apply identical training to 2024/25. Verify direct/control against four-check. Report all three deltas at both layers for each year and pooled, also compare to direct.",
+ "decision":"All six negative in both years and pooled versus production for confirmation, no re-selection. These are seen years for the last-furlong branch. No deployment."
+}

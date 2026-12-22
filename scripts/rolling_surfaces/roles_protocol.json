@@ -1,0 +1,12 @@
+{
+ "id":"roles-v1",
+ "turf":[{"from":"2026-01-01","until":"2026-11-02","note":"Supplementary only. Not previously scored for refit5 joint, previously seen by other turf studies. Short of one year."}],
+ "dirt":[{"from":"2024-01-01","until":"2026-01-01","note":"Dated 2022-23 upstream forecasts for fitting. 2024 and 2025 seen by past research."}],
+ "joint":"Frozen refit5-v1 turf joint arm (CHA last in both PL streams, turf-only stage 1 both_rival_sources + CHA last, bounded 10%). No tuning.",
+ "standard":"Dirt reference intervention: 10% coherent PL marginals from CYB slope stage 1 and CHA last stage 2/3 specialists into the foundation. Dated production correction replay.",
+ "once":"Dirt standard, omit final direct PL2/3 blend because the foundation already uses direct stages. Keep dedicated second and third residual models.",
+ "residual":"Dirt standard, subtract the share of specialist shifts explained by dated incumbent conversion and later corrections, fit independently per head on historical out-of-time fields, keep all corrections.",
+ "exclusive":"Dirt standard, retrain joint correction excluding direct named features already in the three specialist heads. Same v32 weights and dated final parameters.",
+ "common":"Jan and July. Prior labels through D-8. No race day win/place odds. Active 8+ only, score all races. Rolling correction training up to 3 years. Winner NLL and paid top2/place Brier. Day paired bootstrap 4000 seed 20231222. No deployment.",
+ "decision":"All six errors lower in each primary calendar year and pooled. Turf 2026 not eligible for independent confirmation. Record historical usage and uncertainty."
+}

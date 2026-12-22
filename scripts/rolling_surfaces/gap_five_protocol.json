@@ -1,0 +1,11 @@
+{
+ "id": "gap-five-v1",
+ "periods": [{"from":"2023-01-01","until":"2024-01-01","note":"Primary replay, previously seen"}, {"from":"2022-01-01","until":"2023-01-01","note":"Prior year sensitivity. Turf 2022 H1 through v29 only, H2 v31 with partial history."}],
+ "one": "Turf, fixed win at both stages. Exact 2nd/3rd conditional PL, 25% of runner-up and third marginals. Add CHA pair result indicators plus last F index. Also fit identical structure without extra columns.",
+ "two": "Turf, full foundation retrain. CHA paired result, partner class and age, own/partner workout intensity and difference, won x partner class and effort difference. Compare to incumbent and previous pair alone.",
+ "three": "Turf, full foundation retrain. CYB week-before index from 2019-03-25, CHA last F index, within-field percentile minimum and change. Compare to incumbent and previous last alone.",
+ "four": "Dirt exact 1st PL with CYB slope use. 10% on win only, bounded within race by fixed raw top2. Replay all downstream changes. Also fit the same head without slope.",
+ "five": "Dirt, fixed win at both stages. 10% exact 2nd/3rd PL with KYI starts since entry 1/2/3/4+ indicators. Also fit the same structure without these indicators.",
+ "common": "All folds Jan/July. Last allowed result anchor -8 days. Same dated incumbent correction parameters across arms. No same-day win/place odds or gap values. Specialized heads retain original predictions on fields below 8. Compare winner NLL and runner top2 and paid-place Brier at foundation and final. Paired date bootstrap, 4000 draws per period seed 20231222.",
+ "decision": "Report strict lower for all 6. For targeted fixed heads separately require exact equality of locked outputs and improvement of all targeted metrics at raw and final with no deterioration elsewhere. Check added information against matched structure. Report 2022 independently. Reused periods cannot alone confirm adoption under ledger policy. Do not switch production."
+}

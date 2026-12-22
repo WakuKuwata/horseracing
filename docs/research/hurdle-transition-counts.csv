@@ -1,0 +1,5 @@
+scope,races,rows,one,two,paired,market_races,market_rows,near,model_lower,model_higher
+holdout,126,1564,210,118,115,69,832,366,311,155
+archive,370,4520,554,361,360,164,1984,918,743,323
+early,244,2783,324,211,203,94,1026,536,330,160
+main,331,3777,463,284,263,123,1337,693,461,183

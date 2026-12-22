@@ -1,0 +1,10 @@
+{
+ "question": "Apply the turf all_3 procedure separately to all fitted post-foundation corrections, holding the dated foundation and fixed blend/gate settings equal in both arms.",
+ "primary": ["2024-01-01","2026-11-02"],
+ "separate_checks": ["2024","2025","2026 to 11-01","individual half years","earlier calendar years only if supported"],
+ "training": "Jan/Jul anchor minus 3 years through anchor minus 8 days inclusive. Reuse dated previous upstream predictions, never backfill with future vintages. Report prior-vintage limitations.",
+ "metrics": ["winner NLL per race", "top2 Brier per runner", "paid place Brier per runner", "mean absolute calibration error in percentage points over 2 groups x 3 events"],
+ "market": "Complete eligible SED 10:00 fields only after forecasts; inverse win odds normalized within field. Groups frozen using incumbent win / market >1.5 or <2/3. Never train or predict using target prices.",
+ "decision": "Require all four pooled deltas strictly negative. Examine calendar years and paired day intervals for stability. Hold if not consistent across years or incumbent replay cannot be established. No live change.",
+ "earlier_use": "Historical simulations on previously studied dates; no claim of a fresh blind holdout."
+}
