@@ -1,0 +1,196 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -11,6 +11,9 @@
+ from .eve_forecast import HORSE_ID, JST, RACE_ID
+ from .source_exclusive180 import digest, require
+ 
++# v33's values plus the stage fitted on finish order; and the July v24 carried over 2027-H1 (parent v16).
++OUTCOME_STAGE_MODEL = "jrdb-stable-pl-flat-outcome-stage-v34"
++FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
+ DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
+ DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
+ TURF_PODIUM_MODEL = "jrdb-stable-pl-flat-turf-podium-v31"
+@@ -52,6 +55,8 @@
+ OBSTACLE_MODELS = {OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+ OBSTACLE_TRACK_CODE = 3
+ VERSIONED_MODELS = {
++    OUTCOME_STAGE_MODEL,
++    FLAT_EXTENDED_MODEL,
+     DIRT_EXACT_MODEL,
+     DIRT_PODIUM_MODEL,
+     TURF_PODIUM_MODEL,
+@@ -349,6 +354,16 @@
+     return value
+ 
+ 
++def obstacle_extended_path(root, day, kind):
++    """The dated records that keep the unchanged v8 release in use after its own half-year."""
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / (OBSTACLE_HALFYEAR_MODEL + "-extended") / start.isoformat() / (kind + ".json")
++
++
++def obstacle_extended_for(root, day, *, now):
++    return _rolling_for(root, day, obstacle_extended_path, OBSTACLE_HALFYEAR_MODEL, "OBSTACLE_EXTENDED", now)
++
++
+ def obstacle_field_path(root, day, kind):
+     start, _ = turf_rolling_window(day)
+     return artifact_root(root) / "releases" / OBSTACLE_FIELD_MODEL / start.isoformat() / (kind + ".json")
+@@ -377,6 +392,15 @@
+     shift = obstacle_shift_activation(root, now=now)
+     collateral = obstacle_collateral_activation(root, now=now)
+     halfyear = obstacle_halfyear_activation(root, now=now)
++    extended = obstacle_extended_for(root, day, now=now)
++    if extended is not None:
++        require(halfyear is not None and halfyear["valid_until"] <= extended["effective_date"]
++                and extended["release_sha"] == halfyear["release_sha"]
++                and extended["base_release_sha"] == halfyear["base_release_sha"]
++                and extended["obstacle_collateral_release_sha"] == halfyear["obstacle_collateral_release_sha"]
++                and type(extended["track_code"]) is int and extended["track_code"] == OBSTACLE_TRACK_CODE,
++                "STABLE_OBSTACLE_EXTENDED_RELEASE_CHANGED")
++        halfyear = extended
+     use_base = active is not None and day >= dt.date.fromisoformat(active["effective_date"])
+     use_idm = idm is not None and day >= dt.date.fromisoformat(idm["effective_date"])
+     use_clock = clock is not None and day >= dt.date.fromisoformat(clock["effective_date"])
+@@ -660,7 +684,29 @@
+     return _rolling_for(root, day, dirt_exact_path, DIRT_EXACT_MODEL, "DIRT_EXACT", now)
+ 
+ 
++def outcome_stage_path(root, day, kind):
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / OUTCOME_STAGE_MODEL / start.isoformat() / (kind + ".json")
++
++
++def outcome_stage_for(root, day, *, now):
++    return _rolling_for(root, day, outcome_stage_path, OUTCOME_STAGE_MODEL, "OUTCOME_STAGE", now)
++
++
+ def release_for(root: Path, day: dt.date, *, now, post=None):
++    parent = outcome_stage_parent_for(root, day, now=now, post=post)
++    stage = outcome_stage_for(root, day, now=now)
++    if stage is None:
++        return parent
++    require(parent is not None and parent["model_version"] == stage["parent_model"] == DIRT_EXACT_MODEL
++            and parent["release_sha"] == stage["parent_release_sha"]
++            and parent["base_release_sha"] == stage["base_release_sha"]
++            and parent["valid_until"] == stage["valid_until"],
++            "STABLE_OUTCOME_STAGE_PARENT_CHANGED")
++    return stage
++
++
++def outcome_stage_parent_for(root: Path, day: dt.date, *, now, post=None):
+     parent = dirt_exact_parent_for(root, day, now=now, post=post)
+     exact = dirt_exact_for(root, day, now=now)
+     if exact is None:
+@@ -732,7 +778,28 @@
+     return rolling
+ 
+ 
++def flat_extended_path(root, day, kind):
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / FLAT_EXTENDED_MODEL / start.isoformat() / (kind + ".json")
++
++
++def flat_extended_for(root, day, *, now):
++    return _rolling_for(root, day, flat_extended_path, FLAT_EXTENDED_MODEL, "FLAT_EXTENDED", now)
++
++
+ def flat_parent_for(root: Path, day: dt.date, *, now, post=None):
++    parent = flat_dated_parent_for(root, day, now=now, post=post)
++    extended = flat_extended_for(root, day, now=now)
++    if extended is None:
++        return parent
++    require(parent is not None and parent["model_version"] == extended["parent_model"] == TURF_CLOCK_PROFILE_MODEL
++            and parent["release_sha"] == extended["parent_release_sha"]
++            and parent["base_release_sha"] == extended["base_release_sha"],
++            "STABLE_FLAT_EXTENDED_PARENT_CHANGED")
++    return extended
++
++
++def flat_dated_parent_for(root: Path, day: dt.date, *, now, post=None):
+     """Resolve the model used by both the API and new time-slot decisions."""
+     base = active_release(root, now=now)
+     turf = turf_activation(root, now=now)
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -419,9 +419,12 @@
+                 day, entry_members, cutoff, posts, now, (serving.OBSTACLE_TRACK_CODE,),
+             )
+             if not rows.empty:
+-                obstacle["obstacle_forecast"] = _publish_obstacle(
+-                    day, rows, posts, declared, entry_members, cutoff, now, clock,
+-                )
++                from scripts.stable_rollover2027.chain_extension import extended
++
++                with extended(ROOT, day):
++                    obstacle["obstacle_forecast"] = _publish_obstacle(
++                        day, rows, posts, declared, entry_members, cutoff, now, clock,
++                    )
+         except (OSError, ValueError, RuntimeError, KeyError, TypeError) as error:
+             obstacle["obstacle_forecast"] = {"status": "STABLE_OBSTACLE_UNAVAILABLE", "reason": common.safe_reason(error)}
+     flat = {"status": "STABLE_NO_PENDING_RACES", "races_written": 0}
+@@ -430,8 +433,11 @@
+             common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
+             rows, declared = _forecast_rows(day, members, cutoff, posts, now, (1, 2))
+             if not rows.empty:
+-                flat = _publish_flat(day, rows, posts, declared, members, cutoff, now, clock,
+-                                     stage_refined=stage_refined, runs=runs)
++                from scripts.stable_rollover2027.chain_extension import extended
++
++                with extended(ROOT, day):
++                    flat = _publish_flat(day, rows, posts, declared, members, cutoff, now, clock,
++                                         stage_refined=stage_refined, runs=runs)
+         except (OSError, ValueError, RuntimeError, KeyError, TypeError) as error:
+             if not obstacle:
+                 raise
+@@ -680,6 +686,30 @@
+     history_release = _sealed(history_path, "release_sha")
+     active = serving.active_release(ROOT, now=now)
+     selected = selected_override or serving.release_for(ROOT, day, now=now)
++    if selected and selected["model_version"] == serving.OUTCOME_STAGE_MODEL:
++        # v33 and everything below it are written first, so a failure of the stage leaves them in place.
++        from scripts.stable_rollover2027 import stage_release
++
++        parent = serving.outcome_stage_parent_for(ROOT, day, now=now)
++        return stage_release.publish_through(
++            lambda: _publish_flat(
++                day, rows, posts, declared, members, cutoff, now, clock,
++                stage_refined=stage_refined, runs=runs, selected_override=parent,
++            ),
++            ROOT, selected, parent, day, cutoff, clock=clock, kyi_member=members["KYI"],
++        )
++    if selected and selected["model_version"] == serving.FLAT_EXTENDED_MODEL:
++        # The parent v16 is written first, so a failure of the extension leaves v16 in place.
++        from scripts.stable_rollover221 import v24_extension
++
++        stock = serving.turf_clock_profile_activation(ROOT, now=now)
++        arguments = (day, rows, posts, declared, members, cutoff, now, clock)
++        _publish_flat(*arguments, stage_refined=stage_refined, runs=runs, selected_override=stock)
++        record, _ = v24_extension.load(
++            ROOT, selected, stock, folder=serving.flat_extended_path(ROOT, day, "manifest").parent / "bundle",
++        )
++        return _publish_flat(*arguments, stage_refined=stage_refined, runs=runs,
++                             selected_override=stock, annual=record)
+     if selected and selected["model_version"] in (
+         serving.FLAT_ANNUAL_MODEL, serving.FLAT_PEER_MODEL, serving.FLAT_CONNECTION_MODEL,
+         serving.FLAT_CONNECTION_HISTORY_MODEL, serving.FLAT_UKC_AGE_MODEL,
+@@ -936,6 +966,19 @@
+             from . import stable_flat_connection_release as foundation
+         elif annual["model"] == serving.FLAT_PEER_MODEL:
+             from . import stable_flat_peer_release as foundation
++        elif annual["model"] == serving.FLAT_EXTENDED_MODEL:
++            from functools import partial
++            from types import SimpleNamespace
++
++            from scripts.stable_rollover221 import v24_extension
++
++            foundation = SimpleNamespace(predict=partial(
++                v24_extension.predict,
++                folder=serving.flat_extended_path(ROOT, day, "manifest").parent / "bundle",
++            ))
++            extra.update(  # also read by v33 below, which takes no folder
++                ukc_member=members["UKC"], bac_member=members["BAC"], form_archive_sha=history_release["release_sha"],
++            )
+         else:
+             from . import stable_flat_annual_release as foundation
+ 

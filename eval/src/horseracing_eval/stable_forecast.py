@@ -11,6 +11,14 @@ from pathlib import Path
 from .eve_forecast import HORSE_ID, JST, RACE_ID
 from .source_exclusive180 import digest, require
 
+# v33's values plus the stage fitted on finish order; and the July v24 carried over 2027-H1 (parent v16).
+OUTCOME_STAGE_MODEL = "jrdb-stable-pl-flat-outcome-stage-v34"
+FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
+DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
+DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
+TURF_PODIUM_MODEL = "jrdb-stable-pl-flat-turf-podium-v31"
+DIRT_ROLLING_MODEL = "jrdb-stable-pl-flat-dirt-retention-v30"
+TURF_ROLLING_MODEL = "jrdb-stable-pl-flat-turf-all3-v29"
 SCHEMA = "jrdb-stable-forecast-v1"
 MODEL = "jrdb-stable-pl-300-place-v1"
 REFINED_MODEL = "jrdb-stable-pl-600-pace-workout-v2"
@@ -43,9 +51,17 @@ OBSTACLE_SUPPORT_MODEL = "jrdb-stable-pl-obstacle-idm-kyi-clock-form-support-v5"
 OBSTACLE_SHIFT_MODEL = "jrdb-stable-pl-obstacle-idm-kyi-clock-form-support-shift65-v6"
 OBSTACLE_COLLATERAL_MODEL = "jrdb-stable-pl-obstacle-collateral-flat20-v7"
 OBSTACLE_HALFYEAR_MODEL = "jrdb-stable-pl-obstacle-halfyear-v8"
-OBSTACLE_MODELS = {OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+OBSTACLE_FIELD_MODEL = "jrdb-stable-pl-obstacle-field-v9"
+OBSTACLE_MODELS = {OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
+    OUTCOME_STAGE_MODEL,
+    FLAT_EXTENDED_MODEL,
+    DIRT_EXACT_MODEL,
+    DIRT_PODIUM_MODEL,
+    TURF_PODIUM_MODEL,
+    DIRT_ROLLING_MODEL,
+    TURF_ROLLING_MODEL,
     REFINED_MODEL, TURF_MODEL, SURFACE_MODEL, DISTANCE_MODEL, SEASON_MODEL, TURF_IDENTITY_MODEL,
     DIRT_DRAW_MODEL, DIRT_PACE_MODEL, TURF_CLOCK_MODEL, DIRT_OPPONENT_MODEL, DIRT_OPPONENT_WEIGHT_MODEL,
     FLAT_RECENT_TEACHER_MODEL, TURF_MATCHUP_AMPLIFIED_MODEL, TURF_CONNECTION_MODEL,
@@ -338,7 +354,36 @@ def obstacle_halfyear_activation(root: Path, *, now):
     return value
 
 
+def obstacle_extended_path(root, day, kind):
+    """The dated records that keep the unchanged v8 release in use after its own half-year."""
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / (OBSTACLE_HALFYEAR_MODEL + "-extended") / start.isoformat() / (kind + ".json")
+
+
+def obstacle_extended_for(root, day, *, now):
+    return _rolling_for(root, day, obstacle_extended_path, OBSTACLE_HALFYEAR_MODEL, "OBSTACLE_EXTENDED", now)
+
+
+def obstacle_field_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / OBSTACLE_FIELD_MODEL / start.isoformat() / (kind + ".json")
+
+
 def obstacle_release_for(root: Path, day: dt.date, *, now):
+    parent = obstacle_parent_for(root, day, now=now)
+    rolling = _rolling_for(root, day, obstacle_field_path, OBSTACLE_FIELD_MODEL, "OBSTACLE", now)
+    if rolling is None:
+        return parent
+    require(parent is not None and parent["model_version"] == rolling["parent_model"] == OBSTACLE_HALFYEAR_MODEL
+            and parent["release_sha"] == rolling["parent_release_sha"]
+            and parent["base_release_sha"] == rolling["base_release_sha"]
+            and parent["valid_until"] == rolling["valid_until"]
+            and rolling["track_code"] == OBSTACLE_TRACK_CODE,
+            "STABLE_OBSTACLE_FIELD_PARENT_CHANGED")
+    return rolling
+
+
+def obstacle_parent_for(root: Path, day: dt.date, *, now):
     active = obstacle_activation(root, now=now)
     idm = obstacle_idm_activation(root, now=now)
     clock = obstacle_clock_activation(root, now=now)
@@ -347,6 +392,15 @@ def obstacle_release_for(root: Path, day: dt.date, *, now):
     shift = obstacle_shift_activation(root, now=now)
     collateral = obstacle_collateral_activation(root, now=now)
     halfyear = obstacle_halfyear_activation(root, now=now)
+    extended = obstacle_extended_for(root, day, now=now)
+    if extended is not None:
+        require(halfyear is not None and halfyear["valid_until"] <= extended["effective_date"]
+                and extended["release_sha"] == halfyear["release_sha"]
+                and extended["base_release_sha"] == halfyear["base_release_sha"]
+                and extended["obstacle_collateral_release_sha"] == halfyear["obstacle_collateral_release_sha"]
+                and type(extended["track_code"]) is int and extended["track_code"] == OBSTACLE_TRACK_CODE,
+                "STABLE_OBSTACLE_EXTENDED_RELEASE_CHANGED")
+        halfyear = extended
     use_base = active is not None and day >= dt.date.fromisoformat(active["effective_date"])
     use_idm = idm is not None and day >= dt.date.fromisoformat(idm["effective_date"])
     use_clock = clock is not None and day >= dt.date.fromisoformat(clock["effective_date"])
@@ -544,7 +598,7 @@ def turf_clock_profile_activation(root: Path, *, now):
     return _surface_activation(turf_clock_profile_activation_path(root), TURF_CLOCK_PROFILE_MODEL, now=now)
 
 
-def _surface_activation(path, model, *, now):
+def _surface_activation(path, model, *, now, for_day=None):
     require(
         not any(p.is_symlink() for p in (path, *path.parents)),
         "STABLE_SURFACE_ACTIVE_PATH_INVALID",
@@ -560,14 +614,192 @@ def _surface_activation(path, model, *, now):
         and SHA.fullmatch(value["release_sha"])
         and SHA.fullmatch(value["base_release_sha"])
         and value["active_sha"] == digest({k: v for k, v in value.items() if k != "active_sha"})
-        and at <= now
+        and (at <= now or (for_day is not None and for_day < dt.date.fromisoformat(value["effective_date"])))
         and dt.date.fromisoformat(value["effective_date"]) > at.astimezone(JST).date(),
         "STABLE_SURFACE_ACTIVE_INVALID",
     )
     return value
 
 
+def turf_rolling_window(day):
+    start = dt.date(day.year, 1 if day.month <= 6 else 7, 1)
+    return start, dt.date(day.year, 7, 1) if day.month <= 6 else dt.date(day.year + 1, 1, 1)
+
+
+def turf_rolling_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / TURF_ROLLING_MODEL / start.isoformat() / (kind + ".json")
+
+
+def dirt_rolling_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / DIRT_ROLLING_MODEL / start.isoformat() / (kind + ".json")
+
+
+def turf_rolling_for(root, day, *, now):
+    return _rolling_for(root, day, turf_rolling_path, TURF_ROLLING_MODEL, "TURF", now)
+
+
+def dirt_rolling_for(root, day, *, now):
+    return _rolling_for(root, day, dirt_rolling_path, DIRT_ROLLING_MODEL, "DIRT", now)
+
+
+def _rolling_for(root, day, path, model, surface, now):
+    record = _surface_activation(path(root, day, "active"), model, now=now, for_day=day)
+    if record is None:
+        return None
+    start, end = turf_rolling_window(day)
+    first = dt.date.fromisoformat(record["effective_date"])
+    require(start <= first < end and record["valid_until"] == end.isoformat()
+            and record["anchor"] == start.isoformat(), f"STABLE_{surface}_ROLLING_WINDOW")
+    stop = path(root, day, "stop")
+    require(not stop.is_symlink(), f"STABLE_{surface}_ROLLING_STOP_PATH")
+    if stop.exists():
+        value = json.loads(stop.read_bytes())
+        at = _instant(value["stopped_at"])
+        until = dt.date.fromisoformat(value["stop_from"])
+        require(value["active_sha"] == record["active_sha"] and (at <= now or day < until)
+                and value["stop_sha"] == digest({k: v for k, v in value.items() if k != "stop_sha"})
+                and at.astimezone(JST).date() < until <= end, f"STABLE_{surface}_ROLLING_STOP")
+        if day >= until:
+            return None
+    return record if day >= first else None
+
+
+def turf_podium_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / TURF_PODIUM_MODEL / start.isoformat() / (kind + ".json")
+
+
+def turf_podium_for(root, day, *, now):
+    return _rolling_for(root, day, turf_podium_path, TURF_PODIUM_MODEL, "TURF_PODIUM", now)
+
+
+def dirt_exact_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / DIRT_EXACT_MODEL / start.isoformat() / (kind + ".json")
+
+
+def dirt_exact_for(root, day, *, now):
+    return _rolling_for(root, day, dirt_exact_path, DIRT_EXACT_MODEL, "DIRT_EXACT", now)
+
+
+def outcome_stage_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / OUTCOME_STAGE_MODEL / start.isoformat() / (kind + ".json")
+
+
+def outcome_stage_for(root, day, *, now):
+    return _rolling_for(root, day, outcome_stage_path, OUTCOME_STAGE_MODEL, "OUTCOME_STAGE", now)
+
+
 def release_for(root: Path, day: dt.date, *, now, post=None):
+    parent = outcome_stage_parent_for(root, day, now=now, post=post)
+    stage = outcome_stage_for(root, day, now=now)
+    if stage is None:
+        return parent
+    require(parent is not None and parent["model_version"] == stage["parent_model"] == DIRT_EXACT_MODEL
+            and parent["release_sha"] == stage["parent_release_sha"]
+            and parent["base_release_sha"] == stage["base_release_sha"]
+            and parent["valid_until"] == stage["valid_until"],
+            "STABLE_OUTCOME_STAGE_PARENT_CHANGED")
+    return stage
+
+
+def outcome_stage_parent_for(root: Path, day: dt.date, *, now, post=None):
+    parent = dirt_exact_parent_for(root, day, now=now, post=post)
+    exact = dirt_exact_for(root, day, now=now)
+    if exact is None:
+        return parent
+    require(parent is not None and parent["model_version"] == exact["parent_model"] == DIRT_PODIUM_MODEL
+            and parent["release_sha"] == exact["parent_release_sha"]
+            and parent["base_release_sha"] == exact["base_release_sha"]
+            and parent["valid_until"] == exact["valid_until"],
+            "STABLE_DIRT_EXACT_PARENT_CHANGED")
+    return exact
+
+
+def dirt_podium_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / DIRT_PODIUM_MODEL / start.isoformat() / (kind + ".json")
+
+
+def dirt_podium_for(root, day, *, now):
+    return _rolling_for(root, day, dirt_podium_path, DIRT_PODIUM_MODEL, "DIRT_PODIUM", now)
+
+
+def dirt_exact_parent_for(root: Path, day: dt.date, *, now, post=None):
+    parent = dirt_podium_parent_for(root, day, now=now, post=post)
+    podium = dirt_podium_for(root, day, now=now)
+    if podium is None:
+        return parent
+    require(parent is not None and parent["model_version"] == podium["parent_model"] == TURF_PODIUM_MODEL
+            and parent["release_sha"] == podium["parent_release_sha"]
+            and parent["base_release_sha"] == podium["base_release_sha"]
+            and parent["valid_until"] == podium["valid_until"],
+            "STABLE_DIRT_PODIUM_PARENT_CHANGED")
+    return podium
+
+
+def dirt_podium_parent_for(root: Path, day: dt.date, *, now, post=None):
+    parent = turf_podium_parent_for(root, day, now=now, post=post)
+    podium = turf_podium_for(root, day, now=now)
+    if podium is None:
+        return parent
+    require(parent is not None and parent["model_version"] == podium["parent_model"] == DIRT_ROLLING_MODEL
+            and parent["release_sha"] == podium["parent_release_sha"]
+            and parent["base_release_sha"] == podium["base_release_sha"]
+            and parent["valid_until"] == podium["valid_until"],
+            "STABLE_TURF_PODIUM_PARENT_CHANGED")
+    return podium
+
+
+def turf_podium_parent_for(root: Path, day: dt.date, *, now, post=None):
+    parent = dirt_parent_for(root, day, now=now, post=post)
+    rolling = dirt_rolling_for(root, day, now=now)
+    if rolling is None:
+        return parent
+    require(parent is not None and parent["model_version"] == rolling["parent_model"] == TURF_ROLLING_MODEL
+            and parent["release_sha"] == rolling["parent_release_sha"]
+            and parent["base_release_sha"] == rolling["base_release_sha"],
+            "STABLE_DIRT_ROLLING_PARENT_CHANGED")
+    return rolling
+
+
+def dirt_parent_for(root: Path, day: dt.date, *, now, post=None):
+    parent = flat_parent_for(root, day, now=now, post=post)
+    rolling = turf_rolling_for(root, day, now=now)
+    if rolling is None:
+        return parent
+    require(parent is not None and parent["model_version"] == rolling["parent_model"]
+            and parent["release_sha"] == rolling["parent_release_sha"]
+            and parent["base_release_sha"] == rolling["base_release_sha"],
+            "STABLE_TURF_ROLLING_PARENT_CHANGED")
+    return rolling
+
+
+def flat_extended_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / FLAT_EXTENDED_MODEL / start.isoformat() / (kind + ".json")
+
+
+def flat_extended_for(root, day, *, now):
+    return _rolling_for(root, day, flat_extended_path, FLAT_EXTENDED_MODEL, "FLAT_EXTENDED", now)
+
+
+def flat_parent_for(root: Path, day: dt.date, *, now, post=None):
+    parent = flat_dated_parent_for(root, day, now=now, post=post)
+    extended = flat_extended_for(root, day, now=now)
+    if extended is None:
+        return parent
+    require(parent is not None and parent["model_version"] == extended["parent_model"] == TURF_CLOCK_PROFILE_MODEL
+            and parent["release_sha"] == extended["parent_release_sha"]
+            and parent["base_release_sha"] == extended["base_release_sha"],
+            "STABLE_FLAT_EXTENDED_PARENT_CHANGED")
+    return extended
+
+
+def flat_dated_parent_for(root: Path, day: dt.date, *, now, post=None):
     """Resolve the model used by both the API and new time-slot decisions."""
     base = active_release(root, now=now)
     turf = turf_activation(root, now=now)

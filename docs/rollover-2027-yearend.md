@@ -3,6 +3,10 @@
 各機能の手順書を、本番で動かす順に 1 本の表へ並べたもの。手順の中身は各手順書が正本で、ここは「いつ・何を・何の後に」だけを持つ。
 本番はまだ何も変えていない。各段は利用者の承認を取ってから行う(U1 の確定版 SED の取得だけは承認済み)。
 
+> **2026-12-22 の変更**:安定予測の年替わりは、221 J5(X26 だけ)ではなく [specs/230](../specs/230-stable-v34-rollover-2027/plan.md) の道具で行う。
+> 12-21〜22 に本番が v29〜v33・障害 v9 へ替わり、J5 のパッチはもう当たらないため。下の表と §3 の J5 の記述は当時の記録。
+> 230 は X26 に加えて v29〜v33・v8・v9 の延長と v34(補正の段)をまとめて入れ、`activate` が延長を 2027-01-01 から有効にする。**12-22 14:28 に適用済み**(12-31 の J5 の行は不要になった)。
+
 正本の手順書:
 - 211 時点別(timed-v1)と limited-v1 の登録: [specs/211-timed-reference-display/rollover-2027.md](../specs/211-timed-reference-display/rollover-2027.md) §5.2・§6.1・§11、[docs/roi-loop-20261211/limited-v1-rollover.md](roi-loop-20261211/limited-v1-rollover.md)
 - 219 本体の予測(延長と年またぎ): [specs/219-rollover-2027-place-heads/spec.md](../specs/219-rollover-2027-place-heads/spec.md) §10.4〜10.6・§12.4・§13
