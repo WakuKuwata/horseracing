@@ -1,0 +1,97 @@
+{
+ "schema": "stable-obstacle1999-stage-confirmation-protocol-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-20",
+ "role": "confirmation",
+ "candidate": {
+  "name": "obstacle-stage-small-place",
+  "development_variant": "small_place",
+  "win_stage": {
+   "rounds": 100,
+   "params": {
+    "num_leaves": 7,
+    "min_data_in_leaf": 50
+   },
+   "base_params": {
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_data_in_leaf": 200,
+    "lambda_l2": 10.0,
+    "feature_fraction": 0.7,
+    "bagging_fraction": 0.8,
+    "bagging_freq": 1,
+    "seed": 20261220,
+    "verbose": -1,
+    "num_threads": 6
+   },
+   "objective": "race softmax on the winner, init log p"
+  },
+  "place_stage": {
+   "rounds": 100,
+   "params": {
+    "num_leaves": 7,
+    "min_data_in_leaf": 50
+   },
+   "objective": "binary on top2 / top3, init logit p",
+   "weight": 0.5,
+   "race_sums": "kept (second_stage.keep_sum)"
+  },
+  "win_weights": {
+   "first": 0.5,
+   "grid": [
+    0.0,
+    1.5,
+    0.1
+   ]
+  },
+  "training": "every material half before the scored half (from 2003-01)",
+  "order": "after the shift, top2 = max(top2, win) and top3 = max(top3, top2)"
+ },
+ "base": "the K foundation (1999 table, trained from 1999), each half fitted before its anchor",
+ "material": {
+  "path": "artifacts/stable-obstacle1999/stage/material-v1",
+  "receipt_sha": "50d2df35f88b1f13b49a7248f36638f9f5bacf33d0e11787f14ea35d6f945529"
+ },
+ "window": {
+  "from": "2011-01-01",
+  "until": "2018-01-01"
+ },
+ "scored_halves": [
+  "2011-01",
+  "2011-07",
+  "2012-01",
+  "2012-07",
+  "2013-01",
+  "2013-07",
+  "2014-01",
+  "2014-07",
+  "2015-01",
+  "2015-07",
+  "2016-01",
+  "2016-07",
+  "2017-01",
+  "2017-07"
+ ],
+ "comparisons": 1,
+ "interval": "stable_obstacle2007.develop.compare: days resampled with replacement within each half-year, 95%",
+ "metrics": [
+  "winner_nll",
+  "top2_bce",
+  "top3_bce"
+ ],
+ "verdict": "IMPROVES if all three upper bounds < 0; HARM if any lower bound > 0; otherwise INCONCLUSIVE",
+ "if_improves": "the candidate goes on to the displayed-level check (after v2-v7) and a production design; otherwise it is not adopted",
+ "prior_use_of_the_window": "2011-2014: the K confirmation (reservations stable-obstacle-2011-2012 and 2013-2014, max 1 use, used); 2015-2017: earlier obstacle confirmations. Never used to choose this candidate. Treated as SEEN whatever the ledger label says.",
+ "development": "chosen on 2018-2026 (seen): docs/plan/stable-obstacle-accuracy-20261218.md section 8",
+ "code": {
+  "scripts/stable_base1999/obstacle_stage.py": "04fbfca91c2efabcef97e66581cba612cad644ad9db559efd354be4164112f87",
+  "scripts/stable_base1999/obstacle_develop.py": "68ec852450e6c76c398434dbccc48d4e3150cf1f81b41d7a0d9b20b87af6e5fa",
+  "scripts/stable_obstacle2007/develop.py": "5a181a29373ebda4d677bea90c2173dd6720ad2f58ab83014959b9321efba202",
+  "scripts/stable_base2007/second_stage.py": "2413b365070c339eed918b29abaad235e143f83e5ddea37f9bcf32571c919545",
+  "scripts/stable_base2007/second_stage_confirm.py": "9a7fda76e3a211e293ac05473b35d663120c7b6232d1731bb67fda45c724f856",
+  "scripts/stable_base1999/obstacle_stage_confirm.py": "d366dd543be5fb676ca784ce031021b48e8a8ec53f56f8d10e3c27cd57a75b4e",
+  "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf",
+  "scripts/validation_ledger.py": "0125765aa6b474d0b8f5e5f4e68894f2359670fd0512fe7a43e85128cb660302"
+ },
+ "protocol_sha": "822c545f945966b4f546f30f713b7e51760452349949e12102929fd87123405d"
+}
