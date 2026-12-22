@@ -7,18 +7,31 @@ import { parseApiError, type ErrorInfo } from "./client";
  * 型は api/src/horseracing_api/timed.py と同じ。結線(openapi と schema の再生成)は非開催日に行い、
  * そのとき型付きクライアントへ寄せる。
  */
-export type TimedPick = { horse_number: number; O: number; p: number; r: number; ev: number };
+export type TimedSettlement = { refund: boolean; returned: number };
+export type TimedPick = {
+  horse_number: number;
+  O: number;
+  p: number;
+  r: number;
+  ev: number;
+  settlement?: TimedSettlement | null;
+};
 export type TimedRace = {
   race_id: string;
   status: "OK" | "UNAVAILABLE";
   reasons: string[];
   post_at: string | null;
   field: number | null;
+  /** 1 頭の規則のときだけ(picks の先頭と同じ) */
   pick: TimedPick | null;
-  settlement: { refund: boolean; returned: number } | null;
+  settlement: TimedSettlement | null;
+  /** 選んだ馬(馬番の順)。複数頭の規則では馬ごとに精算が付く */
+  picks?: TimedPick[];
 };
+/** その年の規則(第 6 回の 36 候補のどれか)。null は買わない年 */
+export type TimedRule = { thr: number; cap: number | null; payout_adjust: boolean; per_race: "top1" | "all" };
 export type TimedDay = {
-  status: "PUBLISHED" | "UNAVAILABLE" | "NOT_DECIDED";
+  status: "PUBLISHED" | "UNAVAILABLE" | "NOT_DECIDED" | "NO_BET_YEAR";
   cutoff: string | null;
   decided_at: string | null;
   published_at: string | null;
@@ -54,7 +67,8 @@ export type TimedReason =
   | "stale"
   | "integrity_failed"
   | "no_model_for_year"
-  | "job_error";
+  | "job_error"
+  | "lock_changed";
 export type TimedDecisionsResponse = {
   status: "available" | "unavailable";
   reason: TimedReason | null;
@@ -62,6 +76,8 @@ export type TimedDecisionsResponse = {
   version: string;
   time_point: "prev";
   date: string;
+  predict_year?: number | null;
+  rule?: TimedRule | null;
   heartbeat: string | null;
   notes: string[];
   history: TimedHistory | null;
@@ -69,6 +85,12 @@ export type TimedDecisionsResponse = {
   races: TimedRace[];
   record: TimedRecord | null;
 };
+
+/** 選んだ馬。picks の無い応答(パッチ前の API)は pick の 1 頭として読む。 */
+export function racePicks(r: TimedRace): TimedPick[] {
+  if (r.picks) return r.picks;
+  return r.pick ? [{ ...r.pick, settlement: r.settlement }] : [];
+}
 
 export const STALE_AFTER_MS = 15 * 60_000;
 const FETCH_TIMEOUT_MS = 15_000;

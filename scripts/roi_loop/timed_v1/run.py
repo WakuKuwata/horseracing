@@ -3,8 +3,13 @@
   training/.venv/bin/python scripts/roi_loop/timed_v1/run.py cycle [--now ISO]   # launchd から 5 分ごと(一日中)
   training/.venv/bin/python scripts/roi_loop/timed_v1/run.py decide 2026-12-19     # 手で締切の判断(締切から 30 分の間だけ)
   training/.venv/bin/python scripts/roi_loop/timed_v1/run.py settle 2026-12-19
-  training/.venv/bin/python scripts/roi_loop/timed_v1/run.py golden   # 凍結の golden の入力(26 行)を作る(1 回だけ)
-  training/.venv/bin/python scripts/roi_loop/timed_v1/run.py lock     # lock.json(期待 sha)を書き直す(利用者の承認の後だけ)
+  training/.venv/bin/python scripts/roi_loop/timed_v1/run.py golden   # 凍結の golden の入力(26 行)を作る(2026 年・1 回だけ)
+  training/.venv/bin/python scripts/roi_loop/timed_v1/run.py golden-day 2027   # 年の束の原入力からの golden(凍結のとき 1 回だけ)
+  training/.venv/bin/python scripts/roi_loop/timed_v1/run.py lock 2026,2027    # lock.json(登録する年・期待 sha)を書き直す(承認の後だけ)
+                                                                               # 登録済みの年を外すときだけ --drop
+
+- 年の登録は lock.json の years(年 → manifest の sha と規則)。登録の無い年は判断しない(前の年のモデルで代わりに出さない)。
+  部品は年ごとに models/<年>/ から読み、特徴は b = staged(開催日の年)。規則は manifest の rule(36 候補のどれか・null は買わない年)。
 
 - 前日 19:00〜23:25: 翌日の KYI・BAC・UKC を集める(自前の取得は config.json の fetch が true のときだけ)。
 - 前日 23:30〜24:00: 締切までに受け取った版で入力の束を固め、全レースを一度だけ判断して公開する。後から計算し直さない。
@@ -52,9 +57,13 @@ FETCH_EVERY = dt.timedelta(minutes=20)
 KINDS = ("KYI", "BAC", "UKC")
 STAKE = 100
 RECORD_FROM = dt.date(2026, 12, 19)  # 仮想記録の開始日(最初の前日判断は 12/18 の夜)
+MODELS_ROOT = RP.FZ.OUT  # models/<年>/(2026 年は freeze.py・2027 年からは rollover.py が作る)
 GOLDEN_X = RP.MODELS / "golden_x.parquet"
-GOLDEN_DAY = dt.date(2026, 11, 8)  # 原入力からの golden: この日の特徴と f を、再生の保存とビット照合する
-GOLDEN_DAY_FILE = RP.DAYS / f"{GOLDEN_DAY}.parquet"
+GOLDEN_DAY = dt.date(2026, 11, 8)  # 原入力からの golden: この日の特徴と f を、凍結の保存とビット照合する(どの年の束も同じ日)
+GOLDEN_DAY_FILE = RP.DAYS / f"{GOLDEN_DAY}.parquet"  # 2026 年の束は再生の保存。2027 年からは models/<年>/golden_day.parquet
+# 規則の候補(第 6 回の 36 通り)。manifest の rule はこのどれかと型・値まで一致するか null(買わない年)
+RULES = [{"thr": t, "cap": c, "payout_adjust": a, "per_race": u} for t, c, a, u in r6.CANDS]
+NO_RULE_FOR_GOLDEN = RULES[0]  # 規則 null の年の golden で p・r̂ だけを求めるときの仮の規則(選択は使わない)
 SEX_CODES = {"セ": 0, "牝": 1, "牡": 2}  # past_r3.load の cat.codes(表全体)。golden と lock で照合する
 SAVED = ("artifacts/source-exclusive180/ops/*/*/entry-source/members/{name}",
          "artifacts/source-exclusive180/morning8/*/jrdb-0800/members/{name}",
@@ -149,57 +158,190 @@ def loaded_code() -> list[str]:
     return sorted(out)
 
 
-def locked_files(year: int = RP.YEAR) -> list[str]:
-    md = RP.FZ.OUT / str(year)
-    man = json.loads((md / "manifest.json").read_text())
-    models = [md / m["path"] for m in man["f"]["models"].values()]
-    b = Y.staged(year)
-    data = [md / "manifest.json", *models, md / "rhat.txt", md / "rhat0.txt", md / "coef.json", GOLDEN_X, GOLDEN_DAY_FILE,
-            b.table / "base_1999.parquet", b.pedigree]
-    return loaded_code() + DOCS + [str(p.relative_to(ROOT)) for p in data]
+def staged(year: int):
+    """その年の推論の束(limited の表・血統)。表は前の年の 12/31 まで。"""
+    return Y.staged(year)
 
 
-def _warm() -> None:
-    """判断の途中で初めて読まれるモジュールも lock に入れるため、判断と同じ経路を一度通す(golden の日の特徴)。"""
+def models_dir(year: int) -> Path:
+    return MODELS_ROOT / str(year)
+
+
+def golden_x_file(year: int) -> Path:
+    return models_dir(year) / "golden_x.parquet"
+
+
+def golden_day_file(year: int) -> Path:
+    return GOLDEN_DAY_FILE if year == RP.YEAR else models_dir(year) / "golden_day.parquet"
+
+
+def rule_ok(rule) -> bool:
+    """規則が 36 候補のどれかと型・値まで一致するか、null(買わない年)。"""
+    if rule is None:
+        return True
+    if not isinstance(rule, dict) or set(rule) != {"thr", "cap", "payout_adjust", "per_race"}:
+        return False
+    if type(rule["thr"]) is not float or type(rule["payout_adjust"]) is not bool or type(rule["per_race"]) is not str:
+        return False
+    if not (rule["cap"] is None or type(rule["cap"]) is int):
+        return False
+    return rule in RULES
+
+
+def canon(rule) -> str:
+    """規則を型まで含めて比べる(20 と 20.0・True と 1 を区別する)。"""
+    return json.dumps(rule, sort_keys=True)
+
+
+def manifest_rule(man: dict, year: int):
+    """manifest の年・時点・規則を確かめて規則を返す。rule の欄は manifest と coef の両方に必須
+    (欄の欠けを「買わない年」の null と取り違えない)。"""
+    J.require(type(man.get("predict_year")) is int and man["predict_year"] == year and man.get("time_point") == TP,
+              f"MANIFEST_YEAR:{year}")
+    J.require("rule" in man and isinstance(man.get("coef"), dict) and "rule" in man["coef"], f"RULE_MISSING:{year}")
+    rule = man["rule"]
+    J.require(rule_ok(rule) and canon(rule) == canon(man["coef"]["rule"]), f"RULE_INVALID:{year}")
+    return rule
+
+
+def parts(year: int, ent: dict | None = None) -> dict:
+    """その年の凍結した部品(replay.parts と同じ中身を年ごとに読む・replay.py は 2026 年に固定なので編集しない)。
+    ent(lock の years の欄)があれば、manifest の sha と規則が登録と一致することも確かめる。"""
+    md = models_dir(year)
+    mp = md / "manifest.json"
+    msha = sha(mp)
+    man = json.loads(mp.read_text())
+    rule = manifest_rule(man, year)
+    if ent is not None:
+        J.require(ent.get("manifest_sha256") == msha, f"MANIFEST_NOT_REGISTERED:{year}")
+        J.require("rule" in ent and canon(ent["rule"]) == canon(rule), f"RULE_NOT_REGISTERED:{year}")
+    models = {}
+    for s, m in man["f"]["models"].items():
+        p = md / m["path"]
+        J.require(sha(p) == m["sha256"], f"F_MODEL_SHA:{year}:{s}")
+        models[int(s)] = (RP.lgb.Booster(model_file=str(p)), int(m["best_iteration"]))
+    coef = man["coef"]
+    for k in ("rhat", "rhat0"):
+        J.require(sha(md / f"{k}.txt") == coef[f"{k}_sha256"], f"{k.upper()}_SHA:{year}")
+    return {"year": year, "man": man, "feats": man["f"]["feats"], "models": models, "a": coef["a"], "b": coef["b"],
+            "rhat": RP.lgb.Booster(model_file=str(md / "rhat.txt")), "rule": rule, "manifest_sha256": msha}
+
+
+def locked_files(years: list[int]) -> list[str]:
+    data = []
+    for year in years:
+        md = models_dir(year)
+        man = json.loads((md / "manifest.json").read_text())
+        models = [md / m["path"] for m in man["f"]["models"].values()]
+        b = staged(year)
+        data += [md / "manifest.json", *models, md / "rhat.txt", md / "rhat0.txt", md / "coef.json", golden_x_file(year),
+                 golden_day_file(year), b.table / "base_1999.parquet", b.pedigree]
+    rel = [str(p.relative_to(ROOT)) for p in data]
+    return list(dict.fromkeys(loaded_code() + DOCS + rel))
+
+
+def _warm(years: list[int]) -> None:
+    """判断の途中で初めて読まれるモジュールも lock に入れるため、判断と同じ経路を一度通す(golden の日の特徴・年ごと)。"""
     import psycopg  # noqa: F401
     from horseracing_scrape.jrdb.decode import split_records  # noqa: F401
     from horseracing_scrape.jrdb.ids import race_id_from_key  # noqa: F401
     from horseracing_scrape.jrdb.files import sed_edition  # noqa: F401
     from horseracing_scrape.jrdb.layout import sed  # noqa: F401
     from scripts.jrdb_morning184.common import sealed  # noqa: F401
-    P = RP.parts()
-    RP.predict_f(matrix(L.main_features(GOLDEN_DAY, cut_history=dt.date(GOLDEN_DAY.year, 1, 1), b=Y.staged(RP.YEAR)), P), P)
+    for year in years:
+        P = parts(year)
+        RP.predict_f(matrix(L.main_features(GOLDEN_DAY, cut_history=dt.date(GOLDEN_DAY.year, 1, 1), b=staged(year)), P), P)
 
 
-def write_lock() -> dict:
-    _warm()
-    lock = {"version": VERSION, "predict_year": RP.YEAR, "sex_codes": SEX_CODES, "modules": loaded_code(),
-            "files": {rel: sha(ROOT / rel) for rel in locked_files()}}
-    _write_atomic(LOCK, lock)
+def write_lock(years: list[int], lock_path: Path | None = None, drop: bool = False) -> dict:
+    """登録する年(years)の束と、判断の経路で読むモジュールの期待 sha を書く。years の欄が年の登録そのもの。
+    今の lock に登録済みの年を外すのは drop=True のときだけ(年の追加で前の年の登録が消えないように)。"""
+    years = sorted(set(years))
+    J.require(bool(years) and all(y >= RP.YEAR for y in years), f"LOCK_YEARS:{years}")
+    dropped = sorted(set(lock_years(read_lock()[0])) - set(years))  # 本番の lock の登録と比べる(候補の置き場ではなく)
+    J.require(drop or not dropped, f"LOCK_WOULD_DROP_YEARS:{dropped}")
+    _warm(years)
+    reg = {}
+    for y in years:
+        P = parts(y)
+        J.require(golden_x_file(y).is_file() and golden_day_file(y).is_file(), f"GOLDEN_FILES_MISSING:{y}")
+        reg[str(y)] = {"manifest_sha256": P["manifest_sha256"], "rule": P["rule"]}
+    lock = {"version": VERSION, "years": reg, "sex_codes": SEX_CODES, "modules": loaded_code(),
+            "files": {rel: sha(ROOT / rel) for rel in locked_files(years)}}
+    _write_atomic(lock_path or LOCK, lock)
     return lock
 
 
-def integrity(lock_path: Path = LOCK) -> list[str]:
-    if not lock_path.exists():
-        return ["LOCK_MISSING"]
+def read_lock(lock_path: Path | None = None) -> tuple[dict | None, str | None]:
+    """lock の中身と、そのバイト列の sha(世代)。無い・壊れていれば (None, sha または None)。"""
+    p = lock_path or LOCK
     try:
-        lock = json.loads(lock_path.read_text())
+        raw = p.read_bytes()
+    except FileNotFoundError:
+        return None, None
+    try:
+        doc = json.loads(raw)
+    except ValueError:
+        doc = None
+    return (doc if isinstance(doc, dict) else None), hashlib.sha256(raw).hexdigest()
+
+
+def lock_years(lock: dict | None) -> dict[int, dict]:
+    """lock の years の欄(年 → {manifest_sha256・rule})。形が違えば空。"""
+    try:
+        ys = lock["years"]
+        out = {}
+        for k, v in ys.items():
+            y = int(k)
+            J.require(str(y) == k and isinstance(v, dict) and isinstance(v["manifest_sha256"], str)
+                      and len(v["manifest_sha256"]) == 64 and "rule" in v and rule_ok(v["rule"]), "LOCK_YEARS")
+            out[y] = v
+        return out
+    except (KeyError, TypeError, ValueError, AttributeError, SystemExit):
+        return {}
+
+
+def integrity_of(lock_path: Path | None = None) -> tuple[list[str], str | None]:
+    """整合の違反の一覧と、照合した lock の sha。"""
+    lock, lsha = read_lock(lock_path)
+    if lsha is None:
+        return ["LOCK_MISSING"], None
+    try:
         files = dict(lock["files"])
         modules = set(lock["modules"])
-    except (ValueError, KeyError, TypeError):
-        return ["LOCK_INVALID"]
+    except (KeyError, TypeError):
+        return ["LOCK_INVALID"], lsha
+    years = lock_years(lock)
+    if not years:
+        return ["LOCK_YEARS_INVALID"], lsha
     bad = [f"SHA:{rel}" for rel, want in files.items() if not (ROOT / rel).exists() or sha(ROOT / rel) != want]
+    for y, v in sorted(years.items()):
+        mp = models_dir(y) / "manifest.json"
+        rel = str(mp.relative_to(ROOT))
+        if files.get(rel) != v["manifest_sha256"]:
+            bad.append(f"LOCK_YEAR_MANIFEST:{y}")
+            continue
+        try:  # 登録の規則が manifest の規則と型まで同じ(規則だけを書き換えた lock を通さない)
+            ok = mp.exists() and sha(mp) == v["manifest_sha256"] and canon(manifest_rule(json.loads(mp.read_text()), y)) == canon(v["rule"])
+        except (ValueError, OSError, KeyError, TypeError):
+            ok = False
+        if not ok:
+            bad.append(f"LOCK_YEAR_RULE:{y}")
     extra = sorted(set(loaded_code()) - modules)
     if extra:
         bad.append(f"LOCK_MODULES_CHANGED:{','.join(extra[:3])}")
     if lock.get("sex_codes") != SEX_CODES:
         bad.append("LOCK_SEX_CODES")
-    return bad
+    return bad, lsha
 
 
-def model_year(day: dt.date) -> list[str]:
-    """その開催日の年の束があるか(2026 年だけ凍結済み)。前の年のモデルで代わりに出さない。"""
-    return [] if day.year == RP.YEAR else [f"NO_MODEL_FOR_YEAR:{day.year}"]
+def integrity(lock_path: Path | None = None) -> list[str]:
+    return integrity_of(lock_path)[0]
+
+
+def model_year(day: dt.date, lock_path: Path | None = None) -> list[str]:
+    """その開催日の年が lock に登録されているか。前の年のモデルで代わりに出さない。"""
+    return [] if day.year in lock_years(read_lock(lock_path)[0]) else [f"NO_MODEL_FOR_YEAR:{day.year}"]
 
 
 # ---------- 自前の取得(承認の後だけ) ----------
@@ -609,16 +751,40 @@ def history_check(day: dt.date, hist: dict, db=None) -> tuple[list[str], dict]:
 
 
 # ---------- 判断 ----------
-def golden(P: dict) -> None:
+def score(d: pd.DataFrame, P: dict) -> pd.DataFrame:
+    """p・r̂ と(規則がある年は)選択。規則 null の年は仮の規則で p・r̂ だけを求め、選択は捨てる。"""
+    if P["rule"] is None:
+        e, _ = RP.decide(d, {**P, "rule": NO_RULE_FOR_GOLDEN})
+        return e.assign(buy=False)
+    e, _ = RP.decide(d, P)
+    return e
+
+
+def ev_used(p, O, r, rule: dict | None):
+    """選ぶのに使う期待値(補正ありは p·O·r̂、補正なしは p·O)。r6.bet_mask と同じ順の掛け算。"""
+    return p * O * r if (rule is None or rule["payout_adjust"]) else p * O
+
+
+def golden_day_frame(P: dict) -> pd.DataFrame:
+    """GOLDEN_DAY の特徴(103 列)と各 seed の f を、判断と同じ経路(b = staged(束の年))で作る。"""
+    feats = L.main_features(GOLDEN_DAY, cut_history=dt.date(GOLDEN_DAY.year, 1, 1), b=staged(P["year"]))
+    x = matrix(feats, P)
+    fx = RP.predict_f(x, P).reset_index()
+    return x.reset_index().merge(fx, on=["race_id", "horse_id"])
+
+
+def golden(P: dict, lock: dict | None = None) -> None:
     """(1) 凍結時の入力で f・p・r̂・期待値が manifest の golden とビット一致すること。
-    (2) 原入力から: GOLDEN_DAY の特徴と各 seed の f を同じ経路で作り直し、再生の保存とビット一致すること。"""
-    lock = json.loads(LOCK.read_text())["files"]
-    for p in (GOLDEN_X, GOLDEN_DAY_FILE):
-        J.require(sha(p) == lock[str(p.relative_to(ROOT))], f"GOLDEN_SHA:{p.name}")
-    gx = pd.read_parquet(GOLDEN_X)
+    (2) 原入力から: GOLDEN_DAY の特徴と各 seed の f を同じ経路で作り直し、凍結の保存とビット一致すること。"""
+    files = (lock if lock is not None else read_lock()[0])["files"]
+    year = P["year"]
+    gxp, gdp = golden_x_file(year), golden_day_file(year)
+    for p in (gxp, gdp):
+        J.require(sha(p) == files[str(p.relative_to(ROOT))], f"GOLDEN_SHA:{p.name}")
+    gx = pd.read_parquet(gxp)
     f = RP.predict_f(gx.set_index(["race_id", "horse_id"]), P)
     d = gx[["race_id", "horse_number", "k_kijun_odds"]].rename(columns={"k_kijun_odds": "O"}).assign(f=f.mean(axis=1).to_numpy())
-    e, _ = RP.decide(d, P)
+    e = score(d, P)
     want = pd.DataFrame(P["man"]["golden"])
     e = e.merge(gx[["race_id", "horse_number"]].assign(**{f"f{s}": f[f"f{s}"].to_numpy() for s in RP.FZ.SEEDS}),
                 on=["race_id", "horse_number"])
@@ -626,18 +792,31 @@ def golden(P: dict) -> None:
     for (_, a), (_, b) in zip(e.sort_values(["race_id", "horse_number"]).iterrows(), want.sort_values(["race_id", "horse_number"]).iterrows()):
         ok = (a.race_id == b.race_id and int(a.horse_number) == b.horse_number and float(a.O) == b.O
               and [repr(float(a[f"f{s}"])) for s in RP.FZ.SEEDS] == b.f_seeds and repr(float(a.f)) == b.f
-              and repr(float(a.p)) == b.p and repr(float(a.r)) == b.r and repr(float(a.p * a.O * a.r)) == b.ev)
+              and repr(float(a.p)) == b.p and repr(float(a.r)) == b.r
+              and repr(float(ev_used(a.p, a.O, a.r, P["rule"]))) == b.ev)
         J.require(ok, f"GOLDEN_MISMATCH:{a.race_id}:{a.horse_number}")
-    ref = pd.read_parquet(GOLDEN_DAY_FILE)
-    feats = L.main_features(GOLDEN_DAY, cut_history=dt.date(GOLDEN_DAY.year, 1, 1), b=Y.staged(RP.YEAR))
-    x = matrix(feats, P)
-    fx = RP.predict_f(x, P).reset_index()
-    got = x.reset_index().merge(fx, on=["race_id", "horse_id"])
+    ref = pd.read_parquet(gdp)
+    got = golden_day_frame(P)
     j = ref.merge(got, on=["race_id", "horse_id"], how="outer", suffixes=("_r", ""), indicator=True)
     J.require((j._merge == "both").all() and len(j) == len(ref), "GOLDEN_DAY_ROWS")
     for c in P["feats"] + [f"f{s}" for s in RP.FZ.SEEDS]:
         a, b = j[c + "_r"].to_numpy(float), j[c].to_numpy(float)
         J.require(bool(((a == b) | (np.isnan(a) & np.isnan(b))).all()), f"GOLDEN_DAY_MISMATCH:{c}")
+
+
+def make_golden_day(year: int) -> dict:
+    """2027 年からの束: GOLDEN_DAY を原入力から作り、models/<年>/golden_day.parquet に一度だけ保存する(凍結の一部)。"""
+    J.require(year > RP.YEAR, "GOLDEN_DAY_2026_IS_REPLAY")
+    p = golden_day_file(year)
+    J.require(not p.exists(), "GOLDEN_DAY_EXISTS")
+    P = parts(year)
+    got = golden_day_frame(P)
+    again = golden_day_frame(P)  # 同じ経路を 2 回通して同じであること(保存の前に)
+    for c in P["feats"] + [f"f{s}" for s in RP.FZ.SEEDS]:
+        a, b = got[c].to_numpy(float), again[c].to_numpy(float)
+        J.require(bool(((a == b) | (np.isnan(a) & np.isnan(b))).all()), f"GOLDEN_DAY_UNSTABLE:{c}")
+    got.to_parquet(p, index=False)
+    return {"golden_day": str(p.relative_to(ROOT)), "rows": len(got), "sha256": sha(p), "day": GOLDEN_DAY.isoformat()}
 
 
 def matrix(feats: pd.DataFrame, P: dict) -> pd.DataFrame:
@@ -695,7 +874,7 @@ def _finish(root: Path, day_row: dict, rows: list[dict], clock) -> dict:
     published_at = (_rows(root / "published.jsonl")[0]["published_at"] if (root / "published.jsonl").exists()
                     else _publish(root, rows, valid_until, clock))
     day_row.update(status="PUBLISHED", races=len(rows), races_ok=sum(r["status"] == "OK" for r in rows),
-                   picks=sum(r.get("pick") is not None for r in rows), published_at=published_at, valid_until=valid_until,
+                   picks=sum(len(row_picks(r)) for r in rows), published_at=published_at, valid_until=valid_until,
                    decisions_sha256=sha(root / "decisions.jsonl"), published_sha256=sha(root / "published.jsonl"))
     _write_atomic(root / "day.json", day_row)
     return day_row
@@ -718,14 +897,23 @@ def decide_day(day: dt.date, now: dt.datetime, out: Path = OUT, clock=None) -> d
     J.require(not (root / "day.json").exists(), "ALREADY_DECIDED")
     J.require(not (root / "decisions.jsonl").exists(), "DECISIONS_EXIST_USE_RECOVER")
     J.require(cutoff_of(day) <= now < cutoff_of(day) + DECIDE_WINDOW, "OUTSIDE_DECIDE_WINDOW")
-    J.require(not model_year(day), f"NO_MODEL_FOR_YEAR:{day.year}")
-    bad = integrity()
+    bad, lsha = integrity_of()
     J.require(not bad, f"INTEGRITY:{bad[:3]}")
-    P = RP.parts()
-    golden(P)
+    lock, lsha2 = read_lock()
+    J.require(lock is not None and lsha2 == lsha, "LOCK_CHANGED")  # 照合と読み込みの間に差し替えられた
+    ent = lock_years(lock).get(day.year)
+    J.require(ent is not None, f"NO_MODEL_FOR_YEAR:{day.year}")
+    P = parts(day.year, ent)
+    golden(P, lock)
+    meta = {"date": day.isoformat(), "version": VERSION, "time_point": TP, "predict_year": P["year"], "rule": P["rule"],
+            "manifest_sha256": P["manifest_sha256"], "lock_sha256": lsha}
+    if P["rule"] is None:  # 規則を選ぶ条件を満たす買い方が無かった年: 買いを出さない(判断の行は書かない)
+        day_row = {**meta, "cutoff": cutoff_of(day).isoformat(timespec="minutes"), "decided_at": now.isoformat(timespec="seconds"),
+                   "status": "NO_BET_YEAR", "reasons": [f"NO_BET_YEAR:{day.year}"], "races": 0}
+        _write_atomic(root / "day.json", day_row)
+        return day_row
     bundle = make_bundle(day, out)
-    day_row = {"date": day.isoformat(), "version": VERSION, "time_point": TP, "cutoff": bundle["cutoff"],
-               "decided_at": now.isoformat(timespec="seconds"), "manifest_sha256": P["manifest_sha256"], "bundle": bundle}
+    day_row = {**meta, "cutoff": bundle["cutoff"], "decided_at": now.isoformat(timespec="seconds"), "bundle": bundle}
     missing = [k for k in KINDS if not bundle["files"][k]]
     if missing:
         day_row.update(status="UNAVAILABLE", reasons=[f"INPUT_MISSING:{k}" for k in missing], races=0)
@@ -740,7 +928,7 @@ def decide_day(day: dt.date, now: dt.datetime, out: Path = OUT, clock=None) -> d
     with adapter(day, bundle, root):
         bac = D.read_bac(root / bundle["files"]["BAC"]["file"], day)
         kyi = D.read_kyi_day(root / bundle["files"]["KYI"]["file"], day)
-        feats = L.main_features(day, cut_history=dt.date(day.year, 1, 1), b=Y.staged(RP.YEAR))
+        feats = L.main_features(day, cut_history=dt.date(day.year, 1, 1), b=staged(P["year"]))
     J.require(len(feats) == len(kyi) and not feats.duplicated(["race_id", "horse_id"]).any(), "DAY_ROWS_CHANGED")
     x = matrix(feats, P)
     f = RP.predict_f(x, P)
@@ -751,8 +939,9 @@ def decide_day(day: dt.date, now: dt.datetime, out: Path = OUT, clock=None) -> d
     d = feats[feats.race_id.isin(ok_races)][["race_id", "horse_id", "horse_number", "k_kijun_odds"]].rename(columns={"k_kijun_odds": "O"})
     d["f"] = f.mean(axis=1).loc[list(zip(d.race_id, d.horse_id))].to_numpy()
     d["horse_number"] = d.horse_number.astype(int)
-    e, _ = RP.decide(d[["race_id", "horse_number", "O", "f"]], P)
+    e = score(d[["race_id", "horse_number", "O", "f"]], P)
     J.require(set(e.race_id) == set(ok_races), "DECIDE_RACES_CHANGED")
+    top1 = P["rule"]["per_race"] == "top1"
     J.require(np.isfinite(e[["p", "r"]].to_numpy()).all(), "P_R_NONFINITE")
     post = bac.set_index("race_id").post_min
     bsha = hashlib.sha256(json.dumps(bundle, sort_keys=True).encode()).hexdigest()
@@ -760,19 +949,20 @@ def decide_day(day: dt.date, now: dt.datetime, out: Path = OUT, clock=None) -> d
     for rid in sorted(set(kyi.race_id) | set(bac.race_id)):
         did = hashlib.sha256(f"{VERSION}|{TP}|{day}|{rid}|{bsha}|{P['manifest_sha256']}".encode()).hexdigest()[:16]
         row = {"race_id": rid, "date": day.isoformat(), "version": VERSION, "time_point": TP, "decision_id": did,
-               "decided_at": now.isoformat(timespec="seconds"), "bundle_sha256": bsha}
+               "decided_at": now.isoformat(timespec="seconds"), "bundle_sha256": bsha, "predict_year": P["year"],
+               "rule": P["rule"], "manifest_sha256": P["manifest_sha256"]}
         w = why.get(rid) or ([] if rid in ok_races else ["KYI_MISSING_RACE"])
         if w:
             row.update(status="UNAVAILABLE", reasons=sorted(set(w)))
         else:
             g = e[e.race_id == rid].sort_values("horse_number")
-            ev = (g.p * g.O * g.r).to_numpy()
-            pick = g[g.buy].horse_number.astype(int).tolist()
-            J.require(len(pick) <= 1, "TOP1_NOT_UNIQUE")
+            ev = ev_used(g.p, g.O, g.r, P["rule"]).to_numpy()  # 選ぶのに使った値(r6.bet_mask と同じ式)
+            picks = g[g.buy].horse_number.astype(int).tolist()
+            J.require(not top1 or len(picks) <= 1, "TOP1_NOT_UNIQUE")
             post_at = dt.datetime.combine(day, dt.time(0), JST) + dt.timedelta(minutes=float(post[rid]))
             row.update(status="OK", post_at=post_at.isoformat(timespec="minutes"), horses=g.horse_number.astype(int).tolist(),
                        O=g.O.astype(float).tolist(), p=g.p.astype(float).tolist(), r=g.r.astype(float).tolist(),
-                       ev=[float(v) for v in ev], pick=pick[0] if pick else None)
+                       ev=[float(v) for v in ev], picks=picks, pick=(picks[0] if picks else None) if top1 else None)
         rows.append(row)
     _write_atomic(root / "pending.json", day_row)
     _write_lines_atomic(root / "decisions.jsonl", rows)  # 判断の行(一括・fsync)
@@ -788,24 +978,49 @@ def decisions(root: Path) -> list[dict]:
 
 
 # ---------- 精算と記録 ----------
+def _horse_no(n) -> bool:
+    return type(n) is int and n >= 1
+
+
+def row_picks(r: dict) -> list[int]:
+    """判断の行で選んだ馬番の並び。picks の無い行(パッチ前の 2026 年の行)は pick の 1 頭。
+    馬番は 1 以上の整数で重複なし。違えば ValueError(精算と記録を止める・二重に数えない)。"""
+    ns = list(r["picks"]) if "picks" in r else ([] if r.get("pick") is None else [r["pick"]])
+    J.require(all(_horse_no(n) for n in ns) and len(set(ns)) == len(ns) and ns == sorted(ns), f"PICKS_INVALID:{r.get('decision_id')}")
+    return ns
+
+
+def settled_map(rows: list[dict]) -> dict[tuple[str, int], dict]:
+    """精算の行(判断 ID × 馬番)。同じキーが 2 行・型の違う値があれば ValueError(後勝ちで黙って選ばない)。"""
+    out = {}
+    for s in rows:
+        k = (s.get("decision_id"), s.get("horse"))
+        J.require(isinstance(k[0], str) and _horse_no(k[1]) and k not in out, f"SETTLE_DUPLICATE_OR_INVALID:{k}")
+        ret = s.get("return")
+        J.require(type(s.get("refund")) is bool and isinstance(ret, (int, float)) and not isinstance(ret, bool)
+                  and np.isfinite(ret) and ret >= 0 and (ret == 0 or not s["refund"]), f"SETTLE_VALUE_INVALID:{k}")
+        out[k] = s
+    return out
+
+
 def settle(day: dt.date, out: Path = OUT) -> list[dict]:
+    """精算の単位は「判断 ID × 馬番」(複数頭の規則では馬ごとに払戻・返還・未精算が分かれる)。"""
     root = out / day.isoformat()
     old = _rows(root / "settle.jsonl")
-    done = {r["decision_id"] for r in old}
-    todo = [r for r in decisions(root) if r.get("status") == "OK" and r.get("pick") is not None and r["published_at"]
-            and r["decision_id"] not in done]
+    done = set(settled_map(old))
+    todo = [(r, n) for r in decisions(root) if r.get("status") == "OK" and r["published_at"]
+            for n in row_picks(r) if (r["decision_id"], n) not in done]
     if not todo:
         return []
     horses, pay = ST.results(day)
     new = []
-    for r in todo:
+    for r, n in todo:
         if r["race_id"] not in set(pay.race_id):
             continue  # 払戻がまだ DB に無い
         hr = horses[horses.race_id == r["race_id"]]
         if hr.horse_number.duplicated().any():
             continue
         hs = hr.set_index("horse_number").entry_status
-        n = r["pick"]
         if n not in hs.index or hs[n] not in ("started", "cancelled", "excluded"):
             continue  # 選んだ馬の行が無い・状態が不明なら未精算のまま
         refund = hs[n] in ("cancelled", "excluded")
@@ -825,20 +1040,21 @@ def record(out: Path = OUT, since: dt.date = RECORD_FROM) -> dict:
     for d in sorted(p for p in out.iterdir() if p.is_dir() and p.name[:2] == "20") if out.is_dir() else []:
         if dt.date.fromisoformat(d.name) < since:
             continue
-        settled = {r["decision_id"]: r for r in _rows(d / "settle.jsonl")}
+        settled = settled_map(_rows(d / "settle.jsonl"))
         for r in decisions(d):
-            if r.get("status") != "OK" or r.get("pick") is None or not r["published_before_post"]:
+            if r.get("status") != "OK" or not r["published_before_post"]:
                 continue
-            s = settled.get(r["decision_id"])
-            if s is None:
-                pending += 1
-            elif s["refund"]:
-                refunds += 1
-            else:
-                n += 1
-                stake += STAKE
-                ret += s["return"]
-                hits += int(s["return"] > 0)
+            for h in row_picks(r):
+                s = settled.get((r["decision_id"], h))
+                if s is None:
+                    pending += 1
+                elif s["refund"]:
+                    refunds += 1
+                else:
+                    n += 1
+                    stake += STAKE
+                    ret += s["return"]
+                    hits += int(s["return"] > 0)
     return {"since": since.isoformat(), "bets": n, "hits": hits, "stake": stake, "return": ret, "pnl": ret - stake,
             "pending": pending, "refunds": refunds, "roi": (ret / stake) if stake else None}
 
@@ -880,14 +1096,17 @@ def sed_audit(day: dt.date, now: dt.datetime, out: Path = OUT) -> dict | None:
 
 
 # ---------- 状態 ----------
-def state(out: Path, reasons: list[str], rec: dict | None, now: dt.datetime) -> dict:
-    """表示の可否は整合だけで決める。仮想記録は監視用で、可否に使わない。"""
+def state(out: Path, reasons: list[str], rec: dict | None, now: dt.datetime, lock_sha: str | None = None) -> dict:
+    """表示の可否は整合だけで決める。仮想記録は監視用で、可否に使わない。
+    lock_sha256 は照合した lock の世代。API は今の lock と一致するときだけ表示する(古い世代の正常を持ち越さない)。"""
     if rec is None:
         reasons = reasons + ["RECORD_UNAVAILABLE"]
         rec = {"since": RECORD_FROM.isoformat(), "bets": 0, "hits": 0, "stake": 0.0, "return": 0.0, "pnl": 0.0,
                "pending": 0, "refunds": 0, "roi": None}
+    if lock_sha is None and not reasons:
+        reasons = ["LOCK_MISSING"]
     st = {"version": VERSION, "time_point": TP, "heartbeat": now.isoformat(timespec="seconds"), "integrity": reasons,
-          "display": not reasons, "record": rec}
+          "display": not reasons, "record": rec, "lock_sha256": lock_sha}
     _write_atomic(out / "state.json", st)
     return st
 
@@ -917,6 +1136,8 @@ def _day_step(day: dt.date, now: dt.datetime, out: Path, did: dict) -> None:
     root = out / day.isoformat()
     if (root / "day.json").exists() or model_year(day):
         return
+    if lock_years(read_lock()[0]).get(day.year, {}).get("rule", "x") is None:
+        return  # 買わない年: 取得も判断もしない(API が登録から「買わない年」と出す)
     if (root / "decisions.jsonl").exists():
         did[f"recovered:{day}"] = recover(day, now, out)["status"]
         return
@@ -939,8 +1160,8 @@ def _day_step(day: dt.date, now: dt.datetime, out: Path, did: dict) -> None:
 
 def _cycle(now: dt.datetime, out: Path) -> dict:
     did = {}
-    reasons = integrity()
-    st = state(out, reasons, record(out), now)
+    reasons, lsha = integrity_of()
+    st = state(out, reasons, record(out), now, lsha)
     try:
         if st["display"]:
             for day in (now.date(), now.date() + dt.timedelta(days=1)):
@@ -958,7 +1179,9 @@ def _cycle(now: dt.datetime, out: Path) -> dict:
     except Exception as e:  # noqa: BLE001
         reasons = reasons + [f"ERROR:{type(e).__name__}:{str(e)[:200]}"]
         _append(out / "run.jsonl", {"at": now.isoformat(timespec="seconds"), "error": traceback.format_exc()[-2000:]})
-    st = state(out, reasons, record(out), now)
+    if read_lock()[1] != lsha:  # 回の途中で lock が差し替えられた(登録の最中など): この回の正常は書かない
+        reasons = reasons + ["LOCK_CHANGED_DURING_CYCLE"]
+    st = state(out, reasons, record(out), now, lsha)
     if did or reasons:
         _append(out / "run.jsonl", {"at": now.isoformat(timespec="seconds"), "did": did, "integrity": reasons, "display": st["display"]})
     return {"did": did, "display": st["display"], "integrity": reasons}
@@ -988,8 +1211,44 @@ if __name__ == "__main__":
         print(json.dumps(cycle(t), ensure_ascii=False, default=str))
     elif a[0] == "golden":
         make_golden()
+    elif a[0] == "golden-day":
+        print(json.dumps(make_golden_day(int(a[1])), ensure_ascii=False))
     elif a[0] == "lock":
-        print(json.dumps(write_lock(), ensure_ascii=False, indent=1))
+        J.require(len(a) >= 2 and a[1][:1].isdigit(), "LOCK_YEARS_REQUIRED")  # 例: lock 2026,2027
+        with _Lock(OUT):
+            print(json.dumps(write_lock([int(y) for y in a[1].split(",")], drop="--drop" in a), ensure_ascii=False, indent=1))
+    elif a[0] == "lock-to":  # 候補の lock を別の置き場に書く(本番の lock には書かない・合同の登録の事前の検査)
+        dst = Path(a[1]).resolve()
+        J.require(dst != LOCK.resolve() and dst.parent.is_dir(), "LOCK_TO_PATH")
+        doc = write_lock([int(y) for y in a[2].split(",")], lock_path=dst, drop="--drop" in a)
+        print(json.dumps({"lock": str(dst), "sha256": sha(dst), "years": sorted(doc["years"])}))
+    elif a[0] == "history-check":  # 年の登録の条件(設計 §4): history-check <判断日> <作業の置き場>(自前の SED の写しだけそこへ書く)
+        day, broot = dt.date.fromisoformat(a[1]), Path(a[2]).resolve()
+        J.require(broot.is_relative_to(ROOT) and broot != OUT.resolve() and not broot.is_relative_to(OUT.resolve()), "HISTORY_CHECK_ROOT")
+        broot.mkdir(parents=True, exist_ok=True)
+        now = dt.datetime.now(JST)
+        hist = history_inputs(day, OUT, now, broot)
+        reasons, summary = history_check(day, hist)
+        print(json.dumps({"ok": not reasons, "day": day.isoformat(), "sed_day": sed_day(day).isoformat(), "reasons": reasons,
+                          "sed_days": [x["date"] for x in hist["sed"]], "db_sha256": summary.get("db_sha256")}, ensure_ascii=False))
+        sys.exit(0 if not reasons else 1)
+    elif a[0] == "check":  # 整合と golden(読むだけ): check [lock の場所] [--golden 2026,2027]
+        lp = Path(a[1]) if len(a) > 1 and not a[1].startswith("--") else LOCK
+        bad, lsha = integrity_of(lp)
+        doc = read_lock(lp)[0]
+        ys = lock_years(doc)
+        gold = {}
+        if not bad and "--golden" in a:
+            for y in [int(v) for v in a[a.index("--golden") + 1].split(",")]:
+                try:
+                    J.require(y in ys, f"NOT_IN_LOCK:{y}")
+                    golden(parts(y, ys[y]), doc)
+                    gold[str(y)] = "ok"
+                except (ValueError, KeyError, OSError) as e:
+                    gold[str(y)] = str(e).split("\n")[0][:200]
+        ok = not bad and all(v == "ok" for v in gold.values())
+        print(json.dumps({"ok": ok, "integrity": bad, "lock_sha256": lsha, "years": sorted(ys), "golden": gold}, ensure_ascii=False))
+        sys.exit(0 if ok else 1)
     else:
         with _Lock(OUT):
             if a[0] == "decide":

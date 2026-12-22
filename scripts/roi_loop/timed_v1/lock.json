@@ -67,7 +67,7 @@
   "scripts/roi_loop/timed_v1/freeze.py": "a9b3dd7a2867dd6c0a5c2b693f1d6aa3fc1bc271a3e370dbfabff4dc180a353d",
   "scripts/roi_loop/timed_v1/jrdb_get.py": "77ca486122454efe17955836292adcee3415e4c01149948d330095e5a3c73879",
   "scripts/roi_loop/timed_v1/replay.py": "a15483c526436ea4b8e52a30442fb3b684ca860c8857cbe93ac07200745f894f",
-  "scripts/roi_loop/timed_v1/run.py": "d52a2ebd7c95134c3d04f7e6c23d50a137b08fefec7458ff2465812889a469b8",
+  "scripts/roi_loop/timed_v1/run.py": "c3804cdb91da4492f36b5b4e20b470d1d7bf6239c7b472997b6c03a4864859d1",
   "training/src/horseracing_training/__init__.py": "d99064f920d9de1e620457077e027b6e0d31256454f78b7c7c630d6aa770a5f3",
   "training/src/horseracing_training/jrdb_feature_cycle179/__init__.py": "6418f212b25adae54f3f2cbc62a164d67c09644eb05426f14b94ce8cc303f5cb",
   "training/src/horseracing_training/jrdb_feature_cycle179/availability.py": "1ca2a44d679f6ed6d2f6b1a90a83aa9a3fed8ed2f3c380abf500f019fb8612e1",
@@ -154,11 +154,21 @@
   "training/src/horseracing_training/source_exclusive180/evaluate.py",
   "training/src/horseracing_training/source_exclusive180/runner.py"
  ],
- "predict_year": 2026,
  "sex_codes": {
   "セ": 0,
   "牝": 1,
   "牡": 2
  },
- "version": "timed-v1"
+ "version": "timed-v1",
+ "years": {
+  "2026": {
+   "manifest_sha256": "2e324a4171b0d51b48d07f7d6b29e21128f61fc92d35c1338efb449e9d276e10",
+   "rule": {
+    "cap": 20,
+    "payout_adjust": true,
+    "per_race": "top1",
+    "thr": 0.9
+   }
+  }
+ }
 }

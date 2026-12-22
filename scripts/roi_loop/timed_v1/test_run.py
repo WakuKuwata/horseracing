@@ -22,6 +22,18 @@ _spec.loader.exec_module(R)
 JST = R.JST
 DAY = dt.date(2026, 12, 19)
 CUT = R.cutoff_of(DAY)
+RULE26 = {"thr": 0.9, "cap": 20, "payout_adjust": True, "per_race": "top1"}
+VECTORS = R.ROOT / "api" / "tests" / "unit" / "timed_rule_vectors.json"
+
+
+@pytest.fixture(autouse=True)
+def _lock26(tmp_path_factory, monkeypatch):
+    """既定の lock(2026 年だけ登録)。本物の lock.json は読まない。"""
+    p = tmp_path_factory.mktemp("lock") / "lock.json"
+    p.write_text(json.dumps({"years": {"2026": {"manifest_sha256": "a" * 64, "rule": RULE26}}, "files": {}, "modules": [],
+                             "sex_codes": R.SEX_CODES}))
+    monkeypatch.setattr(R, "LOCK", p)
+    return p
 
 
 def test_cutoff_is_eve_2330():
@@ -373,14 +385,202 @@ def test_decide_guards(tmp_path):
 
 
 def test_decide_refuses_on_integrity(tmp_path, monkeypatch):
-    monkeypatch.setattr(R, "integrity", lambda *a: ["SHA:scripts/roi_loop/forward/daily.py"])
+    monkeypatch.setattr(R, "integrity_of", lambda *a: (["SHA:scripts/roi_loop/forward/daily.py"], "s"))
     with pytest.raises(ValueError, match="INTEGRITY"):
         R.decide_day(DAY, CUT + dt.timedelta(minutes=1), tmp_path)
     assert not (tmp_path / DAY.isoformat()).exists()
 
 
-def test_no_model_for_other_years():
+def test_no_model_for_other_years(_lock26):
     assert R.model_year(dt.date(2027, 1, 5)) == ["NO_MODEL_FOR_YEAR:2027"]
+    assert R.model_year(dt.date(2026, 12, 26)) == []
+    doc = json.loads(_lock26.read_text())
+    doc["years"]["2027"] = {"manifest_sha256": "b" * 64, "rule": None}
+    _lock26.write_text(json.dumps(doc))
+    assert R.model_year(dt.date(2027, 1, 5)) == []
+    _lock26.write_text("{")  # 壊れた lock は登録なし扱い(整合でも止まる)
+    assert R.model_year(dt.date(2026, 12, 26)) == ["NO_MODEL_FOR_YEAR:2026"]
+
+
+# ---------- 年の登録・規則・年ごとの判断(2027 年の年替わり) ----------
+def test_rule_ok_exact_types():
+    assert len(R.RULES) == 36 and all(R.rule_ok(r) for r in R.RULES) and R.rule_ok(None)
+    assert R.RULES[6] == RULE26
+    for bad in ({**RULE26, "cap": 20.0}, {**RULE26, "thr": 1}, {**RULE26, "payout_adjust": 1}, {**RULE26, "per_race": "top2"},
+                {**RULE26, "thr": 0.8}, {k: v for k, v in RULE26.items() if k != "cap"}, {**RULE26, "x": 1}, [], "top1"):
+        assert not R.rule_ok(bad), bad
+
+
+def test_lock_years_validation():
+    ok = {"years": {"2026": {"manifest_sha256": "a" * 64, "rule": RULE26}, "2027": {"manifest_sha256": "b" * 64, "rule": None}}}
+    assert set(R.lock_years(ok)) == {2026, 2027}
+    for bad in ({}, {"years": []}, {"years": {"2026": {"manifest_sha256": "a" * 63, "rule": RULE26}}},
+                {"years": {"2026": {"manifest_sha256": "a" * 64}}}, {"years": {"2026": {"manifest_sha256": "a" * 64, "rule": {**RULE26, "cap": 20.0}}}},
+                {"years": {"02026": {"manifest_sha256": "a" * 64, "rule": RULE26}}}, None):
+        assert R.lock_years(bad) == {}, bad
+
+
+def _rule_cases() -> list[dict]:
+    """規則の照合用の固定のベクトル: 同点・O が上限ちょうど・期待値が閾値付近・r̂ の切り捨ての両端・候補なし。"""
+    rng = np.random.RandomState(211)
+    cases = []
+    for k in range(40):
+        n = int(rng.randint(5, 10))
+        p = rng.dirichlet(np.ones(n))
+        O = np.round(rng.choice([1.5, 2.8, 4.0, 7.5, 10.0, 12.0, 20.0, 25.0, 60.0], n) * rng.choice([1.0, 1.0, 0.97, 1.03], n), 1)
+        r = rng.choice([0.2, 0.6, 0.95, 1.0, 1.2, 2.5, 5.0], n)
+        if k % 4 == 0:  # 同点: 2 頭を同じ値に
+            p[1], O[1], r[1] = p[3], O[3], r[3]
+        if k % 5 == 0:
+            O[0] = 20.0 if k % 10 == 0 else 10.0
+        if k % 7 == 0:  # 候補なし
+            p = p * 0.01
+        cases.append({"race_id": f"r{k:02d}", "horses": list(range(1, n + 1)), "O": [float(x) for x in O],
+                      "p": [float(x) for x in p], "r": [float(x) for x in r]})
+    return cases
+
+
+def rule_vectors() -> dict:
+    """36 候補それぞれで、r6.bet_mask(研究の選び方)が選ぶ馬番。API の選び直しとの照合に使う(JSON に保存)。"""
+    cases = _rule_cases()
+    rows = pd.DataFrame([{"race_id": c["race_id"], "horse_number": h, "O": o, "p": p, "r": r}
+                         for c in cases for h, o, p, r in zip(c["horses"], c["O"], c["p"], c["r"])])
+    picks = {}
+    for i, (t, c, a, u) in enumerate(R.r6.CANDS):
+        m = R.r6.bet_mask(rows, (t, c, a, u))
+        picks[str(i)] = {rid: [int(h) for h in g.horse_number] for rid, g in rows[m].groupby("race_id")}
+    return {"rules": R.RULES, "cases": cases, "picks": picks}
+
+
+def test_rule_vectors_match_bet_mask():
+    """保存したベクトル(API のテストが読む)が、今の r6.bet_mask と同じであること。"""
+    want = json.loads(VECTORS.read_text())
+    got = json.loads(json.dumps(rule_vectors()))
+    assert got == want
+    assert any(len(v) > 1 for p in want["picks"].values() for v in p.values())  # 複数頭の例がある
+
+
+def test_ev_used_matches_bet_mask_formula():
+    p, O, r = 0.123456789, 7.7, 1.2345
+    assert R.ev_used(p, O, r, RULE26) == p * O * r
+    assert R.ev_used(p, O, r, {**RULE26, "payout_adjust": False}) == p * O == p * O * 1.0
+
+
+def test_row_picks_reads_old_and_new_rows():
+    assert R.row_picks({"pick": 3}) == [3] and R.row_picks({"pick": None}) == [] and R.row_picks({}) == []
+    assert R.row_picks({"pick": None, "picks": [2, 5]}) == [2, 5]
+
+
+def _results(horses: dict[int, str], pay: dict[int, float], rid="r1"):
+    return (pd.DataFrame({"race_id": rid, "horse_number": list(horses), "entry_status": list(horses.values())}),
+            pd.DataFrame({"race_id": rid, "horse_number": list(pay), "payout_yen": list(pay.values())}))
+
+
+def _published(d: Path, rows: list[dict]):
+    R._write_lines_atomic(d / "decisions.jsonl", rows)
+    R._write_lines_atomic(d / "published.jsonl", [{"decision_id": r["decision_id"], "published_at": "2026-12-18T23:31:00+09:00",
+                                                    "published_before_post": True} for r in rows])
+
+
+def test_settle_multi_pick_per_horse(tmp_path, monkeypatch):
+    d = tmp_path / DAY.isoformat()
+    _published(d, [{"race_id": "r1", "decision_id": "a", "status": "OK", "pick": None, "picks": [2, 5, 7]}])
+    # 7 番は DB に行が無い → 未精算のまま。5 番は取消 → 返還。2 番は的中
+    monkeypatch.setattr(R.ST, "results", lambda day: _results({1: "started", 2: "started", 5: "cancelled"}, {2: 450.0}))
+    new = R.settle(DAY, tmp_path)
+    assert sorted((s["horse"], s["refund"], s["return"]) for s in new) == [(2, False, 450.0), (5, True, 0.0)]
+    assert R.settle(DAY, tmp_path) == []  # 再実行で増えない
+    monkeypatch.setattr(R.ST, "results", lambda day: _results({1: "started", 2: "started", 5: "cancelled", 7: "started"}, {2: 450.0}))
+    new = R.settle(DAY, tmp_path)
+    assert [(s["horse"], s["return"]) for s in new] == [(7, 0.0)]
+    rec = R.record(tmp_path, since=DAY)
+    assert (rec["bets"], rec["hits"], rec["refunds"], rec["pending"], rec["return"]) == (2, 1, 1, 0, 450.0)
+
+
+def test_settle_dead_heat_pays_each_horse(tmp_path, monkeypatch):
+    d = tmp_path / DAY.isoformat()
+    _published(d, [{"race_id": "r1", "decision_id": "a", "status": "OK", "pick": None, "picks": [2, 3]}])
+    monkeypatch.setattr(R.ST, "results", lambda day: _results({2: "started", 3: "started"}, {2: 310.0, 3: 290.0}))
+    assert sorted((s["horse"], s["return"]) for s in R.settle(DAY, tmp_path)) == [(2, 310.0), (3, 290.0)]
+
+
+def test_settle_old_rows_unchanged(tmp_path, monkeypatch):
+    """パッチ前の行(pick だけ)・パッチ前の精算の行は、今までと同じに扱う(二重に精算しない)。"""
+    d = tmp_path / DAY.isoformat()
+    _published(d, [{"race_id": "r1", "decision_id": "a", "status": "OK", "pick": 3},
+                   {"race_id": "r2", "decision_id": "b", "status": "OK", "pick": 4}])
+    R._write_lines_atomic(d / "settle.jsonl", [{"race_id": "r1", "date": DAY.isoformat(), "decision_id": "a", "horse": 3,
+                                                "refund": False, "return": 520.0, "counted": True, "at": "x"}])
+    monkeypatch.setattr(R.ST, "results", lambda day: _results({4: "started"}, {1: 200.0}, rid="r2"))
+    new = R.settle(DAY, tmp_path)
+    assert [(s["decision_id"], s["horse"], s["return"]) for s in new] == [("b", 4, 0.0)]
+    assert set(new[0]) == {"race_id", "date", "decision_id", "horse", "refund", "return", "counted", "at"}
+
+
+def _fake_parts(rule, year=2026):
+    return {"year": year, "rule": rule, "manifest_sha256": "a" * 64, "man": {}, "feats": [], "models": {}}
+
+
+def test_decide_no_bet_year_writes_day_only(tmp_path, monkeypatch, _lock26):
+    doc = json.loads(_lock26.read_text())
+    doc["years"]["2027"] = {"manifest_sha256": "b" * 64, "rule": None}
+    _lock26.write_text(json.dumps(doc))
+    lsha = R.read_lock()[1]
+    monkeypatch.setattr(R, "integrity_of", lambda *a: ([], lsha))
+    seen = {}
+    monkeypatch.setattr(R, "parts", lambda y, ent=None: seen.setdefault("ent", ent) and _fake_parts(None, y))
+    monkeypatch.setattr(R, "golden", lambda P, lock=None: seen.setdefault("golden", P["year"]))
+    monkeypatch.setattr(R, "make_bundle", lambda *a: pytest.fail("買わない年は束を作らない"))
+    day = dt.date(2027, 1, 5)
+    meta = R.decide_day(day, R.cutoff_of(day) + dt.timedelta(minutes=1), tmp_path)
+    assert meta["status"] == "NO_BET_YEAR" and meta["rule"] is None and meta["predict_year"] == 2027
+    assert meta["lock_sha256"] == lsha and seen == {"ent": doc["years"]["2027"], "golden": 2027}
+    assert not (tmp_path / day.isoformat() / "decisions.jsonl").exists()
+    assert json.loads((tmp_path / day.isoformat() / "day.json").read_text())["status"] == "NO_BET_YEAR"
+
+
+def test_decide_refuses_unregistered_year_and_lock_swap(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "integrity_of", lambda *a: ([], R.read_lock()[1]))
+    day = dt.date(2027, 1, 5)
+    with pytest.raises(ValueError, match="NO_MODEL_FOR_YEAR:2027"):
+        R.decide_day(day, R.cutoff_of(day) + dt.timedelta(minutes=1), tmp_path)
+    monkeypatch.setattr(R, "integrity_of", lambda *a: ([], "0" * 64))  # 照合した後に lock が差し替えられた
+    with pytest.raises(ValueError, match="LOCK_CHANGED"):
+        R.decide_day(DAY, CUT + dt.timedelta(minutes=1), tmp_path)
+    assert not (tmp_path / day.isoformat()).exists() and not (tmp_path / DAY.isoformat()).exists()
+
+
+def test_state_carries_lock_generation(tmp_path):
+    st = R.state(tmp_path, [], None, CUT, "c" * 64)
+    assert st["lock_sha256"] == "c" * 64 and st["integrity"] == ["RECORD_UNAVAILABLE"]
+    rec = R.record(tmp_path)
+    st = R.state(tmp_path, [], rec, CUT, "c" * 64)
+    assert st["display"] and json.loads((tmp_path / "state.json").read_text())["lock_sha256"] == "c" * 64
+    st = R.state(tmp_path, [], rec, CUT, None)
+    assert not st["display"] and st["integrity"] == ["LOCK_MISSING"]
+
+
+def _fake_year(root: Path, year: int, rule, *, predict_year=None) -> Path:
+    md = root / str(year)
+    md.mkdir(parents=True, exist_ok=True)
+    (md / "manifest.json").write_text(json.dumps({"predict_year": predict_year or year, "time_point": "prev", "rule": rule,
+                                                   "coef": {"rule": rule}, "f": {"models": {}}}))
+    return md / "manifest.json"
+
+
+def test_parts_checks_registration(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "MODELS_ROOT", tmp_path)
+    m = _fake_year(tmp_path, 2027, None)
+    with pytest.raises(ValueError, match="MANIFEST_NOT_REGISTERED:2027"):
+        R.parts(2027, {"manifest_sha256": "0" * 64, "rule": None})
+    with pytest.raises(ValueError, match="RULE_NOT_REGISTERED:2027"):
+        R.parts(2027, {"manifest_sha256": R.sha(m), "rule": RULE26})
+    _fake_year(tmp_path, 2028, RULE26, predict_year=2027)
+    with pytest.raises(ValueError, match="MANIFEST_YEAR:2028"):
+        R.parts(2028)
+    _fake_year(tmp_path, 2029, {**RULE26, "cap": 20.0})
+    with pytest.raises(ValueError, match="RULE_INVALID:2029"):
+        R.parts(2029)
 
 
 def _rowset(day=DAY):
@@ -469,19 +669,33 @@ def test_integrity_detects_change_and_new_modules(tmp_path, monkeypatch):
     f = R.ROOT / "artifacts" / "roi_loop" / "timed-v1" / "trial-test-x.txt"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text("a")
+    mroot = R.ROOT / "artifacts" / "roi_loop" / "timed-v1" / "trial-test-models"
+    monkeypatch.setattr(R, "MODELS_ROOT", mroot)
+    m = _fake_year(mroot, 2026, RULE26)
     try:
         lock = tmp_path / "lock.json"
-        rel = str(f.relative_to(R.ROOT))
-        lock.write_text(json.dumps({"files": {rel: R.sha(f)}, "sex_codes": R.SEX_CODES, "modules": R.loaded_code()}))
+        rel, mrel = str(f.relative_to(R.ROOT)), str(m.relative_to(R.ROOT))
+        doc = {"years": {"2026": {"manifest_sha256": R.sha(m), "rule": RULE26}}, "files": {rel: R.sha(f), mrel: R.sha(m)},
+               "sex_codes": R.SEX_CODES, "modules": R.loaded_code()}
+        lock.write_text(json.dumps(doc))
         assert R.integrity(lock) == []
+        assert R.integrity_of(lock)[1] == R.sha(lock)
         f.write_text("b")
         assert R.integrity(lock) == [f"SHA:{rel}"]
         f.write_text("a")
+        lock.write_text(json.dumps({**doc, "years": {"2026": {"manifest_sha256": "e" * 64, "rule": RULE26}}}))
+        assert R.integrity(lock) == ["LOCK_YEAR_MANIFEST:2026"]  # 登録の sha と files の sha が違う
+        lock.write_text(json.dumps({k: v for k, v in doc.items() if k != "years"}))
+        assert R.integrity(lock) == ["LOCK_YEARS_INVALID"]  # パッチ前の形の lock では動かない
+        lock.write_text(json.dumps(doc))
         monkeypatch.setattr(R, "loaded_code", lambda: ["scripts/new_dep.py"])
         assert R.integrity(lock)[0].startswith("LOCK_MODULES_CHANGED")
         assert R.integrity(tmp_path / "none.json") == ["LOCK_MISSING"]
     finally:
         f.unlink()
+        m.unlink()
+        m.parent.rmdir()
+        mroot.rmdir()
 
 
 def test_lock_covers_feature_code():
@@ -510,7 +724,91 @@ def test_record_counts_only_published_and_skips_refunds(tmp_path):
     rows = [{"race_id": f"r{i}", "decision_id": k, "status": "OK", "pick": 3} for i, k in enumerate("abcd")]
     R._write_lines_atomic(d / "decisions.jsonl", rows)
     R._write_lines_atomic(d / "published.jsonl", [{"decision_id": k, "published_at": "x", "published_before_post": True} for k in "abc"])
-    R._write_lines_atomic(d / "settle.jsonl", [{"decision_id": "a", "refund": False, "return": 350.0},
-                                               {"decision_id": "b", "refund": True, "return": 0.0}])
+    R._write_lines_atomic(d / "settle.jsonl", [{"decision_id": "a", "horse": 3, "refund": False, "return": 350.0},
+                                               {"decision_id": "b", "horse": 3, "refund": True, "return": 0.0}])
     rec = R.record(tmp_path, since=DAY)
     assert (rec["bets"], rec["hits"], rec["refunds"], rec["pending"], rec["return"]) == (1, 1, 1, 1, 350.0)
+
+
+# ---------- Codex レビュー(2026-12-15・パッチ)の指摘 ----------
+def test_integrity_catches_registry_rule_differing_from_manifest(tmp_path, monkeypatch):
+    """manifest は変えずに、登録の規則だけを別の候補に書き換えた lock は整合で止まる(判断の無い cycle でも)。"""
+    mroot = R.ROOT / "artifacts" / "roi_loop" / "timed-v1" / "trial-test-models2"
+    monkeypatch.setattr(R, "MODELS_ROOT", mroot)
+    m = _fake_year(mroot, 2026, RULE26)
+    try:
+        lock = tmp_path / "lock.json"
+        rel = str(m.relative_to(R.ROOT))
+        doc = {"years": {"2026": {"manifest_sha256": R.sha(m), "rule": RULE26}}, "files": {rel: R.sha(m)},
+               "sex_codes": R.SEX_CODES, "modules": R.loaded_code()}
+        lock.write_text(json.dumps(doc))
+        assert R.integrity(lock) == []
+        lock.write_text(json.dumps({**doc, "years": {"2026": {"manifest_sha256": R.sha(m), "rule": R.RULES[18]}}}))
+        assert R.integrity(lock) == ["LOCK_YEAR_RULE:2026"]
+        monkeypatch.setattr(R, "LOCK", lock)
+        assert R.cycle(CUT - dt.timedelta(hours=5), tmp_path / "out")["display"] is False
+    finally:
+        m.unlink()
+        m.parent.rmdir()
+        mroot.rmdir()
+
+
+def test_manifest_rule_key_required(tmp_path):
+    base = {"predict_year": 2027, "time_point": "prev", "rule": None, "coef": {"rule": None}}
+    assert R.manifest_rule(base, 2027) is None  # 明示の null は買わない年
+    for bad in ({k: v for k, v in base.items() if k != "rule"}, {**base, "coef": {}}, {**base, "predict_year": 2027.0},
+                {**base, "rule": RULE26, "coef": {"rule": {**RULE26, "cap": 20.0}}}):
+        with pytest.raises(ValueError, match="RULE_MISSING|RULE_INVALID|MANIFEST_YEAR"):
+            R.manifest_rule(bad, 2027)
+
+
+def test_write_lock_refuses_to_drop_years(_lock26, monkeypatch):
+    monkeypatch.setattr(R, "_warm", lambda years: pytest.fail("年を外す lock は作り始めない"))
+    with pytest.raises(ValueError, match=r"LOCK_WOULD_DROP_YEARS:\[2026\]"):
+        R.write_lock([2027])
+
+
+@pytest.mark.parametrize("row", [{"picks": [2, 2]}, {"picks": ["2"]}, {"picks": [2.0]}, {"picks": [5, 2]}, {"pick": True},
+                                 {"picks": [0]}])
+def test_row_picks_rejects_bad_horses(row):
+    with pytest.raises(ValueError, match="PICKS_INVALID"):
+        R.row_picks(row)
+
+
+def test_duplicate_or_bad_settlements_stop_settle_and_record(tmp_path, monkeypatch):
+    d = tmp_path / DAY.isoformat()
+    _published(d, [{"race_id": "r1", "decision_id": "a", "status": "OK", "pick": None, "picks": [2, 5]}])
+    s = {"race_id": "r1", "date": DAY.isoformat(), "decision_id": "a", "horse": 2, "refund": False, "return": 450.0}
+    for rows in ([s, {**s, "return": 0.0}], [{**s, "return": -1.0}], [{**s, "refund": True}], [{**s, "horse": "2"}]):
+        R._write_lines_atomic(d / "settle.jsonl", rows)
+        monkeypatch.setattr(R.ST, "results", lambda day: pytest.fail("精算の行が壊れていれば DB を読まない"))
+        with pytest.raises(ValueError, match="SETTLE_"):
+            R.settle(DAY, tmp_path)
+        with pytest.raises(ValueError, match="SETTLE_"):
+            R.record(tmp_path, since=DAY)
+
+
+def test_no_bet_year_cycle_neither_fetches_nor_decides(tmp_path, monkeypatch, _lock26):
+    doc = json.loads(_lock26.read_text())
+    doc["years"]["2027"] = {"manifest_sha256": "b" * 64, "rule": None}
+    _lock26.write_text(json.dumps(doc))
+    monkeypatch.setattr(R, "config", lambda: {"fetch": True})
+    monkeypatch.setattr(R, "fetch", lambda *a: pytest.fail("買わない年は取得しない"))
+    monkeypatch.setattr(R, "decide_day", lambda *a, **k: pytest.fail("買わない年は判断しない"))
+    monkeypatch.setattr(R, "candidates", lambda day, out: {"KYI": [1], "BAC": [1], "UKC": [1]})
+    day = dt.date(2027, 1, 5)
+    for now in (R.cutoff_of(day) - dt.timedelta(hours=4), R.cutoff_of(day) + dt.timedelta(minutes=5),
+                R.cutoff_of(day) + dt.timedelta(minutes=40)):
+        R._day_step(day, now, tmp_path, {})
+    assert not (tmp_path / day.isoformat()).exists()
+
+
+def test_new_year_eve_before_registration_writes_nothing(tmp_path, monkeypatch):
+    """12/31 の夜: 翌日(2027 年)が未登録なら、取得も判断も「逃した」の記録もしない(登録の後に普通に判断できる)。"""
+    monkeypatch.setattr(R, "config", lambda: {"fetch": True})
+    monkeypatch.setattr(R, "fetch", lambda *a: pytest.fail("未登録の年は取得しない"))
+    monkeypatch.setattr(R, "candidates", lambda day, out: {"KYI": [1], "BAC": [1], "UKC": [1]})
+    for day in (dt.date(2027, 1, 1), dt.date(2027, 1, 4)):
+        for now in (R.cutoff_of(day) - dt.timedelta(hours=3), R.cutoff_of(day) + dt.timedelta(minutes=40)):
+            R._day_step(day, now, tmp_path, {})
+        assert not (tmp_path / day.isoformat()).exists()
