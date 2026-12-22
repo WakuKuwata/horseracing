@@ -41,9 +41,9 @@ def _base_logic_version(model) -> str:
     if getattr(model, "market_offset", None) is not None:
         lv += ";mkt=logq"
     lv += f";rcr={model.race_class_representation}"
-    # Feature 131: the six-member mixture records its bundle identity and coefficient year.
+    # The profile declares member count; keep the legacy six-member audit string unchanged.
     if is_mixture(model):
-        lv += f";mix=6:{model.bundle_sha12};coef={model.coefficient_year}"
+        lv += f";mix={len(model.bundle.members)}:{model.bundle_sha12};coef={model.coefficient_year}"
     return lv
 
 

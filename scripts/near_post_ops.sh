@@ -124,7 +124,7 @@ PY
   capture)
     stamp="$(date +%Y%m%d-%H%M%S)"
     log "near-post-capture LIVE (ends after the last race)"
-    (cd "$ROOT/live" && "$LIVE_PY" -m horseracing_live near-post-capture --date "$day" --out "$DAYDIR/capture-$stamp.json" --features-dir "$ROOT/artifacts/near_post")
+    (cd "$ROOT/live" && "$LIVE_PY" -m horseracing_live near-post-capture --date "$day" --out "$DAYDIR/capture-$stamp.json" --features-dir "$ROOT/artifacts/near_post" "$@")
     ;;
   results)
     list_races

@@ -136,6 +136,17 @@ def test_logic_version_carries_bundle_identity_and_coefficient_year(monkeypatch)
     assert ";mix=6:" + "a" * 12 + ";coef=2026" in lv and ";mkt=" not in lv
 
 
+def test_logic_version_uses_candidate_count_without_changing_six_member_string(monkeypatch):
+    monkeypatch.setattr(pipeline, "FEATURE_VERSION", "features-021")
+    base = _model()
+    candidate_bundle = _fake_bundle()
+    candidate_bundle.members = tuple(range(12))
+    candidate = _model(candidate_bundle)
+    assert pipeline._base_logic_version(candidate) == pipeline._base_logic_version(base).replace(
+        ";mix=6:", ";mix=12:"
+    )
+
+
 def test_predict_persist_requires_history_for_mixture():
     with pytest.raises(ServingError):
         pipeline._predict_persist(None, _model(), "r1", pd.DataFrame(), "lv", history=None)

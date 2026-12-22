@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import datetime
 import json
+import tempfile
+from pathlib import Path
 
 import httpx
 import pytest
@@ -13,6 +15,7 @@ from horseracing_scrape.fetch import FetchRefused
 from horseracing_scrape.jrdb import fetch as jf
 from horseracing_scrape.jrdb import policy as jp
 from horseracing_scrape.jrdb.errors import JrdbNotFound, JrdbStartupRefused
+from horseracing_scrape.jrdb.request_gate import RequestGate
 
 JST = datetime.timezone(datetime.timedelta(hours=9))
 CREDS = jf.Credentials("member-user", "s3cret-pass")
@@ -34,6 +37,22 @@ class Clock:
 def _fetcher(handler, *, interval=5.0, clock=None):
     clock = clock or Clock()
     client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False)
+    isolated = tempfile.TemporaryDirectory(prefix="jrdb-test-gate-")
+    root = Path(isolated.name)
+    pol = root / "policy.json"
+    pol.write_text(
+        json.dumps({"jrdb_enabled": True, "jrdb_interval_seconds": 2, "capture_only_dates": []})
+    )
+    gate = RequestGate(
+        root / "control",
+        pol,
+        owner_root=root,
+        env={},
+        clock=lambda: (
+            datetime.datetime(2026, 11, 8, 20, tzinfo=JST) + datetime.timedelta(seconds=clock.t)
+        ),
+        sleep=clock.sleep,
+    )
     f = jf.JrdbFetcher(
         credentials=CREDS,
         min_interval_s=interval,
@@ -41,7 +60,9 @@ def _fetcher(handler, *, interval=5.0, clock=None):
         clock=lambda: datetime.datetime(2026, 11, 8, 20, 0, tzinfo=JST),
         monotonic=clock.monotonic,
         sleep=clock.sleep,
+        request_gate=gate,
     )
+    f._test_gate_directory = isolated
     return f, clock
 
 

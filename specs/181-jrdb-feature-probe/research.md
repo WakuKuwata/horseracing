@@ -1,0 +1,21 @@
+# 研究判断と独立レビュー
+
+現native100の77比NLL点差は-0.000400951だが95%CI[-0.00311245,+0.00232788]、追加効果も非劣化も未確立。現77には過去走の位置・推定前3FやJRDB IDMは未使用。新指数は材料/revision監査が増えるため今回の即時候補から除外する。
+
+保存member統計: KYI2144/CYB2145/CHA1968/SKB0。CHAは2008..26、2019..26各110/109/106/108/107/106/109/95。179のT1時計なしは3seedΔNLL-0.00073154で予算順位未選抜、E1は+0.00005516一次不通過。M2輸送は意味未確認。従ってPとTを優先し、PRで同Pの学習期間だけを変える。
+
+独立設計レビュー(jrdb181_independent)は48fit/1候補選抜を支持。SED cornerは前詰めであるため最後の有効cornerを採用、first3FはJRDB推定、rankは全active頭数が揃う時だけ、0/99/blankはNA、lead差は単位未確認なので除外する。7日as-ofだけで当時正式版実到着を証明しない。実liveには正式SED adapter/ready_at証拠が別途必要。
+
+公開一次仕様URLはJRDB sed_doc.txt/cha_doc.txt。web読取はUnicode decoding errorで本文を読めなかったため、新HTTPは行わず既存取得済primary資料/転記layoutのSHAと原本定義を検証に使う。予定の正式版公開と実提供版を区別する。
+
+本番の参照計画180と新研究181を区別する。任意after_specify agent-context更新フック(`/speckit-agent-context-update`)は本番のAGENTS参照を保つため未実行。共有branchは切り替えない。
+
+実fit前の独立NumPy oracle: 人工137race/35day、field2..17・同率pを含むfixtureでwinner NLL/rawLL/Brier/tie-safe ECEは最大差4.44e-16。別実装の20,000回開催日直接再標本化・99%CI差4.52e-17。検定のrace重み/day ratio/符号/alphaと総合confirm×final ANDを検証しPASS。features18＋evaluate15の独立再実行33件PASS。
+
+登録前の追加検算: race内の分布を変えない全pの微小scale変更でΔNLLが−1.11e-16となり、厳密<0だけでは改善支持と誤判定することを独立syntheticで確認。数値零幅1e-12をscreen符号/pooled/CIへ適用し、scale-equivalent非改善fixtureを追加してevaluate16件PASS。
+
+初回実exportはKYI metadataへCHA用target_match/parentarchive要件を一律適用した過剰拒否で停止。native canonical(day,SHA)証明を持つKYI importedNoneは許可し、明示FalseやSHA不一致を拒否、CHA True/parent閉包は維持した。次の停止はCHA4member/1473行がpayload54byteで現承認62byte形式へ非対応のため。全1968member構造scan・2008個別decodeを独立2担当が照合し、1964member/887537行は現形式、他のmixed/partial0と確認。特定旧版/破損とは認定せず、UNSUPPORTED_RECORD_LENGTHとして原本/receipt/SHAを保持し、そのT特徴だけUnknownにする。元馬/レースを除外せず、推測paddingは行わない。全体の盲目的な再試行は止め、component checkpoint単位で検証・組立する。全て新fit0の登録前修正であり、品質結果を見た変更ではない。
+
+実screen27fit全成功後、評価のBASELINE_TARGET_CHANGEDでcontrolled停止。独立2担当とrootが検査し、race_date以外の8列は完全一致、日付も全値同一で、評価側だけ文字列をdatetimeへ変換していた型差と確定。モデル/ラベル/価格/出走集合/学習条件の不整合ではなかった。登録26sourceは編集せず、元baseline関数を複製してlocal expected.race_dateもpd.to_datetimeする1行だけを加えたscoring_bridgeを新規作成。AST差分fixtureとraw日付/eligibility関数の不変を検証し、実基準2021年3seed/44329行のnative差0を確認。独立bridge review PASS(6127b32eec8d33efcb0a853c624ea6ebde9f5a5b69f087f4b83d3b8ea881429a)。
+
+原登録24cdb...と27fit全start/end/result/model閉包を維持し、新評価adapter SHA a39dd096a1a06d93f0b6bb2eb34ad271a6513f3de568c18aeb009daf551d4f0d＋元E SHA＋review＋各report物理SHAをamendment/runtime sidecarで結ぶ。判定GATE/原予測/フィットのsourceを変えず、追加fitは従来の選抜条件に従う最大21だけ。旧sourceを直接書き換えて登録のハッシュを付け直すことや27fitを再学習することはしていない。

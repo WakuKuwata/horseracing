@@ -1,9 +1,10 @@
-"""131: register the 129 six-member bundle as a model_versions row (candidate, never active here).
+"""Package a supported mixture, optionally register a candidate row (never active here).
 
 The bundle is copied into ``artifacts/model_versions/<name>/`` so the row's artifacts are
 self-contained (a row must not outlive its files). Every member file is SHA-verified after the
 copy and the copy is loaded through the SAME serving loader production will use before the row
-is written. Promotion is a separate, recorded step (``training promote-model``).
+is written. Without --apply the package is file-only and DATABASE_URL is not needed.
+Promotion is a separate, recorded step (``training promote-model``).
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -25,6 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'serving/src'))
 from horseracing_serving import mixture_model, mixture_serving  # noqa: E402
 from horseracing_serving.model_loader import load_serving_model  # noqa: E402
+
+SHIPPED_129_BUNDLE_SHA = '28f39715a9c1dba13755ee44f3a439099d5aaffd94685ac11e4d23166b388471'
 
 
 def sha256(path):
@@ -72,34 +76,81 @@ def copy_bundle(source_manifest: Path, dest: Path):
     return bundle
 
 
-def write_metadata(dest: Path, bundle, *, model_version, evidence):
+def write_metadata(dest: Path, bundle, *, model_version, evidence, display_name=None, purpose=None):
     members = bundle.manifest['members']
     coef_years = {int(m['correction']['valid_year']) for m in members}
     if len(coef_years) != 1:
         raise ValueError('Members disagree on coefficient year')
+    legacy = bundle.manifest['profile'] == mixture_model.PROFILE
     meta = {
         'artifact_kind': mixture_serving.ARTIFACT_KIND, 'model_version': model_version,
         'model_family': 'lightgbm_mixture', 'bundle_id': bundle.manifest['bundle_id'],
         'bundle_sha256': bundle.sha256, 'profile': bundle.manifest['profile'],
         'feature_version': 'features-021', 'feature_hash': mixture_model.FULL_HASH,
-        'objective': 'mixture', 'postprocess': 'six_member_corrected_mean_win;harville_stage_discount_display',
+        'objective': 'mixture',
+        'postprocess': ('six_member_corrected_mean_win;harville_stage_discount_display' if legacy
+                        else 'weighted_corrected_mean_win;harville_stage_discount_display'),
         'members': [{'id': m['id'], 'branch': m['branch'], 'seed': m['seed'], 'weight': m['weight'],
-                     'n_columns': 125 if m['branch'] == 'pruning' else 138,
+                     'n_columns': len(mixture_model.columns_for(m['branch'])),
                      'correction_terms': m['correction']['terms']} for m in members],
         'coefficient_valid_year': coef_years.pop(),
         'coefficient_train_through': bundle.manifest['coefficient_train_through'],
         'coefficient_grace_years': mixture_serving.COEFFICIENT_GRACE_YEARS,
         'train_through': bundle.manifest['train_through'],
-        'training_population': bundle.manifest['sources'].get('training_population'),
+        'training_population': (bundle.manifest['sources'].get('training_population')
+                                or bundle.members[0].model.metadata.get('population')),
         'model_degenerate': False, 'calibrator_degenerate': False,
-        'calibration': 'per_member_isotonic_strict_past_oof;mean_of_corrected_members',
+        'calibration': ('per_member_isotonic_strict_past_oof;mean_of_corrected_members' if legacy
+                        else 'per_member_isotonic_strict_past_oof;weighted_mean_of_corrected_members'),
         'race_class_representation': 'raw', 'weight_mask': {'rate': .5, 'seed': 20260810, 'unit': 'race'},
         'evidence': evidence, 'source_bundle_sources': bundle.manifest['sources'],
         'registered_by': 'scripts/register_mixture_model_version.py', 'git_sha': git_sha(),
         'registered_at': dt.datetime.now(dt.timezone.utc).isoformat(),
+        'display_name': display_name, 'purpose': purpose,
+        'mode': bundle.manifest['mode'],
+        'can_adopt': False, 'eligible_for_verdict': False,
     }
     (dest / 'metadata.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2, sort_keys=True) + '\n')
     return meta
+
+
+def registration_summary(bundle, meta, evidence):
+    """The 131 scores belong to one shipped artifact, not every bundle of the same shape."""
+    legacy = (bundle.manifest['profile'] == mixture_model.PROFILE
+              and bundle.sha256 == SHIPPED_129_BUNDLE_SHA)
+    evaluation = {
+        'contract': 'research_125_and_130_walkforward_vs_production_recipe',
+        'winner_nll_diff_full_information_2020_2026': -0.009245463,
+        'winner_nll_diff_preweight_2020_2026': -0.008969092,
+        'preweight_total_ci_98_75': [-0.013973, -0.003969],
+        'n_races': 22990, 'n_days': 715,
+        'rehearsal_4days_vs_lgbm_094_cap900_preweight': 0.001507,
+        'note': 'Retrospective walk-forward (130); no prospective confirmation at registration.',
+    } if legacy else {
+        'contract': 'packaged_candidate_native_load_only',
+        'native_load_verified': True,
+        'prospective_confirmation': False,
+        'can_adopt': False,
+        'eligible_for_verdict': False,
+        'evidence': evidence,
+        'note': ('Only the packaged artifacts and serving-loader compatibility have been verified. '
+                 'Evidence file hashes record provenance, not an efficacy finding. Historical '
+                 'annual-fold metrics are not metrics of this full-window bundle; current-field '
+                 'comparisons or prospective confirmation must be reported separately.'),
+    }
+    return {
+        'registration': {
+            'cause': 'feature_131_mixture_candidate' if legacy else 'packaged_mixture_candidate',
+            'bundle_sha256': bundle.sha256, 'profile': bundle.manifest['profile'],
+            'evidence': evidence, 'registered_at': meta['registered_at'], 'git_sha': meta['git_sha'],
+        },
+        'eval': evaluation,
+        'training': {
+            'train_through': meta['train_through'],
+            'n_model_rows': (meta.get('training_population') or {}).get('n_train_rows'),
+            'members': len(bundle.members), 'coefficient_valid_year': meta['coefficient_valid_year'],
+        },
+    }
 
 
 def main(argv=None):
@@ -113,14 +164,19 @@ def main(argv=None):
     p.add_argument('--apply', action='store_true', help='write the DB row (default: artifacts only, no row)')
     p.add_argument('--database-url', default=None)
     args = p.parse_args(argv)
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', args.model_version):
+        p.error('--model-version must be a simple model identifier, not a path')
     dest = (ROOT / 'artifacts/model_versions' / args.model_version).resolve()
-    engine = create_db_engine(args.database_url)
-    with Session(engine) as session:
-        if session.get(ModelVersion, args.model_version) is not None:
-            raise SystemExit(f'model_versions row {args.model_version!r} already exists')
+    engine = None
+    if args.apply:
+        engine = create_db_engine(args.database_url)
+        with Session(engine) as session:
+            if session.get(ModelVersion, args.model_version) is not None:
+                raise SystemExit(f'model_versions row {args.model_version!r} already exists')
     evidence = {str(path.resolve()): sha256(path) for path in args.evidence}
     bundle = copy_bundle(args.bundle.resolve(), dest)
-    meta = write_metadata(dest, bundle, model_version=args.model_version, evidence=evidence)
+    meta = write_metadata(dest, bundle, model_version=args.model_version, evidence=evidence,
+                          display_name=args.display_name, purpose=args.purpose)
     weights = str(dest / 'bundle.json')
     # Load through production's loader BEFORE the row exists: a row that cannot be served is a defect.
     from types import SimpleNamespace
@@ -135,21 +191,7 @@ def main(argv=None):
     if not args.apply:
         print('DRY RUN: artifacts written, no DB row (pass --apply)')
         return 0
-    summary = {
-        'registration': {'cause': 'feature_131_mixture_candidate', 'bundle_sha256': bundle.sha256,
-                         'evidence': evidence, 'registered_at': meta['registered_at'], 'git_sha': meta['git_sha']},
-        'eval': {
-            'contract': 'research_125_and_130_walkforward_vs_production_recipe',
-            'winner_nll_diff_full_information_2020_2026': -0.009245463,
-            'winner_nll_diff_preweight_2020_2026': -0.008969092,
-            'preweight_total_ci_98_75': [-0.013973, -0.003969],
-            'n_races': 22990, 'n_days': 715,
-            'rehearsal_4days_vs_lgbm_094_cap900_preweight': 0.001507,
-            'note': 'Retrospective walk-forward (130); no prospective confirmation at registration.',
-        },
-        'training': {'train_through': meta['train_through'], 'n_model_rows': (meta.get('training_population') or {}).get('n_train_rows'),
-                     'members': 6, 'coefficient_valid_year': meta['coefficient_valid_year']},
-    }
+    summary = registration_summary(bundle, meta, evidence)
     with Session(engine) as session:
         row = ModelVersion(model_version=args.model_version, model_family=meta['model_family'],
                            feature_version='features-021', adoption_status='candidate',

@@ -1,0 +1,439 @@
+{
+  "scope": "local KYI, filename dates 2007-01-01..2026-11-08; all archived rows including cancellations; nonblank is not semantic validity or as-of proof",
+  "observed_on": "2026-11-10",
+  "source_set_sha256": "f21bdfcad2551926a9322ec9f56690e9c908163e1b3f3aa34f66a0e741d8f2ed",
+  "fields": {
+    "blinker": {
+      "start_1based": 171,
+      "bytes": 1
+    },
+    "transport_kubun": {
+      "start_1based": 469,
+      "bytes": 1
+    },
+    "rest_reason_code": {
+      "start_1based": 542,
+      "bytes": 2
+    },
+    "nyukyu_nth": {
+      "start_1based": 560,
+      "bytes": 2
+    },
+    "nyukyu_date": {
+      "start_1based": 562,
+      "bytes": 8
+    },
+    "nyukyu_days_before": {
+      "start_1based": 570,
+      "bytes": 3
+    },
+    "hoboku_saki": {
+      "start_1based": 573,
+      "bytes": 50
+    },
+    "hoboku_rank": {
+      "start_1based": 623,
+      "bytes": 1
+    },
+    "kyusha_rank": {
+      "start_1based": 624,
+      "bytes": 1
+    },
+    "chokyo_index": {
+      "start_1based": 145,
+      "bytes": 5
+    },
+    "chokyo_arrow": {
+      "start_1based": 155,
+      "bytes": 1
+    }
+  },
+  "by_year": {
+    "2007": {
+      "files": 105,
+      "records": 49009,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 3759,
+        "transport_kubun": 48794,
+        "rest_reason_code": 0,
+        "nyukyu_nth": 0,
+        "nyukyu_date": 0,
+        "nyukyu_days_before": 0,
+        "hoboku_saki": 0,
+        "hoboku_rank": 0,
+        "kyusha_rank": 48784,
+        "chokyo_index": 48998,
+        "chokyo_arrow": 49009
+      },
+      "valid_date": 0
+    },
+    "2008": {
+      "files": 108,
+      "records": 50450,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 4103,
+        "transport_kubun": 49340,
+        "rest_reason_code": 5011,
+        "nyukyu_nth": 12708,
+        "nyukyu_date": 12708,
+        "nyukyu_days_before": 12568,
+        "hoboku_saki": 12708,
+        "hoboku_rank": 8938,
+        "kyusha_rank": 49126,
+        "chokyo_index": 50309,
+        "chokyo_arrow": 50450
+      },
+      "valid_date": 12708
+    },
+    "2009": {
+      "files": 105,
+      "records": 50512,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 3772,
+        "transport_kubun": 50092,
+        "rest_reason_code": 7318,
+        "nyukyu_nth": 49018,
+        "nyukyu_date": 49018,
+        "nyukyu_days_before": 18047,
+        "hoboku_saki": 49018,
+        "hoboku_rank": 47421,
+        "kyusha_rank": 50299,
+        "chokyo_index": 50381,
+        "chokyo_arrow": 50512
+      },
+      "valid_date": 49018
+    },
+    "2010": {
+      "files": 107,
+      "records": 50105,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 3725,
+        "transport_kubun": 50105,
+        "rest_reason_code": 7735,
+        "nyukyu_nth": 48961,
+        "nyukyu_date": 48961,
+        "nyukyu_days_before": 18811,
+        "hoboku_saki": 48961,
+        "hoboku_rank": 47757,
+        "kyusha_rank": 49840,
+        "chokyo_index": 49992,
+        "chokyo_arrow": 50105
+      },
+      "valid_date": 48961
+    },
+    "2011": {
+      "files": 106,
+      "records": 49135,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 3742,
+        "transport_kubun": 49135,
+        "rest_reason_code": 8352,
+        "nyukyu_nth": 48141,
+        "nyukyu_date": 48141,
+        "nyukyu_days_before": 18806,
+        "hoboku_saki": 48141,
+        "hoboku_rank": 44669,
+        "kyusha_rank": 48921,
+        "chokyo_index": 49012,
+        "chokyo_arrow": 49135
+      },
+      "valid_date": 48141
+    },
+    "2012": {
+      "files": 107,
+      "records": 49956,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 3334,
+        "transport_kubun": 49956,
+        "rest_reason_code": 8407,
+        "nyukyu_nth": 49304,
+        "nyukyu_date": 49304,
+        "nyukyu_days_before": 20190,
+        "hoboku_saki": 49304,
+        "hoboku_rank": 48229,
+        "kyusha_rank": 49640,
+        "chokyo_index": 49754,
+        "chokyo_arrow": 49956
+      },
+      "valid_date": 49304
+    },
+    "2013": {
+      "files": 108,
+      "records": 50044,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 3276,
+        "transport_kubun": 50044,
+        "rest_reason_code": 8363,
+        "nyukyu_nth": 49780,
+        "nyukyu_date": 49780,
+        "nyukyu_days_before": 21334,
+        "hoboku_saki": 49780,
+        "hoboku_rank": 48381,
+        "kyusha_rank": 49625,
+        "chokyo_index": 49822,
+        "chokyo_arrow": 50044
+      },
+      "valid_date": 49780
+    },
+    "2014": {
+      "files": 113,
+      "records": 50302,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 3804,
+        "transport_kubun": 50302,
+        "rest_reason_code": 9031,
+        "nyukyu_nth": 50083,
+        "nyukyu_date": 50083,
+        "nyukyu_days_before": 22711,
+        "hoboku_saki": 50083,
+        "hoboku_rank": 48154,
+        "kyusha_rank": 50037,
+        "chokyo_index": 49755,
+        "chokyo_arrow": 50302
+      },
+      "valid_date": 50083
+    },
+    "2015": {
+      "files": 108,
+      "records": 49992,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 3941,
+        "transport_kubun": 49992,
+        "rest_reason_code": 8906,
+        "nyukyu_nth": 49893,
+        "nyukyu_date": 49844,
+        "nyukyu_days_before": 22802,
+        "hoboku_saki": 49844,
+        "hoboku_rank": 48001,
+        "kyusha_rank": 49874,
+        "chokyo_index": 49055,
+        "chokyo_arrow": 49992
+      },
+      "valid_date": 49844
+    },
+    "2016": {
+      "files": 107,
+      "records": 50076,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 3779,
+        "transport_kubun": 50076,
+        "rest_reason_code": 9121,
+        "nyukyu_nth": 50075,
+        "nyukyu_date": 49984,
+        "nyukyu_days_before": 23941,
+        "hoboku_saki": 50024,
+        "hoboku_rank": 48407,
+        "kyusha_rank": 49961,
+        "chokyo_index": 49919,
+        "chokyo_arrow": 50076
+      },
+      "valid_date": 49984
+    },
+    "2017": {
+      "files": 111,
+      "records": 49299,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 4045,
+        "transport_kubun": 49299,
+        "rest_reason_code": 9454,
+        "nyukyu_nth": 49226,
+        "nyukyu_date": 49174,
+        "nyukyu_days_before": 24063,
+        "hoboku_saki": 49187,
+        "hoboku_rank": 45056,
+        "kyusha_rank": 49183,
+        "chokyo_index": 49156,
+        "chokyo_arrow": 49299
+      },
+      "valid_date": 49174
+    },
+    "2018": {
+      "files": 109,
+      "records": 48618,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 4121,
+        "transport_kubun": 48618,
+        "rest_reason_code": 9932,
+        "nyukyu_nth": 48498,
+        "nyukyu_date": 48488,
+        "nyukyu_days_before": 24577,
+        "hoboku_saki": 48498,
+        "hoboku_rank": 44836,
+        "kyusha_rank": 48484,
+        "chokyo_index": 48514,
+        "chokyo_arrow": 48618
+      },
+      "valid_date": 48488
+    },
+    "2019": {
+      "files": 110,
+      "records": 47574,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 4321,
+        "transport_kubun": 47574,
+        "rest_reason_code": 9963,
+        "nyukyu_nth": 47499,
+        "nyukyu_date": 47487,
+        "nyukyu_days_before": 24621,
+        "hoboku_saki": 47499,
+        "hoboku_rank": 44454,
+        "kyusha_rank": 47486,
+        "chokyo_index": 47481,
+        "chokyo_arrow": 47574
+      },
+      "valid_date": 47487
+    },
+    "2020": {
+      "files": 109,
+      "records": 48282,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 4736,
+        "transport_kubun": 48282,
+        "rest_reason_code": 11086,
+        "nyukyu_nth": 48203,
+        "nyukyu_date": 48199,
+        "nyukyu_days_before": 25681,
+        "hoboku_saki": 48203,
+        "hoboku_rank": 45263,
+        "kyusha_rank": 48193,
+        "chokyo_index": 48236,
+        "chokyo_arrow": 48282
+      },
+      "valid_date": 48199
+    },
+    "2021": {
+      "files": 106,
+      "records": 47821,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 5291,
+        "transport_kubun": 47821,
+        "rest_reason_code": 11554,
+        "nyukyu_nth": 47767,
+        "nyukyu_date": 47762,
+        "nyukyu_days_before": 25899,
+        "hoboku_saki": 47767,
+        "hoboku_rank": 45170,
+        "kyusha_rank": 47741,
+        "chokyo_index": 47821,
+        "chokyo_arrow": 47821
+      },
+      "valid_date": 47762
+    },
+    "2022": {
+      "files": 108,
+      "records": 47220,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 5763,
+        "transport_kubun": 47125,
+        "rest_reason_code": 11515,
+        "nyukyu_nth": 47158,
+        "nyukyu_date": 47143,
+        "nyukyu_days_before": 26194,
+        "hoboku_saki": 47158,
+        "hoboku_rank": 45091,
+        "kyusha_rank": 47147,
+        "chokyo_index": 47220,
+        "chokyo_arrow": 47220
+      },
+      "valid_date": 47143
+    },
+    "2023": {
+      "files": 107,
+      "records": 47672,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 5813,
+        "transport_kubun": 47657,
+        "rest_reason_code": 10965,
+        "nyukyu_nth": 47610,
+        "nyukyu_date": 47601,
+        "nyukyu_days_before": 26895,
+        "hoboku_saki": 47610,
+        "hoboku_rank": 45069,
+        "kyusha_rank": 47605,
+        "chokyo_index": 47672,
+        "chokyo_arrow": 47672
+      },
+      "valid_date": 47601
+    },
+    "2024": {
+      "files": 106,
+      "records": 47181,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 5461,
+        "transport_kubun": 47181,
+        "rest_reason_code": 11241,
+        "nyukyu_nth": 47116,
+        "nyukyu_date": 47113,
+        "nyukyu_days_before": 27492,
+        "hoboku_saki": 47116,
+        "hoboku_rank": 45002,
+        "kyusha_rank": 47098,
+        "chokyo_index": 47181,
+        "chokyo_arrow": 47181
+      },
+      "valid_date": 47113
+    },
+    "2025": {
+      "files": 109,
+      "records": 47884,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 5846,
+        "transport_kubun": 47726,
+        "rest_reason_code": 11463,
+        "nyukyu_nth": 47824,
+        "nyukyu_date": 47816,
+        "nyukyu_days_before": 28575,
+        "hoboku_saki": 47824,
+        "hoboku_rank": 45464,
+        "kyusha_rank": 47813,
+        "chokyo_index": 47884,
+        "chokyo_arrow": 47884
+      },
+      "valid_date": 47816
+    },
+    "2026": {
+      "files": 95,
+      "records": 41164,
+      "bad_length": 0,
+      "nonblank": {
+        "blinker": 5379,
+        "transport_kubun": 41164,
+        "rest_reason_code": 9966,
+        "nyukyu_nth": 41098,
+        "nyukyu_date": 41089,
+        "nyukyu_days_before": 24836,
+        "hoboku_saki": 41098,
+        "hoboku_rank": 39086,
+        "kyusha_rank": 41077,
+        "chokyo_index": 41164,
+        "chokyo_arrow": 41164
+      },
+      "valid_date": 41089
+    }
+  },
+  "limitations": [
+    "selected fields only; space stripping tests bytes not valid category",
+    "current archived bytes, not original pre-race editions",
+    "no outcomes or model scores read",
+    "no CYB/CHA/SKB/TYB local files; no member download performed"
+  ]
+}

@@ -3,6 +3,113 @@
 単一 win **LightGBM** を Feature 003 の Predictor 契約として学習・校正・評価・採用・保存する
 パッケージ。`db` / `features` / `eval` にパス依存。
 
+## JRDB本番候補の半年再学習
+
+芝・ダート共通の平地モデルと障害モデルの学習基準日は、日本時間の1月1日と7月1日。
+平地は同じ特徴量が揃う2016年以降、障害は2007年以降の履歴を蓄積して学ぶ。
+各半期の直前12か月は確率調整に使い、結果の採用は基準日の8日前まで。
+当日のJRA単複オッズは予測入力に含めない。
+平地の標準レシピは1本あたり15葉まで、1葉あたり最低180出走、82本の木を使う。
+2023〜2026年と保存朝の検証に基づき採用し、根拠のハッシュは各学習の登録に記録する。
+
+リポジトリのルートから本番候補を生成する。
+
+```bash
+live/.venv/bin/python -m scripts.jrdb_archive200.stable_production_training plan
+live/.venv/bin/python -m scripts.jrdb_archive200.stable_production_training train
+```
+
+標準の保存先は `artifacts/source-exclusive180/stable-forecast/training/<半期の基準日>/small-leaves-v1/`。
+学習済みの木、入力仕様、学習・確率調整の日付と元データのハッシュを保存する。
+配信への採用は候補生成と別の工程。平地は共通モデルの再学習で、v16の専門モデルの組み直しは別途行う。
+
+2026年後半の初回学習には検証済みのローカル投影を使う。後続半期はその期のJRDB投影を更新し、
+`train --inputs <manifest.json>` で渡す。入力マニフェストは `projection_sha` で封印する。
+スキーマは `stable-production-training-inputs-v1`、`source` は `JRDB`、
+`same_day_jra_odds_in_predictors` は `false`。 `families.flat` と `families.obstacle` は
+それぞれ `path`、`sha256`、`covered_through`、入力列を定義した `contract` を持つ。
+入力の照合には `contract.numeric` と `contract.categorical` を使う。
+`upstream` に原本・投影の来歴ファイル、`official_calendar` に検証済み公式開催日証跡を
+`path` と `sha256` で記録する。開催日証跡は最新データの点検に使う。
+
+芝向けの本番候補 `rival-context-blend-v2` は、対戦情報と脚質を使うモデル75%と、
+対戦情報を使うモデル25%を組み合わせる。各モデルで確率調整を済ませ、全出走馬の確率を
+芝レース単位で混合する。2本とも同じ半年周期で全平地レースから学習する。
+2026年後半の候補については、検証済みの学習成果物を照合して登録する。
+
+```bash
+live/.venv/bin/python -m scripts.jrdb_archive200.stable_turf_blend_production_training plan
+live/.venv/bin/python -m scripts.jrdb_archive200.stable_turf_blend_production_training train
+```
+
+次の半期からは `train --inputs <manifest.json>` で、共通の入力に加えて
+`turf_projection` を渡す。JRDB由来の追加列を、平地の出走馬キーと同じ集合で保存し、
+`path`、`sha256`、登録済みの順序の `columns`、`source: JRDB`、`history_lag_days: 7` を記録する。
+保存先は `artifacts/source-exclusive180/stable-forecast/training/<半期の基準日>/rival-context-blend-v2/`。
+
+芝の `rival-context-course-transport-v3` は `rival-context-blend-v2` の予測に、予測時点の
+コース・距離別の過去走を使って学習した着順確率の調整を加える。各レースの勝率・連対率・
+3着内率の合計を保ち、当日のJRA単複オッズは期待回収率の計算に使う。
+
+```bash
+live/.venv/bin/python -m scripts.jrdb_archive200.stable_turf_transport_production_training train
+```
+
+次の半期は先に同じ半期の `rival-context-blend-v2` を学習し、`--history-inputs <manifest.json>` を
+指定する。過去の前向き予測、JRDBの出走時特徴量、確定着順と複勝のラベルを照合したParquetを
+`stable-turf-transport-history-v1` のマニフェストで参照する。マニフェストには前身レシピ、
+履歴範囲、同時点オッズを予測入力に含めていないこと、入力のハッシュを記録する。
+2026年後半の検証済み成果物は `artifacts/source-exclusive180/stable-forecast/training/2026-07-01/rival-context-course-transport-v3/`。
+学習レシピへの採用を記録し、配信は補正を含めた比較で判断する。
+
+芝の `rival-context-three-year-v4` は、3年分の全芝レースで確認した11層をv3に順番に重ねる。
+各層の半期推定には基準日の8日前までに確定した着順を使う。当日の単複オッズは予測入力に含めない。
+
+```bash
+live/.venv/bin/python -m scripts.jrdb_archive200.stable_turf_three_year_production_training plan
+live/.venv/bin/python -m scripts.jrdb_archive200.stable_turf_three_year_production_training train
+```
+
+2026年後半の成果物は `artifacts/source-exclusive180/stable-forecast/training/2026-07-01/rival-context-three-year-v4/`。
+次期の学習は、同じ半期の `rival-context-course-transport-v3` 成果物を用意し、
+`train --history-inputs <manifest.json>` を指定して実行する。
+`stable-turf-v4-forward-history-v1` マニフェストは `history_sha` を持ち、`source: JRDB`、`foundation`、
+`covered_through`、`forward_predicted: true`、`same_day_jra_odds_used: false` と、`table` および `upstream` に
+相対パスとSHA-256を記録する。Parquetには出走馬キー・各半期の時系列分割で計算したv3予測・
+`prediction_anchor`・当時のJRDBカード特徴・確定着順と公式複勝ラベルを格納する。
+照合済みの確率・学習投影とレポートが揃ったディレクトリから、
+`live/.venv/bin/python -m scripts.jrdb_archive200.stable_turf_v4_history_packet --source <dir> --output <dir>` で
+このマニフェストを生成できる。
+1月と7月の学習は上のCLIで実行する。
+
+芝の100周検証の最終案は `stable_turf_campaign_shadow` で非公開の比較候補に登録する。
+`rehearse --date YYYY-MM-DD` は保存朝の原本から予測を再現する。`capture --date YYYY-MM-DD` は
+登録後の開催日の09:00までに取得したJRDB原本で、配信中のv16、採用済みv3、候補を同じ補正経路に通す。
+`score` は発走前に保存した予測を公式確定結果と照合する。
+
+ダート用の `dirt-finish-margin-blend-v1` は、平地の標準モデルと、上位馬の着差がはっきりした
+レースを学習時にやや重く扱うモデルを、確率調整後に50%ずつ混ぜる。両モデルとも半年ごとに
+全平地レースで再学習し、混合はダートの全出走馬が揃ったレースに適用する。
+着差の計算に使う確定走破時計と異常区分は学習専用で、予測列には含めない。
+
+```bash
+live/.venv/bin/python -m scripts.jrdb_archive200.stable_dirt_production_training plan
+live/.venv/bin/python -m scripts.jrdb_archive200.stable_dirt_production_training train
+```
+
+保存先は `artifacts/source-exclusive180/stable-forecast/training/<半期の基準日>/dirt-finish-margin-blend-v1/`。
+2026年後半の学習には検証済みのJRDB投影を使う。次の半期からは `train --inputs <manifest.json>` で
+平地と障害の共通投影を指定し、同じマニフェストの `flat_result_teacher` に `source: JRDB`、
+`path`、`sha256`、`fields: [finish_time, abnormal_code]` を記録する。Parquetには学習対象の
+各出走馬のキーと2列を格納し、取得できない値は欠損で表す。当日のJRA単複オッズは期待回収率の計算で使う。
+この学習レシピの採用記録に `serving_activation: false` を保存する。配信の切替には本番補正を含めた検証が必要。
+
+ダートの配信候補は `stable_dirt_margin_shadow` で登録する。`prepare` は候補の学習成果物と
+現行v16の配信設定を固定する。`rehearse --date YYYY-MM-DD` は既評価の保存朝を再生し、
+`capture --date YYYY-MM-DD` は登録後の開催日の09:00時点のJRDB原本から両モデルを同じ補正経路で計算する。
+`capture` は発走前に完了した組だけを記録する。`score` は `capture` で保存した予測を公式確定結果・払戻で採点する。
+出力は `artifacts/source-exclusive180/stable-dirt-margin-shadow-20261203-v1/` に保存する。
+
 ## 設計の要点
 
 - **母集団 / ラベル**: started 全頭。`win = 1` iff `result_status='finished'` かつ `finish_order==1`、
