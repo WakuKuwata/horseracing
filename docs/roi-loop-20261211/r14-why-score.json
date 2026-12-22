@@ -1,0 +1,134 @@
+{
+ "new": {
+  "bets": 23951,
+  "roi": 1.043,
+  "without_top10": 0.9913,
+  "expected": 1.1038,
+  "final_over_decision_odds": 1.0646
+ },
+ "old": {
+  "bets": 19879,
+  "roi": 1.035,
+  "without_top10": 0.9738,
+  "expected": 1.0914,
+  "final_over_decision_odds": 1.0597
+ },
+ "new_top_same_count_as_old": {
+  "bets": 19879,
+  "roi": 1.0164,
+  "without_top10": 0.9581,
+  "expected": 1.1231,
+  "final_over_decision_odds": 1.066
+ },
+ "both": {
+  "bets": 14838,
+  "roi": 1.0604,
+  "without_top10": 0.9821,
+  "expected": 1.1325,
+  "final_over_decision_odds": 1.0538
+ },
+ "added": {
+  "bets": 9113,
+  "roi": 1.0147,
+  "without_top10": 0.9143,
+  "expected": 1.057,
+  "final_over_decision_odds": 1.0798
+ },
+ "dropped": {
+  "bets": 5041,
+  "roi": 0.9602,
+  "without_top10": 0.8313,
+  "expected": 1.0407,
+  "final_over_decision_odds": 1.0769
+ },
+ "by_odds": {
+  "(0, 5]": {
+   "new": {
+    "bets": 1913,
+    "roi": 0.9857,
+    "without_top10": 0.9497,
+    "expected": 1.0685,
+    "final_over_decision_odds": 0.9524
+   },
+   "old": {
+    "bets": 1549,
+    "roi": 1.0666,
+    "without_top10": 1.0188,
+    "expected": 1.0596,
+    "final_over_decision_odds": 0.9512
+   }
+  },
+  "(5, 10]": {
+   "new": {
+    "bets": 5663,
+    "roi": 0.9367,
+    "without_top10": 0.9094,
+    "expected": 1.0923,
+    "final_over_decision_odds": 0.9762
+   },
+   "old": {
+    "bets": 4895,
+    "roi": 0.9583,
+    "without_top10": 0.9299,
+    "expected": 1.0817,
+    "final_over_decision_odds": 0.9759
+   }
+  },
+  "(10, 20]": {
+   "new": {
+    "bets": 7185,
+    "roi": 1.1038,
+    "without_top10": 1.0595,
+    "expected": 1.1071,
+    "final_over_decision_odds": 1.0382
+   },
+   "old": {
+    "bets": 6087,
+    "roi": 1.0986,
+    "without_top10": 1.0485,
+    "expected": 1.0962,
+    "final_over_decision_odds": 1.04
+   }
+  },
+  "(20, 50]": {
+   "new": {
+    "bets": 6985,
+    "roi": 1.0325,
+    "without_top10": 0.9316,
+    "expected": 1.1152,
+    "final_over_decision_odds": 1.1752
+   },
+   "old": {
+    "bets": 5653,
+    "roi": 1.0402,
+    "without_top10": 0.9275,
+    "expected": 1.1007,
+    "final_over_decision_odds": 1.1674
+   }
+  },
+  "(50, 9999]": {
+   "new": {
+    "bets": 2205,
+    "roi": 1.2011,
+    "without_top10": 0.6411,
+    "expected": 1.1169,
+    "final_over_decision_odds": 1.3284
+   },
+   "old": {
+    "bets": 1695,
+    "roi": 0.9824,
+    "without_top10": 0.2673,
+    "expected": 1.0997,
+    "final_over_decision_odds": 1.3025
+   }
+  }
+ },
+ "accuracy_winner_with_history": {
+  "races": 23532,
+  "diff": -0.00168
+ },
+ "accuracy_winner_with_no_history": {
+  "races": 2664,
+  "diff": -0.00089
+ }
+}

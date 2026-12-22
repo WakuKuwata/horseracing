@@ -1,0 +1,83 @@
+{
+ "rows": 406952,
+ "今の本番の補正|期待値1.00以上": {
+  "bets": 29556,
+  "actual": 1.0972,
+  "by_best_prob": 1.0932,
+  "said": 1.1021,
+  "odds_final_over_decision": 1.1513
+ },
+ "今の本番の補正|今と同じ点数": {
+  "bets": 29556,
+  "actual": 1.0972,
+  "by_best_prob": 1.0932,
+  "said": 1.1021,
+  "odds_final_over_decision": 1.1513
+ },
+ "+流れ|期待値1.00以上": {
+  "bets": 34701,
+  "actual": 1.1394,
+  "by_best_prob": 1.1175,
+  "said": 1.1159,
+  "odds_final_over_decision": 1.1565
+ },
+ "+流れ|今と同じ点数": {
+  "bets": 29556,
+  "actual": 1.173,
+  "by_best_prob": 1.1365,
+  "said": 1.1344,
+  "odds_final_over_decision": 1.158
+ },
+ "+流れ+文章|期待値1.00以上": {
+  "bets": 37286,
+  "actual": 1.134,
+  "by_best_prob": 1.1187,
+  "said": 1.1223,
+  "odds_final_over_decision": 1.1618
+ },
+ "+流れ+文章|今と同じ点数": {
+  "bets": 29556,
+  "actual": 1.161,
+  "by_best_prob": 1.1471,
+  "said": 1.1506,
+  "odds_final_over_decision": 1.166
+ },
+ "文章で新しく買う": {
+  "bets": 6782,
+  "actual": 1.0129,
+  "by_best_prob": 1.029,
+  "ev_before": 0.9653,
+  "ev_after": 1.0328
+ },
+ "文章で買わなくなる": {
+  "bets": 4197,
+  "actual": 0.9832,
+  "by_best_prob": 0.9638,
+  "ev_before": 1.0283,
+  "ev_after": 0.9678
+ },
+ "両方買う": {
+  "bets": 30504,
+  "actual": 1.1609,
+  "by_best_prob": 1.1386,
+  "ev_before": 1.128,
+  "ev_after": 1.1422
+ },
+ "same_count_diff_se": 0.0183,
+ "補正の 0.25 倍・同じ点数": {
+  "actual": 1.1616,
+  "by_best_prob": 1.1369
+ },
+ "補正の 0.5 倍・同じ点数": {
+  "actual": 1.1647,
+  "by_best_prob": 1.1459
+ },
+ "補正の 0.75 倍・同じ点数": {
+  "actual": 1.1636,
+  "by_best_prob": 1.1469
+ },
+ "補正の 1 倍・同じ点数": {
+  "actual": 1.161,
+  "by_best_prob": 1.1471
+ }
+}

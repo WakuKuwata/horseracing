@@ -1,0 +1,257 @@
+{
+ "bets": 29556,
+ "base": {
+  "same_count": {
+   "bets": 29556,
+   "yard": 1.1039562267681913,
+   "paid": 1.0971951549600756,
+   "z_paid_minus_yard": -0.21115155411337344
+  },
+  "ev_100": {
+   "bets": 29556,
+   "yard": 1.1039562267681913,
+   "paid": 1.0971951549600756,
+   "z_paid_minus_yard": -0.21115155411337344
+  }
+ },
+ "judge_weights_2018": {
+  "lq": 0.988,
+  "base": 0.991,
+  "d_C": 0.085,
+  "d_K": -0.316,
+  "d_E": 0.501,
+  "d_YX": 0.843,
+  "d_flow": 0.772,
+  "d_text": 0.866
+ },
+ "arms": {
+  "C": {
+   "name": "調教の時計と指数",
+   "yard": 0.016500561412914318,
+   "yard_se": 0.01055829517652541,
+   "yard_range": [
+    -0.011352221262759712,
+    0.04435334408858835
+   ],
+   "yard_without_own_info": 0.004790053157957816,
+   "paid": 0.007825822168087696,
+   "paid_se": 0.02383552384243601,
+   "conditions": {
+    "1_yard_lower_positive": false,
+    "2_paid_not_contradicting": true
+   },
+   "pass": false,
+   "level": {
+    "same_count": {
+     "bets": 29556,
+     "yard": 1.1204567881811054,
+     "paid": 1.1050209771281634,
+     "z_paid_minus_yard": -0.4820581908783814
+    },
+    "ev_100": {
+     "bets": 31683,
+     "yard": 1.1130543280159757,
+     "paid": 1.0915790802638639,
+     "z_paid_minus_yard": -0.7061698688244828
+    }
+   },
+   "accuracy_diff": -0.0005996722806066727,
+   "accuracy_ci95": [
+    -0.0013418167653232744,
+    0.0001369453352562758
+   ],
+   "accuracy_years_negative": 7
+  },
+  "K": {
+   "name": "馬場",
+   "yard": 0.0010926809230490317,
+   "yard_se": 0.004641426067157873,
+   "yard_range": [
+    -0.011151401042113436,
+    0.0133367628882115
+   ],
+   "yard_without_own_info": 0.0033838549203549246,
+   "paid": -0.01683922046285018,
+   "paid_se": 0.012906931856660763,
+   "conditions": {
+    "1_yard_lower_positive": false,
+    "2_paid_not_contradicting": true
+   },
+   "pass": false,
+   "level": {
+    "same_count": {
+     "bets": 29556,
+     "yard": 1.1050489076912404,
+     "paid": 1.0803559344972256,
+     "z_paid_minus_yard": -0.7804647363073316
+    },
+    "ev_100": {
+     "bets": 29108,
+     "yard": 1.1066294194294992,
+     "paid": 1.0820942696166003,
+     "z_paid_minus_yard": -0.7654571735373603
+    }
+   },
+   "accuracy_diff": -3.639458626100281e-05,
+   "accuracy_ci95": [
+    -0.00027336878621978623,
+    0.0002048584707528442
+   ],
+   "accuracy_years_negative": 4
+  },
+  "E": {
+   "name": "回数・成績の集計",
+   "yard": -0.0031747746566608143,
+   "yard_se": 0.012599943865496992,
+   "yard_range": [
+    -0.036413426573841876,
+    0.030063877260520247
+   ],
+   "yard_without_own_info": -0.018914950657727674,
+   "paid": 0.0011537420489917335,
+   "paid_se": 0.023131815259040473,
+   "conditions": {
+    "1_yard_lower_positive": false,
+    "2_paid_not_contradicting": true
+   },
+   "pass": false,
+   "level": {
+    "same_count": {
+     "bets": 29556,
+     "yard": 1.1007814521115304,
+     "paid": 1.0983488970090676,
+     "z_paid_minus_yard": -0.07691903148769046
+    },
+    "ev_100": {
+     "bets": 30180,
+     "yard": 1.0985989318284268,
+     "paid": 1.10259774685222,
+     "z_paid_minus_yard": 0.12782406537232976
+    }
+   },
+   "accuracy_diff": -0.000696176661090823,
+   "accuracy_ci95": [
+    -0.0013700438230309486,
+    9.476686339045949e-07
+   ],
+   "accuracy_years_negative": 5
+  },
+  "YX": {
+   "name": "調教分析の指数",
+   "yard": 0.035586875213297134,
+   "yard_se": 0.00917658941743394,
+   "yard_range": [
+    0.011379032330106401,
+    0.05979471809648787
+   ],
+   "yard_without_own_info": -0.008629043878007031,
+   "paid": 0.04620719989173096,
+   "paid_se": 0.023065778153735287,
+   "conditions": {
+    "1_yard_lower_positive": true,
+    "2_paid_not_contradicting": true
+   },
+   "pass": true,
+   "level": {
+    "same_count": {
+     "bets": 29556,
+     "yard": 1.1395431019814883,
+     "paid": 1.1434023548518069,
+     "z_paid_minus_yard": 0.12039930835648903
+    },
+    "ev_100": {
+     "bets": 36186,
+     "yard": 1.1166882629664407,
+     "paid": 1.1134223180235452,
+     "z_paid_minus_yard": -0.11760297990319094
+    }
+   },
+   "accuracy_diff": -0.002379440461576922,
+   "accuracy_ci95": [
+    -0.0032103225609625076,
+    -0.0015399502252392127
+   ],
+   "accuracy_years_negative": 8
+  },
+  "flow": {
+   "name": "過去走の流れ",
+   "yard": 0.03815471947760686,
+   "yard_se": 0.008000998528027447,
+   "yard_range": [
+    0.017048085360670456,
+    0.059261353594543265
+   ],
+   "yard_without_own_info": -0.03018262760757882,
+   "paid": 0.07577141697117336,
+   "paid_se": 0.024769917439377655,
+   "conditions": {
+    "1_yard_lower_positive": true,
+    "2_paid_not_contradicting": true
+   },
+   "pass": true,
+   "level": {
+    "same_count": {
+     "bets": 29556,
+     "yard": 1.1421109462457981,
+     "paid": 1.172966571931249,
+     "z_paid_minus_yard": 0.9191982021952755
+    },
+    "ev_100": {
+     "bets": 34701,
+     "yard": 1.1234570156356856,
+     "paid": 1.139390795654304,
+     "z_paid_minus_yard": 0.5355884071513959
+    }
+   },
+   "accuracy_diff": -0.0018223251352886564,
+   "accuracy_ci95": [
+    -0.002694388553617265,
+    -0.0009276829846311207
+   ],
+   "accuracy_years_negative": 6
+  },
+  "text": {
+   "name": "過去走の文章",
+   "yard": 0.012944372895652487,
+   "yard_se": 0.004599691651049438,
+   "yard_range": [
+    0.00081038632018407,
+    0.025078359471120904
+   ],
+   "yard_without_own_info": -0.008612074063284757,
+   "paid": 0.049922181621329,
+   "paid_se": 0.01749765611206171,
+   "conditions": {
+    "1_yard_lower_positive": true,
+    "2_paid_not_contradicting": true
+   },
+   "pass": true,
+   "level": {
+    "same_count": {
+     "bets": 29556,
+     "yard": 1.116900599663844,
+     "paid": 1.147117336581405,
+     "z_paid_minus_yard": 0.9073891069534888
+    },
+    "ev_100": {
+     "bets": 32817,
+     "yard": 1.1058362091615637,
+     "paid": 1.1100527165798215,
+     "z_paid_minus_yard": 0.13696251236931128
+    }
+   },
+   "accuracy_diff": -0.0012221839313485128,
+   "accuracy_ci95": [
+    -0.001726453203108354,
+    -0.0006944184621198298
+   ],
+   "accuracy_years_negative": 9
+  }
+ },
+ "pass": [
+  "YX",
+  "flow",
+  "text"
+ ],
+ "at": "2026-12-22T17:36:16+09:00"
+}
