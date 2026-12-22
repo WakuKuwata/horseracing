@@ -62,3 +62,4 @@
 {"date": "2026-12-22", "kind": "r12_prereg", "prereg_sha256": "d64a67db0f7c1f1bdc3d151b1cbd29174992fd8241c37721b5daa412ae0ec403"}
 {"date": "2026-12-22", "dev_sha256": "e6bc88b7cf34664152a1bd5339aefbd32ee9183ee44a65f8b1178abc5c79e6dc", "kind": "r12_dev", "screen_sha256": "4e494d536e3db20fb7d518ba4b197db486bc3fad8e127a6ed7bec6572f172aa5", "verdict": "STOP_AT_DEV"}
 {"date": "2026-12-22", "kind": "r13_prereg", "sha256": "a9d94eae9b33cdbc5df4e87f59dfe4203413690cfbe2dd809c4e9c812be1f529"}
+{"date": "2026-12-22", "kind": "r13_dev", "sha256": "0d5a0d772407e797965315cb7933c96ce7d66e70dfd0df4f9a34a67b6a1dd24c"}
