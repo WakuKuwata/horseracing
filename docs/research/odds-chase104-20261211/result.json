@@ -1,0 +1,27 @@
+{
+  "primary": "C100",
+  "positive": 21,
+  "nonempty": 99,
+  "distinct_nonempty": 96,
+  "early": [],
+  "test": [],
+  "passed": [],
+  "selected": [
+    {
+      "year": 2025,
+      "rule": "C001"
+    },
+    {
+      "year": 2026,
+      "rule": "C088"
+    }
+  ],
+  "hashes": {
+    "chase.py": "becac8d39b49654db894c76415e0119994655602ad0846ce8a4982d1453721ef",
+    "score104.py": "f68401485efbf3da1e6de4d0e492f6ec7f7d9ff4de16f36f0c8964860b1ace46",
+    "protocol.md": "1fd974867d9f36b58ddd5f25a851b60a067e1efaae2146ec1aab3afe335f24d9",
+    "panel.parquet": "2df6c8ee9bf9f7232a71a792af751f9e8452c4f907d8228af0b715aec8aa90b6",
+    "flags.parquet": "2e4c515908d26b7bf914f3b6a80c33bcf2bb1b3b3cb617ac246e47cb0319a0aa",
+    "results.csv": "9f9085c63987508cf11b656a49579fa5d2ea7ac17a588931bdc8952a9caf2c1a"
+  }
+}

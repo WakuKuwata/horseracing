@@ -1,0 +1,38 @@
+{
+  "seed": 1211,
+  "draws": 100000,
+  "lower_tail": 0.0004950495049504951,
+  "main_plus_100": {
+    "trained": 0,
+    "passed": 0,
+    "positive": 17,
+    "both": 13
+  },
+  "distinct_100": 95,
+  "selected": [
+    {
+      "year": 2023,
+      "rule": "R098"
+    },
+    {
+      "year": 2025,
+      "rule": "R003"
+    },
+    {
+      "year": 2026,
+      "rule": "R009"
+    }
+  ],
+  "qualified": [],
+  "production_changed": false,
+  "inputs": {
+    "odds-offset-20261211-v1/scored.parquet": "954b3d28e22f0bb6cb0a3d28d06d40e9e0c87236be98954410809679b8eaedbb",
+    "odds-swap-20261211-v1/decision.parquet": "9866e708be87ecd74a45cff82fa68b12a037b20dbc9b9e106399aab0093e964c",
+    "odds-upside-20261211-v1/decision.parquet": "19e0a6f9b15648ad0a09e1b5f4a310aa69345b1329cb743ad289022d1c760a86",
+    "odds-break-20261211-v1/decision.parquet": "f10fcebd712a531a50f376f881b1be9afbf3f457b97391903e8469bdfedd88eb",
+    "compare.py": "19069f52031a410a0dec9203073194b3b3097a8f8f57aa6b4c07a732ae69ab7c",
+    "protocol.md": "e5bb72e307d9615ea4da97c393f80aae64c9aa026845a52998a2496017b1039a",
+    "skip.py": "379cdf05449969505fae3748f62c8e9428fbc4bc99e80783973fb645f6869cad",
+    "prior_audit": "8ded8cbf78ca2ae419e96417518510d9bd776f97dfaa5d953f73eff0110c962c"
+  }
+}

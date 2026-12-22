@@ -1,0 +1,33 @@
+{
+  "gates": {
+    "conservative": {
+      "roi": false,
+      "roi_delta": false,
+      "net_delta": true,
+      "top1": true
+    },
+    "expanded": {
+      "roi": false,
+      "roi_delta": false,
+      "net_delta": false,
+      "top1": false,
+      "volume": true,
+      "extra": false,
+      "extra_top1": true
+    }
+  },
+  "passed": [],
+  "production_changed": false,
+  "files": {
+    "compare.py": "19069f52031a410a0dec9203073194b3b3097a8f8f57aa6b4c07a732ae69ab7c",
+    "protocol.md": "a2de23193866ac02b53518011ba7936d363dda6e73b211cb83f5e0e35ed09993",
+    "odds-offset-20261211-v1/scored.parquet": "954b3d28e22f0bb6cb0a3d28d06d40e9e0c87236be98954410809679b8eaedbb",
+    "odds-swap-20261211-v1/decision.parquet": "9866e708be87ecd74a45cff82fa68b12a037b20dbc9b9e106399aab0093e964c",
+    "odds-upside-20261211-v1/decision.parquet": "19e0a6f9b15648ad0a09e1b5f4a310aa69345b1329cb743ad289022d1c760a86",
+    "odds-break-20261211-v1/decision.parquet": "f10fcebd712a531a50f376f881b1be9afbf3f457b97391903e8469bdfedd88eb",
+    "odds-swap-20261211-v1/old.parquet": "fe30ccccc7f1f958ed6b9123049dfc6fce7a38f76c2d860a295b869026708a84",
+    "odds-upset-20261211-v1/combined-ja.csv": "da037fb80fd7282fb2e799031a9c2b528b11c0d5ae1beeed488352557bf1efbf",
+    "odds-upside-20261211-v1/union-ja.csv": "c8e96b09e65860e1c1e4c07581def964073db0634b26b90135f1ba62c90875ed",
+    "odds-break-20261211-v1/combo-ja.csv": "c04a0549019aa294b9a92a71a54d1263116ee1254344514678e791e6d79d4d75"
+  }
+}

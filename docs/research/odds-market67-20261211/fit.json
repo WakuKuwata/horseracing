@@ -1,0 +1,568 @@
+{
+  "groups": {
+    "base": [
+      "d_p",
+      "d_rank",
+      "cls",
+      "field_size",
+      "age",
+      "venue",
+      "distance",
+      "track_code",
+      "frame",
+      "draw",
+      "carried_weight",
+      "month",
+      "previous_days_ago",
+      "runs",
+      "relative_idm_rank",
+      "prev_finish",
+      "past_top",
+      "form_time_gap_km_mean3",
+      "layout"
+    ],
+    "growth": [
+      "card_days",
+      "idm_change",
+      "clock_change",
+      "idm_velocity",
+      "gap_prev",
+      "gap_improve",
+      "gap_velocity",
+      "kick_gain",
+      "early_gain",
+      "long_gain",
+      "available3",
+      "growth_rivals",
+      "unseen_rivals",
+      "gap_rivals"
+    ],
+    "training": [
+      "work",
+      "finish",
+      "workout_rank",
+      "cha_workout_days_ago",
+      "work_change",
+      "finish_change",
+      "opponent_work",
+      "work_rel",
+      "ready_rel",
+      "work_supported",
+      "work_rivals"
+    ],
+    "blood": [
+      "sire",
+      "dam",
+      "cross",
+      "ped_speed",
+      "sire_forward",
+      "sire_speed",
+      "sire_sustained",
+      "dam_forward",
+      "dam_speed",
+      "dam_sustained",
+      "blood",
+      "blood_hold"
+    ],
+    "trip": [
+      "trip_change",
+      "surface_change",
+      "last_trip",
+      "last_surface"
+    ],
+    "people": [
+      "switch",
+      "trainer",
+      "jockey",
+      "team",
+      "prep",
+      "ride",
+      "pilot_forward",
+      "pilot_speed",
+      "pilot_sustained",
+      "young_forward",
+      "young_sustained",
+      "yard_speed",
+      "yard_forward",
+      "yard_sustained"
+    ],
+    "pace": [
+      "last_hold",
+      "fastest_rivals",
+      "rival_fast",
+      "expected_pos",
+      "reach_avg",
+      "late_fastest_avg",
+      "start_avg",
+      "start_n",
+      "gap_last",
+      "gap_avg",
+      "fast_avg",
+      "start_delay",
+      "rival_reach",
+      "inside_speed",
+      "intent",
+      "inside",
+      "outside",
+      "near",
+      "other_high",
+      "margin"
+    ]
+  },
+  "folds": [
+    {
+      "task": "retained",
+      "year": 2021,
+      "train": 43062,
+      "positive": 8706,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "task": "convert67",
+      "year": 2021,
+      "train": 8706,
+      "positive": 1519,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "task": "outside67",
+      "year": 2021,
+      "train": 34356,
+      "positive": 1572,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "task": "no_growth",
+      "year": 2021,
+      "train": 8706,
+      "positive": 1519,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "task": "no_training",
+      "year": 2021,
+      "train": 8706,
+      "positive": 1519,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "task": "no_blood",
+      "year": 2021,
+      "train": 8706,
+      "positive": 1519,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "task": "no_trip",
+      "year": 2021,
+      "train": 8706,
+      "positive": 1519,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "task": "no_people",
+      "year": 2021,
+      "train": 8706,
+      "positive": 1519,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "task": "no_pace",
+      "year": 2021,
+      "train": 8706,
+      "positive": 1519,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "task": "retained",
+      "year": 2022,
+      "train": 86023,
+      "positive": 17772,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "task": "convert67",
+      "year": 2022,
+      "train": 17772,
+      "positive": 3157,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "task": "outside67",
+      "year": 2022,
+      "train": 68251,
+      "positive": 3039,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "task": "no_growth",
+      "year": 2022,
+      "train": 17772,
+      "positive": 3157,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "task": "no_training",
+      "year": 2022,
+      "train": 17772,
+      "positive": 3157,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "task": "no_blood",
+      "year": 2022,
+      "train": 17772,
+      "positive": 3157,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "task": "no_trip",
+      "year": 2022,
+      "train": 17772,
+      "positive": 3157,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "task": "no_people",
+      "year": 2022,
+      "train": 17772,
+      "positive": 3157,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "task": "no_pace",
+      "year": 2022,
+      "train": 17772,
+      "positive": 3157,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "task": "retained",
+      "year": 2023,
+      "train": 129314,
+      "positive": 27017,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "task": "convert67",
+      "year": 2023,
+      "train": 27017,
+      "positive": 4769,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "task": "outside67",
+      "year": 2023,
+      "train": 102297,
+      "positive": 4595,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "task": "no_growth",
+      "year": 2023,
+      "train": 27017,
+      "positive": 4769,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "task": "no_training",
+      "year": 2023,
+      "train": 27017,
+      "positive": 4769,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "task": "no_blood",
+      "year": 2023,
+      "train": 27017,
+      "positive": 4769,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "task": "no_trip",
+      "year": 2023,
+      "train": 27017,
+      "positive": 4769,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "task": "no_people",
+      "year": 2023,
+      "train": 27017,
+      "positive": 4769,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "task": "no_pace",
+      "year": 2023,
+      "train": 27017,
+      "positive": 4769,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "task": "retained",
+      "year": 2024,
+      "train": 172960,
+      "positive": 36302,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "task": "convert67",
+      "year": 2024,
+      "train": 36302,
+      "positive": 6353,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "task": "outside67",
+      "year": 2024,
+      "train": 136658,
+      "positive": 6165,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "task": "no_growth",
+      "year": 2024,
+      "train": 36302,
+      "positive": 6353,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "task": "no_training",
+      "year": 2024,
+      "train": 36302,
+      "positive": 6353,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "task": "no_blood",
+      "year": 2024,
+      "train": 36302,
+      "positive": 6353,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "task": "no_trip",
+      "year": 2024,
+      "train": 36302,
+      "positive": 6353,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "task": "no_people",
+      "year": 2024,
+      "train": 36302,
+      "positive": 6353,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "task": "no_pace",
+      "year": 2024,
+      "train": 36302,
+      "positive": 6353,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "task": "retained",
+      "year": 2025,
+      "train": 215472,
+      "positive": 45264,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "task": "convert67",
+      "year": 2025,
+      "train": 45264,
+      "positive": 7958,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "task": "outside67",
+      "year": 2025,
+      "train": 170208,
+      "positive": 7665,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "task": "no_growth",
+      "year": 2025,
+      "train": 45264,
+      "positive": 7958,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "task": "no_training",
+      "year": 2025,
+      "train": 45264,
+      "positive": 7958,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "task": "no_blood",
+      "year": 2025,
+      "train": 45264,
+      "positive": 7958,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "task": "no_trip",
+      "year": 2025,
+      "train": 45264,
+      "positive": 7958,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "task": "no_people",
+      "year": 2025,
+      "train": 45264,
+      "positive": 7958,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "task": "no_pace",
+      "year": 2025,
+      "train": 45264,
+      "positive": 7958,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "task": "retained",
+      "year": 2026,
+      "train": 257598,
+      "positive": 54083,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "task": "convert67",
+      "year": 2026,
+      "train": 54083,
+      "positive": 9533,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "task": "outside67",
+      "year": 2026,
+      "train": 203515,
+      "positive": 9130,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "task": "no_growth",
+      "year": 2026,
+      "train": 54083,
+      "positive": 9533,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "task": "no_training",
+      "year": 2026,
+      "train": 54083,
+      "positive": 9533,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "task": "no_blood",
+      "year": 2026,
+      "train": 54083,
+      "positive": 9533,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "task": "no_trip",
+      "year": 2026,
+      "train": 54083,
+      "positive": 9533,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "task": "no_people",
+      "year": 2026,
+      "train": 54083,
+      "positive": 9533,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "task": "no_pace",
+      "year": 2026,
+      "train": 54083,
+      "positive": 9533,
+      "test": 2126,
+      "last": "2025-12-21"
+    }
+  ],
+  "config": {
+    "objective": "binary",
+    "learning_rate": 0.09,
+    "num_leaves": 12,
+    "min_data_in_leaf": 100,
+    "max_bin": 63,
+    "lambda_l2": 5,
+    "num_threads": 1,
+    "force_col_wise": true,
+    "deterministic": true,
+    "seed": 1211,
+    "verbosity": -1
+  },
+  "code": "6b385bf18b767656a797540e2a1df1ecaac28dcff9b2e98704cdf4849e5a3d74",
+  "panel": "1683d0cc0a147c0b2e54f3e9442a4b30135312226da0689c62cc921e6bb7403c",
+  "history": "5748b9073c710a66c6a1f714c98fb4b02a804c340fdf7f37c7a1df47c23b2ce3",
+  "cards": {
+    "/Users/kuwatawaku/workspace/horseracing/artifacts/jrdb-morning-dataset/stable-refinement300-20261130-v1/features.parquet": "4bfafc1c6ec468e6ff4df2a84a9ff03dcf468dbb0dca0306e8498b62cc433edd",
+    "/Users/kuwatawaku/workspace/horseracing/artifacts/jrdb-morning-dataset/stable-refinement300-20261130-v1/morning-replay/morning-features.parquet": "09279df46693eb73a8270a33a9394c79326f25a44d5b2527442375e4dfec65e6",
+    "/Users/kuwatawaku/workspace/horseracing/artifacts/jrdb-morning-dataset/odds-abc-20261211-v1/december.parquet": "7f2eda4c79122116f2054bfd8ac0637ce724cd243d8460758395d2de13e79d0d"
+  },
+  "pred": "dea64d243695e270bce0955e13d84a379501f855b7642131012276e35b98fb6f"
+}

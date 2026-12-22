@@ -1,0 +1,32 @@
+{
+  "selected": [
+    {
+      "year": 2023,
+      "rule": "T099"
+    },
+    {
+      "year": 2024,
+      "rule": "T088"
+    },
+    {
+      "year": 2026,
+      "rule": "T079"
+    }
+  ],
+  "positive": 9,
+  "nonempty": 98,
+  "distinct": 97,
+  "passed": [],
+  "early": [
+    "T049",
+    "T088"
+  ],
+  "late": [],
+  "hashes": {
+    "protocol.md": "9d00c6cefb648e271b010da4bd6c07d36fd0023df44941bd5811cedd9799312f",
+    "fit.json": "ae267c034704f64595f8ff6e684d9dbb1954694de92d33e50fba4fb71c2de51e",
+    "settle.py": "af849647b0a2c5d4f03168620cdef16af6f011f9bf037193993bd740feb0ae8f",
+    "audit.parquet": "4b5966e74c47879792ccd1574c6bbd43fa35a7ff514fb8c8c5fe7b7d2901ff5e",
+    "result.json": "ea1e01ef6b60d40e83fa8af95ba3addd2de363c8d3192456b98dd63f7e36824d"
+  }
+}

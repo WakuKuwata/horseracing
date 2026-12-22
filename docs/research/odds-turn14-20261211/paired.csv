@@ -1,0 +1,15 @@
+scope,task,baseline,model,delta,lo,hi
+new,y_keep,base_keep,keep,0.0000000,-0.0000855,0.0000907
+new,y_reach_win,base_reach_win,reach_win,0.0000807,-0.0001295,0.0002970
+new,y_reach_win,noclass_win,reach_win,0.0001718,-0.0000241,0.0003668
+new,y_total,D_win,turn_total,0.0002115,0.0000502,0.0003787
+new,y_total,support,turn_total,0.0009386,0.0006340,0.0012493
+new,y_total,dual_total,turn_total,-0.0000189,-0.0000919,0.0000532
+new,y_total,old_turn,turn_total,0.0000203,-0.0000166,0.0000579
+new1,y_keep,base_keep,keep,0.0000595,-0.0001256,0.0002448
+new1,y_reach_win,base_reach_win,reach_win,0.0001044,-0.0003357,0.0005460
+new1,y_reach_win,noclass_win,reach_win,0.0001605,-0.0002558,0.0005697
+new1,y_total,D_win,turn_total,0.0001705,-0.0001310,0.0004722
+new1,y_total,support,turn_total,0.0009490,0.0003948,0.0014868
+new1,y_total,dual_total,turn_total,-0.0000580,-0.0002105,0.0000929
+new1,y_total,old_turn,turn_total,-0.0000427,-0.0001222,0.0000384

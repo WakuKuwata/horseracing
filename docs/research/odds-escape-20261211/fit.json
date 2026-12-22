@@ -1,0 +1,799 @@
+{
+  "inputs": {
+    "break": "1683d0cc0a147c0b2e54f3e9442a4b30135312226da0689c62cc921e6bb7403c",
+    "corner": "06a80d751fb23999ea61a7e0174f125f9bfa93413dbdd229dc35ee779ef25029",
+    "stretch": "41e96a892c142c54c8a86707ea02380dd2d0edae27ed4ab80bd0b1ff16f72018",
+    "history": "5748b9073c710a66c6a1f714c98fb4b02a804c340fdf7f37c7a1df47c23b2ce3"
+  },
+  "features": {
+    "early": [
+      "clear_n",
+      "clear_rate",
+      "near_n",
+      "near_rate",
+      "pace_cost_n",
+      "pace_cost_rate",
+      "cheap_n",
+      "cheap_rate",
+      "quiet_n",
+      "quiet_rate",
+      "steady_n",
+      "steady_rate",
+      "pressed_top_n",
+      "pressed_top_rate",
+      "duel_front_n",
+      "duel_front_rate",
+      "avoid_duel_n",
+      "avoid_duel_rate",
+      "loose_lead_n",
+      "loose_lead_rate",
+      "others_near_rate",
+      "others_clear_rate",
+      "others_cheap_rate"
+    ],
+    "reserve": [
+      "late_gain_n",
+      "late_gain_rate",
+      "late_rank3_n",
+      "late_rank3_rate",
+      "burst_n",
+      "burst_rate",
+      "reserve_n",
+      "reserve_rate",
+      "relaunch_n",
+      "relaunch_rate",
+      "middle_rel_n",
+      "middle_rel_rate",
+      "middle_kick_n",
+      "middle_kick_rate",
+      "others_burst_rate"
+    ],
+    "pressure": [
+      "tested_n",
+      "tested_rate",
+      "resisted_n",
+      "resisted_rate",
+      "finish_gap_n",
+      "finish_gap_rate",
+      "head_win_n",
+      "head_win_rate",
+      "keep_first_n",
+      "keep_first_rate",
+      "front_place_n",
+      "front_place_rate",
+      "press_win_n",
+      "press_win_rate",
+      "catcher_n",
+      "catcher_rate",
+      "others_catcher_rate"
+    ]
+  },
+  "baseline": [
+    "d_p",
+    "d_rank",
+    "field_size",
+    "cls",
+    "track_code",
+    "distance",
+    "age",
+    "reach_avg",
+    "start_avg",
+    "start_idx",
+    "start_delay",
+    "gap_avg",
+    "fast_avg",
+    "expected_pos",
+    "reach_n",
+    "three_avg",
+    "hold_avg",
+    "jump_avg",
+    "convert_n",
+    "convert_avg",
+    "convert_hits",
+    "joint_n",
+    "joint_avg",
+    "joint_hits",
+    "behind_avg",
+    "pace_hold_avg",
+    "sweep_avg",
+    "middle_avg",
+    "trip_joint",
+    "course_joint",
+    "surface_joint",
+    "spread_avg",
+    "mid_gain_avg",
+    "prev_finish",
+    "relative_idm_rank",
+    "past_top",
+    "form_time_gap_km_mean3",
+    "late_fastest_avg",
+    "power_surge_avg",
+    "power_attack_avg",
+    "power_attack_recent",
+    "power_finish_edge_avg",
+    "hold_sustain_avg",
+    "hold_resist_avg",
+    "hold_finishwin_avg",
+    "hold_finishwin_n",
+    "rally_recovery_avg",
+    "rally_drop_avg",
+    "back_chaser_avg",
+    "venue",
+    "month",
+    "layout",
+    "draw",
+    "frame",
+    "trip_change",
+    "previous_days_ago",
+    "carried_weight",
+    "rival_fast",
+    "rival_reach",
+    "inside_speed",
+    "inside",
+    "outside",
+    "other_high",
+    "margin",
+    "near",
+    "urge",
+    "opponent_work",
+    "rivals_back_chaser_avg",
+    "rivals_power_surge_avg",
+    "threat_power_blade_avg",
+    "strong_rivals",
+    "hill",
+    "straight",
+    "work",
+    "finish",
+    "workout_rank",
+    "work_change",
+    "finish_change",
+    "switch",
+    "trainer",
+    "jockey",
+    "team",
+    "prep",
+    "ride",
+    "sire",
+    "dam",
+    "idm_change",
+    "intent",
+    "ped_speed",
+    "pilot_sustained",
+    "yard_sustained",
+    "dam_sustained",
+    "sire_sustained"
+  ],
+  "config": {
+    "objective": "binary",
+    "learning_rate": 0.09,
+    "num_leaves": 12,
+    "min_data_in_leaf": 100,
+    "max_bin": 63,
+    "lambda_l2": 5,
+    "num_threads": 1,
+    "force_col_wise": true,
+    "deterministic": true,
+    "seed": 1211,
+    "verbosity": -1
+  },
+  "tasks": {
+    "head": [
+      "head",
+      [
+        "early",
+        "reserve",
+        "pressure"
+      ]
+    ],
+    "head_win": [
+      "head_win",
+      [
+        "early",
+        "reserve",
+        "pressure"
+      ]
+    ],
+    "holdout": [
+      "holdout",
+      [
+        "early",
+        "reserve",
+        "pressure"
+      ]
+    ],
+    "cheap": [
+      "cheap",
+      [
+        "early",
+        "reserve",
+        "pressure"
+      ]
+    ],
+    "quiet": [
+      "quiet",
+      [
+        "early",
+        "reserve",
+        "pressure"
+      ]
+    ],
+    "leader_burst": [
+      "leader_burst",
+      [
+        "early",
+        "reserve",
+        "pressure"
+      ]
+    ],
+    "relaunch": [
+      "relaunch",
+      [
+        "early",
+        "reserve",
+        "pressure"
+      ]
+    ],
+    "front_resist": [
+      "front_resist",
+      [
+        "early",
+        "reserve",
+        "pressure"
+      ]
+    ],
+    "no_early": [
+      "head_win",
+      [
+        "reserve",
+        "pressure"
+      ]
+    ],
+    "no_reserve": [
+      "head_win",
+      [
+        "early",
+        "pressure"
+      ]
+    ],
+    "no_pressure": [
+      "head_win",
+      [
+        "early",
+        "reserve"
+      ]
+    ]
+  },
+  "folds": [
+    {
+      "year": 2021,
+      "task": "head",
+      "train": 43062,
+      "wins": 3091,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2021,
+      "task": "head_win",
+      "train": 3091,
+      "wins": 712,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2021,
+      "task": "holdout",
+      "train": 39971,
+      "wins": 2379,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2021,
+      "task": "cheap",
+      "train": 43050,
+      "wins": 6361,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2021,
+      "task": "quiet",
+      "train": 3091,
+      "wins": 2015,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2021,
+      "task": "leader_burst",
+      "train": 3090,
+      "wins": 381,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2021,
+      "task": "relaunch",
+      "train": 2385,
+      "wins": 651,
+      "test": 587,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2021,
+      "task": "front_resist",
+      "train": 8627,
+      "wins": 2185,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2021,
+      "task": "no_early",
+      "train": 3091,
+      "wins": 712,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2021,
+      "task": "no_reserve",
+      "train": 3091,
+      "wins": 712,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2021,
+      "task": "no_pressure",
+      "train": 3091,
+      "wins": 712,
+      "test": 841,
+      "last": "2020-12-20"
+    },
+    {
+      "year": 2022,
+      "task": "head",
+      "train": 86023,
+      "wins": 6195,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2022,
+      "task": "head_win",
+      "train": 6195,
+      "wins": 1433,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2022,
+      "task": "holdout",
+      "train": 79828,
+      "wins": 4763,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2022,
+      "task": "cheap",
+      "train": 86002,
+      "wins": 13289,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2022,
+      "task": "quiet",
+      "train": 6195,
+      "wins": 4179,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2022,
+      "task": "leader_burst",
+      "train": 6191,
+      "wins": 775,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2022,
+      "task": "relaunch",
+      "train": 4769,
+      "wins": 1224,
+      "test": 10852,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2022,
+      "task": "front_resist",
+      "train": 17295,
+      "wins": 4466,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2022,
+      "task": "no_early",
+      "train": 6195,
+      "wins": 1433,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2022,
+      "task": "no_reserve",
+      "train": 6195,
+      "wins": 1433,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2022,
+      "task": "no_pressure",
+      "train": 6195,
+      "wins": 1433,
+      "test": 13929,
+      "last": "2021-12-19"
+    },
+    {
+      "year": 2023,
+      "task": "head",
+      "train": 129314,
+      "wins": 9362,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2023,
+      "task": "head_win",
+      "train": 9362,
+      "wins": 2143,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2023,
+      "task": "holdout",
+      "train": 119952,
+      "wins": 7221,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2023,
+      "task": "cheap",
+      "train": 129285,
+      "wins": 20699,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2023,
+      "task": "quiet",
+      "train": 9362,
+      "wins": 6496,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2023,
+      "task": "leader_burst",
+      "train": 9358,
+      "wins": 1143,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2023,
+      "task": "relaunch",
+      "train": 7212,
+      "wins": 1911,
+      "test": 8430,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2023,
+      "task": "front_resist",
+      "train": 26050,
+      "wins": 6674,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2023,
+      "task": "no_early",
+      "train": 9362,
+      "wins": 2143,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2023,
+      "task": "no_reserve",
+      "train": 9362,
+      "wins": 2143,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2023,
+      "task": "no_pressure",
+      "train": 9362,
+      "wins": 2143,
+      "test": 10770,
+      "last": "2022-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "head",
+      "train": 172960,
+      "wins": 12516,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "head_win",
+      "train": 12516,
+      "wins": 2851,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "holdout",
+      "train": 160444,
+      "wins": 9667,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "cheap",
+      "train": 172925,
+      "wins": 27937,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "quiet",
+      "train": 12515,
+      "wins": 8756,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "leader_burst",
+      "train": 12510,
+      "wins": 1505,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "relaunch",
+      "train": 9670,
+      "wins": 2677,
+      "test": 12120,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "front_resist",
+      "train": 34869,
+      "wins": 8910,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "no_early",
+      "train": 12516,
+      "wins": 2851,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "no_reserve",
+      "train": 12516,
+      "wins": 2851,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2024,
+      "task": "no_pressure",
+      "train": 12516,
+      "wins": 2851,
+      "test": 15624,
+      "last": "2023-12-24"
+    },
+    {
+      "year": 2025,
+      "task": "head",
+      "train": 215472,
+      "wins": 15621,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2025,
+      "task": "head_win",
+      "train": 15621,
+      "wins": 3598,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2025,
+      "task": "holdout",
+      "train": 199851,
+      "wins": 12025,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2025,
+      "task": "cheap",
+      "train": 215428,
+      "wins": 35054,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2025,
+      "task": "quiet",
+      "train": 15620,
+      "wins": 10984,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2025,
+      "task": "leader_burst",
+      "train": 15610,
+      "wins": 1886,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2025,
+      "task": "relaunch",
+      "train": 12086,
+      "wins": 3452,
+      "test": 12716,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2025,
+      "task": "front_resist",
+      "train": 43380,
+      "wins": 11022,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2025,
+      "task": "no_early",
+      "train": 15621,
+      "wins": 3598,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2025,
+      "task": "no_reserve",
+      "train": 15621,
+      "wins": 3598,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2025,
+      "task": "no_pressure",
+      "train": 15621,
+      "wins": 3598,
+      "test": 16310,
+      "last": "2024-12-22"
+    },
+    {
+      "year": 2026,
+      "task": "head",
+      "train": 257598,
+      "wins": 18661,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "year": 2026,
+      "task": "head_win",
+      "train": 18661,
+      "wins": 4317,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "year": 2026,
+      "task": "holdout",
+      "train": 238937,
+      "wins": 14346,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "year": 2026,
+      "task": "cheap",
+      "train": 257547,
+      "wins": 42071,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "year": 2026,
+      "task": "quiet",
+      "train": 18660,
+      "wins": 13192,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "year": 2026,
+      "task": "leader_burst",
+      "train": 18648,
+      "wins": 2220,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "year": 2026,
+      "task": "relaunch",
+      "train": 14485,
+      "wins": 4223,
+      "test": 1699,
+      "last": "2025-12-21"
+    },
+    {
+      "year": 2026,
+      "task": "front_resist",
+      "train": 51763,
+      "wins": 13161,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "year": 2026,
+      "task": "no_early",
+      "train": 18661,
+      "wins": 4317,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "year": 2026,
+      "task": "no_reserve",
+      "train": 18661,
+      "wins": 4317,
+      "test": 2126,
+      "last": "2025-12-21"
+    },
+    {
+      "year": 2026,
+      "task": "no_pressure",
+      "train": 18661,
+      "wins": 4317,
+      "test": 2126,
+      "last": "2025-12-21"
+    }
+  ],
+  "code": "83df2005e44a01d412711b1330974e1580549de1484f25ddefd4d1b151fd04fc",
+  "pred": "1435d66a6321f63b856bf4f181eef1fcfc4d20b4bbde867fa48dec6c32465032",
+  "facts": "77a7e62da7ad3c524189d41b4b635c29e2e70ebf10b3faeb58a18735409ca694"
+}

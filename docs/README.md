@@ -11,6 +11,7 @@
 - [modeling.md](modeling.md): 予測ラベル、特徴量、学習、walk-forward、リーク防止。
 - [odds-roi.md](odds-roi.md): 疑似オッズ、疑似ROI、市場オッズ、買い目計算の方針。
 - [market-aware-betting-policy-proposal.md](market-aware-betting-policy-proposal.md): 回収率目的の market-aware betting policy 提案。
+- [単勝の回収率と当日オッズの研究記録](research/win-market-odds-20261211.md)（2026年12月11日）。過去5年の検証範囲、200案の採否、市場と予測の比較、次の検証手順をまとめた。
 - [architecture.md](architecture.md): RaceFront、AdminFront、API、スクレイピング、学習サーバーの責務。
 - [open-decisions.md](open-decisions.md): これから設計する未決事項。
 

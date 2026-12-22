@@ -1,0 +1,553 @@
+{
+  "inputs": {
+    "break": "1683d0cc0a147c0b2e54f3e9442a4b30135312226da0689c62cc921e6bb7403c",
+    "corner": "06a80d751fb23999ea61a7e0174f125f9bfa93413dbdd229dc35ee779ef25029",
+    "stretch": "41e96a892c142c54c8a86707ea02380dd2d0edae27ed4ab80bd0b1ff16f72018"
+  },
+  "features": {
+    "base": [
+      "d_p",
+      "d_rank",
+      "field_size",
+      "cls",
+      "track_code",
+      "distance",
+      "age"
+    ],
+    "running": [
+      "reach_avg",
+      "start_avg",
+      "start_idx",
+      "start_delay",
+      "gap_avg",
+      "fast_avg",
+      "expected_pos",
+      "reach_n",
+      "three_avg",
+      "hold_avg",
+      "jump_avg",
+      "convert_n",
+      "convert_avg",
+      "convert_hits",
+      "joint_n",
+      "joint_avg",
+      "joint_hits",
+      "behind_avg",
+      "pace_hold_avg",
+      "sweep_avg",
+      "middle_avg",
+      "trip_joint",
+      "course_joint",
+      "surface_joint",
+      "spread_avg",
+      "mid_gain_avg"
+    ],
+    "finish": [
+      "prev_finish",
+      "relative_idm_rank",
+      "past_top",
+      "form_time_gap_km_mean3",
+      "late_fastest_avg",
+      "power_surge_avg",
+      "power_attack_avg",
+      "power_attack_recent",
+      "power_finish_edge_avg",
+      "hold_sustain_avg",
+      "hold_resist_avg",
+      "hold_finishwin_avg",
+      "hold_finishwin_n",
+      "rally_recovery_avg",
+      "rally_drop_avg",
+      "back_chaser_avg"
+    ],
+    "context": [
+      "venue",
+      "month",
+      "layout",
+      "draw",
+      "frame",
+      "trip_change",
+      "previous_days_ago",
+      "carried_weight",
+      "rival_fast",
+      "rival_reach",
+      "inside_speed",
+      "inside",
+      "outside",
+      "other_high",
+      "margin",
+      "near",
+      "urge",
+      "opponent_work",
+      "rivals_back_chaser_avg",
+      "rivals_power_surge_avg",
+      "threat_power_blade_avg",
+      "strong_rivals",
+      "hill",
+      "straight"
+    ],
+    "connections": [
+      "work",
+      "finish",
+      "workout_rank",
+      "work_change",
+      "finish_change",
+      "switch",
+      "trainer",
+      "jockey",
+      "team",
+      "prep",
+      "ride",
+      "sire",
+      "dam",
+      "idm_change",
+      "intent",
+      "ped_speed",
+      "pilot_sustained",
+      "yard_sustained",
+      "dam_sustained",
+      "sire_sustained"
+    ]
+  },
+  "models": {
+    "reach": [
+      "reach",
+      [
+        "base",
+        "running",
+        "finish",
+        "context",
+        "connections"
+      ]
+    ],
+    "convert": [
+      "convert",
+      [
+        "base",
+        "running",
+        "finish",
+        "context",
+        "connections"
+      ]
+    ],
+    "behind": [
+      "behind",
+      [
+        "base",
+        "running",
+        "finish",
+        "context",
+        "connections"
+      ]
+    ],
+    "stay": [
+      "stay",
+      [
+        "base",
+        "running",
+        "finish",
+        "context",
+        "connections"
+      ]
+    ],
+    "finish_stay": [
+      "finish_stay",
+      [
+        "base",
+        "running",
+        "finish",
+        "context",
+        "connections"
+      ]
+    ],
+    "base_reach": [
+      "reach",
+      [
+        "base"
+      ]
+    ],
+    "base_convert": [
+      "convert",
+      [
+        "base"
+      ]
+    ],
+    "base_behind": [
+      "behind",
+      [
+        "base"
+      ]
+    ],
+    "drop_running": [
+      "convert",
+      [
+        "base",
+        "finish",
+        "context",
+        "connections"
+      ]
+    ],
+    "drop_finish": [
+      "convert",
+      [
+        "base",
+        "running",
+        "context",
+        "connections"
+      ]
+    ],
+    "drop_context": [
+      "convert",
+      [
+        "base",
+        "running",
+        "finish",
+        "connections"
+      ]
+    ],
+    "drop_connections": [
+      "convert",
+      [
+        "base",
+        "running",
+        "finish",
+        "context"
+      ]
+    ]
+  },
+  "config": {
+    "objective": "binary",
+    "learning_rate": 0.09,
+    "num_leaves": 12,
+    "min_data_in_leaf": 100,
+    "max_bin": 63,
+    "lambda_l2": 5,
+    "num_threads": 1,
+    "force_col_wise": true,
+    "deterministic": true,
+    "seed": 1211,
+    "verbosity": -1
+  },
+  "folds": [
+    {
+      "year": 2021,
+      "last": "2020-12-20",
+      "test": 841,
+      "reach": [
+        43062,
+        11028
+      ],
+      "convert": [
+        11028,
+        1784
+      ],
+      "behind": [
+        32034,
+        1307
+      ],
+      "stay": [
+        43062,
+        9574
+      ],
+      "finish_stay": [
+        9574,
+        1547
+      ],
+      "base_reach": [
+        43062,
+        11028
+      ],
+      "base_convert": [
+        11028,
+        1784
+      ],
+      "base_behind": [
+        32034,
+        1307
+      ],
+      "drop_running": [
+        11028,
+        1784
+      ],
+      "drop_finish": [
+        11028,
+        1784
+      ],
+      "drop_context": [
+        11028,
+        1784
+      ],
+      "drop_connections": [
+        11028,
+        1784
+      ]
+    },
+    {
+      "year": 2022,
+      "last": "2021-12-19",
+      "test": 13929,
+      "reach": [
+        86023,
+        22183
+      ],
+      "convert": [
+        22183,
+        3656
+      ],
+      "behind": [
+        63840,
+        2540
+      ],
+      "stay": [
+        86023,
+        19428
+      ],
+      "finish_stay": [
+        19428,
+        3210
+      ],
+      "base_reach": [
+        86023,
+        22183
+      ],
+      "base_convert": [
+        22183,
+        3656
+      ],
+      "base_behind": [
+        63840,
+        2540
+      ],
+      "drop_running": [
+        22183,
+        3656
+      ],
+      "drop_finish": [
+        22183,
+        3656
+      ],
+      "drop_context": [
+        22183,
+        3656
+      ],
+      "drop_connections": [
+        22183,
+        3656
+      ]
+    },
+    {
+      "year": 2023,
+      "last": "2022-12-24",
+      "test": 10770,
+      "reach": [
+        129314,
+        33525
+      ],
+      "convert": [
+        33525,
+        5542
+      ],
+      "behind": [
+        95789,
+        3822
+      ],
+      "stay": [
+        129314,
+        29462
+      ],
+      "finish_stay": [
+        29462,
+        4867
+      ],
+      "base_reach": [
+        129314,
+        33525
+      ],
+      "base_convert": [
+        33525,
+        5542
+      ],
+      "base_behind": [
+        95789,
+        3822
+      ],
+      "drop_running": [
+        33525,
+        5542
+      ],
+      "drop_finish": [
+        33525,
+        5542
+      ],
+      "drop_context": [
+        33525,
+        5542
+      ],
+      "drop_connections": [
+        33525,
+        5542
+      ]
+    },
+    {
+      "year": 2024,
+      "last": "2023-12-24",
+      "test": 15624,
+      "reach": [
+        172960,
+        44843
+      ],
+      "convert": [
+        44843,
+        7378
+      ],
+      "behind": [
+        128117,
+        5140
+      ],
+      "stay": [
+        172960,
+        39495
+      ],
+      "finish_stay": [
+        39495,
+        6486
+      ],
+      "base_reach": [
+        172960,
+        44843
+      ],
+      "base_convert": [
+        44843,
+        7378
+      ],
+      "base_behind": [
+        128117,
+        5140
+      ],
+      "drop_running": [
+        44843,
+        7378
+      ],
+      "drop_finish": [
+        44843,
+        7378
+      ],
+      "drop_context": [
+        44843,
+        7378
+      ],
+      "drop_connections": [
+        44843,
+        7378
+      ]
+    },
+    {
+      "year": 2025,
+      "last": "2024-12-22",
+      "test": 16310,
+      "reach": [
+        215472,
+        55936
+      ],
+      "convert": [
+        55936,
+        9225
+      ],
+      "behind": [
+        159536,
+        6398
+      ],
+      "stay": [
+        215472,
+        49321
+      ],
+      "finish_stay": [
+        49321,
+        8121
+      ],
+      "base_reach": [
+        215472,
+        55936
+      ],
+      "base_convert": [
+        55936,
+        9225
+      ],
+      "base_behind": [
+        159536,
+        6398
+      ],
+      "drop_running": [
+        55936,
+        9225
+      ],
+      "drop_finish": [
+        55936,
+        9225
+      ],
+      "drop_context": [
+        55936,
+        9225
+      ],
+      "drop_connections": [
+        55936,
+        9225
+      ]
+    },
+    {
+      "year": 2026,
+      "last": "2025-12-21",
+      "test": 2126,
+      "reach": [
+        257598,
+        66805
+      ],
+      "convert": [
+        66805,
+        11064
+      ],
+      "behind": [
+        190793,
+        7599
+      ],
+      "stay": [
+        257598,
+        58927
+      ],
+      "finish_stay": [
+        58927,
+        9734
+      ],
+      "base_reach": [
+        257598,
+        66805
+      ],
+      "base_convert": [
+        66805,
+        11064
+      ],
+      "base_behind": [
+        190793,
+        7599
+      ],
+      "drop_running": [
+        66805,
+        11064
+      ],
+      "drop_finish": [
+        66805,
+        11064
+      ],
+      "drop_context": [
+        66805,
+        11064
+      ],
+      "drop_connections": [
+        66805,
+        11064
+      ]
+    }
+  ],
+  "pred": "ada5225e7293593955385fc0d829393fd72d967e133dabac55e99337e727f7d3",
+  "script": "ec7ccba6e9bcd77b53d97fc4c69e0a745d1bd7905202327ad3d1c75e02730de0"
+}

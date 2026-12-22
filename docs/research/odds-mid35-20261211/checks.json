@@ -1,0 +1,27 @@
+{
+  "selected": [
+    {
+      "year": 2023,
+      "rule": "M046"
+    }
+  ],
+  "unique": 100,
+  "pass_train": [],
+  "pass_late": [],
+  "qualified": [],
+  "year_p": 0.18545635735575727,
+  "rank_p": 0.04421710061881731,
+  "distance_p": 1.0,
+  "inputs": {
+    "odds-offset-20261211-v1/scored.parquet": "954b3d28e22f0bb6cb0a3d28d06d40e9e0c87236be98954410809679b8eaedbb",
+    "odds-swap-20261211-v1/decision.parquet": "9866e708be87ecd74a45cff82fa68b12a037b20dbc9b9e106399aab0093e964c",
+    "odds-upside-20261211-v1/decision.parquet": "19e0a6f9b15648ad0a09e1b5f4a310aa69345b1329cb743ad289022d1c760a86",
+    "odds-break-20261211-v1/decision.parquet": "f10fcebd712a531a50f376f881b1be9afbf3f457b97391903e8469bdfedd88eb",
+    "odds-swap-20261211-v1/settled.parquet": "ab9c01e0279491e07edd590e1888b4fafe264ef03cf932315490003d94fc8c6e",
+    "protocol": "e8ec8318d44dd0e549a51139e1169e1cb0b06db131f9e47be87cb5367e8fb221",
+    "code": "16635e16653971ae9cc760cbc6a4f5bfa3773881b933692dc2a2733c6d59546a",
+    "skip": "379cdf05449969505fae3748f62c8e9428fbc4bc99e80783973fb645f6869cad",
+    "prior_audit": "e0ee447a267ee9f9cc9995f17f2fb99eba2326f2e64b45226e4ec6e2e620d0d0"
+  },
+  "production_changed": false
+}

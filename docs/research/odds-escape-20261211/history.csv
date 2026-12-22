@@ -1,0 +1,13 @@
+sample,history,n,missing,missing_rate
+free,history_size,48665,6768,0.1390733
+free,head_win_n,48665,38874,0.7988082
+free,resisted_n,48665,27404,0.5631152
+led,history_size,3280,395,0.1204268
+led,head_win_n,3280,1741,0.5307927
+led,resisted_n,3280,1065,0.3246951
+P052,history_size,88,1,0.0113636
+P052,head_win_n,88,10,0.1136364
+P052,resisted_n,88,1,0.0113636
+P052_led,history_size,25,0,0.0000000
+P052_led,head_win_n,25,1,0.0400000
+P052_led,resisted_n,25,0,0.0000000

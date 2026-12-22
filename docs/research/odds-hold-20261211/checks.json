@@ -1,0 +1,45 @@
+{
+  "selected": [
+    {
+      "year": 2023,
+      "rule": "H089"
+    },
+    {
+      "year": 2024,
+      "rule": "H089"
+    },
+    {
+      "year": 2025,
+      "rule": "H011"
+    },
+    {
+      "year": 2026,
+      "rule": "H084"
+    }
+  ],
+  "pass_train": [
+    "H012",
+    "H031",
+    "H033",
+    "H040",
+    "H089",
+    "H099"
+  ],
+  "pass_late": [],
+  "qualified": [],
+  "positive": 26,
+  "unique": 85,
+  "production_changed": false,
+  "inputs": {
+    "odds-offset-20261211-v1/scored.parquet": "954b3d28e22f0bb6cb0a3d28d06d40e9e0c87236be98954410809679b8eaedbb",
+    "odds-swap-20261211-v1/decision.parquet": "9866e708be87ecd74a45cff82fa68b12a037b20dbc9b9e106399aab0093e964c",
+    "odds-upside-20261211-v1/decision.parquet": "19e0a6f9b15648ad0a09e1b5f4a310aa69345b1329cb743ad289022d1c760a86",
+    "odds-break-20261211-v1/decision.parquet": "f10fcebd712a531a50f376f881b1be9afbf3f457b97391903e8469bdfedd88eb",
+    "odds-swap-20261211-v1/settled.parquet": "ab9c01e0279491e07edd590e1888b4fafe264ef03cf932315490003d94fc8c6e",
+    "protocol": "87f85a50b47beef58df20b79bb97c0c0b0238fb31cb37cd66e75c403625eebc1",
+    "study": "09df7d6835ea5548fc0c0da6408d91c0f0f8bac251044190c5d1ccb00aba048e",
+    "previous": "5d617e4f800fd433b0486b24526fab69b3e63d0426ccd87c03f4c332dc247f6c",
+    "fit": "bb36d4c296d359539739ec10fa30a68d0bbc3781742e0896ab1763ef78029477",
+    "corner": "c3025a1e33a913e70bbe4e18db5b6ee475eda9d155ddfbc58b3ca3fea6f85f22"
+  }
+}

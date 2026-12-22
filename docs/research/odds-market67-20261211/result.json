@@ -1,0 +1,39 @@
+{
+  "selected": [
+    {
+      "year": 2023,
+      "rule": "M084"
+    },
+    {
+      "year": 2024,
+      "rule": "M009"
+    },
+    {
+      "year": 2025,
+      "rule": "M038"
+    },
+    {
+      "year": 2026,
+      "rule": "M035"
+    }
+  ],
+  "positive": 12,
+  "nonempty": 97,
+  "distinct": 97,
+  "passed": [],
+  "early": [
+    "M009",
+    "M025",
+    "M050",
+    "M085",
+    "M090"
+  ],
+  "late": [],
+  "hashes": {
+    "protocol.md": "89fc262de3fcd2717c8cd756513882f3328ac2dc6dea6417f2c386311742ad17",
+    "fit.json": "1e549a335083c22ac5310eca5da6d6bd8cc6274b2d732ec77fcf0804fda7cd03",
+    "score67.py": "de4aa683dbcf682e5d07feead740b38dd89df1b62a4827c2111938481f7edc4d",
+    "audit.parquet": "f6ce749358dfe75505d193530740f0acf5e84ce501a731eb4f14fe1e96d3f2cc",
+    "result.json": "4ebb1612f3905884ca60afd6f604d6a6a214128ce7c1f93916beea90215d92ff"
+  }
+}
