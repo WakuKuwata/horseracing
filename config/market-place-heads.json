@@ -1,0 +1,589 @@
+{
+  "schema_version": 1,
+  "enabled": true,
+  "version": "independent-place-20261115-display-v1",
+  "basis": "accuracy_display",
+  "roi_validation": "not_confirmed",
+  "winner_model_version": "mev-ens15-jrdb-v5",
+  "winner_ensemble": "artifacts/market_ev/mev-ens15-jrdb-v5",
+  "features": [
+    "odds",
+    "q",
+    "popularity",
+    "odds_rank",
+    "q_share_of_fav",
+    "fav_q",
+    "fav_odds",
+    "second_odds",
+    "odds_gap12",
+    "q_entropy_norm",
+    "n_fav_under_2",
+    "n_odds_under_10",
+    "field_size",
+    "distance",
+    "race_number",
+    "month",
+    "dow",
+    "prize_money",
+    "is_graded",
+    "is_last_race",
+    "is_first_race",
+    "age",
+    "frame",
+    "horse_number",
+    "jockey_weight",
+    "is_debut",
+    "career_starts",
+    "career_wins",
+    "career_win_rate",
+    "career_top3_rate",
+    "prev_finish",
+    "prev2_finish",
+    "prev3_finish",
+    "avg_last3_finish",
+    "best_finish_last5",
+    "wins_last5",
+    "top3_last5",
+    "prev_popularity",
+    "prev_odds",
+    "prev_q",
+    "prev_finish_pct",
+    "prev_beat_market",
+    "prev_field_size",
+    "prev_distance",
+    "dist_change",
+    "class_change",
+    "days_since_last",
+    "tataki_2",
+    "prev_weight",
+    "prev_last3f_rank",
+    "prev_margin_sec",
+    "last_won",
+    "jockey_change",
+    "jockey_win_rate_365",
+    "jockey_starts_365",
+    "jockey_win_rate_all",
+    "jockey_starts_all",
+    "trainer_win_rate_365",
+    "trainer_starts_365",
+    "trainer_win_rate_all",
+    "combo_starts_all",
+    "combo_win_rate_all",
+    "jockey_excess_365",
+    "trainer_excess_365",
+    "jockey_excess_all",
+    "trainer_excess_all",
+    "venue_code",
+    "track_type",
+    "going",
+    "weather",
+    "race_class_canon",
+    "dist_band",
+    "sex",
+    "prev_running_style",
+    "prev_class_canon",
+    "prev_track_type",
+    "sire_line"
+  ],
+  "feature_schema_sha256": "f5534ef577442bf67ea612f7da6cfa9f9987a7fc6ad27af3fad53a47314fa926",
+  "authorization": "user chose probability accuracy for display; ROI remains under validation",
+  "source_research_manifest_sha256": "1ba03fb6978110277aa5acb0834a2680c3f995eacfebee351bc2950a38eb044c",
+  "years": {
+    "2019": {
+      "top2": {
+        "head": "top2",
+        "version": "mev-top2-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_01/top2/model.txt",
+            "model_sha256": "1d8fb625e5344d286f8bf7f264e7c25ca64954fe45096c2b1ec112e90f5d5e38",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_01/top2/feature_spec.json",
+            "feature_spec_sha256": "60bd9a5d5e70f41dcf34429f7fc469c1f71971438d366ca7a5d0cf9e97fa401c",
+            "training_cutoff": "2018-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_02/top2/model.txt",
+            "model_sha256": "c11d0ed467d6b730b102f7b1547075ddc2def8ca2b8ce5e8d50f0b71d8036779",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_02/top2/feature_spec.json",
+            "feature_spec_sha256": "8ae58c68596f4f27b56e7adb7f23e7d08bef9747e88ef3a5c8c8b3c9e0346c61",
+            "training_cutoff": "2018-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_03/top2/model.txt",
+            "model_sha256": "3cda2c34cff6d0afaebeb26d557acdceb8df6ebd2576df62faf79b9555c0b94f",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_03/top2/feature_spec.json",
+            "feature_spec_sha256": "a7a6331c4240c47d284c1243b28cbb8db78a90aba01a8eeddf42643b931b79a0",
+            "training_cutoff": "2018-12-28"
+          }
+        ]
+      },
+      "top3": {
+        "head": "top3",
+        "version": "mev-top3-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_01/top3/model.txt",
+            "model_sha256": "a11c01d703b22107bd38e551a996dcd9d6e4a04487aae0d688a11c5cd80c33c3",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_01/top3/feature_spec.json",
+            "feature_spec_sha256": "aa104366ab3b1558c28adf11de750aa1f34c9aa20a69606dd5b3848d6547c6e3",
+            "training_cutoff": "2018-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_02/top3/model.txt",
+            "model_sha256": "16aba26c5fcba9551c0bf4631ae63ab49b7e23af1295f9249c9a309eb4421cb1",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_02/top3/feature_spec.json",
+            "feature_spec_sha256": "e05ad67ce81708a6655aab85c3645863b99688c3caf65943a8f0c349e585fcfa",
+            "training_cutoff": "2018-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_03/top3/model.txt",
+            "model_sha256": "27d1d14556ca8a8c3bff6a5d82cb5025afbb00649172de9a1551e62933801b42",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2019/seed_03/top3/feature_spec.json",
+            "feature_spec_sha256": "11915ef3042e0f0b7573e5306f7b294749b1d7f24394ad32e2c62d298cba675b",
+            "training_cutoff": "2018-12-28"
+          }
+        ]
+      }
+    },
+    "2020": {
+      "top2": {
+        "head": "top2",
+        "version": "mev-top2-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_01/top2/model.txt",
+            "model_sha256": "8565e1f9361f9169c8feca2f815981b11385eb16327a1bb6ae770bf12b26447d",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_01/top2/feature_spec.json",
+            "feature_spec_sha256": "52a741fb3a9ca32afc7067f00defeff1c264c9a03c701ca9ab6af8007f0b89ac",
+            "training_cutoff": "2019-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_02/top2/model.txt",
+            "model_sha256": "4a584f261036c5a908ad744e0ef0d7ba11ac86357bc456dc7a16cf5802741021",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_02/top2/feature_spec.json",
+            "feature_spec_sha256": "22a76450926c19aa952a82fbcb1ff8a93e7fe5a7f3d008835968f2a144ba3438",
+            "training_cutoff": "2019-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_03/top2/model.txt",
+            "model_sha256": "a146f6153f8473afb01871b4218c665752991379ca285363afd1a58f614eede3",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_03/top2/feature_spec.json",
+            "feature_spec_sha256": "6a303f9f5f7a8e17a92d85d9e4e25c65cb6972b640964444ed3d9f5eb4424cf1",
+            "training_cutoff": "2019-12-28"
+          }
+        ]
+      },
+      "top3": {
+        "head": "top3",
+        "version": "mev-top3-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_01/top3/model.txt",
+            "model_sha256": "a619a683786523eae03597f0bffef69e3d1a9fc55c83db75db28f8d3c310cf3d",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_01/top3/feature_spec.json",
+            "feature_spec_sha256": "2011a723605ec6269aca97fe6973530a23722e03e15f1c0f11aec4705548dccc",
+            "training_cutoff": "2019-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_02/top3/model.txt",
+            "model_sha256": "ea339830165724cc3ac6e7a3b9e867e3242892873510d00cd7c31f544f7c8d22",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_02/top3/feature_spec.json",
+            "feature_spec_sha256": "95ce94d67ed6116a7321f15257ef388c353de270cf408af132d53b838abd6944",
+            "training_cutoff": "2019-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_03/top3/model.txt",
+            "model_sha256": "6cf8621281e88e0f4beda3fe208422e29cc4cb5144a519d41f4209dab9984d6a",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2020/seed_03/top3/feature_spec.json",
+            "feature_spec_sha256": "17b7eb905bb577cc80b94e063c3f2ba340c7acf01641eed5e93f10ec2333e518",
+            "training_cutoff": "2019-12-28"
+          }
+        ]
+      }
+    },
+    "2021": {
+      "top2": {
+        "head": "top2",
+        "version": "mev-top2-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_01/top2/model.txt",
+            "model_sha256": "6fe0c6f558c37a45350436156682284f6ee89608d1160faca5e63aeb550d6bb1",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_01/top2/feature_spec.json",
+            "feature_spec_sha256": "b0b563d9b3cc7911243f2e8c4bee1ddd27c1956524d4450d424931fd2826237a",
+            "training_cutoff": "2020-12-27"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_02/top2/model.txt",
+            "model_sha256": "e9f9d7ca83645c89f12899770f189f62f0c76edfb7090e58e9e1420d7f35d852",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_02/top2/feature_spec.json",
+            "feature_spec_sha256": "95ebde95f690c6d22c4f81ec3b405db1587a6a5bd296b5185b2d4d5fb3a811cb",
+            "training_cutoff": "2020-12-27"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_03/top2/model.txt",
+            "model_sha256": "52f6194297f0513bacae384df437f9c0bc47fe9d834dfef5a9a3563bf11581d2",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_03/top2/feature_spec.json",
+            "feature_spec_sha256": "6988410b798cba7bd19b90d2f34e9cd5f10fc0d1bd650a2abe133df080f35179",
+            "training_cutoff": "2020-12-27"
+          }
+        ]
+      },
+      "top3": {
+        "head": "top3",
+        "version": "mev-top3-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_01/top3/model.txt",
+            "model_sha256": "05ae65b0f18184d950f42d55f033f10f78ebee093fe5d6d1cccff9e5cd7574aa",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_01/top3/feature_spec.json",
+            "feature_spec_sha256": "bb56559af31da092f0cab1ca01287082f6220239a14f2e3bcf4c1d7bf2ac14ba",
+            "training_cutoff": "2020-12-27"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_02/top3/model.txt",
+            "model_sha256": "801e5b881051e8075fc8217f38945a3c6adafd611f65b96872d6518806c2e707",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_02/top3/feature_spec.json",
+            "feature_spec_sha256": "e7398805c42b672c11d552334b3ad56d83d1ab1ec732f532f541a698835abcf8",
+            "training_cutoff": "2020-12-27"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_03/top3/model.txt",
+            "model_sha256": "9096812e5f42bc9454e804d4ef64abe6ca8a30a82f498abac15428cbb59296e9",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2021/seed_03/top3/feature_spec.json",
+            "feature_spec_sha256": "dac55d5c973d56a3bb34521d2d94a11820c3d9431e0fee7647bc865f131bc607",
+            "training_cutoff": "2020-12-27"
+          }
+        ]
+      }
+    },
+    "2022": {
+      "top2": {
+        "head": "top2",
+        "version": "mev-top2-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_01/top2/model.txt",
+            "model_sha256": "d3a19f68ea661d0d0e00bcab3b7e9a2c6987b95bf315a4141e130834b4ba33d7",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_01/top2/feature_spec.json",
+            "feature_spec_sha256": "1b9261be73e08bbdfc1d71d19290c0e1d495d5ce19a1814c97051cdb10927918",
+            "training_cutoff": "2021-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_02/top2/model.txt",
+            "model_sha256": "3948485572da26cbb761b178eebaceb86e9bc3147cfe3339e63d0c4b701ed233",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_02/top2/feature_spec.json",
+            "feature_spec_sha256": "3f6ec384465e2618a0afbdc7ac33dd4f6e0211273b7294f6baab98f533fbe46a",
+            "training_cutoff": "2021-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_03/top2/model.txt",
+            "model_sha256": "4af9c864e8222eb6d10e2cdb7330001b3ac69e649f235c1af7b3f5a85ca55ab4",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_03/top2/feature_spec.json",
+            "feature_spec_sha256": "92450ea858720c9fc123fd3fae0aed0d27bcd88490c88e68ea31512386593ee1",
+            "training_cutoff": "2021-12-28"
+          }
+        ]
+      },
+      "top3": {
+        "head": "top3",
+        "version": "mev-top3-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_01/top3/model.txt",
+            "model_sha256": "cf41c755248bc1a27a48f24139745233141b9b985212a91666e31ba188997465",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_01/top3/feature_spec.json",
+            "feature_spec_sha256": "bb5b576dfe77dc6cc3a96184e9a28006806d205d48c9984b8ddba1f1342d0473",
+            "training_cutoff": "2021-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_02/top3/model.txt",
+            "model_sha256": "100ca52aa59650b7a5cb0e5ac4adeeb1eec3f6969fa1cfb1cd2c6c71d52acae0",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_02/top3/feature_spec.json",
+            "feature_spec_sha256": "bff0e3a4f3056167f5c935ee170de94930761657663b9b4314301150ef7625b2",
+            "training_cutoff": "2021-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_03/top3/model.txt",
+            "model_sha256": "7ad9ad18cb056e2bbd19cbac14fd083f8fef9f03a882448c43306c76931ff8f8",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2022/seed_03/top3/feature_spec.json",
+            "feature_spec_sha256": "26bf729551ca8a6fa7dad7295ecfea0a34f3a2d98e87b6efc6a66335e1456f1a",
+            "training_cutoff": "2021-12-28"
+          }
+        ]
+      }
+    },
+    "2023": {
+      "top2": {
+        "head": "top2",
+        "version": "mev-top2-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_01/top2/model.txt",
+            "model_sha256": "a1b9ae49d7b227a27a156f1424befd28d6a74701a730ccd28de42dadb15ac92e",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_01/top2/feature_spec.json",
+            "feature_spec_sha256": "84049a8b1a4eb7d7f44042b937c75a77ae0b54ecf1e918eb54b00f199186aeaa",
+            "training_cutoff": "2022-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_02/top2/model.txt",
+            "model_sha256": "cb58521cd976a9ae7d3ff5333c909a3ed24c457767a5606bb1d463a6bd12741f",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_02/top2/feature_spec.json",
+            "feature_spec_sha256": "a996538ffc510df1e3926fcfa75adfd86f12f19541c3c7caf22695dccb25cd60",
+            "training_cutoff": "2022-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_03/top2/model.txt",
+            "model_sha256": "9225049dd9ddd114a0765d724f38b92381aea3cde11084940d523897ef1ca2a1",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_03/top2/feature_spec.json",
+            "feature_spec_sha256": "feca984c38ba224eaf75f2d9ddc52be51d229d107ec7788c0ea5da7063e80829",
+            "training_cutoff": "2022-12-28"
+          }
+        ]
+      },
+      "top3": {
+        "head": "top3",
+        "version": "mev-top3-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_01/top3/model.txt",
+            "model_sha256": "a58958e9ea1b81195d63f52aa4615b5ca43981df098a316650db72f1c10025e3",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_01/top3/feature_spec.json",
+            "feature_spec_sha256": "fdaa9b39ac16efe02231e650ee5bf89edf6bff70ffa2498ec8f9f95f60710928",
+            "training_cutoff": "2022-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_02/top3/model.txt",
+            "model_sha256": "b1dcf279d6378cabe570a0e4e98ee111caa345cbdd4f5e37643b5d1543a162a7",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_02/top3/feature_spec.json",
+            "feature_spec_sha256": "d294200df50ff854d027553f90cf7c15ae3fea73f7895521fa0f4e6bffb49dff",
+            "training_cutoff": "2022-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_03/top3/model.txt",
+            "model_sha256": "aa57ea31b4cbdb66fe34cf447fb0d6b7a93b1573434c5e7c4b4b395ce6773d34",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2023/seed_03/top3/feature_spec.json",
+            "feature_spec_sha256": "baa257ceab414f7c6dfd3103e83bb2028697ce7fcd470c29ad8a4f1e46f5d311",
+            "training_cutoff": "2022-12-28"
+          }
+        ]
+      }
+    },
+    "2024": {
+      "top2": {
+        "head": "top2",
+        "version": "mev-top2-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_01/top2/model.txt",
+            "model_sha256": "0455c8a7895022f0869d26463705185c9d5a8030ef99e1985977c26356075ae1",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_01/top2/feature_spec.json",
+            "feature_spec_sha256": "6a1d76f7bf2569ca23c7bedb872f732e84eb581d783ece3ca1b0538cea2e8369",
+            "training_cutoff": "2023-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_02/top2/model.txt",
+            "model_sha256": "9de986ae42680ad9bad2c5d11d4cff5f29a3e721f90a8863b14d6ea7d1e6c7fe",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_02/top2/feature_spec.json",
+            "feature_spec_sha256": "7e48be40f422c3b2445f99b699ab8f8a5500e14092d78a5e1b6459d03ca7daaa",
+            "training_cutoff": "2023-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_03/top2/model.txt",
+            "model_sha256": "dc6d8ff42086c100ff485119abbb30e3324aaa3574e12e1e1098aed4830b102d",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_03/top2/feature_spec.json",
+            "feature_spec_sha256": "129361c4b3003a9cf783d40db4fa1e74b2e00053e042ad8f9def6a723e44246f",
+            "training_cutoff": "2023-12-28"
+          }
+        ]
+      },
+      "top3": {
+        "head": "top3",
+        "version": "mev-top3-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_01/top3/model.txt",
+            "model_sha256": "8a2cbeb5f2e21459ae03b457bcbd81b8013d41328c77f9158522a28e9ff1772f",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_01/top3/feature_spec.json",
+            "feature_spec_sha256": "17cc5abf6e8511877f4e5973be2568c7254e98be15104a8e13efb2a8a089bee4",
+            "training_cutoff": "2023-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_02/top3/model.txt",
+            "model_sha256": "d1b5878a783848e39b5764995dfba43f9fbebd59c353808994ef35a249ea2ec5",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_02/top3/feature_spec.json",
+            "feature_spec_sha256": "d3b9a36cca2172bf8c04a43dbfec64207b5e58821edc7506edd6379dc0098f45",
+            "training_cutoff": "2023-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_03/top3/model.txt",
+            "model_sha256": "9e75c0f9ccb8f0add3218b763cbe2adbd3c0207a4b4860b24c31f640e303a86c",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2024/seed_03/top3/feature_spec.json",
+            "feature_spec_sha256": "c6d960c0dbc997806d670e723bb3ae74104b4feeaf6c0fb3499d2f99051ce623",
+            "training_cutoff": "2023-12-28"
+          }
+        ]
+      }
+    },
+    "2025": {
+      "top2": {
+        "head": "top2",
+        "version": "mev-top2-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_01/top2/model.txt",
+            "model_sha256": "56532984ceea31c95c3a701c893a325a6d2fd5caa352d16fd914fd8d7c666367",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_01/top2/feature_spec.json",
+            "feature_spec_sha256": "2d0f08c8dfef00dec92da7aceee3c1662eb4cde0d07d6aba1dde51270d0e4982",
+            "training_cutoff": "2024-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_02/top2/model.txt",
+            "model_sha256": "6371cb6b32417fa73cb0bdb0b1cde1e16084966555043b646b6794ef81b0337c",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_02/top2/feature_spec.json",
+            "feature_spec_sha256": "c46543eb3d8ab3a073e85665f27cc9f5c80e6f346342565fbd65dc7ef3c04e58",
+            "training_cutoff": "2024-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_03/top2/model.txt",
+            "model_sha256": "1da0c59c888385892f708c6cf1f928a7e4169801943f8634e5e82a00e3481b3a",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_03/top2/feature_spec.json",
+            "feature_spec_sha256": "68e4e25ee2893e273c3719299a7b1178b999504925c09a5b6d9fe1170e007379",
+            "training_cutoff": "2024-12-28"
+          }
+        ]
+      },
+      "top3": {
+        "head": "top3",
+        "version": "mev-top3-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_01/top3/model.txt",
+            "model_sha256": "6980dcf4d64b24ed2fa1f2dbd84f0eda7f74cf3e43d0b41fde205fa82b5594de",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_01/top3/feature_spec.json",
+            "feature_spec_sha256": "c2c413dfaac65990eb4008f3555f86036079f009b64d651c2cd6d10dc60d8339",
+            "training_cutoff": "2024-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_02/top3/model.txt",
+            "model_sha256": "6a264f75c59eccc8d69bf08963f584080c640e9f78766f3f8a80e76206747b11",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_02/top3/feature_spec.json",
+            "feature_spec_sha256": "dad52eec1f43dc8a87eac7a72d410ac4ce2b5349e713ec347fefea7cf2cae1da",
+            "training_cutoff": "2024-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_03/top3/model.txt",
+            "model_sha256": "9591baa675a5f77f1067637844e05976b7bfdb4ff075682c68c4e7acdb6ecdf9",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2025/seed_03/top3/feature_spec.json",
+            "feature_spec_sha256": "8af235c8166aae01db460f4a1c23ac85d62a024c7e29681505b14cd0b51532b8",
+            "training_cutoff": "2024-12-28"
+          }
+        ]
+      }
+    },
+    "2026": {
+      "top2": {
+        "head": "top2",
+        "version": "mev-top2-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_01/top2/model.txt",
+            "model_sha256": "414c1b53220f8b1d62c967d9ae87cba9664d7eef5b9dfe89168f588a23769fa0",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_01/top2/feature_spec.json",
+            "feature_spec_sha256": "ec7217925c91e42f2316a208550f8b1b65d829487415f887fa3a9903a262030d",
+            "training_cutoff": "2025-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_02/top2/model.txt",
+            "model_sha256": "9d437d82d7f37c798f2a1195ef832ff46ee0625e32155a36cbdde40147e40b5b",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_02/top2/feature_spec.json",
+            "feature_spec_sha256": "a2d9b1a9a6bfc7565b2c46381ebd27115fe8cb17b2b9b20868c439a2b73d37d3",
+            "training_cutoff": "2025-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_03/top2/model.txt",
+            "model_sha256": "40716457bb4760a47102b41efe6125e8e090d22698fc48c93a3743c586f87700",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_03/top2/feature_spec.json",
+            "feature_spec_sha256": "776046bc24d3e06a72428076bf0817550865e56fb598c8bd99b06194176c9d87",
+            "training_cutoff": "2025-12-28"
+          }
+        ]
+      },
+      "top3": {
+        "head": "top3",
+        "version": "mev-top3-separate-20261115-screen3",
+        "members": [
+          {
+            "seed": 1,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_01/top3/model.txt",
+            "model_sha256": "bbcf0a1084300943f28d58fc584e0cc4ff3be8895e9812a72d15bf484d04713b",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_01/top3/feature_spec.json",
+            "feature_spec_sha256": "059f51ff18c694f5f7bfc8b97b78330db8810fb9da5999865c78332ba01ad6b9",
+            "training_cutoff": "2025-12-28"
+          },
+          {
+            "seed": 2,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_02/top3/model.txt",
+            "model_sha256": "7c96e263c33c834f61a5819e5406897a40016ee0b7feadd8b964c06dcc542fe7",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_02/top3/feature_spec.json",
+            "feature_spec_sha256": "f261407faad13154d2c23aaa76b7e0b3b4052ebb472fcb2b1e715da6cd0f3f33",
+            "training_cutoff": "2025-12-28"
+          },
+          {
+            "seed": 3,
+            "model": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_03/top3/model.txt",
+            "model_sha256": "e86bf4c0941046527273e7d6e9f722596f328c13b3c41cff31d7bf1b2bdce9ae",
+            "feature_spec": "artifacts/roi-place-separate-20261115/fits/year_2026/seed_03/top3/feature_spec.json",
+            "feature_spec_sha256": "6c0af0a2bce84e91e00162e1700fd9111bf6e94eb6e3d186963bee38adbe84a1",
+            "training_cutoff": "2025-12-28"
+          }
+        ]
+      }
+    }
+  }
+}

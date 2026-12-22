@@ -1,0 +1,8 @@
+{
+ "scope":"Turf v7->v10->v13->v14->v15->v16. No bilateral transfer. Dated forecasts before each stage. Frozen annual comparator. No target win or place prices. Market diagnostic after writing forecasts.",
+ "history":"2018 v7 initializes 2019; 2019-2023 chronological v7 warmup. 2024 onward long_v4_category 75/25 root. Fixed annual v10/v13 in warmup use prior calendar, v15 prior history, first warm year v14 proxy. 2024-26 fixed terms are the published annual fit.",
+ "windows":{"separate":["2024-01-01","2025-01-01",1550],"recent":["2025-01-01","2026-11-02",2915]},
+ "evaluation":"No tuning. All named variants fixed. Primary separate year 2024 was previous warmup and not scored in preceding study. Recent replication as before. Report per year and half. Require lower NLL, top2 and official paid Brier and market group absolute calibration macro in both periods, temporal consistency and day uncertainty evidence. No deployment.",
+ "variants":{"clock":[10],"other":[13,15,16],"match":[13],"connections":[15],"profile":[16],"both_clocks":[10,16],"non_clock":[13,15],"all":[10,13,15,16],"heads":[10,13,15,16],"clock_heads":[10]},
+ "training":"Each January and July to start minus 8 days, prior 1/2/3 years or expanding from 2019. Fit only selected layers using their own earlier out of sample parent predictions. v14 has no fitted parameters. Heads and clock_heads use independent residual logit regressions per event with fixed parent offsets, official place fit on 3-paid fields, preserve sums and nested probabilities per field. Compare also previous cadence arm when available."
+}

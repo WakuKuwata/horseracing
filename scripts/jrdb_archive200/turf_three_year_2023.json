@@ -1,0 +1,11 @@
+{
+ "candidate":"all_3",
+ "previous_fit_sha":"1b3a590d38c74a830701ce0c582b922c750bec76cd849fa57dfb57a9a1ec5d48",
+ "previous_source_sha":"16437449ceca397af0e949fbe8debfe53cbebbce057a3326323120fac9ac8510",
+ "window":["2023-01-01","2024-01-01",1590,21314],
+ "scope":"Single prespecified calendar excluded from all_3 scoring (2022, 2024-26). Used as past fit data for later studies, not globally untouched. No tuning or other proposals.",
+ "base":"Reconstruct dated long-v4 75% plus category 25%, then 60/20/20. Verify overlap and original signed annual v10-v16 outputs before injection.",
+ "fixed":"Annual v10,v13,v15,v16 fitted as in signed 2023 reference. Retain v14 fixed amplification for both arms.",
+ "candidate_fit":"Re-use exact turf_layers.py training and prediction, 3 calendar years through anchor minus 8 days, all 4 learned layers joint, 2023-01 and 2023-07. July uses candidate OOS parents from January. No target-day win/place prices.",
+ "decision":"Compare full calendar paired winner NLL, top2 Brier, official place Brier, mean absolute group error over six fixed SED10 cells. All four must decrease for support, inspect half-year consistency and paired day 95% uncertainty. No production changes."
+}

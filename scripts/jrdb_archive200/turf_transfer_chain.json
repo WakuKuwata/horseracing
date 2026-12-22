@@ -1,0 +1,11 @@
+{
+  "windows": {"separate":["2020-01-01","2021-01-01",1585,21708],"production_recipe":["2025-01-01","2026-11-02",2915,39247]},
+  "arms":["fixed","refit","cadence"],
+  "source": "2020 calendar outside previous 2021-25 evaluation. Chronological 2018-20 small-leaves, early reconstructed 60/20/20 and v10-16 formulas, no contemporary served-model claim. 2020 invalid place race 202005050104 excluded in all arms. 2025 to 2026-11-01 uses dated signed long-v4/category 75/25 raw before the historical v7-v16 stack. 2025 previously seen; report 2026 separately.",
+  "warmup": "2018 / 2023 earlier small-leaves for first risk training. Use 2019 / 2024 for rolling correction OOF warm-up. 2024 starts long-v4/category; earlier transfer history uses 2023 small-leaves only as warmup. First downstream fit has v14 as v15 warmup. No selection on scoring years.",
+  "pre": "Unchanged 21-condition bilateral transfer refit Jan and July before companion mix, past two half-years through anchor-8 days; stage-specific past signed errors 8-540 days, no target quotes. Signed 60% root dependence, specialist 40% held fixed.",
+  "fixed": "Pre-transfer and apply original annual coefficients/connection ledger. Control has same annual coefficients and no transfer. Historical annual training dates predate target races, separate from D-8 new half-year fits.",
+  "refit": "Pre-transfer, then refit clock v10 and matchup v13 over prior two half-years on same-arm past v7 and out-of-time v10 respectively. Fixed v14 amplification. Refit connection v15 and clock profile v16 on expanding past same-arm v14 and v15. All new coefficients through anchor -8 days each Jan/July. Cadence comparator applies same refits without transfer.",
+  "metrics":"All matched runners. Winner NLL, top2 and official paid-place Brier. Post-forecast only: fixed market groups normalized SED10 inverse win price / final unmodified control below 2/3 or above 1.5, mean of six absolute calibration errors. Date-block paired 95 percent intervals. Compare raw and each intermediate stage as well as final outputs.",
+  "adoption":"Each proposal requires all 3 final losses and market error lower on separate and production-recipe periods, temporal stability, uncertainty support and route reproducibility. Compare refit also to cadence to separate the effect of transfer. No production writes."
+}

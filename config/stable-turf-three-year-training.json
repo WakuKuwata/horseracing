@@ -1,0 +1,8 @@
+{
+  "schema": "stable-turf-three-year-training-v1",
+  "id": "rival-context-three-year-v4",
+  "track_code": 1,
+  "foundation": "rival-context-course-transport-v3",
+  "study": "stable-turf-three-year-cycles-20261204-v1",
+  "rounds": [15, 35, 36, 37, 45, 47, 53, 57, 63, 64, 86]
+}

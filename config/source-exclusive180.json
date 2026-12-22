@@ -1,0 +1,42 @@
+{
+  "schema_version": "172-v1",
+  "source_interval_seconds": 10,
+  "ops_fetch_min_interval_seconds": 10,
+  "jra_official_interval_seconds": 10,
+  "shared_limiter_enabled": true,
+  "collection_paused": false,
+  "jrdb_enabled": true,
+  "netkeiba_enabled": false,
+  "jra_emergency_entries": false,
+  "jrdb_interval_seconds": 5,
+  "jrdb_archive_blackout": true,
+  "near_post_source": "jra_official",
+  "capture_only_dates": [
+    "2026-10-31",
+    "2026-11-07",
+    "2026-11-08",
+    "2026-11-14",
+    "2026-11-15",
+    "2026-11-21",
+    "2026-11-22",
+    "2026-11-23",
+    "2026-11-28",
+    "2026-11-29",
+    "2026-11-30",
+    "2026-12-05",
+    "2026-12-06",
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-19",
+    "2026-12-20",
+    "2026-12-26",
+    "2026-12-27"
+  ],
+  "capture_only_approved_by": "kuwatawaku: source-exclusive migration request and official calendar",
+  "capture_only_approved_at": "2026-11-16T11:54:00.733107+09:00",
+  "source_contract_version": "jrdb-jra-native180-v1",
+  "allowed_sources": [
+    "jrdb",
+    "jra_official"
+  ]
+}

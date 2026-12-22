@@ -1,0 +1,7 @@
+{
+  "schema": "stable-dirt-training-v1",
+  "id": "dirt-finish-margin-blend-v1",
+  "track_code": 2,
+  "foundation": "small-leaves-v1",
+  "components": {"control": 0.5, "decisive_result_weight": 0.5}
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "stable-production-training-v1",
+  "timezone": "Asia/Tokyo",
+  "update_months": [1, 7],
+  "calibration_months": 12,
+  "outcome_lag_days": 8,
+  "flat_recipe": {
+    "id": "small-leaves-v1",
+    "tree_overrides": {
+      "trees": 82,
+      "num_leaves": 15,
+      "learning_rate": 0.06,
+      "min_data_in_leaf": 180
+    }
+  },
+  "history_from": {
+    "flat": "2016-01-01",
+    "obstacle": "2007-01-01"
+  },
+  "surfaces": {
+    "turf": "flat",
+    "dirt": "flat",
+    "obstacle": "obstacle"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "periods": {
+    "primary": ["2022-01-01", "2023-01-01", 1552, 20723],
+    "repeat": ["2023-01-01", "2026-01-01", 4693, 62962]
+  },
+  "lag_days": 8, "history_days": 540, "prior_starts": 6,
+  "scope": "All turf fields. Primary 2022 calendar disjoint from the prior model's 2023-25 scoring, previously used elsewhere and as prior training. 2021 raw/v14 analogue for initial history and 2022 raw/v16 analogue. Restart horse history in 2022 for secondary 2023-25 historical v16 check. No claim of unused data.",
+  "training": "Separate signed residual logistic offsets around chronological control for winner, top2 and paid place. Refit each Jan/Jul from preceding two half-years, labels through anchor minus 8 days, history R-540 through R-8. Stage-specific raw and corrected models. July includes eligible January-June observations.",
+  "conditions": ["rest_le21","rest_ge90","age_ge5","turf_starts_le2","distance_change_ge400","switched_surface","ahead_idm","ahead_clock","ahead_finish","ahead_closing","ahead_workout","ahead_condition","early_under_pressure","past_over"],
+  "rules": "Rank discrepancies use head-specific predicted percentile minus JRDB percentile >= 0.25. Early speed top quartile by three-start mean first 3F rank fraction and fast share >=0.30. Horse history requires >=2 earlier races in window and positive shrunk head residual. Missing never passes.",
+  "min_heads": 200, "min_days": 25, "min_expected": 10,
+  "eligibility": "Each condition for each stage and event must pass support and positive mean predicted minus observed in BOTH preceding halves. No condition added by inspecting evaluation. Pooled-only ablation keeps support and tests positivity on pooled observations.",
+  "ridge": 0.025, "max_logit_cut": 0.12,
+  "prediction": "Nonnegative ridge logistic offsets, with overlap estimated jointly within each head. Only positively weighted eligible conditions receive direct cuts. Independently redistribute to unflagged horses of the same head in proportion to available room. Bound moves at half the adjacent rank gap, skip if no recipients. Two-paid fields share top2 with place at scoring, no outcome or depth at inference.",
+  "market": "After forecast freeze, complete signed SED10 fields. Normalized inverse win prices divided by corrected control win below 2/3 or above 1.5. Equal mean of absolute group-average errors over both groups x three events.",
+  "decision": "Require lower corrected NLL, top2 and official paid place Brier and fixed market error on both periods, raw consistency, half-year stability and day bootstrap support. No deployment. Pooled comparator is diagnostic."
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "stable-turf-blend-training-v1",
+  "id": "rival-context-blend-v2",
+  "track_code": 1,
+  "components": {
+    "all_rival_and_pace": 0.75,
+    "both_rival_sources": 0.25
+  }
+}

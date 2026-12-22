@@ -1,0 +1,42 @@
+{
+  "gate": {
+    "median_rival_forward_share_at_least": 0.3,
+    "both_response_and_pressure_known_minimum": 4,
+    "both_response_and_pressure_known_share_at_least": 0.5
+  },
+  "features": [
+    "turf_fast_pace_late_gain_response",
+    "turf_fast_pace_closing_response",
+    "form_early_pos_frac_mean3"
+  ],
+  "features_and_gate_reused": "Frozen prior turf pressure specialist contract: each feature centered and scaled among known runners inside field, clip to ±2.5, missing neutral. Same gate as previous study, no market and no probability threshold.",
+  "label_lag_days": 8,
+  "remain": {
+    "penalty": 0.025,
+    "bound": 0.35,
+    "loss": "Hold each incumbent win unchanged. Fit separate exact 2 and exact 3 offsets jointly on equal-weight top2 and official paid-place Brier. Two-paid races use top2 in both terms."
+  },
+  "bridge": "Within each race, use residual finish mass for ranks 2, 3, 4+ with each horse row sum 1-p_win and category sums 1,1,n-3. Preserve win by construction and all three outside the gate.",
+  "target_day_odds_in_predictors": false,
+  "market": "Post-prediction, signed SED 10AM reciprocal odds normalized over complete field, fixed groups q/control threshold below 2/3 and above 1.5. Compare all and gate-open races. Macro mean absolute probability error equally averaged over two disagreement sides and three heads.",
+  "periods": {
+    "primary": {
+      "start": "2024-01-01",
+      "stop": "2026-01-01",
+      "train_from": "2022-01-01",
+      "races": 3103,
+      "heads": 41648,
+      "notes": "2022 v16 analogue + 2023 v16, expanding through each Jan/Jul minus eight days. Historical v16 control. Separate from preceding 2023 test. 2024-25 previously used for joint specialist."
+    },
+    "earlier": {
+      "start": "2022-01-01",
+      "stop": "2023-01-01",
+      "train_from": "2021-01-01",
+      "races": 1552,
+      "heads": 20723,
+      "notes": "2021 v14 analogue into 2022 v16 analogue, expanding on same lag. Raw like-for-like. Separate from both recent tests but prior market research used this year."
+    }
+  },
+  "decision": "Incumbent win unchanged bitwise and NLL tie. Require lower corrected top2 and paid-place Brier and fixed gap macro on primary overall and active, consistent annual and raw evidence with support from paired-day intervals. Report earlier check separately, no tuning. No production change.",
+  "scoring": "Use STEP23 metric functions only; no claim of fresh dates relative to original STEP1. Also report four-cell top2/place gap and group-level errors."
+}

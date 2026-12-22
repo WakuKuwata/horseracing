@@ -1,0 +1,17 @@
+{
+  "periods": {
+    "separate": ["2021-01-01", "2022-01-01", 1527, 20752],
+    "earlier": ["2022-01-01", "2023-01-01", 1552, 20723],
+    "recent": ["2023-01-01", "2026-01-01", 4693, 62962]
+  },
+  "scope": "2021 calendar disjoint from previous scoring. Prior studies and previous training used 2021. Compare raw to raw (2020 and 2021 chronological small-leaves) and reconstructed 2020 v7 to 2021 v14. 2022 and 2023-25 repeat on matched previous controls with same history restarts. 2022 v16 analogue, 2023-25 historical v16.",
+  "lag_days": 8, "history_days": 540, "prior_starts": 6,
+  "min_heads": 200, "min_days": 25, "min_expected": 10,
+  "conditions": ["rest_le21","rest_ge90","age_ge5","turf_starts_le2","distance_change_ge400","switched_surface","ahead_idm","ahead_clock","ahead_finish","ahead_closing","ahead_workout","ahead_condition","early_under_pressure","past_over"],
+  "additional": ["behind_idm","behind_clock","behind_finish","behind_closing","behind_workout","behind_condition","past_under"],
+  "fit": "Fit 21 conditions per event and stage by signed control minus observed error each of the two preceding halves at January/July with D-8 cutoff. Exclude warmup 202005050104 due missing official place. Place-specific fit uses three-paid training races; two-paid official probability equals top2 at evaluation. No depth in prediction.",
+  "prior_information": 45, "limit": 0.12,
+  "transfer": "Require support and same strict sign in both halves. Per half logit error is sum(p-y)/(45+sum(p*(1-p))). Multiply mean absolute logit error by 2 min(abs(errors))/sum(abs(errors)) for reproducibility. Clip to 0.12. Strongest rule for each side, abstain on conflicting signs. Use the lower of aggregate excess and deficit in the same field and head; prorate within each side under half-gap constraints. Unmatched horses and fields unchanged. Extra comparator redistributes identical debits across all non-donors for diagnosis.",
+  "market": "After paired forecasts, SED10 complete price fields normalized inverse win, fixed groups on q/corrected_control_win <2/3 and >1.5; mean absolute calibration error of both groups times three events.",
+  "decision": "Require lower win NLL, top2 and paid-place Brier and market error on separate-year and recent replay, consistent raw evidence, date-paired uncertainty and stability. Only bilateral candidate eligible. No activation."
+}

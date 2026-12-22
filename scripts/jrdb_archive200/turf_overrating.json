@@ -1,0 +1,24 @@
+{
+  "training_start": "2022-01-01",
+  "lag_days": 8,
+  "first_anchor": "2023-01-01",
+  "stop": "2026-01-01",
+  "periods": {
+    "primary": ["2023-01-01", "2024-01-01", 1590, 21314],
+    "repeat": ["2024-01-01", "2026-01-01", 3103, 41648]
+  },
+  "scope": "All turf races. 2023 is distinct from the previous fixed-win evaluation. Earlier unrelated studies used 2023. 2024-25 is a secondary stability check on reused dates. No arm selection on evaluation results.",
+  "source": "Chronological archived half-year raw and historical v16 controls. 2022 v16 analogue for initial learning. Refit residual model by stage every Jan/Jul with expanding D-8 cutoff. As-of horse histories update on each prediction date through D-8.",
+  "arms": ["confidence", "form", "full"],
+  "primary_arm": "full",
+  "target": "Fit all runners' signed control minus outcome residuals with one ridge-regularized logistic Newton step across win, top2 and paid-place. Two-paid races use top2 for place training and scoring. Inference has no outcome or payout depth.",
+  "features": "All arms include control strength and shape. Form adds IDM, clock, finish, closing, early speed, pace, ageing, rest, distance change, surface, experience, workouts and interactions. Full adds the horse's prior turf signed errors with shrinkage and support. No current prices in any arm.",
+  "prior_starts": 6,
+  "history_days": 540,
+  "penalty": 0.08,
+  "log_penalty_cap": 0.20,
+  "profile": [1.0, 0.8, 0.65, 0.0],
+  "application": "Positive estimated excess only. Rebalance mutually exclusive 1/2/3/other probabilities to preserve each row and column sum. Inspect highest predicted risk quintile within each field (ceil n/5) without using outcomes.",
+  "market": "After forecasts, use complete signed SED10 price fields. Normalize reciprocal win price, freeze on corrected control with q/p under 2/3 or above 1.5. Average absolute group bias over both sides x win/top2/official place.",
+  "decision": "Require lower corrected win NLL, top2 & official paid-place Brier and gap error in primary and repeat, consistent uncorrected evidence and day-paired uncertainty. Other arms diagnose incremental value only. Decision only."
+}

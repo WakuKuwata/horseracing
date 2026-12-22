@@ -1,0 +1,7 @@
+{
+  "schema": "stable-turf-transport-training-v1",
+  "id": "rival-context-course-transport-v3",
+  "foundation": "rival-context-blend-v2",
+  "track_code": 1,
+  "rounds": ["course_and_distance"]
+}
