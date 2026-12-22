@@ -1,0 +1,44 @@
+{
+  "status": "READY_FOR_PARENT_STATIC_REVIEW_BEFORE_FREEZE",
+  "created_at_utc": "2026-11-07T11:32:23.862891+00:00",
+  "source_sha256": "b27ad442d3b3c02637800bb04e52b392a4d28a8811bc5701e2730fe34ed36a4c",
+  "test_sha256": "fdb864313a3e8f355c1ea00614acadcd2cfdfbd74b911c1e797c310f470a2cdf",
+  "test_validation_sha256": "b7c2729c17ad47e02aa9e0def521f55a41b810fd2b3399810b872f054b82df68",
+  "primary_protocol_sha256": "36ef7f3b69aca361274a80b51b21cfa8f7b0d02a9927bfaad208fb986fb5d5df",
+  "input_set": "Only primaryrun01 full output file closure, mainprotocol36ef and its explicit107repo bindings/runtime591, independent source/test/design/validation plus pre-run protocol review; no recursive acquisition/root/sibling/render set, no parent observed counts used as expected outputs.",
+  "audit_scope": [
+    "All70 ledger/doc summary/top summary exact identity and no-future-extraction /payout /label /render /fit /ROI states",
+    "Whole output files-sha closure including finalsummary, compressedSHA/uncompressedSHA/bytes/record counts for all490streams, doc cap and source/raw/runtime pre/post",
+    "Font class/mode SHA/candidate flags and whole-document alias modes, distinct font_id uses, raw byte/chunk/resource count sequences, PDFium generated-status code sequences",
+    "Exact emitted CFF canonical payload fingerprints and known15 versus unknown classes, actual unsupported record/reason counters",
+    "Independent3pt header and1pt body grouping, full calendar/venue/kai/day/race fields versus fixedcatalog, all numeric headcount/structural marker candidates",
+    "Independent affine path/control coordinates, real line/closure geometry and Form/unresolved coverage flags",
+    "Certified rawbyte bridge counts only nonempty knownpilot/noambiguous mode; exact empty/newmode flags not counted as certified bridges, all-candidate mismatch diagnostics separate from applicable bridge mismatches"
+  ],
+  "limitations": [
+    "No PDF engine or new original-PDF decode; raw font bytes/textstate origin relies on frozen primary/runtime evidence, with independent consistency checks of saved records.",
+    "All unknown/held observations remain diagnostics, not support for payout extraction or labels.",
+    "Inventory-complete and parser-success are distinct from full font/glyph semantics; emitted glyph counts not an assertion of absent unknown glyphs."
+  ],
+  "real_run_authorized_here": false,
+  "actual_audit_runs": 0,
+  "actual_output_records_read_for_scoring": 0,
+  "synthetic6_firstPASS": true,
+  "Ruff_firstPASS": true,
+  "planned_commands_after_parent_review": [
+    [
+      "training/.venv/bin/python",
+      "scripts/roi_explore/highhit_pdf_bulk_inventory_independent_20261107/audit.py",
+      "--phase",
+      "prepare"
+    ],
+    [
+      "training/.venv/bin/python",
+      "scripts/roi_explore/highhit_pdf_bulk_inventory_independent_20261107/audit.py",
+      "--phase",
+      "run"
+    ]
+  ],
+  "planned_outputs": "artifacts/highhit-pdf-bulk-inventory-independent-20261107/{protocol.json,audit.json or failure.json}; exclusive new output; freeze before first actual audit, source and all raw metadata/output hashes checked again after.",
+  "changes_to_existing_frozen_files": 0
+}

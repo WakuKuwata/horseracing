@@ -1,0 +1,17 @@
+# 型復元予測の未発走品質比較の固定
+
+前段で入力6列の復元とcandidate216回のnative推論・独立216回再現まで完了した。新しい全36レース497頭予測は2026-11-08 13:20:22.184533 JSTに封印済み。まだ精度・回収率の改善は測っていない。9方式144条件の採用0と目標未達を維持する。
+
+次は、これから発走する分を、未発走時に別の品質比較集合として保存する。一度だけ既存の5 SELECT READ ONLY価格観測器を呼び、36レースの現在post・日付・状態、497頭のID/馬番/出走状態を確認する。この観測器は結果・払戻・特徴・モデルを照会せず、価格値を更新選抜に使わない。新callerは自身/元observer/source/prediction-sealのSHAを検査し、observer.OUTPUTを新namespaceへ変更し、RACE_SQLの読取列へrace_statusを1列だけ追加してmainを一回呼ぶ。旧collectorはこの列を照会しないため、未照会をNULLと混同しないための拡張であり、レース集合・WHERE・ORDER・LIMIT・SELECT数は変えない。native/fit/DBwrite/HTTP0。接続値は既存memory-only providerのまま、argv/files/logに出さない。
+
+結果を見る前に全36へ同じ固定資格を適用する。観測窓全体が新forecast readyより後であること、保存/現在postの両方より前であること、日付・race IDと元ID/馬番/状態の全集合一致、元/補正497予測の全キー一致と3head健全性を要求する。既知のstarted/running/finished/cancelled等や未知の非空statusは保留。元の規則同様、NULL/空/unknownは診断flagを残し、他guardが揃えばDB metadataによる影の品質比較へ含める。公的な未発走証明や正式admissionとは呼ばない。
+
+登録書込の安全余裕を固定30秒とする。登録前host時刻から両postまで30秒未満なら保留し、保存を終えた時刻が対象のどれかのpostに届けば前向き登録成立を主張しない。該当0もそのまま保存、別対象・時間帯への反復取得はしない。現在postやfieldが不足・変化していれば保存postだけへfallbackしない。
+
+対象は同じ09:27入力を固定した元/型復元のpaired品質比較で、最新の気象/馬体重/騎手へ入力を更新した実運用予測とは異なる。朝からのcontext属性変更を確認できない範囲も明示する。旧29admission・93購入選択・朝の価格は不変で、新armの売買資格へ移送しない。観測された単複価格は来歴値対応未証明のDB診断であり、新しいincome policy/EV選抜/正式回収率の根拠にはしない。
+
+全36のqualified/held理由、対象paired全頭確率、観測clock・post・field差、source/予測/観測SHA、登録receiptをexclusive/fsyncで保存する。前向き対象の結果読取は登録後に行い、同着/取消/全頭不完備は既存の除外・保留規則を保つ。既に結果を参照した分は別の既読再現診断としてのみ評価する。品質は勝馬NLL・win logloss/Brier/ECE20・Top2/3 logloss/Brier。単日CIや収益の継続条件達成は主張しない。
+
+独立担当はcallerの単一旧main呼出・出力先とstatus列だけの変更と資格式を静的確認し、保存JSONから全36資格/理由・対象全頭・登録時計・旧SHA不変をDB/native/fitなしで再構成する。既存PASSモデル・特徴数学テストは反復しない。本番/DB変更・購入0、can_adopt/eligible_for_formal_verdict/goal_achieved=false。
+
+本計画保存時点で新観測・品質登録・新結果読取0。source/入力/runtime/plan/reviewをfreezeし、独立source確認後の唯一の観測へ進む。

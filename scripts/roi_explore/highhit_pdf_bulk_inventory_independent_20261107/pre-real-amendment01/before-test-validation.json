@@ -1,0 +1,17 @@
+{
+  "status": "PASS_FIRST6_SYNTHETIC_AND_RUFF",
+  "created_at_utc": "2026-11-07T11:32:23.862404+00:00",
+  "source_sha256": "b27ad442d3b3c02637800bb04e52b392a4d28a8811bc5701e2730fe34ed36a4c",
+  "test_sha256": "fdb864313a3e8f355c1ea00614acadcd2cfdfbd74b911c1e797c310f470a2cdf",
+  "synthetic_tests": 6,
+  "first_test_returncode": 0,
+  "first_test_log_sha256": "8a1c5a8b9b001239e2974c69b66e20b080beac1c8a14d4861750160e5e056c44",
+  "first_metadata_sha256": "ff41d97a7591ff1465b56b6bb338c748c3e5166f5cbefba156f166352d335644",
+  "Ruff": "All checks passed! initial call exit0",
+  "source_changes_stopped": true,
+  "actual_inventory_outputs_read_for_scoring": 0,
+  "actual_audit_runs": 0,
+  "primary_inventory_imports": 0,
+  "additional_PDF_engine_or_render_calls": 0,
+  "HTTP_DB_or_model_calls": 0
+}

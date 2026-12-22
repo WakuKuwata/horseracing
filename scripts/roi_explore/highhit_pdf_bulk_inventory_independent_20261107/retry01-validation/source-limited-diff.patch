@@ -1,0 +1,36 @@
+--- original-audit.py
++++ audit_retry01.py
+@@ -14,7 +14,7 @@
+ ROOT = Path(__file__).resolve().parents[3]
+ BASE = ROOT / "artifacts/highhit-pdf-bulk-inventory-20261107"
+ RUN = BASE / "run01"
+-OUT = ROOT / "artifacts/highhit-pdf-bulk-inventory-independent-20261107"
++OUT = ROOT / "artifacts/highhit-pdf-bulk-inventory-independent-20261107/retry01"
+ EXPECTED_PROTOCOL = "36ef7f3b69aca361274a80b51b21cfa8f7b0d02a9927bfaad208fb986fb5d5df"
+ NAMES = (
+     "fonts",
+@@ -401,6 +401,7 @@
+                     "Encoding": f["encoding"],
+                     "ToUnicode_present": f["ToUnicode_present"],
+                     "ToUnicode_stream_sha256": f["ToUnicode_stream_sha256"],
++                    "ToUnicode_mode": f["ToUnicode_mode"],
+                 }
+             )
+         ).hexdigest()
+@@ -744,6 +745,16 @@
+         Path(__file__).with_name("test_audit.py"),
+         Path(__file__).with_name("audit-design.json"),
+         Path(__file__).with_name("test-validation.json"),
++        Path(__file__).with_name("audit.py"),
++        Path(__file__).with_name("test_retry01.py"),
++        Path(__file__).with_name("retry01-validation.json"),
++        Path(__file__).with_name("retry01-design.json"),
++        OUT.parent / "protocol.json",
++        OUT.parent / "failure.json",
++        OUT.parent / "freeze-check.json",
++        OUT.parent / "font-mode-schema-diagnosis.json",
++        BASE / "parent-font-mode-diagnosis.json",
++        BASE / "parent-retry01-source-review.json",
+     }
+     paths.update(ROOT / p for p in protocol["inputs_and_source_sha256"])
+     paths.update(p for p in RUN.rglob("*") if p.is_file())

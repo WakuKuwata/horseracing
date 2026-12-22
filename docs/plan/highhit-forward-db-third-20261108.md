@@ -1,0 +1,9 @@
+# 14時以降の固定前向き選択と登録15レースの経過確認
+
+12:44の結果snapshotから1時間以上経過したので、14:00 JST以降に一度だけ新しいREAD ONLY結果snapshotを取得する。旧36レース497頭・93選択・18条件を維持し、既存collectorは変更しない。second.pyのcallerを新run-third/receipt-third・not_before UTC05:00・表示識別だけへ機械的に変更する。source/全入力/runtime/計画/独立reviewを固定し、1回取得、failure時は診断前に再実行しない。
+
+旧snapshotや一次資料補完を合算・上書きしない。DB READ ONLY/REPEATABLE READ、接続5秒/statement15秒、固定36レース、保存/現在postの両guard、全169 SQL上限、元93選択の再現、memory-only接続値と環境復元、全頭不完備Unknown/同着全レース除外/取消等の旧規則を維持する。新native/fit/DBwrite/HTTP/購入/本番変更は0。旧18条件の全経過値を報告し単日CIなし・採用/正式判定/達成false。
+
+新しい別armは13:20:22に封印し13:35:04に固定した15レース211頭の品質比較だけを対象とする。旧collectorの9時のguardを新armの前向き証明に流用せず、新snapshotの現在postが新forecast-readyと登録receipt完了より後であることと登録時post・全頭同一性を品質側で確認する。最新post欠損/前倒し/field変更/結果不完備は保留・既定同着等は除外し、当該理由と全15状態を保存する。既読12レースと合算しない。8品質指標の同じ式を使い単日診断、CIなし、古い価格から新EV/回収率を算出しない。以降新sourceは別途独立確認し入力固定後のみ一度採点する。
+
+独立担当はcaller差分とsource/runtime freezeを確認し、保存第三snapshotから旧93選択の18条件会計・全36状態を別式で再現する。既存PASS数学テストやモデル推論を再実施しない。本計画保存時の新DB0・新ラベル読取0。

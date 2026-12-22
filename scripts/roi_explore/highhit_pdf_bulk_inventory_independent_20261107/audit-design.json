@@ -1,0 +1,82 @@
+{
+  "status": "PARENT_FINAL_STATIC_REVIEW_PASS_AWAITING_FROZEN_ACTUAL_AUDIT",
+  "created_at_utc": "2026-11-07T11:32:23.862891+00:00",
+  "source_sha256": "5a48036a72aea19f4d8c8bffd5b603e13f1e3e92e28d8406b6130726994d6906",
+  "test_sha256": "edc6ce4163ef6fc8167f7bd4302175c0ad49cb25d4cf4f26c1e995a9d8505854",
+  "test_validation_sha256": "cf3caf95fe4b09349569e3952b12c720f79f0ab47139320d6db4b7c0d3f1b305",
+  "primary_protocol_sha256": "36ef7f3b69aca361274a80b51b21cfa8f7b0d02a9927bfaad208fb986fb5d5df",
+  "input_set": "Only primaryrun01 full output file closure, mainprotocol36ef and its explicit107repo bindings/runtime591, independent source/test/design/validation plus pre-run protocol review; no recursive acquisition/root/sibling/render set, no parent observed counts used as expected outputs.",
+  "audit_scope": [
+    "All70 ledger/doc summary/top summary exact identity and no-future-extraction /payout /label /render /fit /ROI states",
+    "Whole output files-sha closure including finalsummary, compressedSHA/uncompressedSHA/bytes/record counts for all490streams, doc cap and source/raw/runtime pre/post",
+    "Font class/mode SHA/candidate flags and whole-document alias modes, distinct font_id uses, raw byte/chunk/resource count sequences, PDFium generated-status code sequences",
+    "Exact emitted CFF canonical payload fingerprints and known15 versus unknown classes, actual unsupported record/reason counters",
+    "Independent3pt header and1pt body grouping, full calendar/venue/kai/day/race fields versus fixedcatalog, all numeric headcount/structural marker candidates",
+    "Independent affine path/control coordinates, real line/closure geometry and Form/unresolved coverage flags",
+    "Certified rawbyte bridge counts only nonempty knownpilot/noambiguous mode; exact empty/newmode flags not counted as certified bridges, all-candidate mismatch diagnostics separate from applicable bridge mismatches",
+    "All savedq/Q/Tf operator records rebuild pagewise currentfont/stack; recorded depth/current/restored font and textshow resource resolution independently compared, including exact unbalanced/unclosed issue records",
+    "Every full observedheader tuple creates a diagnostic-only ID; whole doc/global original839 set comparison and duplicates retained without changing primary IDs, cohort or label eligibility",
+    "Outputmanifest closure excludes only exact RUN/files-sha256.json, so nested same-basename extra cannot hide"
+  ],
+  "limitations": [
+    "No PDF engine or new original-PDF decode; raw font bytes/textstate origin relies on frozen primary/runtime evidence, with independent consistency checks of saved records.",
+    "All unknown/held observations remain diagnostics, not support for payout extraction or labels.",
+    "Inventory-complete and parser-success are distinct from full font/glyph semantics; emitted glyph counts not an assertion of absent unknown glyphs."
+  ],
+  "real_run_authorized_here": false,
+  "actual_audit_runs": 0,
+  "actual_output_records_read_for_scoring": 0,
+  "synthetic6_firstPASS": true,
+  "Ruff_firstPASS": true,
+  "planned_commands_after_parent_review": [
+    [
+      "training/.venv/bin/python",
+      "scripts/roi_explore/highhit_pdf_bulk_inventory_independent_20261107/audit.py",
+      "--phase",
+      "prepare"
+    ],
+    [
+      "training/.venv/bin/python",
+      "scripts/roi_explore/highhit_pdf_bulk_inventory_independent_20261107/audit.py",
+      "--phase",
+      "run"
+    ]
+  ],
+  "planned_outputs": "artifacts/highhit-pdf-bulk-inventory-independent-20261107/{protocol.json,audit.json or failure.json}; exclusive new output; freeze before first actual audit, source and all raw metadata/output hashes checked again after.",
+  "changes_to_existing_frozen_files": 0,
+  "updated_at_utc": "2026-11-07T11:58:32.922442+00:00",
+  "synthetic6_initial_source_preserved": true,
+  "supplemental1_firstPASS": true,
+  "Ruff_amendment_firstPASS": true,
+  "initial6_reexecuted": false,
+  "parent_approved_diagnostic_ID_semantics": "Compare full printedtuple diagnostic IDs against fixed839 original IDs per doc and globally. Record exact equality, missing/extra/duplicate values; never add IDs or label rows, never turn normal observed differences into inventory failure. Do not infer reason from PDFs/images here.",
+  "pre_real_amendment_AST_proof_sha256": "20be552a8b31e156cc9b5ca7e48eef86a3c2d51f9a43dc7182bf7b9405b5473a",
+  "actual_prepare_or_run": 0,
+  "parent_final_source_review": {
+    "path": "artifacts/highhit-pdf-bulk-inventory-20261107/parent-auditor-source-review.json",
+    "sha256": "b7b651034e68fd5691882a2e0461282248a3e811983617f50b5bb45812a4fc99",
+    "object": {
+      "status": "PASS_PARENT_FINAL_INDEPENDENT_AUDITOR_STATIC_REVIEW",
+      "reviewed_at_utc": "2026-11-07T12:00:36.155763+00:00",
+      "source_sha256": "5a48036a72aea19f4d8c8bffd5b603e13f1e3e92e28d8406b6130726994d6906",
+      "test_sha256": "edc6ce4163ef6fc8167f7bd4302175c0ad49cb25d4cf4f26c1e995a9d8505854",
+      "pre_real_amendment_validation_sha256": "8ab0deafe348e2874bc7841fc46013417ba78e83aca01fa292a882796ff88923",
+      "review_scope": [
+        "Original complete source and final limited changes read; independent stdlib only, primary/PDF/model/HTTP/DB imports absent",
+        "All fixed run01 outputs and original107inputs/runtime591 capture with no sibling/root renderer recursion",
+        "490 gzip content hashes/counts plus exact output-manifest closure and all70 ledger/raw identity",
+        "Independent Unicode/font byte classes, alias/CFF fingerprints, per-font-id counts and rawcode diagnostics",
+        "q/Q/Tf page-local fontstate and saved depth plus all textshow font/resource scopes reconstructed, original6 helper/test preservation and supplement1 PASS",
+        "Full header diagnostic ID sets/missing/extra/duplicates saved without changing original cohort or treating a normal observation as a loss",
+        "Known nonempty unambiguous rawbyte bridge distinguished from nonapplicable/newmode/empty diagnostics",
+        "Complete input pre/post hash checks, first actual audit only, failure saved before any retry"
+      ],
+      "original_synthetic_tests": 6,
+      "supplemental_synthetic_tests": 1,
+      "real_audit_runs_before_review": 0,
+      "remaining_p0_p1_for_current70_successfully_inventoried_documents": [],
+      "scope_limit": "Saved-output consistency audit, not a second original-PDF decode or full payout/image/teacher validation",
+      "new_labels_models_ROI_scores": 0
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "returncode": 0,
+  "seconds": 0.04927591700106859,
+  "supplemental_schema_tests": 1,
+  "original6plus1_tests_reexecuted": false,
+  "source_sha256": "a60367eb5182fc002aa9825cf02ea0b140a4ffe73a260a94583349dfa2def168",
+  "test_sha256": "3bc2d54fbc745620d2244d8c3c0b66fe7b940c81ac7abec7eea871f31c27f36a",
+  "actual_retry_prepare_or_run": 0,
+  "PDF_engine_or_label_fit_ROI_DB_HTTP_calls": 0
+}

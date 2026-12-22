@@ -1,0 +1,15 @@
+# 保存済み93選抜の新しい時点でのDB予備精算
+
+2026-11-08。8検証126条件の改善未確認という結論と、元9:27予測/9:29登録/9:32選抜を変更せず、当日結果の新しい観測を1回だけ別証拠へ保存する。10:02 DB snapshotおよび2レースの公式表示による別補足は不変で、snapshot間の点数・収支を加算しない。原36予測/29登録・18条件93キーを基準とする。
+
+旧 `highhit_forward_evaluation_20261108/run.py`（SHA764c9619…）をfile libraryとして用い、mainと固定旧出力先は使わない。verified_capture/select_bets/verify_presealed_selectionで元選抜を再確認し、再現選択とreceiptを新出力へ耐久保存した後にfetch_evidenceを呼ぶ。保存postと現在postをDB/host全時計が過ぎたレースだけ結果を読む旧guardは変更しない。未発走・結果不足はpending、出走集合変化・ID重複・同着等は旧規則どおりexcludedとし、未知教師・払戻はnullへ保って0にしない。固定100円、同じ18式、同じ結果/配当整合会計を再利用する。1日なのでCIなし、全adopt/正式判定/goalフラグfalse。
+
+新wrapperは `scripts/roi_explore/highhit_forward_db_refresh_20261108/run.py`、出力は `artifacts/highhit-forward-db-refresh-20261108/coordinator-private/run-first`。exact5key protocol: recipe/inputs_and_source_sha256/runtime_path/bootstrap/output_root。既存7163runtime、旧capture/nativeaudit/選抜封印とlibrary/source、安全providerと元producer hash-only review、旧2snapshotの原物を実行前固定する。初回だけの実行で、自動retry・繰返しscheduleは置かない。
+
+既存review済みAST providerで接続値をメモリ内抽出し、本wrapperのPythonプロセスのDATABASE_URLをfetch呼出中だけ設定、finallyで元の欠損/既存値を正確に戻す。argv・ファイル・ログへ接続値を出さず、例外はclass・固定phaseのみ。旧fetchは例外時にledgerを返さず、cleanup途中の失敗もあり得るため、失敗時のSQL試行数とconnection cleanupが観測不能ならUNKNOWNとする。接続前の既知0と、fetch開始後の不明を区別する。成功時は取得rawをevaluate前にfsync保存する。
+
+READ ONLY/REPEATABLE READ・connect timeout5秒/statement timeout15秒は旧fetchと同じ。最大36のrace metadata、各post後のentry/result、登録対象の単複配当、開閉clockとSETだけで、最大169 SQL（36race metadata＋72entry/result＋登録29件の58配当＋開閉clock2＋SET1）。現在値や結果でモデル・価格・閾値・選抜を更新せず、特徴・履歴・新HTTPは読まない。native推論、fit、DB書込、購入0。ArrowCPU/IOと数値threadは各1。
+
+新しい境界検査はtemporary ENV復元（欠損/既存/空値とfetch例外）だけに限定し、既通過のclock/選抜/会計/モデル検査を再実行しない。root/独立設計・sourceレビューとfreeze後に実行し、保存rawから別式でSQL時点guard・全93状態と会計・元との重複非加算・元SHA不変を確認する。
+
+本snapshotの精算根拠はDB内部整合のみ。旧libraryにあるofficial_eligible等の列名を、公開公式原本への認証済み完備証拠と読まない。UIの新公式表示取得は環境エラーで未成立であり、DB結果が揃っていても公式認証へ昇格させない。件数不足の単日黒字を目標達成にしない。初回失敗は原本保持、独立診断前の再実行は禁止し、有限1retryの上限を継承する。

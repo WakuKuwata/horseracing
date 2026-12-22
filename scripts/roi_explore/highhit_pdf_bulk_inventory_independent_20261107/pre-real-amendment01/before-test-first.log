@@ -1,0 +1,11 @@
+test_compressed_and_content_hashes_bytes_and_counts_are_independent (__main__.AuditHelpers.test_compressed_and_content_hashes_bytes_and_counts_are_independent) ... ok
+test_exact_glyph_has_no_rounding_or_signed_zero_normalization (__main__.AuditHelpers.test_exact_glyph_has_no_rounding_or_signed_zero_normalization) ... ok
+test_grouping_uses_fixed_top_and_independent_x_order (__main__.AuditHelpers.test_grouping_uses_fixed_top_and_independent_x_order) ... ok
+test_runtime_path_scope_rejects_private_settings_before_open (__main__.AuditHelpers.test_runtime_path_scope_rejects_private_settings_before_open) ... ok
+test_six_explicit_header_venues_and_date_mismatch_do_not_invent_ids (__main__.AuditHelpers.test_six_explicit_header_venues_and_date_mismatch_do_not_invent_ids) ... ok
+test_vector_affine_and_real_closure_are_checked (__main__.AuditHelpers.test_vector_affine_and_real_closure_are_checked) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK

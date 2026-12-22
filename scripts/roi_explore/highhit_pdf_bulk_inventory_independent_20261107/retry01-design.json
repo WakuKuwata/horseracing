@@ -1,0 +1,39 @@
+{
+  "status": "PREPARED_FOR_PARENT_FINAL_STATIC_REVIEW_LIMITED_RETRY_ONLY",
+  "source_sha256": "a60367eb5182fc002aa9825cf02ea0b140a4ffe73a260a94583349dfa2def168",
+  "test_sha256": "3bc2d54fbc745620d2244d8c3c0b66fe7b940c81ac7abec7eea871f31c27f36a",
+  "validation_sha256": "658e5701dc658624c55bd0bd27a69c24a1477436c256df9bf965101e34406c16",
+  "original_failed_source_sha256": "5a48036a72aea19f4d8c8bffd5b603e13f1e3e92e28d8406b6130726994d6906",
+  "original_failed_protocol_sha256": "3e8e3ad987e917b65c78008a32b333f61054a44217820e083fb4773d271eab3e",
+  "original_failure_sha256": "05407b513623d522f5c793639ec747b15667085cb6e0ea7e64a1798d797237a2",
+  "independent_diagnosis_path": "artifacts/highhit-pdf-bulk-inventory-independent-20261107/font-mode-schema-diagnosis.json",
+  "independent_diagnosis_sha256": "0db1dfaeab371901b4e0d8299ae9ab11d38ab3a17e7ae1d984685fabfe044ab8",
+  "parent_diagnosis_path": "artifacts/highhit-pdf-bulk-inventory-20261107/parent-font-mode-diagnosis.json",
+  "parent_diagnosis_sha256": "85610389d72741d9e9af9a94739c3d911006e450681880a575e04394b4e971f3",
+  "parent_final_review_required_path": "artifacts/highhit-pdf-bulk-inventory-20261107/parent-retry01-source-review.json",
+  "only_calculation_delta": "Add ToUnicode_mode to the existing canonical alias-mode payload, exactly as declared by frozen primary. No count/geometry/CFF/graphics-state/header/cohort/gzip/tolerance change.",
+  "other_deltas": "New OUT/retry01, current __file__ references newsource; explicit added evidence file bindings only. Entire original module AST recovered after inversing those declared edits.",
+  "new_OUT": "artifacts/highhit-pdf-bulk-inventory-independent-20261107/retry01",
+  "input_collection": "Same original mainprotocol107/runtime591 and closed703 primaryrun01 output files, old auditor/failure/protocol/diagnoses/current tests/design plus new source/test/validation/design/parentreview explicitly; no recursive sibling/root/renderer capture",
+  "test_scope": "Synthetic held document with mocked local reads/streams exercises actual audit_document font-mode hash for null and complete stream mode; altering ToUnicode_mode without matching SHA is rejected. No corpus outputs or PDF engine called.",
+  "original6plus1_helpers_and_tests_unchanged": true,
+  "new_schema_test_firstPASS": true,
+  "Ruff_new_scope_firstPASS": true,
+  "actual_retry_runs": 0,
+  "second_retry_authorized": false,
+  "limits": "Initial actual audit failed at doc0 font mode and is retained, so any later success must be reported as limited retry PASS, never initial full PASS. Another problem requires stop and parent diagnosis; no automatic second retry.",
+  "future_commands_only_after_parent_final_review": [
+    [
+      "training/.venv/bin/python",
+      "scripts/roi_explore/highhit_pdf_bulk_inventory_independent_20261107/audit_retry01.py",
+      "--phase",
+      "prepare"
+    ],
+    [
+      "training/.venv/bin/python",
+      "scripts/roi_explore/highhit_pdf_bulk_inventory_independent_20261107/audit_retry01.py",
+      "--phase",
+      "run"
+    ]
+  ]
+}

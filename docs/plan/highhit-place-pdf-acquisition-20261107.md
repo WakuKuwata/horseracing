@@ -1,0 +1,31 @@
+# 2024Q4公式成績PDFの有限取得
+
+2026-11-07。12レース143頭のoffline復元を終えたが、ROIの追加6検証90条件は候補0。全70文書を事前固定した2024Q4資料の、残69文書の原本を収集する。これはデータ取得であり収益条件の達成ではない。本番・DB・共有throttle表・サービス設定は変更しない。
+
+## 対象と経路
+
+`observed-q4-links.json` と独立catalog-reviewの固定70URL・26日・839レース（全頭821、価格正常最大819）を保持。配当/GI/成績で選別せず、元catalog順。保存済み京都5日目1件はSHA確認だけで再取得しない。新規PDF操作は最大69回、policyは既に2page、公式2024目次をnative browserで1回だけ再確認する。URLはobserved実hrefと完全一致させる。
+
+agentが現在の作業内で操作するnative browserのfile-link保存を使う。人がクリックしたという主張でも、176JraFetcher/JRADBのsharedslot適合経路でもない。curl/httpx/custom HTTP collectorや既存clientのguard変更は行わない。native1操作が物理GET1回、内部range/retryなしとは保証しない。継続scheduler/無人service/本番ingestion/再配布を作らず、現在の有限作業だけに限定する。
+
+## 既知producerの監視
+
+秘密を表示しない3source（process_monitor/container_role_detail/watch_snapshot）を独立staticreview済み。既知host worker/runner/ops service/API/collector marker、関連launchdとusercron、明示localUnixsocketでcontainer roleを確認する。Dockerは新しいempty client configと固定PATHだけの環境を使い、既存context/credentialsへ依存しない。raw引数・環境・container名/command/labels・stderrは保存/表示しない。未知・失敗はabsenceにしない。
+
+slot0の実snapshotは全gate PASS。known project producer/serviceなし、関連scheduleなし、稼働containerは既知DB imageとserver commandの分類だけだった。image分類で実payloadをすべて調べたとは言わない。queue空の主張もしない。active consumer/service不在と管理下の起動/enqueue保留を組み合わせ、実状態を反復観測する。任意human/全世界/全未来の排他証明を要求するものではない。
+
+各小batch前に新snapshotを取り、最古probe開始から各native操作の開始まで0〜45秒、1snapshotで最大3操作。途中で古くなったら新規送信前に保留し新snapshotへ。1native操作ごとにparent側で原本PDFを検証してから次へ進む。snapshot/3sourceSHA/catalog/protocolを検証したadmission metadataをcontrollerへ渡す。既知producerの新規出現・未知container・関連schedule/clock不明なら停止し、本番の停止/設定変更で解決しない。
+
+## 制御と原本保管
+
+controllerは毎回hrefが観測済allowlistに唯一存在すること、未取得であること、fresh snapshot/残action budgetを確認する。native actionは並列にしない。各前操作の完了から次の開始まで10秒以上（既知の長い制約があればそちら）。SDKの明示waitと壁時計チェックを行い、独立した全HTTPのmonotonic traceとは呼ばない。時計逆行やage/gap違反では送らず保留する。
+
+native保存APIは1回で結果を受け取り、拒否/エラー/不確実な完了ならrun停止。別tab/tool/UA/hostで再送しない。観測できた不審redirect/origin、CAPTCHA/login/restrictionも停止。各ファイルはallowlistのsourcehref・返却path・開始/終了・snapshot IDとともにexclusive新artifactへ保存し、PDF header/EOF・size/SHAを確認してから次へ進む。invalid HTML等をPDFとして受理しない。download内部HTTP status/redirectの不可視部分は監査限界として残す。
+
+原本・receiptを追記で保管、既存pilotと失敗を上書きしない。69件のraw収集がsealされるまでは配当/成績の本文抽出・新学習・ROI採点をしない。基本PDF完全性のheader/EOF確認は内容抽出とは分ける。途中停止の成功prefixをQ4全体や都合のよい学習標本へ置換しない。
+
+## 凍結・独立確認
+
+source/plan/catalog/現policy観測・pilot/3sourceレビュー・producer初期metadataを処理前SHA固定。各receiptと最終manifestでsource変化、URL重複、69action予算、間隔/age/counter、全70のcoverageと欠損を独立監査する。source `artifacts/highhit-place-pdf-acquisition-20261107/`、新原本も同dir。MLfit/ROI/DB変更0。成功後の一般化/未知glyph16〜18/同着等は別の抽出計画で検証する。
+
+独立意見を採用し、176clientと別workflowの範囲、native transportの限界、DB imageの保守的分類、ops service marker、最古probeからのage、各操作前の強制gateと各原本検証を明記した。現robotsの空Disallowとuseページを観測したが、特別な取得許諾や法的判断とは呼ばない。

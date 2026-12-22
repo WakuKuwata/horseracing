@@ -1,0 +1,86 @@
+# 保存済み単複候補と全出走者の照合（草案・未freeze）
+
+## 目的と現在地
+
+固定70文書・840物理枠のうち、親工程で報告された821正数候補を全頭ラベルへ進めるための照合契約を定義する。候補数は親工程のmetadataであり、この調査では配当額・結果順位・各競走の実値を読んでいない。18同着除外・1競走中止の原記録を変更しない。利益改善の検証、モデル学習、回収率再採点は本工程に含めない。
+
+参照は[全70配当計画](highhit-pdf-payout-bulk-20261107.md)、[発売開始時頭数の補足](highhit-pdf-payout-sale-headcount-20261107.md)、新しい配当抽出source、旧pilot結合sourceに限った。保存parquetはschemaのみを確認した。調査記録は `artifacts/highhit-pdf-payout-fullfield-join-design-20261108/schema-inventory.json`（SHA `1118282e2f7171bda7e7e0f8088a4749a433db8399227d9130395a4c0689aa24`）。schemaの存在から2024Q4の全競走を収録しているとは判定しない。
+
+## PDFと保存結果がそれぞれ示すこと
+
+親の既存代表画像確認によれば、左側は枠番・馬番の列であり、明示的な着順数字の列ではない。存在しない順位列を復号する要件は置かない。PDFからは全馬番の行順・集合・位置traceと、列内に明示された同着/取消/除外/競走中止の注記を検査する。暗黙の行順を「PDF着順列」と呼ばない。
+
+保存結果は各馬のhorse ID、entry status、result status、finish orderを示す。全finished順位順とのPDF全頭行順の一致、stoppedに対応する末尾集合、明示注記との整合を別々に記録する。DB由来の順位・状態の証拠と、PDFの行順・注記の証拠を同じflagに合併しない。PDFにない全馬の明示status文字を要求しない一方、PDFの注記が不明・矛盾の場合は教師で埋めない。
+
+## 入力とキー
+
+1. 正数候補の原protocol、全70出力manifest、候補抽出の独立監査、scoped code bridgeの独立監査を同じbytesで固定する。各候補はcatalog index、物理slot、頁、column、印字競走番号、12桁race ID、日付、会場、回次、開催日数、全馬番stripと全pair/文字traceを保持する。
+2. 第一の保存結果は `artifacts/highhit-inventory-20261107/db-results.parquet`。必要列は `race_id/race_date/horse_id/horse_number/entry_status/result_status/finish_order/n_started/n_entries`。作成・更新時刻は保存来歴として保持し、発売開始や取消発生時刻へ読み替えない。価格列は本照合ではdecode/利用しない。
+3. race dimensionsは `artifacts/143-existing-feature-roi/data/races.parquet` の `race_id/race_date/venue_code/race_number` を独立ID照合に採用する。対象raceの行がない・一意でない・ID/date/venue/raceが合わない場合はHELDで、別snapshotへのfallbackを行わない。会場表現の変換表はcanonical sourceから読取前に固定し、値を見て都合のよい変換を選ばない。
+4. `calibration_all.parquet` と旧subset `prepared.parquet` は、既存物理Top2/Top3/最終頭数由来y_placeとの相違を記録する診断候補に限定する。これらとのinner join、価格品質flag、旧y_place一致を精算事実の前提にしない。第一結果sourceにない競走は `HELD_MISSING_RESULT_FIELD` とし、別snapshotへの自動fallbackは行わない。
+
+raw producerの選択SQL定数だけをASTで確認した結果、基底はrace_horses、racesへのINNER JOINとrace_resultsへのLEFT JOINであり、結果はrace_idとhorse_idの両方で対応する。最終WHEREはrace ID集合への制限のみでentry/result statusや順位による行除去はない。n_entriesはこの全結合行のrace別COUNT、n_startedは同じ行をstartedでFILTERしたCOUNTである。Raceのrace_id主キー、RaceHorse/RaceResultのrace_id+horse_id複合主キーが成立すれば、結果欠損の非出走行も残り、結果JOINによる行増殖もない。実結合では主キー・頭数一致を再検査し、このsource確認だけで保存全頭の完全性を断定しない。元race ID集合が保存予測由来であるため、対象raceが元exportにない場合はHELDのままである。
+
+SQL本文・接続式は表示せず、関係名/JOIN種別/COUNT分類/主キーとproducer SHAだけを `artifacts/highhit-pdf-payout-fullfield-join-design-20261108/raw-producer-source-review.json` に記録した。producer原sourceは実行せず、DBアクセスしない。親raceが欠ければINNER JOINで競走全体が欠け得るため、独立race dimensionsと対象race存在検査も維持する。
+
+race IDは12桁、qualified startedの馬番は一意な整数1～18、全entryのhorse IDは非空かつ競走内一意とする。`(race_id, horse_id)` と、非nullの `(race_id, horse_number)` で一対一性を検査する。明示的な非出走entryの馬番nullは保存して数え、startedへ補完せず0も付けない。ID接頭辞の除去、別名寄せ、番組順序変更注記によるIDのswap、日付だけの結合は行わない。date32とnaive timestampの変換規約もsourceに固定し、時刻変換で日を移動させない。
+
+## 全出走者と状態の判定
+
+原結果の全entryを先に確定し、n_entriesが取消・除外を含むその行数と一致、n_startedがstarted行数と一致することを検査する。欠損・重複・馬番/ID/dateの矛盾は競走ごとHELD。canonical enumは `EntryStatus={started,cancelled,excluded}`、`ResultStatus={finished,stopped,disqualified}`（`db/src/horseracing_db/enums.py` 10～26行）である。欠損/未知entry statusは必ずHELD。startedの結果欠損/未知statusもHELD。cancelled/excludedという明示entry statusのある行についてだけ、result行欠損を非出走と矛盾しない状態として扱う。結果欠損そのものを非出走根拠にしない。
+
+ORMのentry/result statusにはそれぞれstarted/finishedのdefaultがあり、旧ingestの `normalize_status` は走破データの有無でstopped/cancelledへ寄せる経路を持つ。このためcanonical値を原PDF状態の独立読取と呼ばない。loaderはentry/result列を別に選択するだけで、発売開始頭数や全entry18頭上限を提供しない。既存forward評価 `result_state` の一意性・全順位検査は参考にし、final-nのplace_k切替は継承しない。source-only記録は `artifacts/highhit-pdf-payout-fullfield-join-design-20261108/status-source-review.json` に保存する。
+
+- `started + finished`：finish orderは欠損なしの正整数。全finishedで重複を検査し、上位だけの同着検査にしない。通常branchでは順位の連続性も確認し、欠損順位や不整合を修復しない。
+- `started + stopped`：実出走者に含めるが完走順位を作らない。stoppedの順位placeholderをfinishedの同着検査へ混ぜない。正の完走順位とstatusが衝突する場合は、source契約で明示的に解釈できなければHELD。
+- 取消・除外：明示的に確認できる非出走者として保持し、単複の敗者0を生成しない。失格・未確定・不明な状態は初期対応へ黙って含めずHELD。
+- 全体中止：原doc053/slot8の記録を継承する。予定馬13頭は実出走者ではなく、結果joinも0付与もしない。
+
+PDF stripの意味を印字頭数・全entry・startedのどれかへ先に固定しない。通常branchはstrip全行が保存結果のstarted集合に一致し、finishedを保存順位順に並べたprefixと、stoppedの末尾集合が一致する場合に限る。末尾stoppedの中で保存結果が定めない順序を教師から捏造しない。
+
+初期対応はstrip集合==raw started集合の通常branchだけに限定する。stripに非出走馬が含まれる場合は `HELD_NOT_SUPPORTED_NONSTARTER_ROW` とし、注記の新role文法を発明して除去しない。将来除去を対応する場合も独立した明示注記/行の意味と原traceが必要である。保存結果を見てstripを並べ替えたり、欠けた馬番を補ったり、任意行を削除しない。印字頭数・strip行数・全entry数・started数は別列とし、不一致を残す。stopped尾部の内部順序はproducerの根拠がなければset一致に限り、順序未証明flagを別に残す。
+
+同着は、PDFの明示同着注記、保存結果の全finished順位重複、両sourceの不一致を別理由で記録し、全順位レース除外を維持する。順位重複だけでPDFにも同着が印字されていたとは主張しない。初期の注記検出は既存adapterの同一race columnにある普通Unicodeの固定literal `同着/出走取消/取消/競走除外/除外/競走中止/競走の中止/失格/特払/特払い/返還/不成立/発売なし/発売せず/発売しない` と文字traceの記録に限定する。重なるliteralは位置付きで保存し、NFKCや曖昧検索で補修しない。
+
+既存明示同着はskipのまま、今回新たな同着/失格/特払等を検出すれば除外または理由付きHELDとする。取消/除外/中止の注記も、馬番参照や状態の意味を初期sourceが独立に解釈しない場合は `HELD_PDF_NOTE_ROLE_NOT_SUPPORTED` に止める。PDFに不存在の順位/status列や全馬のstatus注記を要求しない一方、未知の注記を黙って通常branchへ通さない。この保守的な初期対応で全821の最大化を目的にrole文法を広げない。
+
+## 正数配当と研究targetを分離する
+
+単勝の正数馬は一意なfinished順位1と一致させる。複勝の観測正数2件または3件は、対応する物理Top2/Top3集合との完全一致を検査する。ここで保存するのは観測された精算事実と件数であり、発売開始時頭数や当時可知のkではない。最終startedが7頭でも観測3件を切り詰めない。
+
+発売開始時頭数・予測時点kの根拠がない場合はnull/unknownを保持する。旧final-n y_placeとの不一致は診断flagにし、原y_placeを上書きしない。完走頭数が物理Top3より少ない等の例外は、その物理targetと既存モデルの資格を別途判定し、確率和や陽性数を強制しない。後日のDB順位訂正とPDF精算時点が異なる可能性も保持し、WIN/PLACE集合不一致はどちらかを修正せず `HELD_PAYOUT_RESULT_SET_DISAGREEMENT` とする。
+
+正数pairの全消費、馬番membership、重複、100円賭金当たり整数円・100円以上・10円刻み、WINがPLACEに含まれること、文字/領域traceと認証instanceの対応は先行候補監査の同じbytesを継承し、結合時にも必要な整合を確認する。原画像の金額QA、全出走者/状態の照合、独立join監査が必要な範囲を満たすまで、候補を正式教師へ昇格しない。
+
+## 出力、0生成、有限実行
+
+第一段は全840slotを継承する競走ledgerと、821候補の照合結果/保留理由を保存する。金額QA未完了のまま全頭照合ledgerを先に計算可能とし、その時点の `original_image_amount_QA_passed` はfalseである。`db_fullfield_verified/db_rank_status_verified/pdf_row_order_matched/pdf_explicit_notes_classified/pdf_status_annotation_observed/positive_pairs_complete/original_image_amount_QA_passed/settlement_fact_qualified/forecast_k_asof_known/model_training_eligible/price_comparison_eligible` を分離する。存在しないPDF列についてverified=trueを立てない。第一段では全頭の結果/状態の対応と正数候補集合だけを記録し、非的中0や正式y列を生成しない。
+
+金額QAの初回読取前は、joinの順位・勝馬・正数集合・horse ledger・競走ID付き詳細理由・完全なfile manifestをcoordinator-privateへ耐久保存し、初回画像readerへ渡さない。readerへ公開できるのは対応IDのないaggregate countsとschema/sourceだけである。rootは実行結果をaggregateだけで確認し、未記録画像readerとしての役割を維持する。共有filesystem上の配置だけをアクセス制御の証明とは呼ばず、役割と読取範囲を記録する。
+
+実resultを読む独立join監査担当は、未記録の初回画像readerと分ける。分離できない場合は全初回読取を封印した後に実監査を行う。protocolとprivate/public出力先を実行前に固定し、stdout・例外・execution logから詳細が公開側へ漏れないようにする。全manifest/詳細の公開は初回封印後の別操作とし、join成功時に自動公開しない。
+
+完全なstarted集合、全正数配当、必要な原画像QA、独立照合が揃った競走に限り、後段の固定sealでstarted全頭へ正数と非的中0を作る。非出走・全体中止・未対応は0にしない。正式利用の前には全頭の馬番/horse ID/順位/状態/勝者集合/金額を別式で照合する。ラベル復元資格と当時の価格・モデル・発売開始時k資格は独立である。
+
+初期実データpassは固定821候補のみ、1worker/1thread、入力metadata/値の実確認は1回とする。18は今回のstrip/qualified started馬番の文法上限であり、canonical schemaに全entry18行という上限は確認できなかった。したがって14,778は最終qualified started出力行cap（821×18）とし、取消・除外を含むreturned raw全entry行は別の固定運用cap100,000行とする。運用capはJRAの制度上限という主張ではない。
+
+parquetは上記キー/状態/順位/頭数列だけを明示射影し、価格・払戻列をdecode/利用しない。source全fileのSHAは全列の未解釈bytesを読むため、そのI/Oは別に計上する。ID filterは返却行を制限しても対象外行を含むrowgroupが内部decodeされ得る。rowgroup/sourcefileの物理読取・decode範囲が不明なら不明と記録し、「821競走/14,778行だけ物理読取」とは主張しない。
+
+実装前の運用capは、source各file512MiB・sourcefile合計1GiB、射影対象rowgroup合計compressed64MiB/uncompressed256MiB・rowgroup行上限1,000,000、sourcefileベースI/O見積上限4GiB、childの完了観測期限60秒、RSS監視1GiBとする。raw fileのSHA/size、射影列、rowgroup metadata（統計値は参照しない）を事前固定する。Arrowのread coalescingにより射影compressed量と実filesystem I/Oは一致しないため、file全体上限を保守的envelopeに使い、実測できない量を確定値と呼ばない。runtimeの前後SHA bytesはsourcefile分と分けて計上する。native read中にも効く外側timeoutとmemory監視の方法をsourceレビューで確認する。
+
+joinの実環境は既存 `training/.venv/bin/python` のPython3.12.13とし、新installはしない。Arrow/pandas/NumPy、読取/表形式に実使用するPython moduleとnative extension/dylibの実origin、必要stdlibと解決済みexeを、package versionだけでなく実ファイルSHAを含むjoin専用runtime closureへ固定する。実際にimport/loadしたoriginと閉包の対応、source/test/recipe、前後SHAを検査する。先行PDF専用591 runtimeは原認証の継承証拠であり、Arrow joinの実依存の代わりにはしない。join closureの件数は未生成であり591とは決めない。新しいPDFopen/renderは不要である。
+
+上限超過・schema/自己整合不一致はglobal STOPで、partial prefixを成功へ数えない。期待された未対応競走は理由付きHELD。自動再試行せず原失敗を保持し、第二再試行は禁止する。原画像QAは別の有限計画に従い、本草案から無限に画像を追加する要件は設けない。
+
+初期の理由語彙は、qualification候補 `JOIN_CONSISTENT_PENDING_QA`、既存skip `SKIP_PREVIOUS_EXPLICIT_DEAD_HEAT/SKIP_CANCELLED_NO_RACE`、race-held `HELD_MISSING_RESULT_FIELD/HELD_MISSING_RACE_DIMENSIONS/HELD_ID_DATE_DIMENSION_MISMATCH/HELD_DUPLICATE_OR_MISSING_ENTRY_IDENTITY/HELD_ENTRY_COUNT_MISMATCH/HELD_UNKNOWN_ENTRY_STATUS/HELD_UNKNOWN_OR_MISSING_STARTED_RESULT/HELD_DISQUALIFIED_NOT_SUPPORTED/HELD_NONSTARTER_RESULT_CONTRADICTION/HELD_NOT_SUPPORTED_NONSTARTER_ROW/HELD_FINISHED_RANK_INVALID_OR_GAPPED/HELD_ROW_ORDER_OR_STOPPED_SET_MISMATCH/HELD_PDF_NOTE_ROLE_NOT_SUPPORTED/HELD_UNKNOWN_OR_CONFLICTING_PDF_NOTE/HELD_UNSUPPORTED_SPECIAL_PAYMENT/HELD_PAYOUT_RESULT_SET_DISAGREEMENT`、追加全順位除外 `EXCLUDED_RAW_ANY_RANK_TIE_OR_DUPLICATE` とする。行内の欠損値は上記race理由に分類し、必須列の欠落・構造型破損・未知schema・SHA変化・上限超過は `GLOBAL_STOP_*` で分ける。依存順に検査し、最初のblocking理由でその競走の後続判定を停止する。未到達の検査を確認済みと呼ばず、到達済みflagと最初の理由、すでに収集した注記traceを保持する。
+
+現在はsource/schema調査のみであり、原額・順位実値読取、教師join、0生成、ラベル公開、PDF読取、DB/HTTP、学習、ROI採点はすべて0。草案は親と独立レビューを経てから固定する。
+
+## 独立意見と未確定点
+
+metricsのsource-only意見は、stripの意味を仮定しないこと、教師による行順/欠損の補修禁止、精算事実を旧target書換えやas-of証明へ昇格しないことを支持した。親レビューにより、PDFに明示着順列がない点と、DB順位/状態・PDF行順/注記を分ける点を追記した。追加の独立レビューは継続中。
+
+status literal、第一結果source/LEFT JOIN母集団、race dimensions必須、初期normal branch、限定注記検出と未対応HELD、運用capは以上の最小契約へ整理した。残る作業はsource/testsとjoin専用runtime/readback/監視closureの作成・レビュー・freeze、既存金額QAのrelease証拠を後段sealへ接続することである。実データ分布・収録範囲・欠損数・最終資格件数は未読のまま。会期aux18の後続構造supplementは別証拠として継承可能だが、旧抽出のHELDを本joinで書き換えない。親と独立レビューの最終確認前に実装・実値読取を開始しない。
+
+
+実装との対応補足: 60秒は私有childの読取/計算と完了観測へのwatchdogである。RSS probeの最大2秒とpollの反応遅延があり、厳密な実時間60秒でのkillや、親の準備・最終manifest/fsync/public保存まで含む全所要60秒を保証しない。完了観測が期限を超えた場合は成功にしない。child stdout/stderrはwait後にflush/fsyncして閉じ、SHAの対象にする。

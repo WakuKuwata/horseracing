@@ -1,0 +1,34 @@
+{
+  "status": "PASS_INHERITED6_AND_FIRST_SUPPLEMENT1_PRE_REAL",
+  "created_at_utc": "2026-11-07T11:58:32.921022+00:00",
+  "source_sha256": "5a48036a72aea19f4d8c8bffd5b603e13f1e3e92e28d8406b6130726994d6906",
+  "test_sha256": "edc6ce4163ef6fc8167f7bd4302175c0ad49cb25d4cf4f26c1e995a9d8505854",
+  "initial6_tests": "Original first6PASS/RuffPASS, retained exactly under pre-real-amendment01/before-*; all original tested helper/method AST unchanged",
+  "supplemental_tests": 1,
+  "supplement_firstPASS": true,
+  "supplement_scope": "q/Tf/Q current font/depth restore, page reset/textshow binding and mismatch rejection; diagnostic header ID exact/missing/extra/duplicates from synthetic tuples only",
+  "original6_reexecuted": false,
+  "Ruff_new_scope_firstPASS": true,
+  "source_changes_stopped": true,
+  "actual_audit_prepare_or_run": 0,
+  "primary_inventory_imports_changes_or_output_reads_for_scoring": 0,
+  "PDF_engine_or_new_label_fit_ROI_DB_HTTP_calls": 0,
+  "parent_review_requests": [
+    "pagewise graphics font stack and saved text font validation",
+    "all70 original839 versus printedheader diagnostic ID sets, no cohort or primary ID mutation",
+    "exact top-level output manifest exclusion only"
+  ],
+  "evidence_files_sha256": {
+    "pre-real-amendment01/ast-proof.json": "20be552a8b31e156cc9b5ca7e48eef86a3c2d51f9a43dc7182bf7b9405b5473a",
+    "pre-real-amendment01/before-audit-design.json": "9504b3ee334fd78b9a7386a457147b33b47a4261cc8b712be0eb55d720e7aab9",
+    "pre-real-amendment01/before-audit.py": "b27ad442d3b3c02637800bb04e52b392a4d28a8811bc5701e2730fe34ed36a4c",
+    "pre-real-amendment01/before-test-first.json": "ff41d97a7591ff1465b56b6bb338c748c3e5166f5cbefba156f166352d335644",
+    "pre-real-amendment01/before-test-first.log": "8a1c5a8b9b001239e2974c69b66e20b080beac1c8a14d4861750160e5e056c44",
+    "pre-real-amendment01/before-test-validation.json": "b7c2729c17ad47e02aa9e0def521f55a41b810fd2b3399810b872f054b82df68",
+    "pre-real-amendment01/before-test_audit.py": "fdb864313a3e8f355c1ea00614acadcd2cfdfbd74b911c1e797c310f470a2cdf",
+    "pre-real-amendment01/ruff-new-scope-first.json": "0930b6e17cd1875d083530b57d3f1ff8d58e2ff5f9185fde0cde89b154bb65f5",
+    "pre-real-amendment01/ruff-new-scope-first.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "pre-real-amendment01/supplement-unittest-first.json": "6ca4554c84366a737046e7153a53397b7338682ecdac835fad3af5a578f34782",
+    "pre-real-amendment01/supplement-unittest-first.log": "3790856fc85de1969063f1af2fabf10969858dae248d5e4a2845209ca6d0ad5a"
+  }
+}

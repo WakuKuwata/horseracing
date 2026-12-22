@@ -1,0 +1,13 @@
+# CatBoost保存パラメータ表現の検査修復
+
+2026年11月7日。主24本の学習と長期採点は終了。最初のreplayは保存CatBoostのパラメータ辞書を完全一致で比較する検査で停止した。採点結果を見て手法を変更する修正ではない。
+
+独立診断では、全24モデルのrequested paramsは完全一致。相違はbayesian_matrix_reg、learning_rate、rsm、subsampleのresolved float metadataだけで、全96差分がloaded==float(format(saved,'.10g'))かつfloat32のbit一致を満たした。これは保存時の表示形式の差であり、主モデルの保存直後と再ロード後のraw/pは既に全頭bit一致している。
+
+凍結した作者7core・QA7core・主計画・元モデル・辞書・重み・入力・閾値・混合演算・指標・CI・判定を変更しない。別sourceの補助adapterで、この4項目の厳密な表現同値だけを認める。キー集合と他の値は完全一致、4項目も有効10桁変換との完全一致とfloat32 bit一致の両方を要求する。任意の数値許容幅へ緩めない。specとreceiptのtraining resolved paramsは従来どおり完全一致、requested paramsも固定recipeへ完全一致。
+
+加えて主24・smoke1・AA2の全27CB本体を再ロードしてJSONへ再出力し、元JSONの予測payload（oblivious_trees、features_info、scale_and_bias）との完全一致を検証する。再学習0。新しい予測規則やパラメータを導入しない。
+
+失敗したreplayのsource/閉ログ/診断と3件のbaseline cacheを保存する。cacheを失敗archiveへ移して元のreplay出力先を空け、補助adapter経由で唯一の限定replay再実行を行う。キャッシュの退避前後SHAと保存先を記録する。
+
+補助source・テスト・この追補・元protocol SHA・モデルSHA・失敗log・診断を別のcompatibility protocolに固定してから再実行する。独立QAも別の厳密な表現検査と予測payload照合を使い、凍結した残りの監査・数値関数をそのまま実行する。QAの最初のfull実行より前に補助sourceを固定する。追加fit0・購入条件変更0・混合比変更0・判定変更0。最終報告に原因・修復範囲・独立検証を明記する。

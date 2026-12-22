@@ -1,0 +1,14 @@
+{
+  "status": "PASS_PRE_REAL_AMENDMENT01_STOPPED_FOR_PARENT_REVIEW",
+  "source_sha256": "5a48036a72aea19f4d8c8bffd5b603e13f1e3e92e28d8406b6130726994d6906",
+  "test_sha256": "edc6ce4163ef6fc8167f7bd4302175c0ad49cb25d4cf4f26c1e995a9d8505854",
+  "test_validation_sha256": "cf3caf95fe4b09349569e3952b12c720f79f0ab47139320d6db4b7c0d3f1b305",
+  "audit_design_sha256": "792da7b181cdfb4a7d5dc9f6722bc04fb99dffd69b1099046a397baad6a8bdc1",
+  "proof_sha256": "20be552a8b31e156cc9b5ca7e48eef86a3c2d51f9a43dc7182bf7b9405b5473a",
+  "original6_source_and_logs_preserved": true,
+  "all6_original_helpers_AST_unchanged": true,
+  "supplement1_firstPASS": true,
+  "Ruff_new_scope_firstPASS": true,
+  "actual_prepare_or_run_calls": 0,
+  "primary_PDF_label_fit_ROI_DB_HTTP_calls": 0
+}

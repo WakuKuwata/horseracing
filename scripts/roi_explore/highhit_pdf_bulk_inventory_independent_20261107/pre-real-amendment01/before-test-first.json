@@ -1,0 +1,10 @@
+{
+  "returncode": 0,
+  "seconds": 0.03638458298519254,
+  "source_sha256": "b27ad442d3b3c02637800bb04e52b392a4d28a8811bc5701e2730fe34ed36a4c",
+  "test_sha256": "fdb864313a3e8f355c1ea00614acadcd2cfdfbd74b911c1e797c310f470a2cdf",
+  "real_inventory_output_audits": 0,
+  "primary_imports": 0,
+  "PDF_engines": 0,
+  "HTTP_DB_calls": 0
+}

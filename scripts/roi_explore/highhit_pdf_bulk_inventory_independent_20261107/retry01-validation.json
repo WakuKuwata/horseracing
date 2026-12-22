@@ -1,0 +1,29 @@
+{
+  "status": "PASS_LIMITED_RETRY_SOURCE_AND_SCHEMA_TEST_REAL_RETRY_WAITING",
+  "recorded_at_utc": "2026-11-07T12:09:22.901349+00:00",
+  "source_sha256": "a60367eb5182fc002aa9825cf02ea0b140a4ffe73a260a94583349dfa2def168",
+  "supplement_test_sha256": "3bc2d54fbc745620d2244d8c3c0b66fe7b940c81ac7abec7eea871f31c27f36a",
+  "original_source_sha256": "5a48036a72aea19f4d8c8bffd5b603e13f1e3e92e28d8406b6130726994d6906",
+  "original6plus1_test_sha256": "edc6ce4163ef6fc8167f7bd4302175c0ad49cb25d4cf4f26c1e995a9d8505854",
+  "supplement_schema1_firstPASS": true,
+  "Ruff_new_scope1_firstPASS": true,
+  "original6plus1_reexecuted": false,
+  "inverse_module_AST_exact_after_only_modekey_OUT_capture_evidence": true,
+  "proof_sha256": "69e6935eb7eec13b574f5b9c9440815f60dee89527ba026dad859e7938771047",
+  "source_changes_stopped": true,
+  "actual_retry_prepare_or_run": 0,
+  "primary_or_original_failed_auditor_changes": 0,
+  "PDF_engine_or_new_label_fit_ROI_DB_HTTP_calls": 0,
+  "evidence_sha256": {
+    "retry01-validation/ast-proof.json": "69e6935eb7eec13b574f5b9c9440815f60dee89527ba026dad859e7938771047",
+    "retry01-validation/original-preserved-audit-design.json": "c0ade59634b9b06358a0f4cc4c72203dfa3cc7e0de80e38550b96d5c47828ff7",
+    "retry01-validation/original-preserved-audit.py": "5a48036a72aea19f4d8c8bffd5b603e13f1e3e92e28d8406b6130726994d6906",
+    "retry01-validation/original-preserved-test-validation.json": "cf3caf95fe4b09349569e3952b12c720f79f0ab47139320d6db4b7c0d3f1b305",
+    "retry01-validation/original-preserved-test_audit.py": "edc6ce4163ef6fc8167f7bd4302175c0ad49cb25d4cf4f26c1e995a9d8505854",
+    "retry01-validation/ruff-first.json": "16a981be0b113e2bab45cba1f52fe5d417691a8e2b7749298e5af46ce8089640",
+    "retry01-validation/ruff-first.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "retry01-validation/source-limited-diff.patch": "db0f8662bb3117b93b4576a1914a6784e8a601e38ef4551eef2216745b2b638b",
+    "retry01-validation/unittest-first.json": "50e72a92eb11f4545dc45844b2d6ff144335ab419908b76ff7d7887b8cd0e11e",
+    "retry01-validation/unittest-first.log": "69f6ecc9b9dd6bc4549b59e26311560b6b716e6c8f9f043790d044cb1040d1bb"
+  }
+}
