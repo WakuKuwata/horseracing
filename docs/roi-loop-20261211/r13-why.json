@@ -1,0 +1,194 @@
+{
+ "2010-2018": {
+  "new_100": {
+   "bets": 24600,
+   "roi": 1.0308,
+   "expected": 1.1045,
+   "final_over_decision_odds_median": 1.1622
+  },
+  "screen_120": {
+   "bets": 2758,
+   "roi": 1.0243,
+   "expected": 1.3494,
+   "final_over_decision_odds_median": 0.8845
+  },
+  "all_horses": {
+   "bets": 406952,
+   "roi": 0.7475,
+   "expected": 0.7544,
+   "final_over_decision_odds_median": 1.0833
+  },
+  "new_100_by_odds": {
+   "(0, 3]": {
+    "bets": 3642,
+    "roi": 1.0073,
+    "expected": 1.0575,
+    "final_over_decision_odds_median": 0.9565
+   },
+   "(3, 5]": {
+    "bets": 5241,
+    "roi": 1.0423,
+    "expected": 1.0706,
+    "final_over_decision_odds_median": 1.06
+   },
+   "(5, 10]": {
+    "bets": 9872,
+    "roi": 1.0313,
+    "expected": 1.1021,
+    "final_over_decision_odds_median": 1.2089
+   },
+   "(10, 20]": {
+    "bets": 5390,
+    "roi": 1.0282,
+    "expected": 1.1667,
+    "final_over_decision_odds_median": 1.3593
+   },
+   "(20, 9999]": {
+    "bets": 455,
+    "roi": 1.1048,
+    "expected": 1.1838,
+    "final_over_decision_odds_median": 1.4136
+   }
+  },
+  "new_bands": {
+   "(0.0, 0.7]": {
+    "bets": 111596,
+    "roi": 0.5137,
+    "expected": 0.4904,
+    "final_over_decision_odds_median": 1.5
+   },
+   "(0.7, 0.8]": {
+    "bets": 97732,
+    "roi": 0.7402,
+    "expected": 0.7559,
+    "final_over_decision_odds_median": 1.0
+   },
+   "(0.8, 0.9]": {
+    "bets": 123100,
+    "roi": 0.8378,
+    "expected": 0.8473,
+    "final_over_decision_odds_median": 1.0
+   },
+   "(0.9, 1.0]": {
+    "bets": 49924,
+    "roi": 0.9217,
+    "expected": 0.94,
+    "final_over_decision_odds_median": 1.0169
+   },
+   "(1.0, 1.1]": {
+    "bets": 15659,
+    "roi": 0.9909,
+    "expected": 1.041,
+    "final_over_decision_odds_median": 1.125
+   },
+   "(1.1, 1.2]": {
+    "bets": 5385,
+    "roi": 1.086,
+    "expected": 1.1415,
+    "final_over_decision_odds_median": 1.1951
+   },
+   "(1.2, 9.0]": {
+    "bets": 3556,
+    "roi": 1.1227,
+    "expected": 1.3277,
+    "final_over_decision_odds_median": 1.2727
+   }
+  }
+ },
+ "2019-2026": {
+  "new_100": {
+   "bets": 13027,
+   "roi": 0.9356,
+   "expected": 1.1016,
+   "final_over_decision_odds_median": 1.2
+  },
+  "screen_120": {
+   "bets": 1787,
+   "roi": 0.9839,
+   "expected": 1.3319,
+   "final_over_decision_odds_median": 0.85
+  },
+  "all_horses": {
+   "bets": 352565,
+   "roi": 0.7276,
+   "expected": 0.7391,
+   "final_over_decision_odds_median": 1.0702
+  },
+  "new_100_by_odds": {
+   "(0, 3]": {
+    "bets": 1476,
+    "roi": 0.9577,
+    "expected": 1.0503,
+    "final_over_decision_odds_median": 0.9167
+   },
+   "(3, 5]": {
+    "bets": 2175,
+    "roi": 0.9942,
+    "expected": 1.0647,
+    "final_over_decision_odds_median": 1.0588
+   },
+   "(5, 10]": {
+    "bets": 5755,
+    "roi": 0.9982,
+    "expected": 1.0993,
+    "final_over_decision_odds_median": 1.2278
+   },
+   "(10, 20]": {
+    "bets": 3387,
+    "roi": 0.8196,
+    "expected": 1.1485,
+    "final_over_decision_odds_median": 1.4059
+   },
+   "(20, 9999]": {
+    "bets": 234,
+    "roi": 0.3902,
+    "expected": 1.1483,
+    "final_over_decision_odds_median": 1.549
+   }
+  },
+  "new_bands": {
+   "(0.0, 0.7]": {
+    "bets": 103619,
+    "roi": 0.522,
+    "expected": 0.5135,
+    "final_over_decision_odds_median": 1.4394
+   },
+   "(0.7, 0.8]": {
+    "bets": 102205,
+    "roi": 0.75,
+    "expected": 0.7541,
+    "final_over_decision_odds_median": 1.0
+   },
+   "(0.8, 0.9]": {
+    "bets": 101998,
+    "roi": 0.8355,
+    "expected": 0.845,
+    "final_over_decision_odds_median": 1.0
+   },
+   "(0.9, 1.0]": {
+    "bets": 31716,
+    "roi": 0.8948,
+    "expected": 0.9381,
+    "final_over_decision_odds_median": 1.0256
+   },
+   "(1.0, 1.1]": {
+    "bets": 8471,
+    "roi": 0.9468,
+    "expected": 1.0405,
+    "final_over_decision_odds_median": 1.1548
+   },
+   "(1.1, 1.2]": {
+    "bets": 2793,
+    "roi": 0.8787,
+    "expected": 1.1412,
+    "final_over_decision_odds_median": 1.2474
+   },
+   "(1.2, 9.0]": {
+    "bets": 1763,
+    "roi": 0.9716,
+    "expected": 1.3328,
+    "final_over_decision_odds_median": 1.3537
+   }
+  }
+ }
+}
