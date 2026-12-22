@@ -9946,6 +9946,275 @@
    "source": "artifacts/stable-base2007/place-stage/controls-v1",
    "approximate": false,
    "note": "after the 2024-2026 score; not used for any choice"
+  },
+  {
+   "id": "skb-text-on-v35-stages-2019-2025",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "do JRDB comments on past runs (SKB) improve v35's stages",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "ee557d6aed2634923fcfa28e0799c40fae3a47c80a898e4df050097c54990e01",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "both:winner_nll": [
+      -0.0009555187243365713,
+      -0.002076145730448273,
+      0.00021693587136668743
+     ],
+     "both:top2_bce": [
+      -0.00012375845030576963,
+      -0.00025134557601677116,
+      3.596382784331339e-06
+     ],
+     "both:top3_bce": [
+      -0.00015906622213982457,
+      -0.00028738378577270395,
+      -2.9936118416660096e-05
+     ],
+     "items:winner_nll": [
+      -2.298494038635338e-05,
+      -0.0009972598619228889,
+      0.0009697550026089142
+     ],
+     "items:top2_bce": [
+      -9.861662027401902e-05,
+      -0.00020469287807373687,
+      1.0252384303164821e-05
+     ],
+     "items:top3_bce": [
+      -0.00011869113954724788,
+      -0.00023352367081131166,
+      -2.098045716751764e-06
+     ]
+    }
+   },
+   "decision": "goes on",
+   "source": "artifacts/stable-base2007/skb-text/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only"
+  },
+  {
+   "id": "base2007-skb-text-after-v1",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "SKB text score alone: added directly to the v35 form, and to the 10h and final win markets",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 5,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "direct0.25:winner_nll": [
+      -0.0006466395718852735,
+      -0.000848382468811447,
+      -0.0004456605869864284
+     ],
+     "direct0.25:top2_bce": [
+      -5.6283014283772844e-05,
+      -7.463967127359512e-05,
+      -3.740882649596429e-05
+     ],
+     "direct0.25:top3_bce": [
+      -8.206331237514901e-05,
+      -0.00010259620177298723,
+      -6.075192889705681e-05
+     ],
+     "direct0.5:winner_nll": [
+      -0.001055278389592547,
+      -0.0014575494767330285,
+      -0.0006523416783849587
+     ],
+     "direct0.5:top2_bce": [
+      -8.871748790703494e-05,
+      -0.0001253892784352922,
+      -5.0863873759058566e-05
+     ],
+     "direct0.5:top3_bce": [
+      -0.00013199616988720692,
+      -0.00017308723302785506,
+      -8.937550763453658e-05
+     ],
+     "direct1.0:winner_nll": [
+      -0.0011562053822940976,
+      -0.001965770476747301,
+      -0.0003506163938081404
+     ],
+     "direct1.0:top2_bce": [
+      -8.233298669070086e-05,
+      -0.00015556430456879655,
+      -6.5468521371092404e-06
+     ],
+     "direct1.0:top3_bce": [
+      -0.0001359058851106875,
+      -0.000218156053476964,
+      -5.059765613396746e-05
+     ],
+     "market-10h:text": [
+      -0.0008751995289310149,
+      -0.0014280111334264458,
+      -0.0003267542324531227
+     ],
+     "market-10h:shuffled": [
+      0.0002915657988971161,
+      9.52113476157213e-05,
+      0.0004964646611351847
+     ],
+     "market-final:text": [
+      -0.0012682259427260526,
+      -0.0019405713049603093,
+      -0.0006011266688448561
+     ],
+     "market-final:shuffled": [
+      0.0002566775427136692,
+      7.195140099896217e-05,
+      0.00044478063518590483
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/skb-text/after-v1",
+   "approximate": false,
+   "note": "after the score of skb-text-on-v35-stages-2019-2025; not a confirmation"
+  },
+  {
+   "id": "skb-text-direct-on-v35-2012-2018-and-2026",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does the SKB text score, added directly at 0.5, improve the v35 form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "1a2d47e6860be0c28774a54a7512a804dfe4f664f4fbd4d507cce0b61020e759",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.0006388535963975673,
+      -0.0010125725547165435,
+      -0.0002780086873022266
+     ],
+     "old:top2_bce": [
+      -0.00010376619683326504,
+      -0.0001428169131868552,
+      -6.549055868650053e-05
+     ],
+     "old:top3_bce": [
+      -0.00013063821298111688,
+      -0.00017482642721246858,
+      -8.695153775062227e-05
+     ],
+     "recent:winner_nll": [
+      -0.0006291673841406867,
+      -0.0017585361752292512,
+      0.0005438508763108852
+     ],
+     "recent:top2_bce": [
+      -0.00018244819020200653,
+      -0.00029019454234803234,
+      -7.787480847785576e-05
+     ],
+     "recent:top3_bce": [
+      -0.00027616493520032687,
+      -0.0004044730406346968,
+      -0.00014837223480968393
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/skb-text/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates; the text score's form was chosen on 2019-2025 only, its strength on 2013-2018"
+  },
+  {
+   "id": "base2007-skb-text-market-2026",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "SKB text score alone added to the 10h and final win markets, 2026 only (weight from 2019-2025)",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-09"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "10h:text": [
+      -0.0006872617446868774,
+      -0.002316058147930169,
+      0.0009383879738499957
+     ],
+     "10h:shuffled": [
+      4.927580357571117e-05,
+      -0.0001960883167230201,
+      0.00028973033157480974
+     ],
+     "final:text": [
+      -0.0008904104962518714,
+      -0.0027900502404326513,
+      0.0010141248582674698
+     ],
+     "final:shuffled": [
+      4.2661553011915514e-05,
+      -0.00016566983277672317,
+      0.00026007885558990726
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/skb-text/confirm-v1/market-2026.json",
+   "approximate": false,
+   "note": "after the confirmation"
   }
  ],
  "reservations": [
@@ -10038,5 +10307,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "c12eec2071e091c61dcfe2346f6e40e2581e46250f6615718143af430fccb897"
+ "ledger_sha": "7a7156c66d5d60193473cf1d853593272a428fbe3ba8e30cf52fa7e3a11dd893"
 }
