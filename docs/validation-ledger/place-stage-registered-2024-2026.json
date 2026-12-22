@@ -1,0 +1,102 @@
+{
+ "schema": "stable-base2007-place-stage-registered-protocol-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-22",
+ "role": "decision",
+ "question": "do stages fitted on top2/top3 improve the place heads of the registered chain + v34's winner stage",
+ "shape": "long",
+ "spec": {
+  "rounds": 200,
+  "params": {}
+ },
+ "mix": {
+  "top2": {
+   "a": 0.2,
+   "b": 1.0
+  },
+  "top3": {
+   "a": 0.2,
+   "b": 1.0
+  }
+ },
+ "develop": "542f05b11a097371b8d9a3dd55ad732a1ca4c9ecd43ab75e4d78013ffcd2101d",
+ "tape": {
+  "report_sha": "efbdf85b83b7e407a0c96cd389b88941b7da745e812ad285a7d6ee3506bc081b",
+  "predictions": "6434b3692460d4b3debff1e4fd614e563a2cfb0338d11326504ded8945282c8c",
+  "prices": "0b8df946bace66eb47767ad9e2cc7167a5333587aeff2e05c6034b77d648565e"
+ },
+ "v34_rows": "356245892e411aa16ba43b3c67b08a8624a9a8a4fa5cef958a22446841d8bf5c",
+ "halves": [
+  "2024-01",
+  "2024-07",
+  "2025-01",
+  "2025-07",
+  "2026-01",
+  "2026-07"
+ ],
+ "primary": "top2 and top3 BCE, candidate vs registered + winner stage, turf and dirt pooled, 2024-01..2026-11-01",
+ "interval": "95%, days resampled within each half (turf_analogue.difference)",
+ "verdict": "ADDS if both pooled upper bounds < 0 and no metric on turf or dirt has a lower bound > 0; else NOT_ADDED",
+ "supporting": [
+  "turf",
+  "dirt",
+  "each half",
+  "versus the registered chain without any stage",
+  "top-ranked horses' hit rates"
+ ],
+ "prior_use": "2024-2026 was used to choose the winner stage and every registered correction; never for the place stages",
+ "sources": {
+  "artifacts/stable-base2007/stage1/confirm-recipe-2011-2012-v1/predictions/control/2011-01-01.parquet": "10fecd8c7eda7cf5b93a905c3bd3c96309107553fea082240cf4075c330fb46e",
+  "artifacts/stable-base2007/stage1/confirm-recipe-2011-2012-v1/predictions/control/2011-07-01.parquet": "b456e98a3ee0cab7058d5517e0dc99afccd6c517261debaa2e683a7299d633aa",
+  "artifacts/stable-base2007/stage1/confirm-recipe-2011-2012-v1/predictions/control/2012-01-01.parquet": "f3b6d18f79b3647349c2dae0216b63d3a1996df9ab41aede8d91723f60a8a17e",
+  "artifacts/stable-base2007/stage1/confirm-recipe-2011-2012-v1/predictions/control/2012-07-01.parquet": "93a643755b26f7f665d6bfa438478a76bf364d2616edcc6ba87a7f32d043509a",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2013-01-01.parquet": "45cc4755330ca04215535bda94a4950c9bdfe81176197e7679199ae96541d841",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2013-07-01.parquet": "2c2cabddbe4b79bd961164c6f510f19ff798a584923ba3feb3695811b5603d6f",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2014-01-01.parquet": "6a216e1402c2dcf4af5c88153b3f1edb7cf8d1e944f3680c81b5e529b8b5340b",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2014-07-01.parquet": "bdeb2a16fd1cd613fbf2752c02c1554f03b58f1b5ea4380c8e153529356d2ff7",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2015-01-01.parquet": "8233c7b13b6e37042ba21eea06ce0d2390faafa89f5118e50c40b158cd006fda",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2015-07-01.parquet": "6f292b427c5c3f83330075f665f42a9b5542ae8b300b514cb088a709ef399f87",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2016-01-01.parquet": "5b557a03187aa3b202e4ebaa1f27412dbfb691931e041ff4590f48c6fbf8b52f",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2016-07-01.parquet": "83e81a41f02c2bafaa34fb0656bcd47db28aa52edd3f4b313892c485ff6cf57d",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2017-01-01.parquet": "3eeea38a8591d5a37745e3308a3f81e840ca846047155a7ae9b09bea5d7e0eeb",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2017-07-01.parquet": "c7636e7e93098794e651c4835af6c08b74349a661014f2b58d78bed4f2bb2b19",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2018-01-01.parquet": "37970ac246113a93d50eb9ae66d29961b2de64404e801e41ff1f0a29a516f172",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2018-07-01.parquet": "c96b61ded77423d391bca0ebf696e1ba5ef1c308392ed389281125c2b0709d73",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2019-01-01.parquet": "e63238b7b6f7ba391cfb57703ad63dbdcf67c11430d9643e7e3bb7ceecf54808",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2019-07-01.parquet": "f62bd6bc7484f61944ab47f9713a359957359041ab872e13b361534ff4ec59f0",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2020-01-01.parquet": "001f9252aca96900092bf9985ff6ca86d79ea80b80b97cddc0e42af4592d05f6",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2020-07-01.parquet": "558da113cdbf760855c12fe0bd21b7707211857d2fe1fc180aa557ea30c42b2d",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2021-01-01.parquet": "921b93e5f162fd7006eadceeee066a7ddc7bd3f1cfbdc7b1fbde9add7b9bee15",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2021-07-01.parquet": "467c980603587d98031a75b462fed1b3f6c633f496d876727ff2d134a06b457f",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2022-01-01.parquet": "e40875eb13ceb87ea362b401c9b0d1c76715cabd847fcdf528324e721c31d2e8",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2022-07-01.parquet": "7734fccc27c7a60e7863c25dbcc9486996ebe41212426df179df299a7cfaf9f0",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2023-01-01.parquet": "3d6679f5ba6485297592188e20512c47c1edd26b9437d2d75ad1ca8a8463a090",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2023-07-01.parquet": "e942c47fef76b682c26713cf1c95fc198a94603ecb4d0a5fd26816bd44b15dae",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2024-01-01.parquet": "b3e07a0b46f83b2a663a3d7730c492fcc5152ba7eb3bc787017902bea9818bdf",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2024-07-01.parquet": "c6828d7a65e3ac824794cd0b2705355027b0a5ac30925d5428dd35b83cee5755",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2025-01-01.parquet": "cd18b33349b08b6caaef2af30d503e43d572a9f13171c8bcf01a010671c1b52b",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2025-07-01.parquet": "1da22edb8cd78a22ef54939732f73127dd13228e5155ef17f8d36b56e94dab6a",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2026-01-01.parquet": "f90968f6abfe5e7cb3e0e69b43374c72b6db9bf39cd4d6a205e330160850cc9a",
+  "artifacts/stable-base2007/develop/runs/jrdb_sk-v1/predictions/2026-07-01.parquet": "93be0e024ee7e728235a29f7b117966d5f167fee332828158bb67fdc97976e82"
+ },
+ "comparisons": 1,
+ "code": {
+  "scripts/stable_base2007/place_stage_registered.py": "b44677727bf87ff8588905d3d02e9e2397e7683389c35bd782b421c7dc4f9551",
+  "scripts/stable_base2007/place_stage.py": "97498ccbd08922e371c44eefb07f9737cbb89b6191d1bf7ab475b4e2e0c4a47f",
+  "scripts/stable_base2007/second_stage_registered.py": "e79dc58bec8224b400eda1b3ab446806abc274ecac9074bb64ab8d142c7722d7",
+  "scripts/stable_base2007/second_stage.py": "2413b365070c339eed918b29abaad235e143f83e5ddea37f9bcf32571c919545",
+  "scripts/stable_base2007/second_stage_display.py": "8023ddb098f46937f07ef056f04842cd0b14f3db55580d465c3d1f683448dcc3",
+  "scripts/stable_base2007/second_stage_confirm.py": "9a7fda76e3a211e293ac05473b35d663120c7b6232d1731bb67fda45c724f856",
+  "scripts/stable_base2007/market_gap.py": "5176691866d7be8f2e636b8788260447d1e8e1428ebbfb754bbfef2cfa309533",
+  "scripts/stable_base2007/stage2.py": "1de0e4387bd49746ce25797fef7f813e217764567b1ccce92a8086aaade65d04",
+  "scripts/stable_base2007/develop.py": "0a74bafe1616eee425b612fb631ac9e8e77d2a198f9616a621167adeeea76d0b",
+  "scripts/stable_base2007/candidates.py": "a9cb59a51dea9a1af7da5fbd69261ab9fef0635a5b91b960dcf5ada8931b76f2",
+  "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf",
+  "scripts/stable_base1999/obstacle_stage.py": "04fbfca91c2efabcef97e66581cba612cad644ad9db559efd354be4164112f87",
+  "scripts/stable_base1999/obstacle_develop.py": "68ec852450e6c76c398434dbccc48d4e3150cf1f81b41d7a0d9b20b87af6e5fa",
+  "scripts/stable_obstacle2007/develop.py": "5a181a29373ebda4d677bea90c2173dd6720ad2f58ab83014959b9321efba202",
+  "scripts/stable_obstacle2007/o11_stage.py": "b1aa1a9eae41015d92509e495c9a0cef01a613a63cadb4a4612793e8a9f0ef99",
+  "scripts/validation_ledger.py": "0125765aa6b474d0b8f5e5f4e68894f2359670fd0512fe7a43e85128cb660302"
+ },
+ "protocol_sha": "dad02e8f232a741e5f8d729574b467466be4dfa7f3e181c46b5a013b0e8eb837"
+}

@@ -9801,6 +9801,151 @@
    "source": "artifacts/jrdb-morning-dataset/stable-goal-hurdle-halfyear-archived-2x2-20261205-v1",
    "approximate": false,
    "note": "245 races, values before the display corrections"
+  },
+  {
+   "id": "base2007-place-stage-develop-v1",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: place stages fitted on top2/top3 next to v34's winner stage (4 shapes, a x b weights)",
+   "periods": [
+    {
+     "from": "2020-01-01",
+     "until": "2024-01-01"
+    }
+   ],
+   "comparisons": 4,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      -0.0007097522275793293,
+      -0.0010103763852950367,
+      -0.0004157526464078463
+     ],
+     "top3_bce": [
+      -0.0015841990832114105,
+      -0.0019810713956130957,
+      -0.001201140974703919
+     ]
+    }
+   },
+   "decision": "goes on to 2024-2026",
+   "source": "artifacts/stable-base2007/place-stage/develop-v1",
+   "approximate": false,
+   "note": "metrics: chosen on data until 2022, scored on 2023 after the corrections"
+  },
+  {
+   "id": "place-stage-on-registered-v34-2024-2026",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "do stages fitted on top2/top3 improve the place heads of the registered chain + v34's winner stage",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "dad02e8f232a741e5f8d729574b467466be4dfa7f3e181c46b5a013b0e8eb837",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN",
+    "metrics": {
+     "top2_bce": [
+      -0.0008683384093912859,
+      -0.0010705904456714353,
+      -0.0006707263130787612
+     ],
+     "top3_bce": [
+      -0.0018206726259118906,
+      -0.002131715396022311,
+      -0.0015026431365786615
+     ]
+    }
+   },
+   "decision": "the place stages add to v34; design their release",
+   "source": "artifacts/stable-base2007/place-stage/registered-2024-2026-v1",
+   "approximate": false,
+   "note": "seen period; registered before any score was computed"
+  },
+  {
+   "id": "base2007-place-stage-controls-v1",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "controls for the place stages: shuffled inputs, probability shape only",
+   "periods": [
+    {
+     "from": "2022-01-01",
+     "until": "2024-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "shuffled:winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "shuffled:top2_bce": [
+      -4.688822028593499e-06,
+      -3.481342220235246e-05,
+      2.5792285250680084e-05
+     ],
+     "shuffled:top3_bce": [
+      -5.65586104939238e-06,
+      -3.7138766972698855e-05,
+      2.6257651757733005e-05
+     ],
+     "shape_only:winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "shape_only:top2_bce": [
+      -0.00011318361371999017,
+      -0.00020209447190130646,
+      -1.9954223569161935e-05
+     ],
+     "shape_only:top3_bce": [
+      -0.0002556481109145815,
+      -0.0004119837101228029,
+      -0.00010121359049245049
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/place-stage/controls-v1",
+   "approximate": false,
+   "note": "after the 2024-2026 score; not used for any choice"
   }
  ],
  "reservations": [
@@ -9893,5 +10038,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "105fc6d25eed8e488bf5cd592dc204726cddc9edc05948eb0be4fc47bafe609d"
+ "ledger_sha": "c12eec2071e091c61dcfe2346f6e40e2581e46250f6615718143af430fccb897"
 }
