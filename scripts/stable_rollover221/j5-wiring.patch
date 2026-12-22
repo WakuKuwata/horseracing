@@ -1,6 +1,6 @@
 --- a/eval/src/horseracing_eval/stable_forecast.py
 +++ b/eval/src/horseracing_eval/stable_forecast.py
-@@ -43,7 +43,14 @@
+@@ -44,7 +44,14 @@
  OBSTACLE_SHIFT_MODEL = "jrdb-stable-pl-obstacle-idm-kyi-clock-form-support-shift65-v6"
  OBSTACLE_COLLATERAL_MODEL = "jrdb-stable-pl-obstacle-collateral-flat20-v7"
  OBSTACLE_HALFYEAR_MODEL = "jrdb-stable-pl-obstacle-halfyear-v8"
@@ -15,8 +15,8 @@
 +OBSTACLE_MODELS = {OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL, OBSTACLE_HALFYEAR_2027H1_MODEL}
  OBSTACLE_TRACK_CODE = 3
  VERSIONED_MODELS = {
-     REFINED_MODEL, TURF_MODEL, SURFACE_MODEL, DISTANCE_MODEL, SEASON_MODEL, TURF_IDENTITY_MODEL,
-@@ -51,7 +58,7 @@
+     TURF_ROLLING_MODEL,
+@@ -53,7 +60,7 @@
      FLAT_RECENT_TEACHER_MODEL, TURF_MATCHUP_AMPLIFIED_MODEL, TURF_CONNECTION_MODEL,
      TURF_CLOCK_PROFILE_MODEL, FLAT_ANNUAL_MODEL, FLAT_PEER_MODEL, FLAT_CONNECTION_MODEL,
      FLAT_CONNECTION_HISTORY_MODEL, FLAT_UKC_AGE_MODEL, FLAT_TURN_SPECIALIST_MODEL,
@@ -25,7 +25,7 @@
      *OBSTACLE_MODELS,
  }
  PROBABILITIES = ("win_probability", "top2_probability", "top3_probability")
-@@ -248,6 +255,134 @@
+@@ -250,6 +257,134 @@
  
  def obstacle_halfyear_activation_path(root: Path) -> Path:
      return artifact_root(root) / "obstacle-halfyear-active.json"
@@ -160,7 +160,7 @@
  
  
  def obstacle_activation_path(root: Path) -> Path:
-@@ -347,6 +482,7 @@
+@@ -349,6 +484,7 @@
      shift = obstacle_shift_activation(root, now=now)
      collateral = obstacle_collateral_activation(root, now=now)
      halfyear = obstacle_halfyear_activation(root, now=now)
@@ -168,7 +168,7 @@
      use_base = active is not None and day >= dt.date.fromisoformat(active["effective_date"])
      use_idm = idm is not None and day >= dt.date.fromisoformat(idm["effective_date"])
      use_clock = clock is not None and day >= dt.date.fromisoformat(clock["effective_date"])
-@@ -382,6 +518,17 @@
+@@ -384,6 +520,17 @@
                  and collateral["base_release_sha"] == shift["base_release_sha"]
                  and type(collateral.get("track_code")) is int and collateral["track_code"] == OBSTACLE_TRACK_CODE,
                  "STABLE_OBSTACLE_COLLATERAL_PARENT_RELEASE_CHANGED")
@@ -186,7 +186,7 @@
          if halfyear is not None and dt.date.fromisoformat(halfyear["effective_date"]) <= day < dt.date.fromisoformat(halfyear["valid_until"]):
              require(
                  halfyear["obstacle_collateral_release_sha"] == collateral["release_sha"]
-@@ -394,6 +541,7 @@
+@@ -396,6 +543,7 @@
          halfyear is None or not dt.date.fromisoformat(halfyear["effective_date"]) <= day < dt.date.fromisoformat(halfyear["valid_until"]),
          "STABLE_OBSTACLE_HALFYEAR_PARENT_RELEASE_MISSING",
      )
@@ -194,7 +194,7 @@
      if use_shift:
          return shift
      if use_support:
-@@ -593,6 +741,8 @@
+@@ -639,6 +787,8 @@
      exposure_specialist = _surface_activation(
          flat_exposure_specialist_activation_path(root), FLAT_EXPOSURE_SPECIALIST_MODEL, now=now,
      )
@@ -203,7 +203,7 @@
      use_flat_annual = flat_annual is not None and (
          dt.date.fromisoformat(flat_annual["effective_date"])
          <= day
-@@ -727,6 +877,31 @@
+@@ -773,6 +923,31 @@
              and exposure_specialist["base_release_sha"] == turn_specialist["base_release_sha"],
              "STABLE_FLAT_EXPOSURE_SPECIALIST_PARENT_RELEASE_CHANGED",
          )
@@ -235,7 +235,7 @@
      if use_identity:
          require(
              use_season
-@@ -761,6 +936,10 @@
+@@ -807,6 +982,10 @@
                  if use_recent_teacher:
                      if use_turf_amplified:
                          if use_turf_connection:
@@ -329,7 +329,7 @@
      if selected and selected["model_version"] in (
          serving.FLAT_ANNUAL_MODEL, serving.FLAT_PEER_MODEL, serving.FLAT_CONNECTION_MODEL,
          serving.FLAT_CONNECTION_HISTORY_MODEL, serving.FLAT_UKC_AGE_MODEL,
-@@ -870,6 +908,19 @@
+@@ -888,6 +926,19 @@
              from . import stable_flat_connection_release as foundation
          elif annual["model"] == serving.FLAT_PEER_MODEL:
              from . import stable_flat_peer_release as foundation
