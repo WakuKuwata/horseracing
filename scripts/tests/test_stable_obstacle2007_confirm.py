@@ -1,3 +1,4 @@
+import datetime as dt
 import json
 
 import pytest
@@ -10,7 +11,8 @@ def _ledger(tmp_path):
     """The ledger as it was before the 2011-2012 reservation and its confirmation (2026-12-19)."""
     path = tmp_path / "ledger.json"
     state = vl.read()
-    state["reservations"] = [r for r in state["reservations"] if r["id"] != "stable-obstacle-2011-2012"]
+    state["reservations"] = [r for r in state["reservations"]
+                             if r["id"] not in ("stable-obstacle-2011-2012", "stable-obstacle-2007-2010")]
     state["entries"] = [e for e in state["entries"]
                         if not e["id"].startswith(("confirm-stable-obstacle-", "stage2-obstacle-"))]
     vl.write(state, path)
@@ -60,7 +62,7 @@ def test_draft_refuses_a_gap_between_reservations(tmp_path):
 
 def test_run_registers_a_confirmation_once_and_uses_both_reservations(tmp_path):
     ledger = _ledger(tmp_path)
-    confirm.reserve("2011-01-01", "2013-01-01", "test", ledger=ledger)
+    confirm.reserve("2011-01-01", "2013-01-01", "test", ledger=ledger, today=dt.date(2026, 12, 19))
     out = tmp_path / "p.json"
     confirm.draft("k", ["stable-obstacle-2011-2012", "stable-obstacle-2013-2014"], out, rows_dir=_rows(tmp_path),
                   ledger=ledger)

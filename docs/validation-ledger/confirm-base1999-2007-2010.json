@@ -1,0 +1,78 @@
+{
+ "schema": "stable-base1999-confirmation-protocol-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-20",
+ "role": "confirmation",
+ "window": {
+  "reservation": "stable-flat-2007-2010",
+  "from": "2007-01-01",
+  "until": "2011-01-01"
+ },
+ "anchors": [
+  "2007-01-01",
+  "2007-07-01",
+  "2008-01-01",
+  "2008-07-01",
+  "2009-01-01",
+  "2009-07-01",
+  "2010-01-01",
+  "2010-07-01"
+ ],
+ "columns": "jrdb_sk",
+ "history_from": "1999-01-01",
+ "base": {
+  "variant": "control",
+  "definition": {}
+ },
+ "candidate": {
+  "variant": "sub_trees240",
+  "definition": {
+   "recipe": {
+    "trees": 240
+   },
+   "params": {
+    "feature_fraction": 0.7,
+    "bagging_fraction": 0.8,
+    "bagging_freq": 1
+   }
+  }
+ },
+ "rows": {
+  "path": "artifacts/stable-base1999/develop/rows-v1",
+  "receipt_sha": "f393521acd1bfc0c468617518a69312ee04ab9daefdfea48e4dfab2f91f1c9cc"
+ },
+ "materials": {
+  "path": "artifacts/stable-base1999/materials",
+  "receipt_sha": "2055268c1856c62b6e8c6aa0e7e554ff6a203c0dbadf4c07706a06ccf8bcbc4e"
+ },
+ "comparisons": 1,
+ "interval": {
+  "method": "paired difference, days resampled with replacement within each half-year",
+  "two_sided_level": 0.95,
+  "draws": 20000,
+  "seed": 20261219
+ },
+ "metrics": [
+  "winner_nll",
+  "top2_bce",
+  "top3_bce"
+ ],
+ "verdict": "IMPROVES if all three upper bounds < 0; HARM if any lower bound > 0; otherwise INCONCLUSIVE",
+ "note": "利用者承認 2026-12-20「固定して確認する」。候補は開発(2019〜26)で S+K 比 1 着 −0.0043 の sub_trees240。両側とも 1999 年の表・1999 年から学習。期間を延ばす効き目そのものはこの窓では確かめられない(作り方の差だけを確かめる)。平地の最後の取り置き。",
+ "code": {
+  "scripts/stable_base2007/stage1.py": "d77cf20d9ad59acc945d4bff9b4fbeeafbba3b7f1b995d27d3a5e9c003d4d3df",
+  "scripts/stable_base2007/develop.py": "0a74bafe1616eee425b612fb631ac9e8e77d2a198f9616a621167adeeea76d0b",
+  "scripts/stable_base2007/candidates.py": "a9cb59a51dea9a1af7da5fbd69261ab9fef0635a5b91b960dcf5ada8931b76f2",
+  "scripts/stable_base2007/materials.py": "ca033a2e3cf195ca6719e92b2d111545987aea03602d1e09f7286490ee5c75f0",
+  "scripts/stable_base2007/reproduce.py": "0302de5d3c90005cce4a7b7b49074444995f0133eeac3ceddfec949e40cab1f4",
+  "scripts/stable_base2007/build.py": "b2c1ec814e325d0fc9ecba1e722e2859b83127e768abe4ba27f5550735a29967",
+  "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf",
+  "scripts/validation_ledger.py": "0125765aa6b474d0b8f5e5f4e68894f2359670fd0512fe7a43e85128cb660302",
+  "scripts/jrdb_archive200/stable_production_training.py": "ebecf339fc3a9988dc657b6d8b09c4f74b9b19f9942a48bec2a2993aa81fa746",
+  "scripts/jrdb_archive200/stable_goal_dirt_new_peer_composition.py": "4a96c8c1de352efa04a9cc7cd026d0fe029f1f240a4438ef24f5bdd5ee63f880",
+  "scripts/stable_base2007/develop_recipe.py": "8e0828e4e2482da006fe353dbd62fac79ad000d76139d460c83bafe39b6844d8",
+  "scripts/stable_base1999/develop_history.py": "3bc379c71bd918fc72f2e78986f28fca3e92f4be32ee11004a990ac89f3ee82c",
+  "scripts/stable_base1999/confirm.py": "f4930cc8beb92f51a858fa5f8e1d88fa7afda6e0da7a7cc3521fa16f484c2793"
+ },
+ "protocol_sha": "241fcacaf291d789d1b3d904926f8aff038835e5373b34dbb7f1bd46d12911ec"
+}
