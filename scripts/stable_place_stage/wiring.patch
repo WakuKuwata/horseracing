@@ -1,0 +1,95 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -13,6 +13,8 @@
+ 
+ # v33's values plus the stage fitted on finish order; and the July v24 carried over 2027-H1 (parent v16).
+ OUTCOME_STAGE_MODEL = "jrdb-stable-pl-flat-outcome-stage-v34"
++# v34 with top 2 / top 3 moved by their own stages (win unchanged).
++PLACE_STAGE_MODEL = "jrdb-stable-pl-flat-place-stage-v35"
+ FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
+ DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
+ DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
+@@ -55,6 +57,7 @@
+ OBSTACLE_MODELS = {OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+ OBSTACLE_TRACK_CODE = 3
+ VERSIONED_MODELS = {
++    PLACE_STAGE_MODEL,
+     OUTCOME_STAGE_MODEL,
+     FLAT_EXTENDED_MODEL,
+     DIRT_EXACT_MODEL,
+@@ -693,7 +696,29 @@
+     return _rolling_for(root, day, outcome_stage_path, OUTCOME_STAGE_MODEL, "OUTCOME_STAGE", now)
+ 
+ 
++def place_stage_path(root, day, kind):
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / PLACE_STAGE_MODEL / start.isoformat() / (kind + ".json")
++
++
++def place_stage_for(root, day, *, now):
++    return _rolling_for(root, day, place_stage_path, PLACE_STAGE_MODEL, "PLACE_STAGE", now)
++
++
+ def release_for(root: Path, day: dt.date, *, now, post=None):
++    parent = place_stage_parent_for(root, day, now=now, post=post)
++    place = place_stage_for(root, day, now=now)
++    if place is None:
++        return parent
++    require(parent is not None and parent["model_version"] == place["parent_model"] == OUTCOME_STAGE_MODEL
++            and parent["release_sha"] == place["parent_release_sha"]
++            and parent["base_release_sha"] == place["base_release_sha"]
++            and parent["valid_until"] == place["valid_until"],
++            "STABLE_PLACE_STAGE_PARENT_CHANGED")
++    return place
++
++
++def place_stage_parent_for(root: Path, day: dt.date, *, now, post=None):
+     parent = outcome_stage_parent_for(root, day, now=now, post=post)
+     stage = outcome_stage_for(root, day, now=now)
+     if stage is None:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -431,6 +431,13 @@
+     if upcoming_tracks.intersection((1, 2)):
+         try:
+             common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
++            from scripts.stable_place_stage import bundle as place_stage
++
++            first = place_stage.retry_cutoff(ROOT, day, cutoff, now)
++            if first < cutoff:  # a stage failed on the first run's forecasts: the same rows again, as of then
++                cutoff = first
++                members = _member_subset(collector, cutoff, required=False)
++                common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
+             rows, declared = _forecast_rows(day, members, cutoff, posts, now, (1, 2))
+             if not rows.empty:
+                 from scripts.stable_rollover2027.chain_extension import extended
+@@ -686,6 +693,18 @@
+     history_release = _sealed(history_path, "release_sha")
+     active = serving.active_release(ROOT, now=now)
+     selected = selected_override or serving.release_for(ROOT, day, now=now)
++    if selected and selected["model_version"] == serving.PLACE_STAGE_MODEL:
++        # v34 and everything below it are written first, so a failure of the place stages leaves them in place.
++        from scripts.stable_place_stage import bundle as place_stage
++
++        parent = serving.place_stage_parent_for(ROOT, day, now=now)
++        return place_stage.publish_through(
++            lambda: _publish_flat(
++                day, rows, posts, declared, members, cutoff, now, clock,
++                stage_refined=stage_refined, runs=runs, selected_override=parent,
++            ),
++            ROOT, selected, parent, day, clock=clock,
++        )
+     if selected and selected["model_version"] == serving.OUTCOME_STAGE_MODEL:
+         # v33 and everything below it are written first, so a failure of the stage leaves them in place.
+         from scripts.stable_rollover2027 import stage_release
+@@ -922,6 +941,10 @@
+             except Exception as error:
+                 shadow_status[name] = {"status": f"{name.upper()}_UNAVAILABLE", "reason": common.safe_reason(error)}
+     pending_races = set().union(*pending.values())
++    if annual is not None:  # v33 is there but a stage above it is not: the rows are needed again
++        from scripts.stable_place_stage import bundle as place_stage
++
++        pending_races.update(set(rows.race_id.unique()) & place_stage.waiting(ROOT, day, now).keys())
+     pending_races.update(shadow_pending)
+     if not pending_races:
+         return {"status": "STABLE_NO_PENDING_RACES", "races_written": 0,

@@ -13,6 +13,8 @@ from .source_exclusive180 import digest, require
 
 # v33's values plus the stage fitted on finish order; and the July v24 carried over 2027-H1 (parent v16).
 OUTCOME_STAGE_MODEL = "jrdb-stable-pl-flat-outcome-stage-v34"
+# v34 with top 2 / top 3 moved by their own stages (win unchanged).
+PLACE_STAGE_MODEL = "jrdb-stable-pl-flat-place-stage-v35"
 FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
 DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
 DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
@@ -55,6 +57,7 @@ OBSTACLE_FIELD_MODEL = "jrdb-stable-pl-obstacle-field-v9"
 OBSTACLE_MODELS = {OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
+    PLACE_STAGE_MODEL,
     OUTCOME_STAGE_MODEL,
     FLAT_EXTENDED_MODEL,
     DIRT_EXACT_MODEL,
@@ -693,7 +696,29 @@ def outcome_stage_for(root, day, *, now):
     return _rolling_for(root, day, outcome_stage_path, OUTCOME_STAGE_MODEL, "OUTCOME_STAGE", now)
 
 
+def place_stage_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / PLACE_STAGE_MODEL / start.isoformat() / (kind + ".json")
+
+
+def place_stage_for(root, day, *, now):
+    return _rolling_for(root, day, place_stage_path, PLACE_STAGE_MODEL, "PLACE_STAGE", now)
+
+
 def release_for(root: Path, day: dt.date, *, now, post=None):
+    parent = place_stage_parent_for(root, day, now=now, post=post)
+    place = place_stage_for(root, day, now=now)
+    if place is None:
+        return parent
+    require(parent is not None and parent["model_version"] == place["parent_model"] == OUTCOME_STAGE_MODEL
+            and parent["release_sha"] == place["parent_release_sha"]
+            and parent["base_release_sha"] == place["base_release_sha"]
+            and parent["valid_until"] == place["valid_until"],
+            "STABLE_PLACE_STAGE_PARENT_CHANGED")
+    return place
+
+
+def place_stage_parent_for(root: Path, day: dt.date, *, now, post=None):
     parent = outcome_stage_parent_for(root, day, now=now, post=post)
     stage = outcome_stage_for(root, day, now=now)
     if stage is None:

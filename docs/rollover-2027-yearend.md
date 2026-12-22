@@ -5,7 +5,7 @@
 
 > **2026-12-22 の変更**:安定予測の年替わりは、221 J5(X26 だけ)ではなく [specs/230](../specs/230-stable-v34-rollover-2027/plan.md) の道具で行う。
 > 12-21〜22 に本番が v29〜v33・障害 v9 へ替わり、J5 のパッチはもう当たらないため。下の表と §3 の J5 の記述は当時の記録。
-> 230 は X26 に加えて v29〜v33・v8・v9 の延長と v34(補正の段)をまとめて入れ、`activate` が延長を 2027-01-01 から有効にする。**12-22 14:28 に適用済み**(12-31 の J5 の行は不要になった)。
+> 230 は X26 に加えて v29〜v33・v8・v9 の延長と v34(補正の段)をまとめて入れ、`activate` が延長を 2027-01-01 から有効にする。**12-22 14:28 に適用済み**(12-31 の J5 の行は不要になった)。 同日 15:24 に v35([specs/231](../specs/231-stable-place-stage-v35/plan.md))も適用済み(12-23〜2027-06-30)。止めるときは 231 の `release stop` を使う。
 
 正本の手順書:
 - 211 時点別(timed-v1)と limited-v1 の登録: [specs/211-timed-reference-display/rollover-2027.md](../specs/211-timed-reference-display/rollover-2027.md) §5.2・§6.1・§11、[docs/roi-loop-20261211/limited-v1-rollover.md](roi-loop-20261211/limited-v1-rollover.md)

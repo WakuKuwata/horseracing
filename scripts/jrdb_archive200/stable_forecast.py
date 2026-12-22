@@ -431,6 +431,13 @@ def publish(day, collector, *, clock: Callable = lambda: dt.datetime.now(dt.UTC)
     if upcoming_tracks.intersection((1, 2)):
         try:
             common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
+            from scripts.stable_place_stage import bundle as place_stage
+
+            first = place_stage.retry_cutoff(ROOT, day, cutoff, now)
+            if first < cutoff:  # a stage failed on the first run's forecasts: the same rows again, as of then
+                cutoff = first
+                members = _member_subset(collector, cutoff, required=False)
+                common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
             rows, declared = _forecast_rows(day, members, cutoff, posts, now, (1, 2))
             if not rows.empty:
                 from scripts.stable_rollover2027.chain_extension import extended
@@ -686,6 +693,18 @@ def _publish_flat(
     history_release = _sealed(history_path, "release_sha")
     active = serving.active_release(ROOT, now=now)
     selected = selected_override or serving.release_for(ROOT, day, now=now)
+    if selected and selected["model_version"] == serving.PLACE_STAGE_MODEL:
+        # v34 and everything below it are written first, so a failure of the place stages leaves them in place.
+        from scripts.stable_place_stage import bundle as place_stage
+
+        parent = serving.place_stage_parent_for(ROOT, day, now=now)
+        return place_stage.publish_through(
+            lambda: _publish_flat(
+                day, rows, posts, declared, members, cutoff, now, clock,
+                stage_refined=stage_refined, runs=runs, selected_override=parent,
+            ),
+            ROOT, selected, parent, day, clock=clock,
+        )
     if selected and selected["model_version"] == serving.OUTCOME_STAGE_MODEL:
         # v33 and everything below it are written first, so a failure of the stage leaves them in place.
         from scripts.stable_rollover2027 import stage_release
@@ -922,6 +941,10 @@ def _publish_flat(
             except Exception as error:
                 shadow_status[name] = {"status": f"{name.upper()}_UNAVAILABLE", "reason": common.safe_reason(error)}
     pending_races = set().union(*pending.values())
+    if annual is not None:  # v33 is there but a stage above it is not: the rows are needed again
+        from scripts.stable_place_stage import bundle as place_stage
+
+        pending_races.update(set(rows.race_id.unique()) & place_stage.waiting(ROOT, day, now).keys())
     pending_races.update(shadow_pending)
     if not pending_races:
         return {"status": "STABLE_NO_PENDING_RACES", "races_written": 0,

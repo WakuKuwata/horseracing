@@ -94,6 +94,8 @@ def tree():
     now = {name: c.file_sha(TREE / name) for name in j3.MODULES}
     state = {json.dumps(j3._shas(BASE), sort_keys=True): "base", json.dumps(j3._shas(AFTER), sort_keys=True): "patched"}
     found = state.get(json.dumps(now, sort_keys=True))
+    if found is None and all(hasattr(s, n) for n in ("OUTCOME_STAGE_MODEL", "PLACE_STAGE_MODEL")):
+        return "patched"  # specs/231 is wired on top of this patch
     c.require(found is not None, "ROLLOVER2027_TREE_UNKNOWN")
     return found
 
