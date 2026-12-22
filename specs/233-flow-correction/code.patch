@@ -1,0 +1,174 @@
+--- a/scripts/roi_loop/limited/freeze.py
++++ b/scripts/roi_loop/limited/freeze.py
+@@ -22,6 +22,7 @@
+ import new_info_study as N  # noqa: E402
+ import old_period as O  # noqa: E402
+ import past_r3 as R  # noqa: E402
++import flow as FL  # noqa: E402
+ import years as Y  # noqa: E402
+ 
+ VERSION = "limited-v1"
+@@ -29,7 +30,7 @@
+ DECIDED = {2026: "2026-12-13「A で進める」(限定運用の参考表示)",
+            2027: "2026-12-14「年替わりから始める」(第 3 回の規則どおり毎年作り直す・採否は変えない)"}
+ CODE = ["scripts/roi_loop/limited/table.py", "scripts/roi_loop/limited/freeze.py", "scripts/roi_loop/limited/live.py", "scripts/roi_loop/past_r3.py",
+-        "scripts/roi_loop/old_period.py", "scripts/roi_loop/new_info_study.py", "scripts/roi_loop/past_cycle.py",
++        "scripts/roi_loop/limited/flow.py", "scripts/roi_loop/info_screen/srb.py", "scripts/roi_loop/old_period.py", "scripts/roi_loop/new_info_study.py", "scripts/roi_loop/past_cycle.py",
+         "scripts/roi_loop/forward/daily.py", "scripts/jrdb_loop_probe197/common.py",
+         "scripts/jrdb_loop_probe197/features_s.py", "scripts/jrdb_loop_probe197/features_b.py",
+         "scripts/jrdb_loop_probe197/features_k.py"]
+@@ -50,6 +51,8 @@
+     O.OUT, R.LAST = b.table, b.year - 1
+     raw = pd.read_parquet(b.table / "horses.parquet", columns=["track_type", "sex"])
+     h, feats = R.load()
++    if FL.on(b):  # 過去走の流れの 18 列(specs/233)。それより前の年の束は今のまま
++        h, feats = pd.concat([h, FL.table_columns(h, b)], axis=1), feats + FL.COLS
+     # past_r3.load の cat.codes と同じ符号表(学習表に現れた値の並び)
+     maps = {c: {str(v): i for i, v in enumerate(pd.Series(raw[c].dropna().unique()).sort_values())} for c in ("track_type", "sex")}
+     return h, feats, maps
+@@ -110,6 +113,8 @@
+         "code": {"git_head": head, "files": {f: sha(O.ROOT / f) for f in CODE}},
+         "frozen_at": dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).isoformat(timespec="seconds"),
+     }
++    if FL.on(b):
++        m["flow"] = FL.seal(b)
+     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+     MANIFEST.write_text(json.dumps(m, ensure_ascii=False, indent=1) + "\n")
+     print("manifest", sha(MANIFEST))
+--- a/scripts/roi_loop/limited/register_year.py
++++ b/scripts/roi_loop/limited/register_year.py
+@@ -5,6 +5,7 @@
+ 
+ 条件(すべて満たさなければ登録しない):
+ - 束の成果物(manifest・5 モデル・golden・表・血統表)がそろい、manifest の予測年とモデルの sha が一致する。
++- 流れの 18 列を使う年(flow.FROM 以降)は、manifest の封入と 1 走 1 行の表の sha が一致し、18 列が入力の列に全部ある。
+ - golden の入力から raw score がビット一致で再現する。
+ - 学習表の作り方の記録: 合成保存庫の manifest に欠けが無い・表の終わりが前年末まで届いている・前年の表との照合(parity_prev)が不一致 0。
+ - 再生の照合(replay-<年>.json): 1 日以上・すべての日で列の不一致 0・raw の差 0。
+@@ -37,6 +38,7 @@
+ 
+ def check(year: int, union: Path, root: Path = ROOT, replay: Path | None = None) -> list[str]:
+     """root・replay は空回し用(既定は本番の場所)。"""
++    import flow as FL
+     import live as L
+     import numpy as np
+     import pandas as pd
+@@ -58,6 +60,9 @@
+         r = L.raw_scores(gx, man, b)
+         if not np.array_equal(r.to_numpy(), gold[[f"raw_{s}" for s in range(1, 6)]].to_numpy()):
+             bad.append("GOLDEN_MISMATCH")
++    if FL.on(b) != ("flow" in man) or (FL.on(b) and not (FL.path(b).exists() and man["flow"] == FL.seal(b)
++                                                          and man["features"]["columns"][-len(FL.COLS):] == FL.COLS)):
++        bad.append("FLOW_SEAL")
+     um = union / "manifest.json"
+     if not um.exists():
+         bad.append(f"UNION_MANIFEST_MISSING:{union}")
+--- a/scripts/roi_loop/limited/run.py
++++ b/scripts/roi_loop/limited/run.py
+@@ -33,6 +33,7 @@
+ 
+ HERE = Path(__file__).resolve().parent
+ sys.path.insert(0, str(HERE))
++import flow as FL  # noqa: E402
+ import live as L  # noqa: E402
+ import years as Y  # noqa: E402
+ 
+@@ -174,6 +175,9 @@
+     J.require(gap is not None and gap["kyi"] > 0, "INPUT_KYI_OR_UKC_MISSING")
+     J.require(gap["missing"] == 0, f"INPUT_UKC_INCOMPLETE:{gap['missing']}/{gap['kyi']}")
+     feats = L.main_features(day, b=b)
++    flow = {}
++    if "flow" in man:  # 過去走の流れの 18 列を使う年の束(specs/233)
++        feats, flow["flow"] = FL.attach(feats, day, b, man["flow"])
+     J.require(ukc_gap(day) == gap, "INPUT_CHANGED_DURING_MORNING")  # 検査と特徴の生成が同じ版を読んだこと
+     J.require(len(feats) > 0 and feats.sex.notna().all(), f"INPUT_SEX_MISSING:{int(feats.sex.isna().sum())}")
+     hist, info = L.history_for(day, b=b)
+@@ -190,7 +194,7 @@
+     row = {"date": day.isoformat(), "at": now_jst().isoformat(timespec="seconds"),
+            "features_sha256": sha(root / "features.parquet"), "prior5_sha256": sha(root / "prior5.parquet"),
+            "horses": int(len(feats)), "history": info, "manifest_sha256": sha(b.manifest),
+-           "predict_year": b.year, "inputs": {k: gap[k] for k in ("kyi_path", "kyi_sha256", "ukc_path", "ukc_sha256", "kyi")}}
++           "predict_year": b.year, "inputs": {k: gap[k] for k in ("kyi_path", "kyi_sha256", "ukc_path", "ukc_sha256", "kyi")}, **flow}
+     _write_atomic(root / "morning.json", row)
+     return row
+ 
+--- a/scripts/roi_loop/limited/table.py
++++ b/scripts/roi_loop/limited/table.py
+@@ -42,12 +42,23 @@
+         saved = O.P.WINDOW
+         O.P.WINDOW = (saved[0], b.ukc_window_end)
+         try:
+-            return _READ_UKC()
++            ukc, info = _READ_UKC()
+         finally:
+             O.P.WINDOW = saved
++        return (ukc if b.year == Y.FIRST else keep_names(ukc, Y.staged(b.year - 1))), info
+     O.FB.read_ukc = read_ukc
+ 
+ 
++def keep_names(ukc: pd.DataFrame, prev: Y.Bundle) -> pd.DataFrame:
++    """前の年の血統表にいる馬は、その年に使った名前のままにする(後の UKC で父の表記が直ると、過去の行の産駒の集計が
++    変わり、前の年の表との照合が通らない。2026-12-13 の UKC で 1 頭。specs/233)。新しい馬だけ今の UKC から足す。"""
++    old = pd.read_parquet(prev.pedigree)
++    O.P.require(list(old.columns) == list(ukc.columns) and old.horse_id.isin(ukc.horse_id).all(), "PEDIGREE_PREV_DIFFERS")
++    new = ukc.set_index("horse_id")
++    new.loc[old.horse_id] = old.set_index("horse_id").to_numpy()
++    return new.reset_index()[list(ukc.columns)]
++
++
+ def build(b: Y.Bundle | None = None, raw: Path | None = None) -> None:
+     b = b or Y.staged(Y.FIRST)
+     _use(b, raw)
+@@ -76,7 +87,7 @@
+     b = b or Y.staged(Y.FIRST)
+     _use(b, raw)
+     O.P.WINDOW = (dt.date(1999, 1, 1), b.ukc_window_end)
+-    ukc, _ = _READ_UKC()
++    ukc, _ = O.FB.read_ukc()  # _use が束の窓と名前の扱いを入れたもの
+     b.table.mkdir(parents=True, exist_ok=True)
+     ukc.to_parquet(b.pedigree, index=False)
+     print(json.dumps({"pedigree": len(ukc), "window_end": str(b.ukc_window_end)}))
+--- a/scripts/roi_loop/limited/test_limited.py
++++ b/scripts/roi_loop/limited/test_limited.py
+@@ -320,3 +320,41 @@
+     man = {"predict_year": 2026, "models": {}}
+     with pytest.raises(ValueError, match="MANIFEST_YEAR_MISMATCH"):
+         L.raw_scores(pd.DataFrame(), man, Y.staged(2027))
++
++
++# ---------- 血統名と、過去走の流れの列(specs/233) ----------
++def test_keep_names_keeps_last_years_names_and_adds_new_horses(tmp_path):
++    import table as T
++    prev = Y.staged(2027, tmp_path)
++    prev.table.mkdir(parents=True)
++    cols = ["horse_id", "sire", "dam", "damsire"]
++    pd.DataFrame([["a", "旧", "d", None]], columns=cols).to_parquet(prev.pedigree, index=False)
++    now = pd.DataFrame([["0", "s0", "d0", "x"], ["a", "新", "d", "y"], ["b", "s", "e", None]], columns=cols)
++    got = T.keep_names(now, prev)
++    assert got.horse_id.tolist() == ["0", "a", "b"] and got.sire.tolist() == ["s0", "旧", "s"]
++    assert got.damsire.isna().tolist() == [False, True, True]
++    with pytest.raises(ValueError, match="PEDIGREE_PREV_DIFFERS"):
++        T.keep_names(now[now.horse_id != "a"], prev)
++
++
++@pytest.mark.parametrize("sealed", [False, True])
++def test_morning_attaches_flow_only_when_the_manifest_has_it(tmp_path, monkeypatch, sealed):
++    class Stop(Exception):
++        pass
++    seen = {}
++    b = Y.staged(Y.FIRST)
++    monkeypatch.setattr(RN.L, "manifest", lambda _b: {"predict_year": Y.FIRST, **({"flow": {"k": 1}} if sealed else {})})
++    monkeypatch.setattr(RN, "ukc_gap", lambda d: _gap(0))
++    monkeypatch.setattr(RN.L, "main_features", lambda d, b=None: pd.DataFrame({"sex": ["牡"]}))
++
++    def attach(f, d, bb, want):
++        seen["want"] = want
++        return f.assign(r=1.0), {"days": 1}
++
++    def stop(*a, **k):
++        raise Stop
++    monkeypatch.setattr(RN.FL, "attach", attach)
++    monkeypatch.setattr(RN.L, "history_for", stop)
++    with pytest.raises(Stop):
++        RN.morning(dt.date(Y.FIRST, 12, 26), tmp_path)
++    assert b.year == Y.FIRST and seen == ({"want": {"k": 1}} if sealed else {})
