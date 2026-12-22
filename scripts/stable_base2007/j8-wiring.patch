@@ -1,0 +1,128 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -50,6 +50,8 @@
+ FLAT_EXTENDED_2027H1_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
+ # 224 J6: X26 with its four foundation trees refitted with S+K (parent v16; switched in after X26 stops).
+ FLAT_SK_2027H1_MODEL = "jrdb-stable-pl-flat-sk-2027h1-v27"
++# 228 J8: X27's displayed values plus the second stage fitted on finish order (parent X27; X27 keeps running).
++FLAT_SK_STAGE_2027H1_MODEL = "jrdb-stable-pl-flat-sk-stage-2027h1-v28"
+ HALFYEAR_2027H1_FROM = "2027-01-01"
+ HALFYEAR_2027H1_UNTIL = "2027-07-01"
+ OBSTACLE_MODELS = {OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL, OBSTACLE_HALFYEAR_2027H1_MODEL}
+@@ -61,7 +63,7 @@
+     TURF_CLOCK_PROFILE_MODEL, FLAT_ANNUAL_MODEL, FLAT_PEER_MODEL, FLAT_CONNECTION_MODEL,
+     FLAT_CONNECTION_HISTORY_MODEL, FLAT_UKC_AGE_MODEL, FLAT_TURN_SPECIALIST_MODEL,
+     FLAT_EXPOSURE_SPECIALIST_MODEL, FLAT_HALFYEAR_2027H1_MODEL, FLAT_EXTENDED_2027H1_MODEL,
+-    FLAT_SK_2027H1_MODEL,
++    FLAT_SK_2027H1_MODEL, FLAT_SK_STAGE_2027H1_MODEL,
+     *OBSTACLE_MODELS,
+ }
+ PROBABILITIES = ("win_probability", "top2_probability", "top3_probability")
+@@ -282,6 +284,18 @@
+ 
+ def flat_sk_2027h1_stop_path(root: Path) -> Path:
+     return artifact_root(root) / "flat-sk-2027h1-stop.json"
++
++
++def flat_sk_stage_2027h1_release_path(root: Path) -> Path:
++    return artifact_root(root) / "releases" / FLAT_SK_STAGE_2027H1_MODEL / "manifest.json"
++
++
++def flat_sk_stage_2027h1_activation_path(root: Path) -> Path:
++    return artifact_root(root) / "flat-sk-stage-2027h1-active.json"
++
++
++def flat_sk_stage_2027h1_stop_path(root: Path) -> Path:
++    return artifact_root(root) / "flat-sk-stage-2027h1-stop.json"
+ 
+ 
+ def flat_extended_2027h1_release_path(root: Path) -> Path:
+@@ -374,6 +388,13 @@
+     )
+ 
+ 
++def flat_sk_stage_2027h1_activation(root: Path, *, now):
++    return _halfyear_2027h1_activation(
++        flat_sk_stage_2027h1_activation_path(root), FLAT_SK_STAGE_2027H1_MODEL,
++        "flat_sk_2027h1_release_sha", now=now,
++    )
++
++
+ def flat_extended_2027h1_activation(root: Path, *, now):
+     return _halfyear_2027h1_activation(
+         flat_extended_2027h1_activation_path(root), FLAT_EXTENDED_2027H1_MODEL,
+@@ -398,6 +419,12 @@
+ def flat_sk_2027h1_in_use(root: Path, day: dt.date, *, now):
+     value = flat_sk_2027h1_activation(root, now=now)
+     stop = _halfyear_2027h1_stop(flat_sk_2027h1_stop_path(root), value, now=now)
++    return value, _halfyear_2027h1_in_use(value, stop, day)
++
++
++def flat_sk_stage_2027h1_in_use(root: Path, day: dt.date, *, now):
++    value = flat_sk_stage_2027h1_activation(root, now=now)
++    stop = _halfyear_2027h1_stop(flat_sk_stage_2027h1_stop_path(root), value, now=now)
+     return value, _halfyear_2027h1_in_use(value, stop, day)
+ 
+ 
+@@ -772,6 +799,9 @@
+     halfyear_2027h1, use_halfyear_2027h1 = flat_halfyear_2027h1_in_use(root, day, now=now)
+     extended_2027h1, use_extended_2027h1 = flat_extended_2027h1_in_use(root, day, now=now)
+     sk_2027h1, use_sk_2027h1 = flat_sk_2027h1_in_use(root, day, now=now)
++    sk_stage_2027h1, use_sk_stage_2027h1 = flat_sk_stage_2027h1_in_use(root, day, now=now)
++    # 228 J8: X28 stands on X27's forecast of the same day; without X27 in use it is not used either.
++    use_sk_stage_2027h1 = use_sk_stage_2027h1 and use_sk_2027h1
+     use_flat_annual = flat_annual is not None and (
+         dt.date.fromisoformat(flat_annual["effective_date"])
+         <= day
+@@ -944,6 +974,12 @@
+             "STABLE_FLAT_GENERATIONS_OVERLAP",
+         )
+         require(not (use_halfyear_2027h1 or use_extended_2027h1), "STABLE_FLAT_2027H1_RELEASES_OVERLAP")
++    if use_sk_stage_2027h1:
++        require(
++            sk_stage_2027h1["flat_sk_2027h1_release_sha"] == sk_2027h1["release_sha"]
++            and sk_stage_2027h1["base_release_sha"] == sk_2027h1["base_release_sha"],
++            "STABLE_FLAT_SK_STAGE_2027H1_PARENT_RELEASE_CHANGED",
++        )
+     if use_identity:
+         require(
+             use_season
+@@ -982,6 +1018,8 @@
+                                 return halfyear_2027h1
+                             if use_extended_2027h1:
+                                 return extended_2027h1
++                            if use_sk_stage_2027h1:
++                                return sk_stage_2027h1
+                             if use_sk_2027h1:
+                                 return sk_2027h1
+                             if use_exposure_specialist:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -681,6 +681,27 @@
+     history_release = _sealed(history_path, "release_sha")
+     active = serving.active_release(ROOT, now=now)
+     selected = selected_override or serving.release_for(ROOT, day, now=now)
++    if selected and selected["model_version"] == serving.FLAT_SK_STAGE_2027H1_MODEL:
++        # 228 J8: X28 stands on X27's written forecast. The J6 path below writes v16 and then X27 first,
++        # so a failure of X28 leaves both in place.
++        from scripts.stable_base2007 import x28_release
++
++        sk_parent = serving.flat_sk_2027h1_activation(ROOT, now=now)
++        morning.require(
++            sk_parent is not None
++            and selected["flat_sk_2027h1_release_sha"] == sk_parent["release_sha"]
++            and selected["base_release_sha"] == sk_parent["base_release_sha"],
++            "STABLE_FLAT_SK_STAGE_2027H1_PARENT_RELEASE_CHANGED",
++        )
++        return x28_release.publish_through(
++            lambda: _publish_flat(
++                day, rows, posts, declared, members, cutoff, now, clock,
++                stage_refined=stage_refined, runs=runs, selected_override=sk_parent,
++            ),
++            ROOT, selected, sk_parent, day, cutoff, clock=clock,
++            folder=serving.flat_sk_stage_2027h1_release_path(ROOT).parent,
++            parent_folder=serving.flat_sk_2027h1_release_path(ROOT).parent,
++        )
+     if selected and selected["model_version"] in (
+         serving.FLAT_HALFYEAR_2027H1_MODEL, serving.FLAT_EXTENDED_2027H1_MODEL, serving.FLAT_SK_2027H1_MODEL,
+     ):

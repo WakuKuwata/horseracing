@@ -1,0 +1,117 @@
+{
+ "schema": "stable-base2007-second-stage-confirmation-protocol-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-20",
+ "role": "confirmation",
+ "candidate": {
+  "name": "second-stage-outcome-100",
+  "teacher": "outcome",
+  "rounds": 100,
+  "inputs": "own",
+  "params": {
+   "learning_rate": 0.05,
+   "num_leaves": 31,
+   "min_data_in_leaf": 200,
+   "lambda_l2": 10.0,
+   "feature_fraction": 0.7,
+   "bagging_fraction": 0.8,
+   "bagging_freq": 1,
+   "seed": 20261220,
+   "verbose": -1
+  },
+  "training_halves_before_first_score": 2,
+  "weights": {
+   "win": {
+    "first": 0.5,
+    "grid": [
+     0.0,
+     1.5,
+     0.1
+    ]
+   },
+   "place": {
+    "first": 0.3,
+    "grid": [
+     0.0,
+     1.2,
+     0.1
+    ]
+   }
+  },
+  "order": "after the shift, top2 = max(top2, win) and top3 = max(top3, top2)"
+ },
+ "columns": "jrdb_sk",
+ "base": "the S+K foundation's own predictions (current recipe, history from 2008), each fitted before its anchor",
+ "sources": {
+  "artifacts/stable-base2007/stage1/confirm-recipe-2011-2012-v1/predictions/control/2011-01-01.parquet": "10fecd8c7eda7cf5b93a905c3bd3c96309107553fea082240cf4075c330fb46e",
+  "artifacts/stable-base2007/stage1/confirm-recipe-2011-2012-v1/predictions/control/2011-07-01.parquet": "b456e98a3ee0cab7058d5517e0dc99afccd6c517261debaa2e683a7299d633aa",
+  "artifacts/stable-base2007/stage1/confirm-recipe-2011-2012-v1/predictions/control/2012-01-01.parquet": "f3b6d18f79b3647349c2dae0216b63d3a1996df9ab41aede8d91723f60a8a17e",
+  "artifacts/stable-base2007/stage1/confirm-recipe-2011-2012-v1/predictions/control/2012-07-01.parquet": "93a643755b26f7f665d6bfa438478a76bf364d2616edcc6ba87a7f32d043509a",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2013-01-01.parquet": "45cc4755330ca04215535bda94a4950c9bdfe81176197e7679199ae96541d841",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2013-07-01.parquet": "2c2cabddbe4b79bd961164c6f510f19ff798a584923ba3feb3695811b5603d6f",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2014-01-01.parquet": "6a216e1402c2dcf4af5c88153b3f1edb7cf8d1e944f3680c81b5e529b8b5340b",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2014-07-01.parquet": "bdeb2a16fd1cd613fbf2752c02c1554f03b58f1b5ea4380c8e153529356d2ff7",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2015-01-01.parquet": "8233c7b13b6e37042ba21eea06ce0d2390faafa89f5118e50c40b158cd006fda",
+  "artifacts/stable-base2007/stage1/window-a-v1/predictions/jrdb_sk/2015-07-01.parquet": "6f292b427c5c3f83330075f665f42a9b5542ae8b300b514cb088a709ef399f87",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2016-01-01.parquet": "5b557a03187aa3b202e4ebaa1f27412dbfb691931e041ff4590f48c6fbf8b52f",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2016-07-01.parquet": "83e81a41f02c2bafaa34fb0656bcd47db28aa52edd3f4b313892c485ff6cf57d",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2017-01-01.parquet": "3eeea38a8591d5a37745e3308a3f81e840ca846047155a7ae9b09bea5d7e0eeb",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2017-07-01.parquet": "c7636e7e93098794e651c4835af6c08b74349a661014f2b58d78bed4f2bb2b19",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2018-01-01.parquet": "37970ac246113a93d50eb9ae66d29961b2de64404e801e41ff1f0a29a516f172",
+  "artifacts/stable-base2007/stage1/window-b-recipe-v1/predictions/control/2018-07-01.parquet": "c96b61ded77423d391bca0ebf696e1ba5ef1c308392ed389281125c2b0709d73"
+ },
+ "trained_halves_only": [
+  "2011-01",
+  "2011-07"
+ ],
+ "scored_halves": [
+  "2012-01",
+  "2012-07",
+  "2013-01",
+  "2013-07",
+  "2014-01",
+  "2014-07",
+  "2015-01",
+  "2015-07",
+  "2016-01",
+  "2016-07",
+  "2017-01",
+  "2017-07",
+  "2018-01",
+  "2018-07"
+ ],
+ "window": {
+  "from": "2012-01-01",
+  "until": "2019-01-01"
+ },
+ "rows": {
+  "path": "artifacts/stable-base2007/develop/rows-v1",
+  "receipt_sha": "e70c7c612035f4446f8a451ddbdbb4c5bd7a76105cbae9483ab6ca6d15293c2c"
+ },
+ "comparisons": 1,
+ "interval": {
+  "method": "paired difference, days resampled with replacement within each half-year",
+  "two_sided_level": 0.95,
+  "draws": 20000,
+  "seed": 20261220
+ },
+ "metrics": [
+  "winner_nll",
+  "top2_bce",
+  "top3_bce"
+ ],
+ "verdict": "IMPROVES if all three upper bounds < 0; HARM if any lower bound > 0; otherwise INCONCLUSIVE",
+ "if_improves": "the candidate goes on to the displayed-level check and a production design; otherwise it is not adopted",
+ "prior_use_of_the_window": "2011-2018 was scored once or twice for other candidates (S+K columns, recipe variants); never for this candidate. A pass is labelled SEEN by the ledger.",
+ "development": "chosen on 2019-2026 (seen): docs/plan/stable-accuracy-candidates-20261218.md section 11",
+ "code": {
+  "scripts/stable_base2007/second_stage_confirm.py": "9a7fda76e3a211e293ac05473b35d663120c7b6232d1731bb67fda45c724f856",
+  "scripts/stable_base2007/market_gap.py": "5176691866d7be8f2e636b8788260447d1e8e1428ebbfb754bbfef2cfa309533",
+  "scripts/stable_base2007/stage1.py": "d77cf20d9ad59acc945d4bff9b4fbeeafbba3b7f1b995d27d3a5e9c003d4d3df",
+  "scripts/stable_base2007/develop.py": "0a74bafe1616eee425b612fb631ac9e8e77d2a198f9616a621167adeeea76d0b",
+  "scripts/stable_base2007/candidates.py": "a9cb59a51dea9a1af7da5fbd69261ab9fef0635a5b91b960dcf5ada8931b76f2",
+  "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf",
+  "scripts/validation_ledger.py": "0125765aa6b474d0b8f5e5f4e68894f2359670fd0512fe7a43e85128cb660302"
+ },
+ "protocol_sha": "6d9ed30a83bae7b9133b9db93eaed979104edeb8f84a02951e245e8e707b6cdb"
+}
