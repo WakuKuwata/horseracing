@@ -1,0 +1,54 @@
+{
+ "round": 9,
+ "sealed_at": "2026-12-19T10:01:35",
+ "prereg_sha256": "0922ff068fe9b8e5ba50755d1563831989840b848b2ee52eaaac4f6eea6fb872",
+ "data_sha256": {
+  "artifacts/roi_loop/exotic/r9/payouts.parquet": "4d962b0df5f1319299548d1fb96f0b70205e5ec90a061b078c3574d70435ca27",
+  "artifacts/roi_loop/exotic/r9/sales.parquet": "f25926b56ba785605d9f0b0aeb201d6c94efc89355854c7281ac2d5a45bf50ee",
+  "artifacts/roi_loop/exotic/r9/base_prev.parquet": "f079ce690b4b7ee83bee9079aea617129b6b56204e8863b431d7ff9949f6f2a8",
+  "artifacts/roi_loop/exotic/r9/combos_prev_exacta.parquet": "7c48b400c58c117a1a51af45951e768283af3a9b57fd82f5de55bc0fcbe4a8e2",
+  "artifacts/roi_loop/exotic/r9/pre.json": "7b8f9bd05aa4d10c3acfe31bb75adf208a9c167163be887c6bbf6a33d491c253"
+ },
+ "bets_by_year": {
+  "2019": {
+   "bets": 1081,
+   "races": 605,
+   "stake": 3030400.0
+  },
+  "2020": {
+   "bets": 684,
+   "races": 411,
+   "stake": 1698500.0
+  },
+  "2021": {
+   "bets": 824,
+   "races": 481,
+   "stake": 2125900.0
+  },
+  "2022": {
+   "bets": 820,
+   "races": 489,
+   "stake": 2326600.0
+  },
+  "2023": {
+   "bets": 493,
+   "races": 315,
+   "stake": 1429600.0
+  },
+  "2024": {
+   "bets": 642,
+   "races": 386,
+   "stake": 1792600.0
+  },
+  "2025": {
+   "bets": 383,
+   "races": 269,
+   "stake": 1230400.0
+  },
+  "2026": {
+   "bets": 378,
+   "races": 247,
+   "stake": 1258200.0
+  }
+ }
+}
