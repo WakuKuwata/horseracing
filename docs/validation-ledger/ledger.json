@@ -5336,6 +5336,4471 @@
    "source": "artifacts/stable-obstacle2007/stage2/k-v1",
    "approximate": false,
    "note": "no-harm check on seen halves; registered after the parity gate and before any score was computed"
+  },
+  {
+   "id": "base1999-develop-history-table2007-from2008-control-t2007-h2008-v1",
+   "recorded": "2026-12-19",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk on the 2007 table trained from 2008-01-01 vs base + jrdb_sk (2007 table, from 2008-01-01)",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top3_bce": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base1999/develop/history/control-t2007-h2008-v1",
+   "approximate": false,
+   "note": "development run of a longer training history (seen period); recorded automatically"
+  },
+  {
+   "id": "base1999-develop-history-table1999-from2008-t1999-h2008-v1",
+   "recorded": "2026-12-19",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk on the 1999 table trained from 2008-01-01 vs base + jrdb_sk (2007 table, from 2008-01-01)",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.00028792538651302283,
+      -0.00024123755626871167,
+      0.0008459314420850998
+     ],
+     "top2_bce": [
+      3.3054313535434925e-05,
+      -2.6092454368239854e-05,
+      9.365194273316619e-05
+     ],
+     "top3_bce": [
+      1.0176702377915407e-05,
+      -5.341779423471037e-05,
+      7.72356530391345e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base1999/develop/history/t1999-h2008-v1",
+   "approximate": false,
+   "note": "development run of a longer training history (seen period); recorded automatically"
+  },
+  {
+   "id": "base1999-develop-history-table1999-from2003-t1999-h2003-v1",
+   "recorded": "2026-12-19",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk on the 1999 table trained from 2003-01-01 vs base + jrdb_sk (2007 table, from 2008-01-01)",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.00019630705561611632,
+      -0.0006148631716286963,
+      0.0010310338794412765
+     ],
+     "top2_bce": [
+      -0.000103654961740262,
+      -0.0001906216554666698,
+      -1.5301047589757e-05
+     ],
+     "top3_bce": [
+      -0.000271629981917808,
+      -0.0003711207469520872,
+      -0.00017101129687727398
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base1999/develop/history/t1999-h2003-v1",
+   "approximate": false,
+   "note": "development run of a longer training history (seen period); recorded automatically"
+  },
+  {
+   "id": "base1999-develop-history-table1999-from2000-t1999-h2000-v1",
+   "recorded": "2026-12-19",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk on the 1999 table trained from 2000-01-01 vs base + jrdb_sk (2007 table, from 2008-01-01)",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0004078780903251815,
+      -0.000444844499601979,
+      0.00128116480084465
+     ],
+     "top2_bce": [
+      -8.909179419336625e-05,
+      -0.00018467173038525338,
+      5.364338857140614e-06
+     ],
+     "top3_bce": [
+      -0.0002406011339162319,
+      -0.00034810383290578877,
+      -0.00013207226048841513
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base1999/develop/history/t1999-h2000-v1",
+   "approximate": false,
+   "note": "development run of a longer training history (seen period); recorded automatically"
+  },
+  {
+   "id": "base1999-develop-history-table1999-from2003-trees240-t1999-h2003-trees240-v1",
+   "recorded": "2026-12-19",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk (trees240) on the 1999 table trained from 2003-01-01 vs the same on the 2007 table from 2008-01-01",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0013947330630057874,
+      -0.0026078433423720225,
+      -0.00017240800716794018
+     ],
+     "top2_bce": [
+      -0.0003431834761745617,
+      -0.0004771914830347436,
+      -0.00021266487391797477
+     ],
+     "top3_bce": [
+      -0.000532130393809449,
+      -0.0006847853893804903,
+      -0.00038381617117597903
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base1999/develop/history/t1999-h2003-trees240-v1",
+   "approximate": false,
+   "note": "development run of a longer training history (seen period); recorded automatically"
+  },
+  {
+   "id": "base1999-develop-history-table1999-from2000-trees240-t1999-h2000-trees240-v1",
+   "recorded": "2026-12-19",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk (trees240) on the 1999 table trained from 2000-01-01 vs the same on the 2007 table from 2008-01-01",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0014005132260866838,
+      -0.0027407071043848647,
+      -9.28892830401103e-05
+     ],
+     "top2_bce": [
+      -0.00041018611401803166,
+      -0.0005610343689434709,
+      -0.000263597580086787
+     ],
+     "top3_bce": [
+      -0.0006023511154565323,
+      -0.0007662718526754975,
+      -0.00044001111410134174
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base1999/develop/history/t1999-h2000-trees240-v1",
+   "approximate": false,
+   "note": "development run of a longer training history (seen period); recorded automatically"
+  },
+  {
+   "id": "base1999-develop-history-table1999-from2003-sub_trees240-t1999-h2003-sub_trees240-v1",
+   "recorded": "2026-12-19",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk (sub_trees240) on the 1999 table trained from 2003-01-01 vs the same on the 2007 table from 2008-01-01",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0006262824974229267,
+      -0.0018562225002375127,
+      0.0005950528901270774
+     ],
+     "top2_bce": [
+      -0.0003472484067279401,
+      -0.00048754089743700515,
+      -0.00020542442614925226
+     ],
+     "top3_bce": [
+      -0.0005153690373801399,
+      -0.0006711685977172988,
+      -0.00036627312155469634
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base1999/develop/history/t1999-h2003-sub_trees240-v1",
+   "approximate": false,
+   "note": "development run of a longer training history (seen period); recorded automatically"
+  },
+  {
+   "id": "confirm-stable-flat-2007-2010-sub_trees240",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "confirmation: base + jrdb_sk built as sub_trees240 vs the current recipe, both trained from 1999-01-01 on the 1999 table, on 2007-01-01..2011-01-01",
+   "periods": [
+    {
+     "from": "2007-01-01",
+     "until": "2011-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "241fcacaf291d789d1b3d904926f8aff038835e5373b34dbb7f1bd46d12911ec",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0002633558599278919,
+      -0.0022787636646619596,
+      0.0028516249332661585
+     ],
+     "top2_bce": [
+      -0.00014452862545350314,
+      -0.000412563507307211,
+      0.00012140212941972308
+     ],
+     "top3_bce": [
+      -0.00046712810935098755,
+      -0.0007589687812991741,
+      -0.0001830290059855857
+     ]
+    }
+   },
+   "decision": "not confirmed",
+   "source": "artifacts/stable-base1999/confirm-2007-2010",
+   "approximate": false,
+   "note": "registered by stable_base1999.confirm.run before any score was computed"
+  },
+  {
+   "id": "obstacle1999-develop-k-t2007-h2007",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k on the 2007 table trained from 2007-01-01 vs the K foundation (current table, from 2007)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2027-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top3_bce": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/develop/k-t2007-h2007",
+   "approximate": false,
+   "note": "obstacle history-extension development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-develop-k-t1999-h2007",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k on the 1999 table trained from 2007-01-01 vs the K foundation (current table, from 2007)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2027-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.005958813623680844,
+      -0.011575431306661244,
+      -0.00016048394170976358
+     ],
+     "top2_bce": [
+      -0.00032670053878706295,
+      -0.0011305778179749911,
+      0.00048075112923407686
+     ],
+     "top3_bce": [
+      -0.00010495625919900051,
+      -0.001099197408959979,
+      0.0008934973420703987
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/develop/k-t1999-h2007",
+   "approximate": false,
+   "note": "obstacle history-extension development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-develop-k-t1999-h2003",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k on the 1999 table trained from 2003-01-01 vs the K foundation (current table, from 2007)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2027-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.009167095116369222,
+      -0.016279289028148358,
+      -0.0021723693783635774
+     ],
+     "top2_bce": [
+      -0.00011732185109250783,
+      -0.0010872469916955283,
+      0.0008975558039736072
+     ],
+     "top3_bce": [
+      -0.0004812501236275105,
+      -0.0016886490372439759,
+      0.0007776188337518721
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/develop/k-t1999-h2003",
+   "approximate": false,
+   "note": "obstacle history-extension development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-develop-k-t1999-h1999",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k on the 1999 table trained from 1999-01-01 vs the K foundation (current table, from 2007)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2027-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.009021201027722962,
+      -0.016503723718602367,
+      -0.0014776572064006442
+     ],
+     "top2_bce": [
+      -0.0006101565047068762,
+      -0.00168083143819199,
+      0.00044501635814849075
+     ],
+     "top3_bce": [
+      -0.00047956392774598346,
+      -0.001767740370321612,
+      0.0008038579890105393
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/develop/k-t1999-h1999",
+   "approximate": false,
+   "note": "obstacle history-extension development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-develop-k_trees200-t2007-h2007",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k_trees200 on the 2007 table trained from 2007-01-01 vs the K foundation (current table, from 2007)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2027-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0009072583415195471,
+      -0.0041003585855651226,
+      0.00630557553195803
+     ],
+     "top2_bce": [
+      0.00021613770409470402,
+      -0.00046206390364686006,
+      0.0008836803572905804
+     ],
+     "top3_bce": [
+      0.0004596861571150821,
+      -0.00041957971581043003,
+      0.0013346638810112516
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/develop/k_trees200-t2007-h2007",
+   "approximate": false,
+   "note": "obstacle history-extension development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-develop-k_trees200-t1999-h2003",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k_trees200 on the 1999 table trained from 2003-01-01 vs the K foundation (current table, from 2007)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2027-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.009879726481750912,
+      -0.01827197531128992,
+      -0.0016866917046072219
+     ],
+     "top2_bce": [
+      -8.634286908573684e-05,
+      -0.001264487940653137,
+      0.0011152829631707413
+     ],
+     "top3_bce": [
+      -0.0004556080193546508,
+      -0.0018942115091476557,
+      0.0010326208430721563
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/develop/k_trees200-t1999-h2003",
+   "approximate": false,
+   "note": "obstacle history-extension development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-develop-k_trees200-t1999-h1999",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k_trees200 on the 1999 table trained from 1999-01-01 vs the K foundation (current table, from 2007)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2027-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.012438339132420187,
+      -0.020872070334915144,
+      -0.0036301277122934997
+     ],
+     "top2_bce": [
+      -0.0007518261792276097,
+      -0.00197894039769969,
+      0.00045639684687097143
+     ],
+     "top3_bce": [
+      -0.0007622616461600984,
+      -0.002163403291891757,
+      0.0006864785113795314
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/develop/k_trees200-t1999-h1999",
+   "approximate": false,
+   "note": "obstacle history-extension development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-develop-k_trees300-t2007-h2007",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k_trees300 on the 2007 table trained from 2007-01-01 vs the K foundation (current table, from 2007)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2027-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.00599685620174887,
+      -0.001331888251868064,
+      0.01368229128012681
+     ],
+     "top2_bce": [
+      0.0009495219624642295,
+      -4.387973217073651e-05,
+      0.0019644671350993554
+     ],
+     "top3_bce": [
+      0.001348207498049536,
+      5.0160847619648624e-05,
+      0.002626619890180476
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/develop/k_trees300-t2007-h2007",
+   "approximate": false,
+   "note": "obstacle history-extension development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-develop-k_trees300-t1999-h1999",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: obstacle foundation k_trees300 on the 1999 table trained from 1999-01-01 vs the K foundation (current table, from 2007)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2027-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.01014653607732182,
+      -0.01979111002810548,
+      -0.0004900076545072688
+     ],
+     "top2_bce": [
+      -0.0004565913741559694,
+      -0.0018148821403638294,
+      0.0008926985028933728
+     ],
+     "top3_bce": [
+      -0.00028237520757470533,
+      -0.0018676463475493905,
+      0.001336078074938204
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/develop/k_trees300-t1999-h1999",
+   "approximate": false,
+   "note": "obstacle history-extension development run (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-market-gap-diagnostic-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "diagnostic: how much of the gap between the S+K foundation and the final market can be predicted from the model's own inputs, and does adding it help the winner NLL",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 8,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": "SEEN",
+    "metrics": {
+     "winner_nll": [
+      -0.009777358413360027,
+      null,
+      null
+     ],
+     "r2_of_gap": [
+      0.38793592783503184,
+      null,
+      null
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/market-gap-v1",
+   "approximate": false,
+   "note": "market as teacher (final odds as the label only; no same-race price in the inputs); walk-forward by half-year, one untuned setting; point estimates only (no interval computed)"
+  },
+  {
+   "id": "base2007-develop-teacher-teacher00-teacher00-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk trained with the final market as a soft target (teacher00) vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top3_bce": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/teacher/teacher00-v1",
+   "approximate": false,
+   "note": "development run of a market-teacher variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-teacher-teacher05-teacher05-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk trained with the final market as a soft target (teacher05) vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.000923241290698388,
+      0.00014968267734918867,
+      0.001673241124754044
+     ],
+     "top2_bce": [
+      7.45608402635254e-05,
+      -6.244556541451671e-06,
+      0.00015574635673472193
+     ],
+     "top3_bce": [
+      -1.6760585839276107e-05,
+      -0.00010249273796010132,
+      7.052948596470546e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/teacher/teacher05-v1",
+   "approximate": false,
+   "note": "development run of a market-teacher variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-teacher-teacher10-teacher10-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk trained with the final market as a soft target (teacher10) vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0032991340923940967,
+      0.002198398078677242,
+      0.004401981675005028
+     ],
+     "top2_bce": [
+      0.00031841413174721014,
+      0.00019821172389197805,
+      0.0004380623453609589
+     ],
+     "top3_bce": [
+      0.00022323398487714675,
+      9.045059309198254e-05,
+      0.000355843343668174
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/teacher/teacher10-v1",
+   "approximate": false,
+   "note": "development run of a market-teacher variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-teacher-teacher05_all-teacher05_all-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk trained with the final market as a soft target (teacher05_all) vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0020609349909450647,
+      -0.003328991251286743,
+      -0.0007772408962647075
+     ],
+     "top2_bce": [
+      3.319012106527237e-05,
+      -0.00010184598946942462,
+      0.0001696194010722655
+     ],
+     "top3_bce": [
+      0.0004222250104274236,
+      0.00026680532603843974,
+      0.0005765726806742684
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/teacher/teacher05_all-v1",
+   "approximate": false,
+   "note": "development run of a market-teacher variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-teacher-teacher10_all-teacher10_all-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk trained with the final market as a soft target (teacher10_all) vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.004361621536848508,
+      0.00216755153848537,
+      0.006474746289138539
+     ],
+     "top2_bce": [
+      0.0012528278964324953,
+      0.0010304898751050454,
+      0.001474265466255276
+     ],
+     "top3_bce": [
+      0.002420485500360008,
+      0.0021694604374551804,
+      0.002673750248545662
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/teacher/teacher10_all-v1",
+   "approximate": false,
+   "note": "development run of a market-teacher variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-teacher-teacher05_trees240-teacher05_trees240-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk trained with the final market as a soft target (teacher05_trees240) vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0017203893197994089,
+      -0.0030132479500806354,
+      -0.00046209287978007376
+     ],
+     "top2_bce": [
+      -0.00035598547413947656,
+      -0.0005008965989395375,
+      -0.00020997928221821682
+     ],
+     "top3_bce": [
+      -0.0006692245239553549,
+      -0.0008259149220713617,
+      -0.0005090973886851507
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/teacher/teacher05_trees240-v1",
+   "approximate": false,
+   "note": "development run of a market-teacher variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-develop-teacher-teacher10_trees240-teacher10_trees240-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: base + jrdb_sk trained with the final market as a soft target (teacher10_trees240) vs base + jrdb_sk",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "HARM",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0023533481799367963,
+      0.0009779004959442209,
+      0.003752988915435094
+     ],
+     "top2_bce": [
+      -1.2963449832822573e-05,
+      -0.0001639578865528053,
+      0.00014802019338845522
+     ],
+     "top3_bce": [
+      -0.000330486273627171,
+      -0.000493991377464036,
+      -0.00015491665296029497
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/teacher/teacher10_trees240-v1",
+   "approximate": false,
+   "note": "development run of a market-teacher variant (seen period); recorded automatically"
+  },
+  {
+   "id": "base2007-second-stage-outcome-diagnostic-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "control: a walk-forward second stage on top of the S+K foundation fitted on finish order only (vs the same stage fitted on the final market)",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 12,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": "SEEN",
+    "metrics": {
+     "winner_nll": [
+      -0.012584681891398164,
+      null,
+      null
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/develop/market-gap-v1",
+   "approximate": false,
+   "note": "the outcome-only stage beats the market-teacher stage; overlaps with the recipe variants of section 8; point estimates only"
+  },
+  {
+   "id": "base2007-develop-second-stage-outcome-100-rehearsal-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "development: an outcome-fitted second stage on top of the S+K foundation vs the S+K foundation",
+   "periods": [
+    {
+     "from": "2020-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.012584681891398006,
+      -0.014277492824180987,
+      -0.010881368677529474
+     ],
+     "top2_bce": [
+      -0.0009532286039636488,
+      -0.0010811262257018576,
+      -0.00082686779787589
+     ],
+     "top3_bce": [
+      -0.0006971423660962739,
+      -0.000813076312536969,
+      -0.0005782687461548981
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/second-stage/rehearsal-v1",
+   "approximate": false,
+   "note": "the form fixed for the 2012-2018 confirmation (seen period)"
+  },
+  {
+   "id": "confirm-stable-flat-2012-2018-second-stage-outcome-100",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "confirmation: an outcome-fitted second stage on top of the S+K foundation vs the S+K foundation on 2012-01-01..2019-01-01 (one form fixed on 2019-2026)",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "6d9ed30a83bae7b9133b9db93eaed979104edeb8f84a02951e245e8e707b6cdb",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN",
+    "metrics": {
+     "winner_nll": [
+      -0.014787358277920748,
+      -0.01653689549800694,
+      -0.013040984403252605
+     ],
+     "top2_bce": [
+      -0.0012178681415361014,
+      -0.0013530828793464665,
+      -0.0010830297231768844
+     ],
+     "top3_bce": [
+      -0.001216138047953416,
+      -0.001366317732679194,
+      -0.0010660761532520677
+     ]
+    }
+   },
+   "decision": "goes on to the displayed-level check",
+   "source": "artifacts/stable-base2007/second-stage/confirm-2012-2018-v1",
+   "approximate": false,
+   "note": "registered by second_stage_confirm.run before any score was computed; the window was used before for other candidates"
+  },
+  {
+   "id": "second-stage-outcome-100-display-2026",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "the outcome-fitted second stage added after the correction chain does not harm the 2026 displayed values (S+K display)",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "407f52a03600e8540b3783c4b25fdd479db9d0a555001f49d3680ee4814399cb",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN",
+    "metrics": {
+     "winner_nll": [
+      -0.010181309406110764,
+      -0.014090179408684376,
+      -0.006515057009994057
+     ],
+     "top2_bce": [
+      -0.0007464998061121669,
+      -0.0010604629228369038,
+      -0.00046861353864873515
+     ],
+     "top3_bce": [
+      -0.0009940911426781693,
+      -0.0013370875364180656,
+      -0.0006804877366847945
+     ]
+    }
+   },
+   "decision": "second stage at the displayed level NO_HARM (no-harm check; seen period, improvement not claimed)",
+   "source": "artifacts/stable-base2007/second-stage/display-2026-v1",
+   "approximate": false,
+   "note": "no-harm check on a seen period; registered before the stage was fitted for 2026 with the full history"
+  },
+  {
+   "id": "second-stage-outcome-100-keep-sums-diagnostic",
+   "recorded": "2026-12-20",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "after-the-fact variant for release: restore the per-race sums of top2/top3 (2 and 3) after adding the stage; not worse than the verified form?",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": "SEEN",
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      -9e-05,
+      -9e-05,
+      -9e-05
+     ],
+     "top3_bce": [
+      -7e-05,
+      -7e-05,
+      -6e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "specs/228-stable-second-stage-release/plan.md",
+   "approximate": true,
+   "note": "kept-sums minus verified form on 2012-2018; on the 2026 displayed values -0.00005 / -0.00004; no order crossings; both periods already scored for this candidate"
+  },
+  {
+   "id": "obstacle1999-stage-develop-flat-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: outcome second stage (flat) after the K foundation (1999 table, from 1999)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.017619918600674103,
+      -0.029396486475282337,
+      -0.005996723865617802
+     ],
+     "top2_bce": [
+      -0.0006288406361710405,
+      -0.001338657688113416,
+      7.072926081205321e-05
+     ],
+     "top3_bce": [
+      -0.00031350885221707647,
+      -0.0008459702281953328,
+      0.00021318288469095964
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/stage/develop/flat-v1",
+   "approximate": false,
+   "note": "obstacle second-stage development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-stage-develop-mid-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: outcome second stage (mid) after the K foundation (1999 table, from 1999)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.017227089387490936,
+      -0.02740445985833375,
+      -0.007485309823325819
+     ],
+     "top2_bce": [
+      -0.0007249422339980114,
+      -0.0013631890310768467,
+      -8.78569608302321e-05
+     ],
+     "top3_bce": [
+      -9.866353909919134e-05,
+      -0.00048239847193649936,
+      0.00027278181338611133
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/stage/develop/mid-v1",
+   "approximate": false,
+   "note": "obstacle second-stage development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-stage-develop-small-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: outcome second stage (small) after the K foundation (1999 table, from 1999)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.019804352763832744,
+      -0.030639604687698014,
+      -0.00939771771805757
+     ],
+     "top2_bce": [
+      -0.000734294419970055,
+      -0.001377160850616321,
+      -9.658586655651965e-05
+     ],
+     "top3_bce": [
+      -7.605461752267847e-05,
+      -0.0003942210088872928,
+      0.00024593408948728727
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/stage/develop/small-v1",
+   "approximate": false,
+   "note": "obstacle second-stage development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-stage-develop-small50-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: outcome second stage (small50) after the K foundation (1999 table, from 1999)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.017999200024977447,
+      -0.029380833430916638,
+      -0.0068775153477208415
+     ],
+     "top2_bce": [
+      -0.0005657988302363702,
+      -0.001130093652659909,
+      -1.4636938446234444e-06
+     ],
+     "top3_bce": [
+      6.253600933714678e-05,
+      -0.00017620486264453117,
+      0.0002998600217109595
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/stage/develop/small50-v1",
+   "approximate": false,
+   "note": "obstacle second-stage development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-stage-develop-small_recent8-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: outcome second stage (small_recent8) after the K foundation (1999 table, from 1999)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.007732763569870352,
+      -0.01615606470088332,
+      0.0011473128426362402
+     ],
+     "top2_bce": [
+      -0.0002932072908213405,
+      -0.000837322345835611,
+      0.0002649535818694918
+     ],
+     "top3_bce": [
+      4.7540261520133974e-05,
+      -0.00019672583386623366,
+      0.00029359165128747995
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/stage/develop/small_recent8-v1",
+   "approximate": false,
+   "note": "obstacle second-stage development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-stage-develop-flat_recent8-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: outcome second stage (flat_recent8) after the K foundation (1999 table, from 1999)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.0060781783177766635,
+      -0.015281771650090783,
+      0.003100314725367762
+     ],
+     "top2_bce": [
+      -0.00012331074320781044,
+      -0.0007618400759459143,
+      0.0004976997307714048
+     ],
+     "top3_bce": [
+      6.53432919044254e-05,
+      -0.00025490533956348067,
+      0.0003932507430987901
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/stage/develop/flat_recent8-v1",
+   "approximate": false,
+   "note": "obstacle second-stage development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-stage-develop-small_place-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: outcome second stage (small_place) after the K foundation (1999 table, from 1999)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.019804352763832744,
+      -0.030639604687698014,
+      -0.00939771771805757
+     ],
+     "top2_bce": [
+      -0.000734294419970055,
+      -0.001377160850616321,
+      -9.658586655651965e-05
+     ],
+     "top3_bce": [
+      -7.605461752267847e-05,
+      -0.0003942210088872928,
+      0.00024593408948728727
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/stage/develop/small_place-v1",
+   "approximate": false,
+   "note": "obstacle second-stage development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-stage-develop-small_place_recent8-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: outcome second stage (small_place_recent8) after the K foundation (1999 table, from 1999)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.007732763569870352,
+      -0.01615606470088332,
+      0.0011473128426362402
+     ],
+     "top2_bce": [
+      -0.0002932072908213405,
+      -0.000837322345835611,
+      0.0002649535818694918
+     ],
+     "top3_bce": [
+      4.7540261520133974e-05,
+      -0.00019672583386623366,
+      0.00029359165128747995
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/stage/develop/small_place_recent8-v1",
+   "approximate": false,
+   "note": "obstacle second-stage development run (seen period); recorded automatically"
+  },
+  {
+   "id": "obstacle1999-stage-develop-small_place_recent12-v1",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "selection",
+   "question": "development: outcome second stage (small_place_recent12) after the K foundation (1999 table, from 1999)",
+   "periods": [
+    {
+     "from": "2018-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.010566950414223375,
+      -0.01801677682148322,
+      -0.002759152820739893
+     ],
+     "top2_bce": [
+      -0.00036648227979344065,
+      -0.0010374493651231426,
+      0.00028461160269373687
+     ],
+     "top3_bce": [
+      0.00010057000950246057,
+      -0.000156354423011073,
+      0.0003582346775482904
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-obstacle1999/stage/develop/small_place_recent12-v1",
+   "approximate": false,
+   "note": "obstacle second-stage development run (seen period); recorded automatically"
+  },
+  {
+   "id": "confirm-stable-obstacle-2011-2017-obstacle-stage-small-place",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "confirmation",
+   "question": "confirmation: an outcome-fitted second stage (win) and place stages on top of the K foundation vs the K foundation on 2011-2017 (one form fixed on 2018-2026)",
+   "periods": [
+    {
+     "from": "2011-01-01",
+     "until": "2018-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "822c545f945966b4f546f30f713b7e51760452349949e12102929fd87123405d",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "MARGINAL",
+    "metrics": {
+     "winner_nll": [
+      -0.01838708452443756,
+      -0.030348642878090096,
+      -0.006118357446106575
+     ],
+     "top2_bce": [
+      -0.0009476700483155428,
+      -0.0015673781191554636,
+      -0.0003258153799310132
+     ],
+     "top3_bce": [
+      -0.0007209149943199401,
+      -0.0012466632384354331,
+      -0.00017816753547296758
+     ]
+    }
+   },
+   "decision": "goes on to the displayed-level check (treated as SEEN)",
+   "source": "artifacts/stable-obstacle1999/stage/confirm-2011-2017-v1",
+   "approximate": false,
+   "note": "registered by obstacle_stage_confirm.run before any score was computed; 2011-2014 reservations were already used once by the K confirmation, so a pass is treated as SEEN"
+  },
+  {
+   "id": "stage2-obstacle-stage-small-place-2019-2020",
+   "recorded": "2026-12-20",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "confirmation",
+   "question": "stage 2: K foundation + outcome second stage through the v2-v7 corrections (displayed level, v7) vs the K foundation through the same corrections, 2019-01-01..2021-01-01",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2021-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "e5bb3229df3faf323258fe8282a155ce2359c292a40bb40b6177eb5023f3bc57",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.011971509677306109,
+      -0.02865174688388519,
+      0.0056327252233645255
+     ],
+     "top2_bce": [
+      0.00029022071546872327,
+      -0.0008969207640979118,
+      0.0015390566012954577
+     ],
+     "top3_bce": [
+      -0.000843055888909952,
+      -0.0017760224887628617,
+      0.00011047279633513165
+     ]
+    }
+   },
+   "decision": "stage 2 at the displayed level NO_HARM (no-harm check; seen period, improvement not claimed)",
+   "source": "artifacts/stable-obstacle2007/stage-display/stage2-v1",
+   "approximate": false,
+   "note": "no-harm check on seen halves; registered after both parity gates and before any score was computed"
+  },
+  {
+   "id": "gap-fit-2023-v1-turf",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "decision",
+   "question": "turf 元モデルへ pair, last を同時追加。元・本番補正後の3指標すべてが改善するか",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": "41e090ccd81584fa899c47bd08757895416c3be5a13effdb1534efa63823cb24",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "raw_win": [
+      -0.0006138302817584318,
+      -0.0026673589071424084,
+      0.0013627952191394511
+     ],
+     "raw_top2": [
+      -4.704241527593578e-05,
+      -0.00012038713604577803,
+      2.6900919231816903e-05
+     ],
+     "raw_place": [
+      -9.427359880631592e-05,
+      -0.00018151332678483997,
+      -8.870850855887504e-06
+     ],
+     "final_win": [
+      -0.0003912296194990006,
+      -0.0015872372061418393,
+      0.0007617067829430228
+     ],
+     "final_top2": [
+      -2.8250550301714417e-05,
+      -6.976085932147887e-05,
+      1.4217402050118597e-05
+     ],
+     "final_place": [
+      -5.700022057758547e-05,
+      -0.00010746293385365189,
+      -7.92741176567288e-06
+     ]
+    }
+   },
+   "decision": "6指標改善。SEENのため追加確認まで保留。",
+   "source": "scripts/rolling_surfaces/gap_fit_protocol.json",
+   "approximate": false,
+   "note": "主判定1、単項目の切り分け2。今回の候補探索は2024年以降。2023年は別研究で既読。"
+  },
+  {
+   "id": "gap-fit-2023-v1-dirt",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "dirt 元モデルへ entry, slope を同時追加。元・本番補正後の3指標すべてが改善するか",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": "41e090ccd81584fa899c47bd08757895416c3be5a13effdb1534efa63823cb24",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "raw_win": [
+      -0.00016502683545160934,
+      -0.002112072020236955,
+      0.001817340444353111
+     ],
+     "raw_top2": [
+      -1.2490159685685231e-06,
+      -6.324343957476511e-05,
+      6.349374324080976e-05
+     ],
+     "raw_place": [
+      -1.6794824640536943e-05,
+      -9.39808864949987e-05,
+      6.331805527883887e-05
+     ],
+     "final_win": [
+      -0.00016223054555131178,
+      -0.0014780598076946593,
+      0.0011308972826609808
+     ],
+     "final_top2": [
+      -6.464950593809693e-06,
+      -4.352334697464641e-05,
+      3.2504603841822247e-05
+     ],
+     "final_place": [
+      -1.3757121914814707e-05,
+      -5.651440686077966e-05,
+      2.9266321098958553e-05
+     ]
+    }
+   },
+   "decision": "6指標改善。SEENのため追加確認まで保留。",
+   "source": "scripts/rolling_surfaces/gap_fit_protocol.json",
+   "approximate": false,
+   "note": "主判定1、単項目の切り分け2。今回の候補探索は2024年以降。2023年は別研究で既読。"
+  },
+  {
+   "id": "gap-fit-2022-v1-dirt",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "dirt 元モデルへ entry, slope を同時追加。元・本番補正後の3指標すべてが改善するか",
+   "periods": [
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "68c3487b834918cbc5ba1f7580b7738e2701b5b4ca572713d8cb477605bee393",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "raw_win": [
+      -0.0010429347090155083,
+      -0.0027905141639175844,
+      0.0006837227514213398
+     ],
+     "raw_top2": [
+      1.0732140498348475e-05,
+      -5.757771491850909e-05,
+      7.873538686628653e-05
+     ],
+     "raw_place": [
+      4.578464543936178e-06,
+      -8.063997338470172e-05,
+      8.901339987389194e-05
+     ],
+     "final_win": [
+      -0.0006036387355827788,
+      -0.0016844968665918946,
+      0.0004628840581007267
+     ],
+     "final_top2": [
+      3.7512319391586058e-06,
+      -3.569837104929543e-05,
+      4.288974229531944e-05
+     ],
+     "final_place": [
+      -5.972407355336884e-07,
+      -4.6318415897076556e-05,
+      4.4924461073728865e-05
+     ]
+    }
+   },
+   "decision": "2項目を同時追加した主案は元・補正後の6指標同時改善を満たさず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/gap_fit_confirm.json",
+   "approximate": false,
+   "note": "主案固定、2023年の6指標改善を別年で追加確認。過去研究で既読の期間。"
+  },
+  {
+   "id": "gap-fit-2022-v1-turf",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "diagnostic",
+   "question": "turf 元モデルへ pair, last を同時追加。元・本番補正後の3指標すべてが改善するか",
+   "periods": [
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "68c3487b834918cbc5ba1f7580b7738e2701b5b4ca572713d8cb477605bee393",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "raw_win": [
+      0.0009153529394854143,
+      -0.0007562299878442425,
+      0.002605215498797837
+     ],
+     "raw_top2": [
+      -3.225640776699512e-05,
+      -9.413666789916224e-05,
+      3.0538528066301215e-05
+     ],
+     "raw_place": [
+      -8.79314233310502e-05,
+      -0.00017573716841945904,
+      1.903526714744369e-06
+     ],
+     "final_win": [
+      0.000340582016655544,
+      -0.0006420883919029341,
+      0.001325558640385094
+     ],
+     "final_top2": [
+      -2.496016519897004e-05,
+      -6.119274978432682e-05,
+      1.1211358521223338e-05
+     ],
+     "final_place": [
+      -5.819853628774574e-05,
+      -0.00010850552946586393,
+      -7.0573421567257634e-06
+     ]
+    }
+   },
+   "decision": "前半のv31履歴不足により診断のみ。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/gap_fit_confirm.json",
+   "approximate": false,
+   "note": "芝2022年はv31の親の履歴が上期0。上期はv29まで、下期は利用可能な半期分でv31、参考診断のみ。"
+  },
+  {
+   "id": "gap-five-v1-one",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "decision",
+   "question": "Turf, fixed win at both stages. Exact 2nd/3rd conditional PL, 25% of runner-up and third marginals. Add CHA pair result indicators plus last F index. Also fit identical structure without extra columns.",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01",
+     "note": "Primary replay, previously seen"
+    },
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01",
+     "note": "Prior year sensitivity. Turf 2022 H1 through v29 only, H2 v31 with partial history."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "d6b4702554eebd19e857396ec76f65ee0a79b494f193865154e12d2c5ca84608",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "2023_raw_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2023_raw_top2": [
+      3.9725196280746e-05,
+      -1.0436202872189659e-05,
+      8.863514782851413e-05
+     ],
+     "2023_raw_place": [
+      1.621639553078813e-05,
+      -4.7903969871406635e-05,
+      7.855470229191641e-05
+     ],
+     "2023_final_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2023_final_top2": [
+      3.071527380356376e-05,
+      9.65983893242914e-07,
+      5.978024107555526e-05
+     ],
+     "2023_final_place": [
+      2.561440664622383e-05,
+      -1.2025880177854442e-05,
+      6.272507804870944e-05
+     ],
+     "2022_raw_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2022_raw_top2": [
+      -1.1352029685843257e-05,
+      -6.787104122969282e-05,
+      4.614042265532331e-05
+     ],
+     "2022_raw_place": [
+      -2.6333807406214715e-05,
+      -8.876501816953292e-05,
+      3.849746006690385e-05
+     ],
+     "2022_final_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2022_final_top2": [
+      -9.518732302510324e-07,
+      -3.414626997552926e-05,
+      3.270702708047489e-05
+     ],
+     "2022_final_place": [
+      2.6489086177305943e-07,
+      -3.740875120565729e-05,
+      3.8454381723588436e-05
+     ]
+    }
+   },
+   "decision": "全6指標の改善は未達。各年の対象指標改善・他指標維持が揃わず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/gap_five_protocol.json",
+   "approximate": false,
+   "note": "Report strict lower for all 6. For targeted fixed heads separately require exact equality of locked outputs and improvement of all targeted metrics at raw and final with no deterioration elsewhere. Check added information against matched structure. Report 2022 independently. Reused periods cannot alone confirm adoption under ledger policy. Do not switch production."
+  },
+  {
+   "id": "gap-five-v1-two",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "decision",
+   "question": "Turf, full foundation retrain. CHA paired result, partner class and age, own/partner workout intensity and difference, won x partner class and effort difference. Compare to incumbent and previous pair alone.",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01",
+     "note": "Primary replay, previously seen"
+    },
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01",
+     "note": "Prior year sensitivity. Turf 2022 H1 through v29 only, H2 v31 with partial history."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "d6b4702554eebd19e857396ec76f65ee0a79b494f193865154e12d2c5ca84608",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "2023_raw_win": [
+      -0.0011973532571623036,
+      -0.0018463527737715146,
+      -0.000588219677985141
+     ],
+     "2023_raw_top2": [
+      -3.606903661677874e-05,
+      -6.223139317891902e-05,
+      -1.0046308989827141e-05
+     ],
+     "2023_raw_place": [
+      -1.587268659558605e-05,
+      -4.714179848432434e-05,
+      1.71584789876611e-05
+     ],
+     "2023_final_win": [
+      -0.0006743362209429282,
+      -0.0010480003810738713,
+      -0.00032154109617684167
+     ],
+     "2023_final_top2": [
+      -2.0365561463023263e-05,
+      -3.5458280699750266e-05,
+      -5.493087012201428e-06
+     ],
+     "2023_final_place": [
+      -8.249901176371477e-06,
+      -2.6300768061920944e-05,
+      1.0653231053341098e-05
+     ],
+     "2022_raw_win": [
+      0.00040722807203263933,
+      -0.0002576588227174492,
+      0.0010800485319027832
+     ],
+     "2022_raw_top2": [
+      -2.780163065971286e-06,
+      -2.8507938917828394e-05,
+      2.3451231282690255e-05
+     ],
+     "2022_raw_place": [
+      1.4999077746130629e-05,
+      -1.77141929899198e-05,
+      4.7628262994053874e-05
+     ],
+     "2022_final_win": [
+      0.00020538622209342883,
+      -0.00018699485225147082,
+      0.0006007864117401674
+     ],
+     "2022_final_top2": [
+      -1.9565363416212955e-06,
+      -1.657274991115204e-05,
+      1.3035549176104035e-05
+     ],
+     "2022_final_place": [
+      7.901624660855422e-06,
+      -1.031918256202205e-05,
+      2.6064976898879102e-05
+     ]
+    }
+   },
+   "decision": "全6指標の改善は未達。各年の対象指標改善・他指標維持が揃わず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/gap_five_protocol.json",
+   "approximate": false,
+   "note": "Report strict lower for all 6. For targeted fixed heads separately require exact equality of locked outputs and improvement of all targeted metrics at raw and final with no deterioration elsewhere. Check added information against matched structure. Report 2022 independently. Reused periods cannot alone confirm adoption under ledger policy. Do not switch production."
+  },
+  {
+   "id": "gap-five-v1-three",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "decision",
+   "question": "Turf, full foundation retrain. CYB week-before index from 2019-03-25, CHA last F index, within-field percentile minimum and change. Compare to incumbent and previous last alone.",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01",
+     "note": "Primary replay, previously seen"
+    },
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01",
+     "note": "Prior year sensitivity. Turf 2022 H1 through v29 only, H2 v31 with partial history."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "d6b4702554eebd19e857396ec76f65ee0a79b494f193865154e12d2c5ca84608",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "2023_raw_win": [
+      -0.0003706710970921012,
+      -0.0022854579704609246,
+      0.0015403248272869707
+     ],
+     "2023_raw_top2": [
+      -2.3705564277429203e-05,
+      -8.969744672752515e-05,
+      4.377137818976015e-05
+     ],
+     "2023_raw_place": [
+      -5.4445034527866865e-05,
+      -0.00013756232536173417,
+      2.7580061611900288e-05
+     ],
+     "2023_final_win": [
+      -0.0002427891874312582,
+      -0.0013659925313221188,
+      0.0008797151351182309
+     ],
+     "2023_final_top2": [
+      -1.4355846128827343e-05,
+      -5.2748534881958546e-05,
+      2.401776426894931e-05
+     ],
+     "2023_final_place": [
+      -3.5020084597381373e-05,
+      -8.161331846171585e-05,
+      1.1966070504848547e-05
+     ],
+     "2022_raw_win": [
+      0.0006107937648198725,
+      -0.0010689160972774225,
+      0.002283966905827357
+     ],
+     "2022_raw_top2": [
+      -2.147338404093202e-05,
+      -7.938417627306633e-05,
+      3.745730037987076e-05
+     ],
+     "2022_raw_place": [
+      -8.965082258624579e-05,
+      -0.000173742963597015,
+      -7.990060553565017e-06
+     ],
+     "2022_final_win": [
+      0.00018730269124600518,
+      -0.0007869181554468141,
+      0.0011570015781665781
+     ],
+     "2022_final_top2": [
+      -1.696660889910495e-05,
+      -5.002750171354715e-05,
+      1.7140988437681573e-05
+     ],
+     "2022_final_place": [
+      -5.735857804411992e-05,
+      -0.00010563729033713429,
+      -1.0418981433481924e-05
+     ]
+    }
+   },
+   "decision": "全6指標の改善は未達。各年の対象指標改善・他指標維持が揃わず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/gap_five_protocol.json",
+   "approximate": false,
+   "note": "Report strict lower for all 6. For targeted fixed heads separately require exact equality of locked outputs and improvement of all targeted metrics at raw and final with no deterioration elsewhere. Check added information against matched structure. Report 2022 independently. Reused periods cannot alone confirm adoption under ledger policy. Do not switch production."
+  },
+  {
+   "id": "gap-five-v1-four",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "Dirt exact 1st PL with CYB slope use. 10% on win only, bounded within race by fixed raw top2. Replay all downstream changes. Also fit the same head without slope.",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01",
+     "note": "Primary replay, previously seen"
+    },
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01",
+     "note": "Prior year sensitivity. Turf 2022 H1 through v29 only, H2 v31 with partial history."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "d6b4702554eebd19e857396ec76f65ee0a79b494f193865154e12d2c5ca84608",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "2023_raw_win": [
+      -0.00182493067197953,
+      -0.002740582853478024,
+      -0.0009068347593797931
+     ],
+     "2023_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2023_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2023_final_win": [
+      -0.00046937991610751517,
+      -0.001004993295265838,
+      6.46733508402777e-05
+     ],
+     "2023_final_top2": [
+      -1.3375716786390157e-06,
+      -3.635655530465423e-06,
+      8.647225072683238e-07
+     ],
+     "2023_final_place": [
+      -7.504625277876542e-07,
+      -1.991111227627601e-06,
+      4.803050397031441e-07
+     ],
+     "2022_raw_win": [
+      -0.0015951496748063398,
+      -0.0023587050039165338,
+      -0.0008438651921677364
+     ],
+     "2022_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2022_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2022_final_win": [
+      -0.0006503162863442657,
+      -0.0011092574442697234,
+      -0.00021341504938622856
+     ],
+     "2022_final_top2": [
+      -1.4629365311241704e-06,
+      -3.24348387564545e-06,
+      3.1913918227474703e-07
+     ],
+     "2022_final_place": [
+      -3.2881220313196735e-07,
+      -1.7784875662091303e-06,
+      1.1382660520663227e-06
+     ]
+    }
+   },
+   "decision": "全6指標の改善は未達。固定項目を除く目標は達成。追加検証まで保留。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/gap_five_protocol.json",
+   "approximate": false,
+   "note": "Report strict lower for all 6. For targeted fixed heads separately require exact equality of locked outputs and improvement of all targeted metrics at raw and final with no deterioration elsewhere. Check added information against matched structure. Report 2022 independently. Reused periods cannot alone confirm adoption under ledger policy. Do not switch production."
+  },
+  {
+   "id": "gap-five-v1-five",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "Dirt, fixed win at both stages. 10% exact 2nd/3rd PL with KYI starts since entry 1/2/3/4+ indicators. Also fit the same structure without these indicators.",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01",
+     "note": "Primary replay, previously seen"
+    },
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01",
+     "note": "Prior year sensitivity. Turf 2022 H1 through v29 only, H2 v31 with partial history."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "d6b4702554eebd19e857396ec76f65ee0a79b494f193865154e12d2c5ca84608",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "2023_raw_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2023_raw_top2": [
+      3.5191494377612154e-06,
+      -7.6146574667156766e-06,
+      1.411609024187556e-05
+     ],
+     "2023_raw_place": [
+      -1.6779963078111804e-05,
+      -3.215895858958428e-05,
+      -3.6842440813977173e-07
+     ],
+     "2023_final_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2023_final_top2": [
+      3.847157453745753e-06,
+      -2.1552190187807546e-06,
+      9.713328228357076e-06
+     ],
+     "2023_final_place": [
+      -1.018054836321447e-06,
+      -9.393740590550592e-06,
+      7.784809067652027e-06
+     ],
+     "2022_raw_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2022_raw_top2": [
+      -1.4916263585407208e-06,
+      -1.2893067055426075e-05,
+      9.7729825565239e-06
+     ],
+     "2022_raw_place": [
+      -1.4130121268607354e-05,
+      -3.1730017783820894e-05,
+      2.938997481572586e-06
+     ],
+     "2022_final_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2022_final_top2": [
+      9.481933930660658e-07,
+      -5.2335607319330815e-06,
+      7.17683478540718e-06
+     ],
+     "2022_final_place": [
+      8.316099725513837e-09,
+      -9.863063879416573e-06,
+      9.968410960836672e-06
+     ]
+    }
+   },
+   "decision": "全6指標の改善は未達。各年の対象指標改善・他指標維持が揃わず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/gap_five_protocol.json",
+   "approximate": false,
+   "note": "Report strict lower for all 6. For targeted fixed heads separately require exact equality of locked outputs and improvement of all targeted metrics at raw and final with no deterioration elsewhere. Check added information against matched structure. Report 2022 independently. Reused periods cannot alone confirm adoption under ledger policy. Do not switch production."
+  },
+  {
+   "id": "four-check-v1-locked",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "Dirt gap-five four as registered, 10% exact win with CYB slope, bounded by frozen raw top2. Include matched no-slope diagnostic.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Two separate annual checks outside gap-five 2022-23. Previously seen for other research."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "5ad77ab45ea7813a38fca6771ca5c32f3f1c84adda173a5b73f6c414361e8d86",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      -0.0008296092023314383,
+      -0.0013556709074452667,
+      -0.0002806930914264424
+     ],
+     "pooled_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_final_win": [
+      3.928780939577159e-05,
+      -0.00028952176171946343,
+      0.00038535000223178243
+     ],
+     "pooled_final_top2": [
+      -8.200548888837034e-07,
+      -2.3329369119730324e-06,
+      6.769014950377961e-07
+     ],
+     "pooled_final_place": [
+      -5.816098273547787e-07,
+      -1.8572834094024436e-06,
+      7.158794854890406e-07
+     ],
+     "2024_raw_win": [
+      -0.00037331739294721444,
+      -0.001082036028885225,
+      0.00035802908243101085
+     ],
+     "2024_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_final_win": [
+      0.00039728316056097945,
+      -5.556482429575071e-05,
+      0.0008719016675774685
+     ],
+     "2024_final_top2": [
+      -1.3001090768266499e-06,
+      -3.200368890134142e-06,
+      6.440221393188427e-07
+     ],
+     "2024_final_place": [
+      -1.8252024734377592e-06,
+      -3.3157345934370363e-06,
+      -3.5163684913227975e-07
+     ],
+     "2025_raw_win": [
+      -0.00130051427881539,
+      -0.002080557016362561,
+      -0.0005069264691600127
+     ],
+     "2025_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_final_win": [
+      -0.0003301727523630227,
+      -0.0008071978925638379,
+      0.00015141708312291238
+     ],
+     "2025_final_top2": [
+      -3.3359589812764767e-07,
+      -2.822495728770774e-06,
+      2.125682723901068e-06
+     ],
+     "2025_final_place": [
+      6.785746244353241e-07,
+      -1.430597811354073e-06,
+      2.9229145222325893e-06
+     ]
+    }
+   },
+   "decision": "年別と通算で対象指標の改善と他指標の維持がそろわず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/four_check_protocol.json",
+   "approximate": false,
+   "note": "Strictly lower all six errors each year and pooled. Additionally report fixed-head target for locked/expert (win), direct (top2 and place) at both layers with other outputs no worse. Mark reused periods, no deployment."
+  },
+  {
+   "id": "four-check-v1-expert",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "decision",
+   "question": "Turf 2007+ all_rival_and_pace turf only first-stage PL, no workout addition. Same bounded 10% win-only rule.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Two separate annual checks outside gap-five 2022-23. Previously seen for other research."
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "5ad77ab45ea7813a38fca6771ca5c32f3f1c84adda173a5b73f6c414361e8d86",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      -0.00016537882487743794,
+      -0.0008792325585093963,
+      0.0005616963947755686
+     ],
+     "pooled_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_final_win": [
+      2.2153612629693953e-05,
+      -0.0004026407318423575,
+      0.00045112229992775866
+     ],
+     "pooled_final_top2": [
+      3.0054531824363906e-07,
+      -6.70931982376527e-07,
+      1.2263484383174404e-06
+     ],
+     "pooled_final_place": [
+      -1.3296603265655627e-07,
+      -1.074578047371988e-06,
+      8.30262728454545e-07
+     ],
+     "2024_raw_win": [
+      6.294265511597175e-05,
+      -0.0009282580985949029,
+      0.0010392608217064448
+     ],
+     "2024_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_final_win": [
+      0.0001077568732423817,
+      -0.0004918849216851706,
+      0.0006779414158385622
+     ],
+     "2024_final_top2": [
+      7.84356474881065e-07,
+      -4.5483699709532305e-07,
+      1.942125200824277e-06
+     ],
+     "2024_final_place": [
+      3.263006132514512e-07,
+      -9.588991009355786e-07,
+      1.5539020648262793e-06
+     ],
+     "2025_raw_win": [
+      -0.000393259245993427,
+      -0.00152668246310661,
+      0.0007549850093333537
+     ],
+     "2025_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_final_win": [
+      -6.32842843102388e-05,
+      -0.0007289256397114586,
+      0.0006136309192918578
+     ],
+     "2025_final_top2": [
+      -1.8039345570097787e-07,
+      -1.6313559740754185e-06,
+      1.2822846997637832e-06
+     ],
+     "2025_final_place": [
+      -5.895060163907395e-07,
+      -2.123271218892886e-06,
+      8.972299786670635e-07
+     ]
+    }
+   },
+   "decision": "年別と通算で対象指標の改善と他指標の維持がそろわず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/four_check_protocol.json",
+   "approximate": false,
+   "note": "Strictly lower all six errors each year and pooled. Additionally report fixed-head target for locked/expert (win), direct (top2 and place) at both layers with other outputs no worse. Mark reused periods, no deployment."
+  },
+  {
+   "id": "four-check-v1-combo",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "Dirt locked plus 10% conditional 2nd and 3rd marginals using the locked winner and re-trained incumbent v33 specialist recipes, then normal correction chain. Compare also to locked.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Two separate annual checks outside gap-five 2022-23. Previously seen for other research."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "5ad77ab45ea7813a38fca6771ca5c32f3f1c84adda173a5b73f6c414361e8d86",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      -0.0008296092023314383,
+      -0.0013556709074452667,
+      -0.0002806930914264424
+     ],
+     "pooled_raw_top2": [
+      3.3110187125234836e-06,
+      -4.600233380679109e-06,
+      1.101748355680985e-05
+     ],
+     "pooled_raw_place": [
+      -2.2840512107352717e-05,
+      -3.386611778290888e-05,
+      -1.115033703465162e-05
+     ],
+     "pooled_final_win": [
+      4.368786561892435e-05,
+      -0.0002830788148533325,
+      0.0003855207154154329
+     ],
+     "pooled_final_top2": [
+      3.0491943118632348e-06,
+      -1.195590652118897e-06,
+      7.371031675217424e-06
+     ],
+     "pooled_final_place": [
+      -4.050782869163827e-06,
+      -1.0164370965785874e-05,
+      2.359482422907566e-06
+     ],
+     "2024_raw_win": [
+      -0.00037331739294721444,
+      -0.001082036028885225,
+      0.00035802908243101085
+     ],
+     "2024_raw_top2": [
+      3.0751296568876096e-06,
+      -8.451929283723527e-06,
+      1.4532493924567652e-05
+     ],
+     "2024_raw_place": [
+      -2.714426765298983e-05,
+      -4.362626924863458e-05,
+      -1.0207261861361334e-05
+     ],
+     "2024_final_win": [
+      0.00040408941753811156,
+      -4.480293742228358e-05,
+      0.0008814806947654797
+     ],
+     "2024_final_top2": [
+      1.9991755315224014e-06,
+      -4.407168062046246e-06,
+      8.423918838620579e-06
+     ],
+     "2024_final_place": [
+      -9.184317034477418e-06,
+      -1.843569407669887e-05,
+      1.4918597874419666e-07
+     ],
+     "2025_raw_win": [
+      -0.00130051427881539,
+      -0.002080557016362561,
+      -0.0005069264691600127
+     ],
+     "2025_raw_top2": [
+      3.5500549606520826e-06,
+      -7.230592493763163e-06,
+      1.4094435535440962e-05
+     ],
+     "2025_raw_place": [
+      -1.8479336572840843e-05,
+      -3.354338206158769e-05,
+      -3.0410608643491316e-06
+     ],
+     "2025_final_win": [
+      -0.0003282559582271638,
+      -0.0007969522577153277,
+      0.00015160399629120532
+     ],
+     "2025_final_top2": [
+      4.113222267593253e-06,
+      -1.5458878971332662e-06,
+      1.008922754753526e-05
+     ],
+     "2025_final_place": [
+      1.1512420529380396e-06,
+      -6.609989563647473e-06,
+      9.235218077689737e-06
+     ]
+    }
+   },
+   "decision": "年別と通算で対象指標の改善と他指標の維持がそろわず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/four_check_protocol.json",
+   "approximate": false,
+   "note": "Strictly lower all six errors each year and pooled. Additionally report fixed-head target for locked/expert (win), direct (top2 and place) at both layers with other outputs no worse. Mark reused periods, no deployment."
+  },
+  {
+   "id": "four-check-v1-direct",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "decision",
+   "question": "Turf CHA last furlong index directly in the two long-history PL trees. Replace conditional 2nd and 3rd scores within each stream with the first distribution fixed. Retain 75/25 structure. Freeze raw and corrected win, halve moves per race only for order.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Two separate annual checks outside gap-five 2022-23. Previously seen for other research."
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "5ad77ab45ea7813a38fca6771ca5c32f3f1c84adda173a5b73f6c414361e8d86",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_raw_top2": [
+      -3.609781065090634e-05,
+      -5.789667281278256e-05,
+      -1.4406445606661432e-05
+     ],
+     "pooled_raw_place": [
+      -4.1344961540124014e-05,
+      -7.978096701675707e-05,
+      -5.619696068567822e-06
+     ],
+     "pooled_final_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_final_top2": [
+      -2.141955498020931e-05,
+      -3.4164743412856346e-05,
+      -8.565700229790777e-06
+     ],
+     "pooled_final_place": [
+      -2.6144167404290597e-05,
+      -4.9035117372748376e-05,
+      -5.020955201363166e-06
+     ],
+     "2024_raw_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_raw_top2": [
+      -2.9885419000286184e-05,
+      -6.0901086297833475e-05,
+      1.986431119763503e-06
+     ],
+     "2024_raw_place": [
+      -1.912555782399017e-05,
+      -6.843747452051699e-05,
+      3.216590382239747e-05
+     ],
+     "2024_final_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_final_top2": [
+      -1.756715609857462e-05,
+      -3.571544465515233e-05,
+      1.2244022507584193e-06
+     ],
+     "2024_final_place": [
+      -1.2685394866179811e-05,
+      -4.230215320203609e-05,
+      1.765832366050283e-05
+     ],
+     "2025_raw_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_raw_top2": [
+      -4.22733193864433e-05,
+      -7.35563588804753e-05,
+      -1.1850062866439188e-05
+     ],
+     "2025_raw_place": [
+      -6.343244884998711e-05,
+      -0.00011711947607902229,
+      -1.0168848655917033e-05
+     ],
+     "2025_final_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_final_top2": [
+      -2.524908220320754e-05,
+      -4.3716394636884524e-05,
+      -6.937760853648047e-06
+     ],
+     "2025_final_place": [
+      -3.952303532708812e-05,
+      -7.11785919317566e-05,
+      -8.140982483109681e-06
+     ]
+    }
+   },
+   "decision": "固定項目を除く目標達成。全6項目の改善はなく保留。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/four_check_protocol.json",
+   "approximate": false,
+   "note": "Strictly lower all six errors each year and pooled. Additionally report fixed-head target for locked/expert (win), direct (top2 and place) at both layers with other outputs no worse. Mark reused periods, no deployment."
+  },
+  {
+   "id": "refit5-v1-full",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "Dirt, frozen 10% CYB slope exact winner replacing raw win only. Refit conditional conversion, draw, pace, rivals, incident, residual history, joint ranks, second and third layers on dated inputs. Fixed routing, weights and independent specialists. Diagnostic same retraining on incumbent root.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Same two calendar years as four-check. Seen."
+    }
+   ],
+   "comparisons": 3,
+   "protocol": "d3d62431de5904c91288f27af06d3f7719a08dada7db909328b8226fcd26d869",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      -0.0008296092023314383,
+      -0.0013556709074452667,
+      -0.0002806930914264424
+     ],
+     "pooled_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_final_win": [
+      -0.0002632854234405624,
+      -0.001899038047918211,
+      0.0013355180166744862
+     ],
+     "pooled_final_top2": [
+      -9.506575376974635e-06,
+      -5.762018709784926e-05,
+      3.8513131344837874e-05
+     ],
+     "pooled_final_place": [
+      5.240040498677434e-06,
+      -5.7056644925440604e-05,
+      6.835378417272831e-05
+     ],
+     "2024_raw_win": [
+      -0.00037331739294721444,
+      -0.001082036028885225,
+      0.00035802908243101085
+     ],
+     "2024_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_final_win": [
+      0.0009008672208765667,
+      -0.0012208218862498565,
+      0.003242852109064937
+     ],
+     "2024_final_top2": [
+      -2.378854957219012e-05,
+      -9.090292761425347e-05,
+      4.35852688219444e-05
+     ],
+     "2024_final_place": [
+      -1.1542144265269672e-05,
+      -0.00011214595227008323,
+      8.822253051534447e-05
+     ],
+     "2025_raw_win": [
+      -0.00130051427881539,
+      -0.002080557016362561,
+      -0.0005069264691600127
+     ],
+     "2025_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_final_win": [
+      -0.001464721387745227,
+      -0.0037753883862562784,
+      0.0008376517000102839
+     ],
+     "2025_final_top2": [
+      4.965946536206189e-06,
+      -6.681820158358497e-05,
+      7.66964009469899e-05
+     ],
+     "2025_final_place": [
+      2.224613037343781e-05,
+      -5.718638490393237e-05,
+      9.930965395329312e-05
+     ]
+    }
+   },
+   "decision": "主判定期間に対象指標の改善がそろわず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/refit5_protocol.json",
+   "approximate": false,
+   "note": "Strict improvement means negative deltas for all six metrics, both annual and pooled in primary years. Also report targeted check: dirt raw win improved with other raw outputs unchanged and all final metrics improved; turf direct win equal and both other metrics improved at both layers. Diagnostic comparisons do not select a winner. No deployment."
+  },
+  {
+   "id": "refit5-v1-swap",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "Dirt same 10% specialist, remove existing win-conversion layer, other models fixed to dated production.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Same two calendar years as four-check. Seen."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "d3d62431de5904c91288f27af06d3f7719a08dada7db909328b8226fcd26d869",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      -0.0008296092023314383,
+      -0.0013556709074452667,
+      -0.0002806930914264424
+     ],
+     "pooled_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_final_win": [
+      0.0007477294882578533,
+      -0.0007981345093403146,
+      0.0022165371781395276
+     ],
+     "pooled_final_top2": [
+      2.0396853369478163e-05,
+      -2.4318733752498595e-06,
+      4.253977316325125e-05
+     ],
+     "pooled_final_place": [
+      4.820940142535868e-06,
+      -2.237193097041901e-06,
+      1.2121502735273212e-05
+     ],
+     "2024_raw_win": [
+      -0.00037331739294721444,
+      -0.001082036028885225,
+      0.00035802908243101085
+     ],
+     "2024_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_final_win": [
+      0.00026913307052400803,
+      -0.0020961684355367714,
+      0.002707163240517441
+     ],
+     "2024_final_top2": [
+      3.684251830286811e-05,
+      4.023852987573851e-06,
+      7.062236278045364e-05
+     ],
+     "2024_final_place": [
+      1.320420680636647e-05,
+      3.212334139283263e-06,
+      2.322999461876127e-05
+     ],
+     "2025_raw_win": [
+      -0.00130051427881539,
+      -0.002080557016362561,
+      -0.0005069264691600127
+     ],
+     "2025_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_final_win": [
+      0.0012416535036836596,
+      -0.0005220649261085286,
+      0.0030784728491363936
+     ],
+     "2025_final_top2": [
+      3.731773116619208e-06,
+      -2.551513771543619e-05,
+      3.3360513005772234e-05
+     ],
+     "2025_final_place": [
+      -3.674174667345209e-06,
+      -1.3637349108337054e-05,
+      6.205576427293497e-06
+     ]
+    }
+   },
+   "decision": "主判定期間に対象指標の改善がそろわず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/refit5_protocol.json",
+   "approximate": false,
+   "note": "Strict improvement means negative deltas for all six metrics, both annual and pooled in primary years. Also report targeted check: dirt raw win improved with other raw outputs unchanged and all final metrics improved; turf direct win equal and both other metrics improved at both layers. Diagnostic comparisons do not select a winner. No deployment."
+  },
+  {
+   "id": "refit5-v1-podium",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "Dirt same 10% specialist, recalibrate joint v32 model on dated changed parent forecasts. Other layers fixed to dated production.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Same two calendar years as four-check. Seen."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "d3d62431de5904c91288f27af06d3f7719a08dada7db909328b8226fcd26d869",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      -0.0008296092023314383,
+      -0.0013556709074452667,
+      -0.0002806930914264424
+     ],
+     "pooled_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_final_win": [
+      8.944217423612066e-05,
+      -0.00020843868197064074,
+      0.00039991184045984904
+     ],
+     "pooled_final_top2": [
+      5.359590565801042e-08,
+      -1.4699516246826499e-06,
+      1.6815201232773387e-06
+     ],
+     "pooled_final_place": [
+      -3.594736075474003e-08,
+      -1.3406695782813838e-06,
+      1.2761650779027917e-06
+     ],
+     "2024_raw_win": [
+      -0.00037331739294721444,
+      -0.001082036028885225,
+      0.00035802908243101085
+     ],
+     "2024_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2024_final_win": [
+      0.0004332573676268936,
+      2.6984945201530276e-05,
+      0.0008589209173814728
+     ],
+     "2024_final_top2": [
+      -3.693810126659258e-07,
+      -2.49499586531636e-06,
+      1.8230079060068544e-06
+     ],
+     "2024_final_place": [
+      -9.824344811004693e-07,
+      -2.5689043337093207e-06,
+      6.474896498256944e-07
+     ],
+     "2025_raw_win": [
+      -0.00130051427881539,
+      -0.002080557016362561,
+      -0.0005069264691600127
+     ],
+     "2025_raw_top2": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_raw_place": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2025_final_win": [
+      -0.000265384093977028,
+      -0.0007106625587023962,
+      0.000181628927326144
+     ],
+     "2025_final_top2": [
+      4.822161114304002e-07,
+      -1.996139356022844e-06,
+      3.0188187298118433e-06
+     ],
+     "2025_final_place": [
+      9.231676331711292e-07,
+      -1.1360928073529674e-06,
+      3.068134984428317e-06
+     ]
+    }
+   },
+   "decision": "主判定期間に対象指標の改善がそろわず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/refit5_protocol.json",
+   "approximate": false,
+   "note": "Strict improvement means negative deltas for all six metrics, both annual and pooled in primary years. Also report targeted check: dirt raw win improved with other raw outputs unchanged and all final metrics improved; turf direct win equal and both other metrics improved at both layers. Diagnostic comparisons do not select a winner. No deployment."
+  },
+  {
+   "id": "refit5-v1-direct",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "confirmation",
+   "question": "Turf identical four-check direct. Add CHA last index to both full PL streams. Recompute conditional second and third marginals holding win fixed at raw and final.",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01",
+     "note": "Primary. Disjoint from four-check but other workout research used 2023."
+    },
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01",
+     "note": "Sensitivity only. H1 v29, H2 v31 with short history."
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "d3d62431de5904c91288f27af06d3f7719a08dada7db909328b8226fcd26d869",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_raw_top2": [
+      -1.537336502531461e-05,
+      -3.7195059794232004e-05,
+      6.522783821123065e-06
+     ],
+     "pooled_raw_place": [
+      -5.4278395519719025e-05,
+      -9.128651137089578e-05,
+      -1.868945165443558e-05
+     ],
+     "pooled_final_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "pooled_final_top2": [
+      -8.404044456747362e-06,
+      -2.120058544978036e-05,
+      4.3822198611289575e-06
+     ],
+     "pooled_final_place": [
+      -3.285271491212938e-05,
+      -5.446743388850053e-05,
+      -1.2049830941874418e-05
+     ],
+     "2023_raw_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2023_raw_top2": [
+      -1.562140991910599e-05,
+      -4.8720348276027126e-05,
+      1.7636179212851548e-05
+     ],
+     "2023_raw_place": [
+      -4.210278153188307e-05,
+      -9.659213254546232e-05,
+      1.1692618365959085e-05
+     ],
+     "2023_final_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2023_final_top2": [
+      -7.917017357417233e-06,
+      -2.69631559730487e-05,
+      1.1035823826164097e-05
+     ],
+     "2023_final_place": [
+      -2.544630971329509e-05,
+      -5.661430288902147e-05,
+      5.297223553175221e-06
+     ],
+     "2022_raw_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2022_raw_top2": [
+      -1.5118246130305102e-05,
+      -4.425738849279659e-05,
+      1.396954620896847e-05
+     ],
+     "2022_raw_place": [
+      -6.680124629090956e-05,
+      -0.00012108057135495689,
+      -1.3222355249299646e-05
+     ],
+     "2022_final_win": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "2022_final_top2": [
+      -8.904961099773234e-06,
+      -2.5889327592315547e-05,
+      8.043715767218357e-06
+     ],
+     "2022_final_place": [
+      -4.047034365339819e-05,
+      -7.280710137484576e-05,
+      -8.705429133067787e-06
+     ]
+    }
+   },
+   "decision": "固定以外の全項目改善。固定項目を含む全6指標の改善に至らず保留。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/refit5_protocol.json",
+   "approximate": false,
+   "note": "Strict improvement means negative deltas for all six metrics, both annual and pooled in primary years. Also report targeted check: dirt raw win improved with other raw outputs unchanged and all final metrics improved; turf direct win equal and both other metrics improved at both layers. Diagnostic comparisons do not select a winner. No deployment."
+  },
+  {
+   "id": "refit5-v1-joint",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "decision",
+   "question": "Turf direct plus turf-only exact winner PL using both_rival_sources and CHA last index, bounded 10% on win at foundation. Allow final win to move.",
+   "periods": [
+    {
+     "from": "2023-01-01",
+     "until": "2024-01-01",
+     "note": "Primary. Disjoint from four-check but other workout research used 2023."
+    },
+    {
+     "from": "2022-01-01",
+     "until": "2023-01-01",
+     "note": "Sensitivity only. H1 v29, H2 v31 with short history."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "d3d62431de5904c91288f27af06d3f7719a08dada7db909328b8226fcd26d869",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "pooled_raw_win": [
+      -0.0005509326806141246,
+      -0.0013267781755195607,
+      0.00020689986371835197
+     ],
+     "pooled_raw_top2": [
+      -1.537336502531461e-05,
+      -3.7195059794232004e-05,
+      6.522783821123065e-06
+     ],
+     "pooled_raw_place": [
+      -5.4278395519719025e-05,
+      -9.128651137089578e-05,
+      -1.868945165443558e-05
+     ],
+     "pooled_final_win": [
+      -0.00021143478784879655,
+      -0.0006597884463288572,
+      0.00022243791257836606
+     ],
+     "pooled_final_top2": [
+      -8.343935129995206e-06,
+      -2.0948979518793655e-05,
+      4.389055842107804e-06
+     ],
+     "pooled_final_place": [
+      -3.266452957706445e-05,
+      -5.425126147968681e-05,
+      -1.2031567133590628e-05
+     ],
+     "2023_raw_win": [
+      -0.0011074059591038576,
+      -0.002189413560612935,
+      -6.98778115135411e-05
+     ],
+     "2023_raw_top2": [
+      -1.562140991910599e-05,
+      -4.8720348276027126e-05,
+      1.7636179212851548e-05
+     ],
+     "2023_raw_place": [
+      -4.210278153188307e-05,
+      -9.659213254546232e-05,
+      1.1692618365959085e-05
+     ],
+     "2023_final_win": [
+      -0.0004996175913729584,
+      -0.0011220183247529492,
+      7.593017462100845e-05
+     ],
+     "2023_final_top2": [
+      -7.826152617324e-06,
+      -2.6851157827584986e-05,
+      1.1195710725469751e-05
+     ],
+     "2023_final_place": [
+      -2.5095817654890995e-05,
+      -5.6443684706424664e-05,
+      5.955325120800272e-06
+     ],
+     "2022_raw_win": [
+      1.9165587938907436e-05,
+      -0.001083971855056698,
+      0.0010808783643421087
+     ],
+     "2022_raw_top2": [
+      -1.5118246130305102e-05,
+      -4.425738849279659e-05,
+      1.396954620896847e-05
+     ],
+     "2022_raw_place": [
+      -6.680124629090956e-05,
+      -0.00012108057135495689,
+      -1.3222355249299646e-05
+     ],
+     "2022_final_win": [
+      8.38040379229632e-05,
+      -0.0005461010730133109,
+      0.0006947313726983707
+     ],
+     "2022_final_top2": [
+      -8.876484301159615e-06,
+      -2.5834923407441755e-05,
+      7.964278593051992e-06
+     ],
+     "2022_final_place": [
+      -4.044909387312945e-05,
+      -7.263307087789009e-05,
+      -8.740139892651068e-06
+     ]
+    }
+   },
+   "decision": "全6指標が改善。既読期間のため独立確認まで保留。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/refit5_protocol.json",
+   "approximate": false,
+   "note": "Strict improvement means negative deltas for all six metrics, both annual and pooled in primary years. Also report targeted check: dirt raw win improved with other raw outputs unchanged and all final metrics improved; turf direct win equal and both other metrics improved at both layers. Diagnostic comparisons do not select a winner. No deployment."
+  },
+  {
+   "id": "refit5-v1-joint-followup",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "confirmation",
+   "question": "Freeze refit5 joint from 2023 and 2022 and apply identical training to 2024/25. Verify direct/control against four-check. Report all three deltas at both layers for each year and pooled, also compare to direct.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Dated follow-up on four-check data previously used for direct. 2023 primary results known."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "3b86c73ce3911be551b2427fb5d36172a5a94851645e41e94b635f65cc1f36c4",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "pooled_raw_win": [
+      -0.0004979659805575132,
+      -0.0012139076415704053,
+      0.00022018702177806218
+     ],
+     "pooled_raw_top2": [
+      -3.609781065090634e-05,
+      -5.789667281278256e-05,
+      -1.4406445606661432e-05
+     ],
+     "pooled_raw_place": [
+      -4.1344961540124014e-05,
+      -7.978096701675707e-05,
+      -5.619696068567822e-06
+     ],
+     "pooled_final_win": [
+      -0.00015377828651996772,
+      -0.0005770051365312334,
+      0.0002647719370817593
+     ],
+     "pooled_final_top2": [
+      -2.0994356644654655e-05,
+      -3.3885897640119e-05,
+      -7.89574768046558e-06
+     ],
+     "pooled_final_place": [
+      -2.6100251093369442e-05,
+      -4.905901963459941e-05,
+      -4.871329623896965e-06
+     ],
+     "2024_raw_win": [
+      -0.0002734113940490168,
+      -0.0013065003639272377,
+      0.0007277164136003379
+     ],
+     "2024_raw_top2": [
+      -2.9885419000286184e-05,
+      -6.0901086297833475e-05,
+      1.986431119763503e-06
+     ],
+     "2024_raw_place": [
+      -1.912555782399017e-05,
+      -6.843747452051699e-05,
+      3.216590382239747e-05
+     ],
+     "2024_final_win": [
+      -8.329021741149134e-05,
+      -0.0006952623355932108,
+      0.0005152699025359142
+     ],
+     "2024_final_top2": [
+      -1.6785355998791274e-05,
+      -3.502245404211346e-05,
+      2.010261921608569e-06
+     ],
+     "2024_final_place": [
+      -1.2277586839554155e-05,
+      -4.1556785619394077e-05,
+      1.80716224371741e-05
+     ],
+     "2025_raw_win": [
+      -0.0007220867848660717,
+      -0.001805419105515671,
+      0.00034669869511482214
+     ],
+     "2025_raw_top2": [
+      -4.22733193864433e-05,
+      -7.35563588804753e-05,
+      -1.1850062866439188e-05
+     ],
+     "2025_raw_place": [
+      -6.343244884998711e-05,
+      -0.00011711947607902229,
+      -1.0168848655917033e-05
+     ],
+     "2025_final_win": [
+      -0.0002241301906527049,
+      -0.0008506169469649882,
+      0.0004040271466875578
+     ],
+     "2025_final_top2": [
+      -2.5178368490211267e-05,
+      -4.369130769926975e-05,
+      -6.805213795060826e-06
+     ],
+     "2025_final_place": [
+      -3.984085030991902e-05,
+      -7.161549804829762e-05,
+      -8.473147204768316e-06
+     ]
+    }
+   },
+   "decision": "追加年でも全項目改善。既読期間のため保留。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/refit5_extra_protocol.json",
+   "approximate": false,
+   "note": "All six negative in both years and pooled versus production for confirmation, no re-selection. These are seen years for the last-furlong branch. No deployment."
+  },
+  {
+   "id": "roles-v1-joint",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf"
+   ],
+   "role": "diagnostic",
+   "question": "Frozen refit5-v1 turf joint arm (CHA last in both PL streams, turf-only stage 1 both_rival_sources + CHA last, bounded 10%). No tuning.",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02",
+     "note": "Supplementary only. Not previously scored for refit5 joint, previously seen by other turf studies. Short of one year."
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "94eafe6743630a411eea6dec9734d0584d774bf7a5ca9c520791792ce466002e",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "2026_raw_win": [
+      -6.635354993012044e-06,
+      -0.001010393661256792,
+      0.0009600740191407887
+     ],
+     "2026_raw_top2": [
+      -4.204791718076528e-05,
+      -7.86708338140981e-05,
+      -4.473513645150334e-06
+     ],
+     "2026_raw_place": [
+      -5.365350690081372e-05,
+      -0.00011460071432137093,
+      6.623469391383454e-06
+     ],
+     "2026_final_win": [
+      0.00012730094385715596,
+      -0.0004777909443339612,
+      0.000698284158588991
+     ],
+     "2026_final_top2": [
+      -2.466111623343481e-05,
+      -4.674452765767549e-05,
+      -2.224772856913162e-06
+     ],
+     "2026_final_place": [
+      -3.304664028611071e-05,
+      -6.96380053038681e-05,
+      2.441011892193733e-06
+     ]
+    }
+   },
+   "decision": "⑤の補足のみ。未評価の1年以上がなく、独立した採用条件は未達。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/roles_protocol.json",
+   "approximate": false,
+   "note": "All six errors lower in each primary calendar year and pooled. Turf 2026 not eligible for independent confirmation. Record historical usage and uncertainty."
+  },
+  {
+   "id": "roles-v1-standard",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "Dirt reference intervention: 10% coherent PL marginals from CYB slope stage 1 and CHA last stage 2/3 specialists into the foundation. Dated production correction replay.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Dated 2022-23 upstream forecasts for fitting. 2024 and 2025 seen by past research."
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "94eafe6743630a411eea6dec9734d0584d774bf7a5ca9c520791792ce466002e",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      -0.0008296092023314383,
+      -0.0013556709074452667,
+      -0.0002806930914264424
+     ],
+     "pooled_raw_top2": [
+      -1.7325488256419996e-06,
+      -1.1733397794815372e-05,
+      8.245121620211252e-06
+     ],
+     "pooled_raw_place": [
+      -1.7407891677617693e-05,
+      -2.8347770363355147e-05,
+      -6.499047253753073e-06
+     ],
+     "pooled_final_win": [
+      3.9509670624271465e-05,
+      -0.0002963927690876611,
+      0.00038964632171553665
+     ],
+     "pooled_final_top2": [
+      2.8212284346323946e-06,
+      -3.1659588987750784e-06,
+      8.87732406084224e-06
+     ],
+     "pooled_final_place": [
+      -3.2681343191398593e-06,
+      -9.749648178715431e-06,
+      3.2263471028803894e-06
+     ],
+     "2024_raw_win": [
+      -0.00037331739294721444,
+      -0.001082036028885225,
+      0.00035802908243101085
+     ],
+     "2024_raw_top2": [
+      1.0188982385445078e-06,
+      -1.3771869957391463e-05,
+      1.5902086309867864e-05
+     ],
+     "2024_raw_place": [
+      -1.564930324438052e-05,
+      -3.1524712388026484e-05,
+      6.692149013290434e-07
+     ],
+     "2024_final_win": [
+      0.0004039292485475965,
+      -5.121391348198444e-05,
+      0.0008884612710693463
+     ],
+     "2024_final_top2": [
+      3.3108793452973906e-06,
+      -5.2574413364283444e-06,
+      1.207876010644593e-05
+     ],
+     "2024_final_place": [
+      -5.120321531798533e-06,
+      -1.4598785325836694e-05,
+      4.460731757591902e-06
+     ],
+     "2025_raw_win": [
+      -0.00130051427881539,
+      -0.002080557016362561,
+      -0.0005069264691600127
+     ],
+     "2025_raw_top2": [
+      -4.5207052375706436e-06,
+      -1.8836990529019423e-05,
+      9.92694032087918e-06
+     ],
+     "2025_raw_place": [
+      -1.9189942904257462e-05,
+      -3.4008232685335535e-05,
+      -2.5863424321315157e-06
+     ],
+     "2025_final_win": [
+      -0.00033658086110599506,
+      -0.0008154678526641867,
+      0.00015148498551559325
+     ],
+     "2025_final_top2": [
+      2.3250446829770066e-06,
+      -6.621095864625323e-06,
+      1.1341242911016778e-05
+     ],
+     "2025_final_place": [
+      -1.3912355334155802e-06,
+      -1.005928728097863e-05,
+      8.261696101590638e-06
+     ]
+    }
+   },
+   "decision": "年別・通算の全6項目改善がそろわず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/roles_protocol.json",
+   "approximate": false,
+   "note": "All six errors lower in each primary calendar year and pooled. Turf 2026 not eligible for independent confirmation. Record historical usage and uncertainty."
+  },
+  {
+   "id": "roles-v1-once",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "Dirt standard, omit final direct PL2/3 blend because the foundation already uses direct stages. Keep dedicated second and third residual models.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Dated 2022-23 upstream forecasts for fitting. 2024 and 2025 seen by past research."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "94eafe6743630a411eea6dec9734d0584d774bf7a5ca9c520791792ce466002e",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      -0.0008296092023314383,
+      -0.0013556709074452667,
+      -0.0002806930914264424
+     ],
+     "pooled_raw_top2": [
+      -1.7325488256419996e-06,
+      -1.1733397794815372e-05,
+      8.245121620211252e-06
+     ],
+     "pooled_raw_place": [
+      -1.7407891677617693e-05,
+      -2.8347770363355147e-05,
+      -6.499047253753073e-06
+     ],
+     "pooled_final_win": [
+      3.9509670624271465e-05,
+      -0.0002963927690876611,
+      0.00038964632171553665
+     ],
+     "pooled_final_top2": [
+      2.3872938226671137e-06,
+      -1.0413564231672584e-05,
+      1.5579630372324768e-05
+     ],
+     "pooled_final_place": [
+      1.2647857966230358e-05,
+      -1.0207671375944e-05,
+      3.489860722190527e-05
+     ],
+     "2024_raw_win": [
+      -0.00037331739294721444,
+      -0.001082036028885225,
+      0.00035802908243101085
+     ],
+     "2024_raw_top2": [
+      1.0188982385445078e-06,
+      -1.3771869957391463e-05,
+      1.5902086309867864e-05
+     ],
+     "2024_raw_place": [
+      -1.564930324438052e-05,
+      -3.1524712388026484e-05,
+      6.692149013290434e-07
+     ],
+     "2024_final_win": [
+      0.0004039292485475965,
+      -5.121391348198444e-05,
+      0.0008884612710693463
+     ],
+     "2024_final_top2": [
+      8.257546999762555e-06,
+      -1.1216196302923919e-05,
+      2.760557282267401e-05
+     ],
+     "2024_final_place": [
+      3.074957723192551e-05,
+      -5.377807406210104e-06,
+      6.584796615893008e-05
+     ],
+     "2025_raw_win": [
+      -0.00130051427881539,
+      -0.002080557016362561,
+      -0.0005069264691600127
+     ],
+     "2025_raw_top2": [
+      -4.5207052375706436e-06,
+      -1.8836990529019423e-05,
+      9.92694032087918e-06
+     ],
+     "2025_raw_place": [
+      -1.9189942904257462e-05,
+      -3.4008232685335535e-05,
+      -2.5863424321315157e-06
+     ],
+     "2025_final_win": [
+      -0.00033658086110599506,
+      -0.0008154678526641867,
+      0.00015148498551559325
+     ],
+     "2025_final_top2": [
+      -3.561279293587405e-06,
+      -2.077842162439385e-05,
+      1.3323819657609997e-05
+     ],
+     "2025_final_place": [
+      -5.695371419423001e-06,
+      -3.266912638333272e-05,
+      2.2211116214823637e-05
+     ]
+    }
+   },
+   "decision": "年別・通算の全6項目改善がそろわず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/roles_protocol.json",
+   "approximate": false,
+   "note": "All six errors lower in each primary calendar year and pooled. Turf 2026 not eligible for independent confirmation. Record historical usage and uncertainty."
+  },
+  {
+   "id": "roles-v1-residual",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "Dirt standard, subtract the share of specialist shifts explained by dated incumbent conversion and later corrections, fit independently per head on historical out-of-time fields, keep all corrections.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Dated 2022-23 upstream forecasts for fitting. 2024 and 2025 seen by past research."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "94eafe6743630a411eea6dec9734d0584d774bf7a5ca9c520791792ce466002e",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      -0.00013554669753368387,
+      -0.0006043822409338373,
+      0.0003340445422149619
+     ],
+     "pooled_raw_top2": [
+      6.659187902907648e-06,
+      -3.0078022045444683e-06,
+      1.6184634799811325e-05
+     ],
+     "pooled_raw_place": [
+      -7.2633104900854395e-06,
+      -1.808993808999279e-05,
+      3.384631863000842e-06
+     ],
+     "pooled_final_win": [
+      3.6558899940697387e-06,
+      -0.00028461695959062225,
+      0.0002991377852479161
+     ],
+     "pooled_final_top2": [
+      4.096970384254162e-06,
+      -1.822328122749392e-06,
+      9.949609232344851e-06
+     ],
+     "pooled_final_place": [
+      -3.057961273478238e-06,
+      -9.180153100703248e-06,
+      3.1076679462102585e-06
+     ],
+     "2024_raw_win": [
+      0.000233602942901312,
+      -0.00037667368675627365,
+      0.000886273664390519
+     ],
+     "2024_raw_top2": [
+      9.92491280403518e-06,
+      -4.289821925085659e-06,
+      2.443165257832517e-05
+     ],
+     "2024_raw_place": [
+      -6.7916197808437495e-06,
+      -2.1935888198067882e-05,
+      9.201736639764812e-06
+     ],
+     "2024_final_win": [
+      0.0002894647064752842,
+      -0.00010493328794380363,
+      0.0007023908631291154
+     ],
+     "2024_final_top2": [
+      5.485571294025493e-06,
+      -2.75959654647169e-06,
+      1.4053207435323761e-05
+     ],
+     "2024_final_place": [
+      -4.462859021420185e-06,
+      -1.3506366238146688e-05,
+      4.777341140776301e-06
+     ],
+     "2025_raw_win": [
+      -0.0005165187774354152,
+      -0.001232424634744389,
+      0.00018733640184718256
+     ],
+     "2025_raw_top2": [
+      3.3498922447361412e-06,
+      -9.909015434489063e-06,
+      1.6781629654757937e-05
+     ],
+     "2025_raw_place": [
+      -7.74129441791227e-06,
+      -2.2183497859738777e-05,
+      8.52490340142592e-06
+     ],
+     "2025_final_win": [
+      -0.0002913062807403666,
+      -0.0007247282343964101,
+      0.00014188921256893532
+     ],
+     "2025_final_top2": [
+      2.6898429924815392e-06,
+      -5.589476515991537e-06,
+      1.0770280999200525e-05
+     ],
+     "2025_final_place": [
+      -1.6343196138079996e-06,
+      -9.932015460037414e-06,
+      7.456364744448668e-06
+     ]
+    }
+   },
+   "decision": "年別・通算の全6項目改善がそろわず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/roles_protocol.json",
+   "approximate": false,
+   "note": "All six errors lower in each primary calendar year and pooled. Turf 2026 not eligible for independent confirmation. Record historical usage and uncertainty."
+  },
+  {
+   "id": "roles-v1-exclusive",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "Dirt standard, retrain joint correction excluding direct named features already in the three specialist heads. Same v32 weights and dated final parameters.",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-01-01",
+     "note": "Dated 2022-23 upstream forecasts for fitting. 2024 and 2025 seen by past research."
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "94eafe6743630a411eea6dec9734d0584d774bf7a5ca9c520791792ce466002e",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "pooled_raw_win": [
+      -0.0008296092023314383,
+      -0.0013556709074452667,
+      -0.0002806930914264424
+     ],
+     "pooled_raw_top2": [
+      -1.7325488256419996e-06,
+      -1.1733397794815372e-05,
+      8.245121620211252e-06
+     ],
+     "pooled_raw_place": [
+      -1.7407891677617693e-05,
+      -2.8347770363355147e-05,
+      -6.499047253753073e-06
+     ],
+     "pooled_final_win": [
+      0.001652165377040049,
+      0.00047270221160129473,
+      0.0028117006609895525
+     ],
+     "pooled_final_top2": [
+      6.373996433911566e-05,
+      3.9094773745576916e-05,
+      8.975142300311698e-05
+     ],
+     "pooled_final_place": [
+      4.31332655698724e-05,
+      1.4582921751246648e-05,
+      7.214084700954971e-05
+     ],
+     "2024_raw_win": [
+      -0.00037331739294721444,
+      -0.001082036028885225,
+      0.00035802908243101085
+     ],
+     "2024_raw_top2": [
+      1.0188982385445078e-06,
+      -1.3771869957391463e-05,
+      1.5902086309867864e-05
+     ],
+     "2024_raw_place": [
+      -1.564930324438052e-05,
+      -3.1524712388026484e-05,
+      6.692149013290434e-07
+     ],
+     "2024_final_win": [
+      0.002236195568566801,
+      0.00042034242504646605,
+      0.004065077818613805
+     ],
+     "2024_final_top2": [
+      7.529624193514106e-05,
+      3.9543064971153326e-05,
+      0.00011200189879176579
+     ],
+     "2024_final_place": [
+      4.184132418785791e-05,
+      -2.490425369064408e-06,
+      8.467062478548436e-05
+     ],
+     "2025_raw_win": [
+      -0.00130051427881539,
+      -0.002080557016362561,
+      -0.0005069264691600127
+     ],
+     "2025_raw_top2": [
+      -4.5207052375706436e-06,
+      -1.8836990529019423e-05,
+      9.92694032087918e-06
+     ],
+     "2025_raw_place": [
+      -1.9189942904257462e-05,
+      -3.4008232685335535e-05,
+      -2.5863424321315157e-06
+     ],
+     "2025_final_win": [
+      0.0010494309506181576,
+      -0.00039278260180838356,
+      0.0024965018675496054
+     ],
+     "2025_final_top2": [
+      5.202950481435209e-05,
+      1.8704862813717638e-05,
+      8.710831452495085e-05
+     ],
+     "2025_final_place": [
+      4.4442443818321076e-05,
+      4.1351463417729784e-06,
+      8.43533758544457e-05
+     ]
+    }
+   },
+   "decision": "年別・通算の全6項目改善がそろわず見送り。",
+   "source": "/Users/kuwatawaku/workspace/horseracing/scripts/rolling_surfaces/roles_protocol.json",
+   "approximate": false,
+   "note": "All six errors lower in each primary calendar year and pooled. Turf 2026 not eligible for independent confirmation. Record historical usage and uncertainty."
+  },
+  {
+   "id": "second-stage-on-registered-v33-2024-2026",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "decision",
+   "question": "does the outcome-fitted second stage still help on top of the registered chain (flat v33, obstacle v9)",
+   "periods": [
+    {
+     "from": "2024-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "3f81d2afdd348787bb6e2a6a26906337618d80f4b40dfed6bc1350bffb12a73c",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN",
+    "metrics": {
+     "winner_nll": [
+      -0.010486906412671087,
+      -0.013849981540077678,
+      -0.0072645551268738905
+     ],
+     "top2_bce": [
+      -0.001320392325043463,
+      -0.0015792972392184852,
+      -0.001074784880138234
+     ],
+     "top3_bce": [
+      -0.001341538634030006,
+      -0.001632389266445846,
+      -0.0010554920644625383
+     ]
+    }
+   },
+   "decision": "the stage still helps on the registered chain; rebuild its wiring",
+   "source": "artifacts/stable-base2007/second-stage/registered-2024-2026-v1",
+   "approximate": false,
+   "note": "seen period; registered before any score was computed"
+  },
+  {
+   "id": "flat-v33-layers-extended-one-half",
+   "recorded": "2026-12-22",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "v29-v33 with the previous half-year's coefficients vs v24 (and vs refitted)",
+   "periods": [
+    {
+     "from": "2024-07-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": null,
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN",
+    "metrics": {
+     "winner_nll": [
+      -0.005047099459791179,
+      -0.007143940117304416,
+      -0.0029865908941540593
+     ],
+     "top2_bce": [
+      -0.00041873492076217525,
+      -0.0005511191845445984,
+      -0.00028570236279069645
+     ],
+     "top3_bce": [
+      -0.000377960339651084,
+      -0.0004979954681950478,
+      -0.00025296235582646613
+     ]
+    }
+   },
+   "decision": "extend the 2026-07 coefficients into 2027-H1",
+   "source": "artifacts/stable-rollover2027/extension-check-v1",
+   "approximate": false,
+   "note": "rule fixed in the module's docstring before scoring; seen period"
+  },
+  {
+   "id": "obstacle-v9-layer-extended-one-half",
+   "recorded": "2026-12-22",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "diagnostic",
+   "question": "v9's layer with the previous half-year's coefficients vs v8 (and vs refitted v9)",
+   "periods": [
+    {
+     "from": "2024-07-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": null,
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "top2_bce": [
+      -0.00031944218878864105,
+      -0.0010906121948763773,
+      0.0004334737642637342
+     ],
+     "top3_bce": [
+      -0.0003956849866942041,
+      -0.001524274266925943,
+      0.0007235769149903944
+     ],
+     "winner_nll": [
+      -0.003064731756872996,
+      -0.007265097380757653,
+      0.0009448579229934873
+     ]
+    }
+   },
+   "decision": "extend v9's 2026-07 layer into 2027-H1",
+   "source": "artifacts/stable-rollover2027/obstacle-extension-check-v1",
+   "approximate": false,
+   "note": "rule fixed in the module's docstring before scoring; seen period; v8 itself is not extended"
+  },
+  {
+   "id": "obstacle-base-half-year-old-fit-2019-2022",
+   "recorded": "2026-12-22",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "diagnostic",
+   "question": "raw obstacle base in July-December: the January fit vs the July refit (cost of extending v8 by a half-year)",
+   "periods": [
+    {
+     "from": "2019-07-01",
+     "until": "2020-01-01"
+    },
+    {
+     "from": "2020-07-01",
+     "until": "2021-01-01"
+    },
+    {
+     "from": "2021-07-01",
+     "until": "2022-01-01"
+    },
+    {
+     "from": "2022-07-01",
+     "until": "2023-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "INCONCLUSIVE",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.00131,
+      -0.01374,
+      0.01104
+     ],
+     "top2_bce": [
+      0.00079,
+      -0.00098,
+      0.0026
+     ],
+     "top3_bce": [
+      0.00091,
+      -0.00123,
+      0.00302
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/jrdb-morning-dataset/stable-goal-hurdle-halfyear-archived-2x2-20261205-v1",
+   "approximate": false,
+   "note": "245 races, values before the display corrections"
   }
  ],
  "reservations": [
@@ -5401,7 +9866,32 @@
    "reserved_on": "2026-12-19",
    "max_uses": 1,
    "reason": "Never scored by the stable obstacle line (2007-2014 were fit years only). Reserved 2026-12-19 on the user's approval to join stable-obstacle-2013-2014 into one 2011-2014 window for the K confirmation (247 races alone is underpowered)."
+  },
+  {
+   "id": "stable-flat-2007-2010",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "from": "2007-01-01",
+   "until": "2011-01-01",
+   "reserved_on": "2026-12-19",
+   "max_uses": 1,
+   "reason": "Never scored by the stable flat line (ledger status 2026-12-19). Made usable on the user's decision of 2026-12-19 ('確認用の期間を作る'): the base table, the dev rows and the 197 S/K materials were rebuilt from 1999 (scripts/stable_base1999; with first year 2007 the same tools reproduce base2007 v1, its dev rows and the current S/K bit for bit). One confirmation of one fixed candidate, once. Rows of 2007-2010 lack CHA workouts (before 2008-09-20) and past 10:00 prices (to 2010); both arms see the same columns. The training start (1999 or 2000) is fixed in the protocol before scoring."
+  },
+  {
+   "id": "stable-obstacle-2007-2010",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "from": "2007-01-01",
+   "until": "2011-01-01",
+   "reserved_on": "2026-12-20",
+   "max_uses": 1,
+   "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "4d87d18af160e251e664ddea7ac626fec6395d9f5955a78aacd0d5401a580ee8"
+ "ledger_sha": "105fc6d25eed8e488bf5cd592dc204726cddc9edc05948eb0be4fc47bafe609d"
 }
