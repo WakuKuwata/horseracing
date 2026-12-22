@@ -19,3 +19,8 @@ export function isMorning8(logicVersion: string | undefined | null): boolean {
 export function isStableForecast(logicVersion: string | undefined | null): boolean {
   return isSealedSlot(logicVersion) || isMorning8(logicVersion);
 }
+
+/** When the published body weights were read, if the shown forecast includes them (specs/235), or null for the morning forecast. */
+export function bodyWeightReadAt(logicVersion: string | undefined | null): string | null {
+  return isSealedSlot(logicVersion) ? /;bodyweight=([^;]+)/.exec(logicVersion!)?.[1] ?? null : null;
+}

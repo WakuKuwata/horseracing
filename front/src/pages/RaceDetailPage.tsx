@@ -18,7 +18,7 @@ import { StableForecastPanel } from "../components/StableForecastPanel";
 import { QueryStateView } from "../components/StateView";
 import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
 import type { MarketEvAvailable, MarketEvResponse, MorningForecastResponse } from "../api/types";
-import { isMorning8, isStableForecast } from "../lib/roiSource";
+import { isMorning8, isStableForecast, bodyWeightReadAt } from "../lib/roiSource";
 import { useBeforePurchaseCutoff } from "../lib/useBeforePurchaseCutoff";
 import { useForecastMarks } from "../lib/useForecastMarks";
 import { useForecastLiveRefresh } from "../lib/useForecastLiveRefresh";
@@ -96,6 +96,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
   // prediction, so they are never laid over it.
   const stableRoi = isStableForecast(currentRoi?.logic_version);
   const morningRoi = isMorning8(currentRoi?.logic_version);
+  const bodyWeightAt = bodyWeightReadAt(currentRoi?.logic_version);
   const attentionQuery = useAttention(raceId, flatReady);
   const { marks, error: marksError, setMark } = useForecastMarks(raceId);
   // B9: the 084 chaos readout (market-only) comes from its own endpoint, so the ROI view shows it
@@ -206,10 +207,14 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
               <p className="note" data-testid="forecast-model-info">
                 {stableRoi ? "予想勝率" : "ROI勝率"}: {currentRoi.model_version}
                 {" ／ 種別: "}{roiSourceLabel(currentRoi.logic_version)}
+                {bodyWeightAt && <>{" ／ 馬体重: "}{formatJstDateTime(bodyWeightAt) ?? PLACEHOLDER}時点を反映</>}
                 {" ／ 計算日時: "}{formatJstDateTime(currentRoi.computed_at) ?? PLACEHOLDER}
                 {morningRoi && "odds_official_at" in currentRoi && typeof currentRoi.odds_official_at === "string"
                   && <>{" ／ オッズ: "}{formatJstDateTime(currentRoi.odds_official_at) ?? PLACEHOLDER}時点</>}
               </p>
+            )}
+            {currentRoi && bodyWeightAt && (
+              <p className="note">勝率・連対率・3着以内率は、公表された馬体重を入れて計算し直した値です。購入候補は朝の予測で決めたままです。</p>
             )}
             {storedRoi && !marketEvError && !fieldMatches && <p className="note" data-testid="roi-field-pending">出走構成が変わったため、ROI予測の再計算待ちです。</p>}
           </div>

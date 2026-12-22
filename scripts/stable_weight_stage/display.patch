@@ -1,0 +1,354 @@
+--- a/api/src/horseracing_api/purchase_candidates.py
++++ b/api/src/horseracing_api/purchase_candidates.py
+@@ -17,7 +17,7 @@
+ from pydantic import BaseModel
+ from sqlalchemy.orm import Session
+ 
+-from . import queries
++from . import body_weight_forecast, queries
+ from .deps import get_session
+ from .market_ev import MARKET_EV_THRESHOLD
+ from .source_exclusive180 import (
+@@ -440,6 +440,7 @@
+             status="unavailable", race_id=race.race_id, reason=reason,
+             threshold=MARKET_EV_THRESHOLD, source=ExclusiveSourceInfo(status="unavailable"),
+         )
++    receipt, weighed = body_weight_forecast.overlay(ROOT, race, receipt, now=now)
+     observed = _time(receipt["observed_at"])
+     changed = bool(race.win_odds_observed_at and race.win_odds_observed_at > observed and any(
+         current[row["horse_id"], row["horse_number"]] is not None
+@@ -449,7 +450,7 @@
+     version = receipt["model_version"]
+     return SourceMarketEvAvailable(
+         status="available", race_id=race.race_id, model_version=version,
+-        logic_version=f"jrdb-stable-slot-v1;{receipt['slot']};oddsobs=quote",
++        logic_version=f"jrdb-stable-slot-v1;{receipt['slot']};oddsobs=quote" + (f";bodyweight={weighed}" if weighed else ""),
+         computed_at=_time(receipt["decided_at"]), odds_observed_at=observed,
+         odds_changed_after_compute=changed, result_pending_at_compute=True, threshold=MARKET_EV_THRESHOLD,
+         is_pseudo=True, mix={"status": "unavailable", "reason": "disabled", "threshold": market_mix.MIX_EV_THRESHOLD},
+--- a/front/src/lib/roiSource.ts
++++ b/front/src/lib/roiSource.ts
+@@ -19,3 +19,8 @@
+ export function isStableForecast(logicVersion: string | undefined | null): boolean {
+   return isSealedSlot(logicVersion) || isMorning8(logicVersion);
+ }
++
++/** When the published body weights were read, if the shown forecast includes them (specs/235), or null for the morning forecast. */
++export function bodyWeightReadAt(logicVersion: string | undefined | null): string | null {
++  return isSealedSlot(logicVersion) ? /;bodyweight=([^;]+)/.exec(logicVersion!)?.[1] ?? null : null;
++}
+--- a/front/src/pages/RaceDetailPage.tsx
++++ b/front/src/pages/RaceDetailPage.tsx
+@@ -18,7 +18,7 @@
+ import { QueryStateView } from "../components/StateView";
+ import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
+ import type { MarketEvAvailable, MarketEvResponse, MorningForecastResponse } from "../api/types";
+-import { isMorning8, isStableForecast } from "../lib/roiSource";
++import { isMorning8, isStableForecast, bodyWeightReadAt } from "../lib/roiSource";
+ import { useBeforePurchaseCutoff } from "../lib/useBeforePurchaseCutoff";
+ import { useForecastMarks } from "../lib/useForecastMarks";
+ import { useForecastLiveRefresh } from "../lib/useForecastLiveRefresh";
+@@ -96,6 +96,7 @@
+   // prediction, so they are never laid over it.
+   const stableRoi = isStableForecast(currentRoi?.logic_version);
+   const morningRoi = isMorning8(currentRoi?.logic_version);
++  const bodyWeightAt = bodyWeightReadAt(currentRoi?.logic_version);
+   const attentionQuery = useAttention(raceId, flatReady);
+   const { marks, error: marksError, setMark } = useForecastMarks(raceId);
+   // B9: the 084 chaos readout (market-only) comes from its own endpoint, so the ROI view shows it
+@@ -206,11 +207,15 @@
+               <p className="note" data-testid="forecast-model-info">
+                 {stableRoi ? "予想勝率" : "ROI勝率"}: {currentRoi.model_version}
+                 {" ／ 種別: "}{roiSourceLabel(currentRoi.logic_version)}
++                {bodyWeightAt && <>{" ／ 馬体重: "}{formatJstDateTime(bodyWeightAt) ?? PLACEHOLDER}時点を反映</>}
+                 {" ／ 計算日時: "}{formatJstDateTime(currentRoi.computed_at) ?? PLACEHOLDER}
+                 {morningRoi && "odds_official_at" in currentRoi && typeof currentRoi.odds_official_at === "string"
+                   && <>{" ／ オッズ: "}{formatJstDateTime(currentRoi.odds_official_at) ?? PLACEHOLDER}時点</>}
+               </p>
+             )}
++            {currentRoi && bodyWeightAt && (
++              <p className="note">勝率・連対率・3着以内率は、公表された馬体重を入れて計算し直した値です。購入候補は朝の予測で決めたままです。</p>
++            )}
+             {storedRoi && !marketEvError && !fieldMatches && <p className="note" data-testid="roi-field-pending">出走構成が変わったため、ROI予測の再計算待ちです。</p>}
+           </div>
+         </div>
+--- a/front/src/pages/RaceDetailPage.forecast.test.tsx
++++ b/front/src/pages/RaceDetailPage.forecast.test.tsx
+@@ -88,7 +88,23 @@
+     renderForecast();
+     await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent(version));
+     expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 自動予測(発走30分前)");
++    expect(screen.getByTestId("forecast-model-info")).not.toHaveTextContent("馬体重");
+     expect(screen.getByText(/連対率・3着以内率も同じモデル/)).toBeInTheDocument();
++  });
++
++  it("says when the published body weights are included, and only then", async () => {
++    server.use(http.get("*/api/v1/races/:id/purchase-candidates", ({ params }) => HttpResponse.json({
++      race_id: String(params.id), slots: [],
++      market_ev: {
++        ...forecastMarket, race_id: String(params.id), model_version: "jrdb-stable-pl-flat-body-weight-v37",
++        logic_version: "jrdb-stable-slot-v1;t60;oddsobs=quote;bodyweight=2026-12-20T08:50:41+09:00",
++      },
++    })));
++    renderForecast();
++    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("馬体重: "));
++    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("08:50時点を反映");
++    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 自動予測(発走60分前)");
++    expect(screen.getByText(/公表された馬体重を入れて計算し直した値です/)).toBeInTheDocument();
+   });
+ 
+   it("shows the stored prediction, labelled, when the time-slot record is missing", async () => {
+--- /dev/null
++++ b/api/src/horseracing_api/body_weight_forecast.py
+@@ -0,0 +1,104 @@
++"""The forecast remade with the published body weights (v37, specs/235), for display.
++
++Read only. It is used only when it was made from exactly the morning forecast the slot record
++used; otherwise, and on any doubt about the file, the slot's own (morning) values stay. The
++purchase candidates and the slot records never change.
++"""
++
++import datetime as dt
++import json
++import math
++
++from horseracing_eval import stable_forecast as saved
++
++MODEL = "jrdb-stable-pl-flat-body-weight-v37"
++SCHEMA = "stable-weight-forecast-v1"
++
++
++def home(root):
++    return root / "artifacts/source-exclusive180/stable-forecast-weight"
++
++
++def _sealed(path, key):
++    saved.require(
++        not any(p.is_symlink() for p in (path, *path.parents)) and path.stat().st_size <= 128_000,
++        "BODY_WEIGHT_FILE",
++    )
++    value = json.loads(path.read_bytes())
++    saved.require(
++        value[key] == saved.digest({k: v for k, v in value.items() if k != key}), "BODY_WEIGHT_SEAL"
++    )
++    return value
++
++
++def _release(root, day):
++    """The release that serves `day`: the newest activated half, unless stopped by then."""
++    for path in sorted((home(root) / "releases").glob("*/active.json"), reverse=True):
++        active = _sealed(path, "active_sha")
++        if not active["effective_date"] <= day.isoformat() < active["valid_until"]:
++            continue
++        stop = path.with_name("stop.json")
++        return (
++            None
++            if stop.exists() and _sealed(stop, "stop_sha")["stop_from"] <= day.isoformat()
++            else active["release_sha"]
++        )
++    return None
++
++
++def read(root, race, receipt, *, now):
++    """The verified v37 forecast behind the same morning forecast as `receipt`, or None."""
++    try:
++        release = _release(root, race.race_date)
++        path = home(root) / race.race_date.isoformat() / f"{race.race_id}.json"
++        if release is None or not path.exists():
++            return None
++        value = _sealed(path, "forecast_sha")
++        computed, post = (dt.datetime.fromisoformat(value[k]) for k in ("computed_at", "post_at"))
++        horses = value["horses"]
++        saved.require(
++            value["schema"] == SCHEMA
++            and value["model_version"] == MODEL
++            and value["release_sha"] == release
++            and value["race_id"] == race.race_id
++            and value["race_date"] == race.race_date.isoformat()
++            and value["parent_model"] == receipt["model_version"]
++            and value["parent_forecast_sha"] == receipt["forecast_sha"]
++            and value["target_market_prices_used"] is False
++            and dt.datetime.fromisoformat(value["weights_observed_at"]) <= computed <= now
++            and computed < post == race.post_time
++            and sorted((h["horse_id"], h["horse_number"]) for h in horses)
++            == sorted((r["horse_id"], r["horse_number"]) for r in receipt["rows"])
++            and all(
++                0 <= h["win_probability"] <= h["top2_probability"] <= h["top3_probability"] <= 1
++                for h in horses
++            )
++            and all(
++                math.isclose(sum(h[k] for h in horses), n, abs_tol=1e-8)
++                for n, k in enumerate(saved.PROBABILITIES, 1)
++            ),
++            "BODY_WEIGHT_FORECAST_INVALID",
++        )
++        return value
++    except (OSError, KeyError, TypeError, ValueError):
++        return None
++
++
++def overlay(root, race, receipt, *, now):
++    """`receipt` with v37's probabilities and expected returns, and when the weights were read."""
++    value = read(root, race, receipt, now=now)
++    if value is None:
++        return receipt, None
++    own = {h["horse_id"]: h for h in value["horses"]}
++    rows = [
++        {
++            **r,
++            **{k: own[r["horse_id"]][k] for k in saved.PROBABILITIES},
++            "win_expected_return": own[r["horse_id"]]["win_probability"] * r["official_win_odds"],
++        }
++        for r in receipt["rows"]
++    ]
++    decided = max(receipt["decided_at"], value["computed_at"], key=dt.datetime.fromisoformat)
++    return {**receipt, "rows": rows, "model_version": MODEL, "decided_at": decided}, value[
++        "weights_observed_at"
++    ]
+--- /dev/null
++++ b/api/tests/unit/test_body_weight_forecast.py
+@@ -0,0 +1,144 @@
++import datetime as dt
++from types import SimpleNamespace
++
++import pytest
++from horseracing_eval import stable_slots as slots
++from test_stable_slots import DAY, FIELD, POST, RID, at, prepare, publish, quote, write
++
++from horseracing_api import body_weight_forecast as own
++from horseracing_api import purchase_candidates as api
++
++NOW, SHA = POST - dt.timedelta(minutes=20), "9" * 64
++PLACES = {
++    number: (0.055 + 0.01 * (number - 1), 0.11 + 0.02 * (number - 1), 0.165 + 0.03 * (number - 1))
++    for number in range(1, 11)
++}
++
++
++@pytest.fixture
++def shown(tmp_path, monkeypatch):
++    monkeypatch.setattr(api, "ROOT", tmp_path)
++    prepare(tmp_path)
++    receipt = publish(tmp_path, 30, quote(30))
++    race = SimpleNamespace(
++        race_date=DAY, race_id=RID, track_type="芝", post_time=POST, win_odds_observed_at=None
++    )
++    base = own.home(tmp_path)
++
++    def save(**changes):
++        write(
++            base / DAY.isoformat() / f"{RID}.json",
++            {
++                "schema": own.SCHEMA,
++                "model_version": own.MODEL,
++                "race_id": RID,
++                "race_date": DAY.isoformat(),
++                "post_at": POST.isoformat(),
++                "weights_observed_at": at(11, 58).isoformat(),
++                "computed_at": at(12).isoformat(),
++                "release_sha": SHA,
++                "parent_model": receipt["model_version"],
++                "parent_forecast_sha": receipt["forecast_sha"],
++                "target_market_prices_used": False,
++                "horses": [
++                    {
++                        "horse_id": h,
++                        "horse_number": n,
++                        "win_probability": PLACES[n][0],
++                        "top2_probability": PLACES[n][1],
++                        "top3_probability": PLACES[n][2],
++                    }
++                    for h, n in sorted(FIELD)
++                ],
++                **changes,
++            },
++            "forecast_sha",
++        )
++
++    def activate(**changes):
++        write(
++            base / "releases/2026-07-01/active.json",
++            {
++                "release_sha": SHA,
++                "effective_date": "2026-11-01",
++                "valid_until": "2027-01-01",
++                **changes,
++            },
++            "active_sha",
++        )
++
++    return SimpleNamespace(
++        save=save,
++        activate=activate,
++        base=base,
++        receipt=receipt,
++        panel=lambda now=NOW: api.read_candidates(race, dict.fromkeys(FIELD), False, now=now),
++    )
++
++
++def morning(panel):
++    return (
++        panel.market_ev.model_version != own.MODEL
++        and "bodyweight" not in panel.market_ev.logic_version
++    )
++
++
++def test_the_three_probabilities_and_the_return_are_the_remade_ones(shown):
++    before = shown.panel()
++    shown.activate()
++    shown.save()
++    after = shown.panel()
++    assert morning(before) and after.market_ev.model_version == own.MODEL
++    assert (
++        after.market_ev.logic_version
++        == f"jrdb-stable-slot-v1;t30;oddsobs=quote;bodyweight={at(11, 58).isoformat()}"
++    )
++    for h in after.market_ev.horses:
++        win, top2, top3 = PLACES[h.horse_number]
++        assert (h.top2_prob, h.top3_prob) == (top2, top3) and h.expected_return == pytest.approx(
++            win * h.odds_used
++        )
++        assert h.exceeds_threshold == (h.expected_return > 1.2)
++    assert [h.odds_used for h in after.market_ev.horses] == [
++        h.odds_used for h in before.market_ev.horses
++    ]
++    assert after.slots == before.slots  # the saved slot records and purchase candidates never move
++
++
++@pytest.mark.parametrize(
++    "changes",
++    [
++        {"parent_forecast_sha": "8" * 64},
++        {"release_sha": "8" * 64},
++        {"computed_at": POST.isoformat()},
++        {"post_at": at(14).isoformat()},
++        {"model_version": "another"},
++        {"target_market_prices_used": True},
++        {"weights_observed_at": at(12, 30).isoformat()},
++        {"horses": []},
++    ],
++)
++def test_any_doubt_keeps_the_morning_values(shown, changes):
++    shown.activate()
++    shown.save(**changes)
++    assert morning(shown.panel())
++
++
++def test_it_is_used_only_while_activated_and_after_it_was_made(shown):
++    shown.save()
++    assert morning(shown.panel())
++    shown.activate(effective_date="2026-12-01")
++    assert morning(shown.panel())
++    shown.activate()
++    assert not morning(shown.panel())
++    assert slots.instant(shown.panel().market_ev.computed_at.isoformat()) >= at(12)
++    write(shown.base / "releases/2026-07-01/stop.json", {"stop_from": DAY.isoformat()}, "stop_sha")
++    assert morning(shown.panel())
++
++
++def test_a_broken_file_keeps_the_morning_values(shown):
++    shown.activate()
++    shown.save()
++    path = shown.base / DAY.isoformat() / f"{RID}.json"
++    path.write_text(path.read_text().replace("0.055", "0.056"))
++    assert morning(shown.panel())

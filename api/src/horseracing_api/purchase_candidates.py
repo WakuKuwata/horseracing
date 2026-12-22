@@ -17,7 +17,7 @@ from horseracing_eval import market_mix, stable_slots
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from . import queries
+from . import body_weight_forecast, queries
 from .deps import get_session
 from .market_ev import MARKET_EV_THRESHOLD
 from .source_exclusive180 import (
@@ -440,6 +440,7 @@ def _market_view(race, current, *, now):
             status="unavailable", race_id=race.race_id, reason=reason,
             threshold=MARKET_EV_THRESHOLD, source=ExclusiveSourceInfo(status="unavailable"),
         )
+    receipt, weighed = body_weight_forecast.overlay(ROOT, race, receipt, now=now)
     observed = _time(receipt["observed_at"])
     changed = bool(race.win_odds_observed_at and race.win_odds_observed_at > observed and any(
         current[row["horse_id"], row["horse_number"]] is not None
@@ -449,7 +450,7 @@ def _market_view(race, current, *, now):
     version = receipt["model_version"]
     return SourceMarketEvAvailable(
         status="available", race_id=race.race_id, model_version=version,
-        logic_version=f"jrdb-stable-slot-v1;{receipt['slot']};oddsobs=quote",
+        logic_version=f"jrdb-stable-slot-v1;{receipt['slot']};oddsobs=quote" + (f";bodyweight={weighed}" if weighed else ""),
         computed_at=_time(receipt["decided_at"]), odds_observed_at=observed,
         odds_changed_after_compute=changed, result_pending_at_compute=True, threshold=MARKET_EV_THRESHOLD,
         is_pseudo=True, mix={"status": "unavailable", "reason": "disabled", "threshold": market_mix.MIX_EV_THRESHOLD},

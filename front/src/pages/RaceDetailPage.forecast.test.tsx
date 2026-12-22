@@ -88,7 +88,23 @@ describe("main forecast table", () => {
     renderForecast();
     await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent(version));
     expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 自動予測(発走30分前)");
+    expect(screen.getByTestId("forecast-model-info")).not.toHaveTextContent("馬体重");
     expect(screen.getByText(/連対率・3着以内率も同じモデル/)).toBeInTheDocument();
+  });
+
+  it("says when the published body weights are included, and only then", async () => {
+    server.use(http.get("*/api/v1/races/:id/purchase-candidates", ({ params }) => HttpResponse.json({
+      race_id: String(params.id), slots: [],
+      market_ev: {
+        ...forecastMarket, race_id: String(params.id), model_version: "jrdb-stable-pl-flat-body-weight-v37",
+        logic_version: "jrdb-stable-slot-v1;t60;oddsobs=quote;bodyweight=2026-12-20T08:50:41+09:00",
+      },
+    })));
+    renderForecast();
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("馬体重: "));
+    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("08:50時点を反映");
+    expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 自動予測(発走60分前)");
+    expect(screen.getByText(/公表された馬体重を入れて計算し直した値です/)).toBeInTheDocument();
   });
 
   it("shows the stored prediction, labelled, when the time-slot record is missing", async () => {
