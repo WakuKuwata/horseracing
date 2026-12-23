@@ -1,0 +1,135 @@
+{
+ "round": 19,
+ "name": "roi-loop-r19-run-reading",
+ "registered": "2026-12-23",
+ "question": "第 18 回の形に、過去走 8 走を 1 走ずつ読む点数を足すと、単勝の回収率が上がるか",
+ "approval": "利用者が 2026-12-23 に「始める」と回答(2010〜18 年だけ・採点は別に承認を取る)",
+ "arms": {
+  "pool": "走ごとの 26 項目を、今回との近さ 9 つで決まる重み(2 通り)で平均し、足し算で読む",
+  "deep": "pool + 走ごとに 26 項目・近さ・今回の条件 5 つを読む木"
+ },
+ "items": [
+  "idm",
+  "soten",
+  "ten",
+  "agari",
+  "pace",
+  "finish",
+  "time_gap",
+  "last3f",
+  "popularity",
+  "beat",
+  "gap4",
+  "lane",
+  "move",
+  "shape",
+  "ag_pace",
+  "ag_race",
+  "ag_day",
+  "ag_lane4",
+  "ag_straight",
+  "bw_diff",
+  "bw_field",
+  "early",
+  "gain",
+  "strength",
+  "rival_idm",
+  "rival_beat"
+ ],
+ "near": [
+  "same_surface",
+  "distance",
+  "same_venue",
+  "days",
+  "order",
+  "class_gap",
+  "same_jockey",
+  "trouble",
+  "field_gap"
+ ],
+ "today": [
+  "longer",
+  "today_distance",
+  "today_turf",
+  "today_size",
+  "runs"
+ ],
+ "left_out": "安定予測の予測値を材料にする 2 項目(2011 年からしか無い)と、短評の語(文章の点数で足してある)",
+ "learning": {
+  "target": "1 着の対数損失。確定の市場 × 第 18 回の補正(文章入り final)を固定した上に点数を足す",
+  "years": "点数は 2005〜18 年。年ごとに 2003 年からその前の年まで",
+  "penalty": {
+   "theta": 0.5,
+   "beta": 0.1
+  },
+  "tree": {
+   "learning_rate": 0.05,
+   "num_leaves": 15,
+   "min_data_in_leaf": 2000,
+   "lambda_l2": 10.0,
+   "feature_fraction": 0.7,
+   "bagging_fraction": 0.7,
+   "bagging_freq": 1,
+   "max_bin": 127,
+   "seed": 7,
+   "deterministic": true,
+   "force_row_wise": true,
+   "verbosity": -1,
+   "num_threads": 6
+  },
+  "rounds": "10 本刻み・150 本まで。それより前の年の、学習に使っていない年の損失の合計が最小の本数",
+  "weight": "final に b × 点数。b はそれより前の年の、学習に使っていない年の点数だけで決める(2007 年から)"
+ },
+ "yardstick": "第 16〜18 回と同じ。今の形(final)が期待値 1.00 以上で買う点数にそろえる。審判には今までの補正の全部と 2 案を入れる",
+ "yardstick_test": "結果を見る前に正解のわかる模擬を行う。2 案の偏りの絶対値が 1 ポイントを超えるか、無価値の世界で合格が 5% を超えたら、判定せずに止めて報告する",
+ "hindsight": "判定の前に、26 項目の前走と平均を年ごとに検査する(線 1e-6)。ある年だけ突出して線を超える項目があれば、判定せずに原因を調べる",
+ "dev_period": "2010〜2018(2019 年以降の結果は読まない)",
+ "pass_all": [
+  "1 物差しの差の 97.5% 区間の下端 > 0(2 つ同時)",
+  "2 実際の払戻の差が、区間ごと負ではない",
+  "3 2016〜18 年だけの当たりやすさも良くなっている(第 18 回で近年ほど効き目が小さかったため)"
+ ],
+ "choose": "deep が合格し、pool より物差しの差が大きければ(または pool が不合格なら)deep。そうでなければ合格した pool",
+ "described_only": [
+  "年ごとの当たりやすさ・物差し・実際の払戻",
+  "点数をレースの中で入れ替えた対照"
+ ],
+ "score_if_go": {
+  "period": "2019-01-01〜2026-11-08",
+  "once": true,
+  "alpha": "0.05/380",
+  "needs": "利用者の承認と台帳への登録"
+ },
+ "stop": "どちらも合格しなければ終わり。項目を選び直さない・案や線を結果を見て替えない",
+ "seen_before_registration": [
+  "第 18 回までの全結果",
+  "安定予測の作業で、同じ読み方の点数が 2021〜25 年の確定オッズに −0.0034 の上積みを示したこと(形はここから借りた)",
+  "項目の埋まり具合・2005 年と 2006 年の学習の所要時間(点数の良し悪しは見ていない)"
+ ],
+ "limits": [
+  "読み方の形と項目は、安定予測で 2012〜25 年の結果を見て選ばれている",
+  "2010〜18 年は第 14〜18 回の開発に使った期間",
+  "4 角の内外・直線の傾向との比べは 2008 年から"
+ ],
+ "material_sha256": {
+  "value.npy": "4d108a7db76ce54e97f05a522886c9ead223360d5939fd25fbbdb7584d108382",
+  "near.npy": "268e2df72c0821cd362a2a049bf0e4563f00333b47842fb4f22af523638af3df",
+  "today.npy": "d5cb57e5d5a4bea77037d017b14655b03294084bcb86deb61aa5df140b6bdcd1",
+  "there.npy": "5a78a46be492bef0d298de2d90bb0cea438baec3b6ab31bfd82c64e875517cf3",
+  "rows.parquet": "23ad5d5e9052ffc820029ec060996f3fc39253f84e81f4dacc5361090bd6b55d",
+  "scale.json": "e3fc875224f1c120a20b743277689dc28ee9b2cefb48350bd81c2c9e50bb8dfb"
+ },
+ "code_sha256": {
+  "reads.py": "192ba9aef3402fcc7db58668d3b42f00aa26974b3061a2d7e99fb48054664c90",
+  "r19.py": "054e8c71f2ac9293d1d5690dbb10df904cd3cffe7fcba32f4ce384c66ac4d19e",
+  "test_reads.py": "191513d25c3ce6f2fce3d8ce03764940ef372d3a5c0351d704756b193e250636",
+  "r18.py": "d3b82d52ddd664166bedcef9ba495c4d47a44d151a2ab25ca046d2c8cb91d0ef",
+  "r17.py": "c20aa7352e97bac9447c9fc944695b40ab244ec868b1b3d0505f298bc5849c05",
+  "r16.py": "d1c5dcbb59e87f5f2b88fbb5fab669fb39ea334e9a4d8d3c55c62abd5f6f1794",
+  "yardstick.py": "22b688b80ed51b54e7e4600291abaab89e787997f94130ab9ec41baa9affc803",
+  "r15.py": "457b19193b606f70941060bb2779968c6aab3e5e04fa665e935e6e2bc0f633ab",
+  "r14.py": "52d1fc557de88be45cb7489af57c00d11c0078719400b10c01bb9dbf27e79b25",
+  "run_pool.py": "d4750c49eb34d85be144db4da3ead9941094cd0e6c3143f0a93a8e948533d6eb",
+  "run_deep.py": "5e2d4720f4f460515fa0093a423355814118ee2f3de0dba41334f011caef8382"
+ }
+}

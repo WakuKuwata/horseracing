@@ -1,0 +1,53 @@
+{
+ "to": "r19-prereg.json",
+ "prereg_sha256": "3181c22893c50b143492dc86731ab88d309f296b78506fcab3b54973e5655ab7",
+ "dev_sha256": "87cc2495e005289216bc54f6ddfa3517e4f73fa48e227fcbc855c90c7480004b",
+ "registered": "2026-12-23",
+ "approval": "利用者が 2026-12-23 に「1回だけ採点する」と回答",
+ "seen": "2019 年以降の、この点数を使った結果はまだ 1 つも計算していない(点数もまだ作っていない)。同じ読み方の点数が 2021〜25 年の確定オッズに上積みを示したことは、安定予測の作業で見ている",
+ "candidate": "deep = 第 18 回の形 final + b ×(足し算 + 木)",
+ "against": "第 18 回の形 final(文章入り)",
+ "period": "2019-01-01〜2026-11-08・1 回だけ",
+ "alpha": "0.05/380",
+ "same_count": "final が期待値 1.00 以上で買う点数にそろえる",
+ "learning": "開発と同じ。2019〜26 年の点数を、年ごとにそれより前の年だけで学ぶ。b と木の本数も、それより前の年の点数だけで決める",
+ "judge": "第 18 回の採点の審判(base・A・YX・flow・text・tree・both・bundle・final)に、pool・deep を足す。重みは採点する年より前だけ",
+ "replace_if_all": [
+  "1 物差しの差の 95% 区間の下端 > 0",
+  "2 期待値 1.00 以上を全部買う回収率の下限(実際の払戻・α)≥ 0.90",
+  "3 買い ≥ 300・的中 ≥ 30",
+  "4 実際の払戻の差(同じ点数)が、区間ごと負ではない",
+  "5 26 項目の前走と平均のどれも、2019〜26 年のどの年でも、後付けの値の検査の線(p < 1e-6)を超えない"
+ ],
+ "else": "NONE = 第 18 回の形のまま。条件や案を替えて採点し直さない",
+ "before_scoring": "模擬 120 回 × 2 通りで、deep の偏りが 1 ポイントを超えるか、無価値の世界で条件 1・4 の合格が 5% を超えたら採点しない",
+ "described_only": [
+  "年ごとの当たりやすさ・回収率",
+  "2024〜26 年だけの当たりやすさ",
+  "第 16 回のまとめ・今の本番の形との差",
+  "足し算だけの形"
+ ],
+ "code_sha256": {
+  "r19_score.py": "5586c8940425aee8ab2e1a129b18ed2c28ef9e645a62ff89edbd90c9a3984cbe",
+  "r19.py": "054e8c71f2ac9293d1d5690dbb10df904cd3cffe7fcba32f4ce384c66ac4d19e",
+  "reads.py": "192ba9aef3402fcc7db58668d3b42f00aa26974b3061a2d7e99fb48054664c90",
+  "r18_score.py": "6f8ca738f4c82cdeb3bf7d9d6b84decd67a6bfc5dc8479aceca650eea33e0b11",
+  "r18.py": "d3b82d52ddd664166bedcef9ba495c4d47a44d151a2ab25ca046d2c8cb91d0ef",
+  "r17.py": "c20aa7352e97bac9447c9fc944695b40ab244ec868b1b3d0505f298bc5849c05",
+  "r16_score.py": "7bc9c405c0466ffe391a4fd71e5e95f063d6b8692ba6cd458208f40864c163f7",
+  "r16.py": "d1c5dcbb59e87f5f2b88fbb5fab669fb39ea334e9a4d8d3c55c62abd5f6f1794",
+  "yardstick.py": "22b688b80ed51b54e7e4600291abaab89e787997f94130ab9ec41baa9affc803",
+  "r15.py": "457b19193b606f70941060bb2779968c6aab3e5e04fa665e935e6e2bc0f633ab",
+  "r14.py": "52d1fc557de88be45cb7489af57c00d11c0078719400b10c01bb9dbf27e79b25",
+  "run_pool.py": "d4750c49eb34d85be144db4da3ead9941094cd0e6c3143f0a93a8e948533d6eb",
+  "run_deep.py": "5e2d4720f4f460515fa0093a423355814118ee2f3de0dba41334f011caef8382"
+ },
+ "material_sha256": {
+  "value.npy": "4d108a7db76ce54e97f05a522886c9ead223360d5939fd25fbbdb7584d108382",
+  "near.npy": "268e2df72c0821cd362a2a049bf0e4563f00333b47842fb4f22af523638af3df",
+  "today.npy": "d5cb57e5d5a4bea77037d017b14655b03294084bcb86deb61aa5df140b6bdcd1",
+  "there.npy": "5a78a46be492bef0d298de2d90bb0cea438baec3b6ab31bfd82c64e875517cf3",
+  "rows.parquet": "23ad5d5e9052ffc820029ec060996f3fc39253f84e81f4dacc5361090bd6b55d",
+  "scale.json": "e3fc875224f1c120a20b743277689dc28ee9b2cefb48350bd81c2c9e50bb8dfb"
+ }
+}
