@@ -10558,6 +10558,556 @@
    "source": "artifacts/stable-base2007/body-weight/after-v1",
    "approximate": false,
    "note": "after the confirmation; not for adoption"
+  },
+  {
+   "id": "market-carry-on-v36-form-2020-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does carrying the past market-minus-prediction gap forward improve the v36 form",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "36ad648a887e9d750dd442bd5c6b0a974f70f07d9154551ef546969c0ba0a614",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "tree:winner_nll": [
+      -0.001988727400467179,
+      -0.003372178936446729,
+      -0.0005503690757177219
+     ],
+     "tree:top2_bce": [
+      -0.0003852121472282991,
+      -0.0005406550163072068,
+      -0.00023005400597693194
+     ],
+     "tree:top3_bce": [
+      -0.0003802420558814203,
+      -0.0005475637988895194,
+      -0.00020395450391981674
+     ],
+     "direct:winner_nll": [
+      -0.0030212752933037393,
+      -0.004071067232753089,
+      -0.0019466409682524452
+     ],
+     "direct:top2_bce": [
+      -0.0003329178462837471,
+      -0.0004057818214325812,
+      -0.00025630272865414806
+     ],
+     "direct:top3_bce": [
+      -0.00037706215238657016,
+      -0.00046132549132576643,
+      -0.00028808829543736645
+     ]
+    }
+   },
+   "decision": "goes on: direct",
+   "source": "artifacts/stable-base2007/market-carry/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. Nine similar columns were looked at on 2021-2025 before freezing"
+  },
+  {
+   "id": "market-carry-after-2020-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "is it the disagreement (not past odds or results) that helps, which part, and what it adds to the market",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 14,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "gap": [
+      -0.00302,
+      -0.00407,
+      -0.00195
+     ],
+     "odds": [
+      0.00027,
+      -5e-05,
+      0.00059
+     ],
+     "results": [
+      -0.00017,
+      -0.00083,
+      0.00046
+     ],
+     "gap_and_odds": [
+      -0.00282,
+      -0.00397,
+      -0.00164
+     ],
+     "only_horse": [
+      -0.00238,
+      -0.00337,
+      -0.00141
+     ],
+     "only_jockey": [
+      -0.00065,
+      -0.00114,
+      -0.00015
+     ],
+     "only_trainer": [
+      -0.00068,
+      -0.00103,
+      -0.00032
+     ],
+     "without_horse": [
+      -0.00122,
+      -0.0018,
+      -0.00062
+     ],
+     "without_jockey": [
+      -0.00263,
+      -0.00362,
+      -0.00162
+     ],
+     "without_trainer": [
+      -0.00282,
+      -0.00388,
+      -0.00177
+     ],
+     "over_odds": [
+      -0.00309,
+      -0.00419,
+      -0.00196
+     ],
+     "on_weight": [
+      -0.00286,
+      -0.0039,
+      -0.00181
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/market-carry/after-v1",
+   "approximate": false,
+   "note": "after the development score; not for adoption"
+  },
+  {
+   "id": "market-carry-direct-on-v36-form-2012-2018-and-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does carrying the past market-minus-prediction gap forward, added directly, improve the v36 form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "007680a56faf6aae9fbd0f997401e6545fb7165cbbb18cec3bfc00ba6324e0d9",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.002560187672166208,
+      -0.00366014693859629,
+      -0.0014514731151605157
+     ],
+     "old:top2_bce": [
+      -0.0003659175605870964,
+      -0.00045274318923720444,
+      -0.0002844232049702568
+     ],
+     "old:top3_bce": [
+      -0.0004752873484737552,
+      -0.00057301502439446,
+      -0.0003752974118461089
+     ],
+     "recent:winner_nll": [
+      -0.001795420102063525,
+      -0.004721527178000673,
+      0.0012902606770977432
+     ],
+     "recent:top2_bce": [
+      -0.00013727693188509313,
+      -0.00036911940867561375,
+      9.852171507481096e-05
+     ],
+     "recent:top3_bce": [
+      -0.00031272787572700545,
+      -0.0005945211969899995,
+      -3.92367702564607e-05
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/market-carry/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates; the form and the weights come from 2019-2025 only"
+  },
+  {
+   "id": "gap-split-over-v38-form-2020-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does splitting the past gaps jointly over horse, people and ground improve on v38's plain averages",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "32f2309e182eebad830a9eba840088b589cac01b098c640346ef4ac5f9d19d32",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "replace:winner_nll": [
+      -0.002083092105007757,
+      -0.0031579107385778394,
+      -0.0009527102979313752
+     ],
+     "replace:top2_bce": [
+      -0.00028755287094087503,
+      -0.0003657878811298437,
+      -0.0002112151303086862
+     ],
+     "replace:top3_bce": [
+      -0.000253649711939592,
+      -0.0003446249626939625,
+      -0.00016488713985047298
+     ],
+     "both:winner_nll": [
+      -0.002206370245680134,
+      -0.003283868187762345,
+      -0.0011109446979794867
+     ],
+     "both:top2_bce": [
+      -0.0002983664640447099,
+      -0.0003797035579097658,
+      -0.00021596703315312823
+     ],
+     "both:top3_bce": [
+      -0.00026993379776955347,
+      -0.00036302611399668396,
+      -0.0001737110672189684
+     ]
+    }
+   },
+   "decision": "goes on: both",
+   "source": "artifacts/stable-base2007/gap-split/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. How much of the gap itself is explained was looked at for 7 forms on 2020-2025 before freezing"
+  },
+  {
+   "id": "gap-split-both-over-v38-form-2012-2018-and-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does adding the joint split of the past gaps improve the v38 form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "ed6030a08c8103dccf75ed837013659f2778321b4cc74597041c1781e5439279",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "old:winner_nll": [
+      -0.0003954227961082806,
+      -0.0012219434641268048,
+      0.00044752390490346956
+     ],
+     "old:top2_bce": [
+      -0.0001148554805207478,
+      -0.00017988749711206985,
+      -5.184541919662875e-05
+     ],
+     "old:top3_bce": [
+      -0.00014308894411248533,
+      -0.0002188967181690747,
+      -6.25349684358656e-05
+     ],
+     "recent:winner_nll": [
+      0.0015880617359357114,
+      -0.0019399664117913768,
+      0.0048616166086325905
+     ],
+     "recent:top2_bce": [
+      -7.076053533284787e-05,
+      -0.0003253500530476226,
+      0.0001668562020148405
+     ],
+     "recent:top3_bce": [
+      -0.00011103443937580578,
+      -0.0003696573753733099,
+      0.00014098646831751588
+     ]
+    }
+   },
+   "decision": "closed",
+   "source": "artifacts/stable-base2007/gap-split/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates; the form and the weights come from 2019-2025 only"
+  },
+  {
+   "id": "gap-split-after-2020-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "is it the disagreement (not results or odds) that helps, which part, and what it adds to the market",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 11,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "both": [
+      -0.00221,
+      -0.00328,
+      -0.00111
+     ],
+     "results": [
+      -0.0003,
+      -0.00079,
+      0.00018
+     ],
+     "odds": [
+      -0.00259,
+      -0.00371,
+      -0.00155
+     ],
+     "horse": [
+      -0.00083,
+      -0.00124,
+      -0.00037
+     ],
+     "people": [
+      5e-05,
+      -7e-05,
+      0.00019
+     ],
+     "ground": [
+      -0.00117,
+      -0.00209,
+      -0.00024
+     ],
+     "over_results": [
+      -0.00188,
+      -0.00288,
+      -0.00087
+     ],
+     "on_weight": [
+      -0.00205,
+      -0.00311,
+      -0.00099
+     ],
+     "ground_turf": [
+      0.00015,
+      -0.00113,
+      0.00142
+     ],
+     "ground_dirt": [
+      -0.00247,
+      -0.00375,
+      -0.00122
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/gap-split/after-v1",
+   "approximate": false,
+   "note": "after the development score; not for adoption"
+  },
+  {
+   "id": "obstacle-k-on-v9-2019-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "confirmation",
+   "question": "at the displayed v9 level: k vs control",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "d77175da54a1ea2629ab49907eac1b9b0b05faf0f374efcf8b5cdd708ac1722f",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.023750571260423934,
+      -0.03791374988122646,
+      -0.009048263146794334
+     ],
+     "top2_bce": [
+      -0.0040556173433054215,
+      -0.005996874238847969,
+      -0.0021039582145509325
+     ],
+     "top3_bce": [
+      -0.005205521047459811,
+      -0.007571020342543374,
+      -0.002864891450972047
+     ]
+    }
+   },
+   "decision": "at the v9 level: REMAINS",
+   "source": "artifacts/stable-obstacle2007/on-v9/run-v1",
+   "approximate": false,
+   "note": "does a confirmed gain survive on today's production layer; seen period, its size is not claimed"
+  },
+  {
+   "id": "obstacle-stage-on-k-2019-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "confirmation",
+   "question": "at the displayed v9 level: k_stage vs k",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "d77175da54a1ea2629ab49907eac1b9b0b05faf0f374efcf8b5cdd708ac1722f",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      0.0001763245464505929,
+      -0.008388416359676205,
+      0.008845999045152033
+     ],
+     "top2_bce": [
+      0.0004935513035693832,
+      -1.6544724855493495e-05,
+      0.001038558231517381
+     ],
+     "top3_bce": [
+      -6.845907642898231e-05,
+      -0.0005439990104439381,
+      0.00041839576260211303
+     ]
+    }
+   },
+   "decision": "at the v9 level: NOT_SHOWN",
+   "source": "artifacts/stable-obstacle2007/on-v9/run-v1",
+   "approximate": false,
+   "note": "does a confirmed gain survive on today's production layer; seen period, its size is not claimed"
+  },
+  {
+   "id": "obstacle-k-extended-2019-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-obstacle",
+   "surfaces": [
+    "obstacle"
+   ],
+   "role": "confirmation",
+   "question": "at the displayed v9 level: k_ext vs control_ext",
+   "periods": [
+    {
+     "from": "2019-07-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "d77175da54a1ea2629ab49907eac1b9b0b05faf0f374efcf8b5cdd708ac1722f",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "winner_nll": [
+      -0.026116502659107418,
+      -0.041375049923285216,
+      -0.010985446820434452
+     ],
+     "top2_bce": [
+      -0.004058183138684905,
+      -0.006198722663782143,
+      -0.0019984754743640827
+     ],
+     "top3_bce": [
+      -0.005037213409428443,
+      -0.007466873430841383,
+      -0.0025574857083666214
+     ]
+    }
+   },
+   "decision": "at the v9 level: REMAINS",
+   "source": "artifacts/stable-obstacle2007/on-v9/run-v1",
+   "approximate": false,
+   "note": "does a confirmed gain survive on today's production layer; seen period, its size is not claimed"
   }
  ],
  "reservations": [
@@ -10650,5 +11200,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "12faebdc4075c376caa55ac4ce722a7904636e1df26a0190ce8b80abc78771f6"
+ "ledger_sha": "9e17bf09ae2207fe182580de69af4dfd952e5dbd28ba853a7f4135e97acd7210"
 }

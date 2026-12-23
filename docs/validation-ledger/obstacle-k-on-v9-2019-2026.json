@@ -1,0 +1,58 @@
+{
+ "schema": "stable-obstacle2007-on-v9-protocol-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-23",
+ "stage1": [
+  "confirm-stable-obstacle-2011-2014-k",
+  "confirm-stable-obstacle-2011-2017-obstacle-stage-small-place"
+ ],
+ "values_receipt_sha": "1bb3c60baa6e21d07856609835605085d4f5527516061e88e517d1952e6c7208",
+ "values_sha256": "f0f604d9c88caf1d81559ebfc46c4811bc6060bf600af1281e16fd85768b63c9",
+ "period": {
+  "from": "2019-01-01",
+  "until": "2026-11-02"
+ },
+ "extended_period_from": "2019-07-01",
+ "comparisons": {
+  "k_on_v9": {
+   "before": "control",
+   "after": "k"
+  },
+  "stage_on_k": {
+   "before": "k",
+   "after": "k_stage"
+  },
+  "k_extended": {
+   "before": "control_ext",
+   "after": "k_ext"
+  }
+ },
+ "decision_level": "v9",
+ "interval": {
+  "method": "paired difference, days resampled within each half-year",
+  "two_sided_level": 0.95,
+  "draws": 4000,
+  "seed": 20261216
+ },
+ "metrics": [
+  "winner_nll",
+  "top2_bce",
+  "top3_bce"
+ ],
+ "rule": "each comparison on its own at the displayed (v9) level: the confirmed gain REMAINS if the winner NLL interval (95%) is below 0, the top-2 and top-3 BCE point estimates are <= 0 with lower bounds <= 0, and the winner NLL point estimate from 2024-01-01 on is <= 0; HARM if any lower bound is above 0; else NOT_SHOWN. stage_on_k and k_extended are read only if k_on_v9 REMAINS",
+ "code": {
+  "scripts/stable_obstacle2007/on_v9.py": "b53ca029a7b0df8775088e607334baf36b11403ade07c4bc9ab87f9898c31a39",
+  "scripts/stable_obstacle2007/develop.py": "5a181a29373ebda4d677bea90c2173dd6720ad2f58ab83014959b9321efba202",
+  "scripts/stable_obstacle2007/materials.py": "df3b85eb6c7c583bc21ae0aa604be978bc7eac7649f26e2d4fe721a1386d7bf7",
+  "scripts/rolling_surfaces/hurdle.py": "8f694a06dc3b7f68aaf348a2291b78a3515138f9b5de797fc38a99b0fbcc1df7",
+  "scripts/hurdle_rolling/model.py": "a447012b26aa25d9e44417fa3de7b574f5cec9c648bffa049559aecc0c6a9dfd",
+  "scripts/hurdle_rolling/train.py": "03d198cef3c838969bb77b68f8f576fcb62900ace16dfeac4b8c446ad6f08a80",
+  "scripts/hurdle_rolling/history.py": "132f4d29326faecbb67f8325e2461dd89a5d69d6025c865484100b4bf43d5010",
+  "scripts/stable_base1999/obstacle_stage.py": "04fbfca91c2efabcef97e66581cba612cad644ad9db559efd354be4164112f87",
+  "scripts/stable_base1999/obstacle_stage_confirm.py": "d366dd543be5fb676ca784ce031021b48e8a8ec53f56f8d10e3c27cd57a75b4e",
+  "scripts/stable_base1999/obstacle_stage_display.py": "f2e15f8f4b29bba0bb2703194f800b4c2f5b49205e55a538f6896db4a370705a",
+  "scripts/stable_rollover221/turf_analogue.py": "d847aa9f159cb938e479c4f317a988b56ec816841572aa7017c7b105333c0cbf",
+  "scripts/validation_ledger.py": "0125765aa6b474d0b8f5e5f4e68894f2359670fd0512fe7a43e85128cb660302"
+ },
+ "protocol_sha": "d77175da54a1ea2629ab49907eac1b9b0b05faf0f374efcf8b5cdd708ac1722f"
+}
