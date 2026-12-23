@@ -11451,6 +11451,161 @@
    "source": "artifacts/stable-base2007/run-deep/after-v1",
    "approximate": false,
    "note": "after the confirmation; not for adoption"
+  },
+  {
+   "id": "run-reading-learned-from-2012-2022-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does learning the reading of past runs from 2012 instead of 2019 improve it",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": "3092eab836fba0422335924fb1d23e9a534e74a8c28cc95d476d83c9b99e4907",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "long:winner_nll": [
+      -0.005009978872616426,
+      -0.00664409222258955,
+      -0.0033843236554940105
+     ],
+     "long:top2_bce": [
+      -0.00027300069768866544,
+      -0.0003866210695680384,
+      -0.0001629974156855395
+     ],
+     "long:top3_bce": [
+      -0.0003722314978591502,
+      -0.0004972466183645154,
+      -0.0002460726488782675
+     ],
+     "long_more:winner_nll": [
+      -0.006051759241603821,
+      -0.007911988869516254,
+      -0.004144629318358434
+     ],
+     "long_more:top2_bce": [
+      -0.0004797923548188901,
+      -0.0006109858519890732,
+      -0.0003530429250952327
+     ],
+     "long_more:top3_bce": [
+      -0.0006261496963260898,
+      -0.0007716491840930187,
+      -0.0004833852849709064
+     ],
+     "fade:winner_nll": [
+      -0.0028175416546989828,
+      -0.003928318711011052,
+      -0.0017248720842950671
+     ],
+     "fade:top2_bce": [
+      -0.00019946734306081876,
+      -0.00027930270800006454,
+      -0.00012094437653175766
+     ],
+     "fade:top3_bce": [
+      -0.0003040376120972638,
+      -0.00039055838219634635,
+      -0.0002155539030830672
+     ]
+    }
+   },
+   "decision": "goes on: long_more",
+   "source": "artifacts/stable-base2007/run-years/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. 2012-2018 is used for learning, 2022-2025 for scoring"
+  },
+  {
+   "id": "run-reading-learned-from-2012-over-v42-form-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does the v42 reading of past runs learned from 2012 (trees up to 400) beat the one in use, learned from 2019",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "a49ec40ef9a60bdd43e6e2eedff1de9c92ac120bea3fe11f97460118f20c3aa4",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "winner_nll": [
+      -0.0035531548002235907,
+      -0.006356456200656147,
+      -0.0007346803357357773
+     ],
+     "top2_bce": [
+      -0.00037949703498495874,
+      -0.0005738810162931666,
+      -0.0001900562031759527
+     ],
+     "top3_bce": [
+      -0.0003038588307668455,
+      -0.0005490383355510674,
+      -5.873477465130811e-05
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/run-years/confirm-v1",
+   "approximate": false,
+   "note": "the period was used by earlier candidates; the form, the coefficients and the trees come from 2012-2025 only. The winner is only asked not to be worse"
+  },
+  {
+   "id": "run-years-after",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "does the reading learned from 2012 also help on the body-weight form, and what does it add to the market",
+   "periods": [
+    {
+     "from": "2022-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 4,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "today:winner_nll": [
+      -0.00497,
+      -0.00681,
+      -0.00312
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/run-years/after-v1",
+   "approximate": false,
+   "note": "after the confirmation; not for adoption"
   }
  ],
  "reservations": [
@@ -11543,5 +11698,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "d4f85049969b8a0780e547c9fcd5548aa9c602abcb53862ae14e997846b5ba70"
+ "ledger_sha": "24c16bf48cb3a82f1bf6824c0e0107421be843edce944a696483f87109d78851"
 }

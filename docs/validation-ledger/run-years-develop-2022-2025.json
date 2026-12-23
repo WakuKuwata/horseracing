@@ -1,0 +1,80 @@
+{
+ "schema": "stable-base2007-run-years-develop-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-23",
+ "role": "selection",
+ "question": "does learning the reading of past runs from 2012 instead of 2019 improve it",
+ "arms": {
+  "candidates": [
+   "long",
+   "long_more",
+   "fade"
+  ],
+  "reference": "short"
+ },
+ "from": "2012-01",
+ "fade_years": 4.0,
+ "rounds_at_most": {
+  "long": 150,
+  "fade": 150,
+  "long_more": 400
+ },
+ "patience": 80,
+ "interval_wider": 1.2214,
+ "halves": [
+  "2022-01",
+  "2022-07",
+  "2023-01",
+  "2023-07",
+  "2024-01",
+  "2024-07",
+  "2025-01",
+  "2025-07"
+ ],
+ "form_and_rule": "過去走の読み方(run_deep の both = 本番 v42 の形)を、2012〜18 年も入れて学び直すと良くなるか。形も中身も変えず、学ぶ年だけを変える(2026-12-23)。\n\n- short(相手):今の形。2019 年から、採点する半期の前までで学ぶ(run_deep の開発の both の点数をそのまま使う)。\n- long:2012 年から学ぶ。ほかは short と同じ(木は 150 本まで)。\n- long_more:long と同じ足し算の点数で、木は 400 本まで。\n- fade:2012 年から学ぶが、古いレースほど軽くする(4 年で半分)。木は 150 本まで。\n\n2012〜18 年の土台の値(S+K の予測+段+文章の点数)は、どれもその半期より前だけで学んだもの(skb_confirm の old)。未来の年は混ざらない。\n採点は 2022-01〜2025-12(8 つの半期・それぞれより前だけで学ぶ)。木の本数は、直前の 2 つの半期で決める(run_deep と同じ)。\n\n合格の条件(案が 3 つなので、1 着の区間は 98.3% 相当に広げて見る。95% の幅の 1.2214 倍):\n1. 1 着の差の、広げた上端が 0 未満。2 着以内・3 着以内の差の点推定が 0 以下。\n2. 全体・芝・ダートのどれでも、3 つの指標の 95% 下端が 0 を超えない。\n3. 1 着の差が、4 年のうち 3 年以上で 0 未満。\n4. 登録版(v33)の上の 2024〜25 年でも、1 着の差が 0 未満。\n合格した中で 1 着の差が一番小さい案を選ぶ。合格がなければ採らない。\n\n注意:採点する年も学ぶ年も、前に何度も見た年。ここは開発だけで、採否は 2026 年で別に確かめる。",
+ "files": {
+  "artifacts/stable-base2007/run-years/value.npy": "26b07160f4e60f8f46ebb9237fc63247391653326d79ea0320b82ca3e7c4458a",
+  "artifacts/stable-base2007/run-years/known.npy": "7b9bbdf0f4c785ae68231f8f246ff19f99aaff8231b08ffd15683d6bb82e8d92",
+  "artifacts/stable-base2007/run-years/context.npy": "363aa776ed2c735107cd5bea93707e3cbc05ff5fbfb7e0d88df2034a1fd51ed1",
+  "artifacts/stable-base2007/run-years/there.npy": "364a9675c931d2ad03b1ffa0d6bfb593e7c3413325b2376474e3d623e4ab4deb",
+  "artifacts/stable-base2007/run-years/today.npy": "090658aa03e9cc2c19ddeb5cdc278d0d872986c8f79b37097b7d510b444a9d54",
+  "artifacts/stable-base2007/run-years/extra.npy": "f594eb06465a80678d03bb1a8407375a505d12b88f56ccba2972a46739080119",
+  "artifacts/stable-base2007/run-years/form.npy": "47462fd16bb48787bbaf48a4894ff84557e1594ec58e14c41cfdb3aabeb19405",
+  "artifacts/stable-base2007/run-years/rows.parquet": "5eb2134d152e79690c43ece6db7a79a4c96a5806d474f632505ff04031c4b48e",
+  "artifacts/stable-base2007/run-deep/develop/both/2022-01.parquet": "da9585d7aa404f7332e8efd196ecccd4f6f9b71951fcd051ef4410118322f544",
+  "artifacts/stable-base2007/run-deep/develop/both/2022-07.parquet": "46b0c89c05153064139f264f8c8f8092c7f744a08b8336d11ae0b8d98e333b23",
+  "artifacts/stable-base2007/run-deep/develop/both/2023-01.parquet": "b806a988077a67dde4482d7bbc3ed2c1c2dd0978199957a7c17feb0d9757c710",
+  "artifacts/stable-base2007/run-deep/develop/both/2023-07.parquet": "bdc8ea412c8abb430ba87fe3e69b73abe61ccbc4c59bad6fbc8ac594cb3a6d1a",
+  "artifacts/stable-base2007/run-deep/develop/both/2024-01.parquet": "94b9bf63bea3d648f4db439d7880bf29e8bde1123f40c59d7bc9545def2ef4df",
+  "artifacts/stable-base2007/run-deep/develop/both/2024-07.parquet": "1a8f357b79bde9cec774dda86c3da8f250d51327fd10dc6dc0885b1126d3c767",
+  "artifacts/stable-base2007/run-deep/develop/both/2025-01.parquet": "8865bb67692b9268fa408c2384178c4939460a6391ac7b34ea9188214f3258af",
+  "artifacts/stable-base2007/run-deep/develop/both/2025-07.parquet": "403ab5cf93e3b07d85e4ce96624a7660bc1c9ca4773fcb34fba6542aa62634c9"
+ },
+ "code": {
+  "scripts/stable_base2007/skb_measure.py": "9dfd556e4f3bf09aa50c015cc7d9260a9e0a7c96c7da25d8f0f3482ae746351d",
+  "scripts/stable_base2007/skb_text.py": "c3f6537cfdca1d11ad0331598f07055ccd18ae61a2e138199b43fa5dc6a67e53",
+  "scripts/stable_base2007/place_stage.py": "97498ccbd08922e371c44eefb07f9737cbb89b6191d1bf7ab475b4e2e0c4a47f",
+  "scripts/stable_base2007/second_stage.py": "2413b365070c339eed918b29abaad235e143f83e5ddea37f9bcf32571c919545",
+  "scripts/stable_base2007/second_stage_display.py": "8023ddb098f46937f07ef056f04842cd0b14f3db55580d465c3d1f683448dcc3",
+  "scripts/stable_base2007/second_stage_confirm.py": "9a7fda76e3a211e293ac05473b35d663120c7b6232d1731bb67fda45c724f856",
+  "scripts/stable_base2007/second_stage_registered.py": "e79dc58bec8224b400eda1b3ab446806abc274ecac9074bb64ab8d142c7722d7",
+  "scripts/stable_base2007/market_gap.py": "5176691866d7be8f2e636b8788260447d1e8e1428ebbfb754bbfef2cfa309533",
+  "scripts/stable_base2007/stage2.py": "1de0e4387bd49746ce25797fef7f813e217764567b1ccce92a8086aaade65d04",
+  "scripts/stable_base2007/develop.py": "0a74bafe1616eee425b612fb631ac9e8e77d2a198f9616a621167adeeea76d0b",
+  "scripts/stable_base2007/candidates.py": "a9cb59a51dea9a1af7da5fbd69261ab9fef0635a5b91b960dcf5ada8931b76f2",
+  "scripts/stable_base2007/skb_after.py": "61feeb0f0e78a8486efb86e4583bc0a4d44a0224c31da69efb53ccb18d21f8cf",
+  "scripts/stable_base2007/skb_confirm.py": "0c90f907b34b6a6f217c31e7ed5bf6acfc04c46b37ed8b214b52dcb20fa4cd30",
+  "scripts/stable_base2007/flow_measure.py": "f8328475f31d85e59108908e859f55bfbc5687e434e4c47fdcad62b8a794d893",
+  "scripts/roi_loop/info_screen/srb.py": "3257c5caf71aef5ca58925cf5c789da30f7a56bb71f181fd484083a0621b5add",
+  "scripts/stable_base2007/body_weight.py": "ed84f27eaca63254a2a58992993b6ed21edf1601f7baa1481b9c6370c79d71fa",
+  "scripts/stable_base2007/weight_measure.py": "3e5ef578a7bbc3c7e27370760eb093c9ceba66348b2124d56001e66991e671f6",
+  "scripts/stable_base2007/market_carry.py": "94d765aa38f813fa88c78344b04c4f3c4619eb347145d05759e5b4ce883c6360",
+  "scripts/stable_base2007/carry_measure.py": "7c59b3273a02ea1a1bac13a41a03e24e6cb9d2e4134ec77e9c437705c525d31b",
+  "scripts/stable_base2007/run_pool.py": "d4750c49eb34d85be144db4da3ead9941094cd0e6c3143f0a93a8e948533d6eb",
+  "scripts/stable_base2007/pool_measure.py": "32dc5dc563420512225ffcc97e5e493b56b38a5052be81ac17e8497fa199b5d4",
+  "scripts/stable_base2007/run_deep.py": "5e2d4720f4f460515fa0093a423355814118ee2f3de0dba41334f011caef8382",
+  "scripts/stable_base2007/deep_measure.py": "8797f770cbc27fe8620b2f9c063ca0b587451f846f0992aef4ef32cbf88ce158",
+  "scripts/stable_base2007/run_years.py": "74f97e1a84cca261e222e759eb66cf67c3836f1ed88e6c37f502e5a631cd092d"
+ },
+ "protocol_sha": "3092eab836fba0422335924fb1d23e9a534e74a8c28cc95d476d83c9b99e4907"
+}
