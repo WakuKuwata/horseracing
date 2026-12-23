@@ -1,0 +1,30 @@
+{
+ "to": "r17-prereg.json",
+ "prereg_sha256": "cc25dfbc722f375be7e06a1d5e03badf26578f0222823813eea08748b362386d",
+ "singles_sha256": "1a826ebef70ad94915f64b9acf664172dfbb2edb8c2281fda78243e45e43a566",
+ "registered": "2026-12-23",
+ "approval": "利用者が 2026-12-23 に「1回だけ採点する」と回答",
+ "seen": "2019 年以降の、直近の年も学ぶ形の結果はまだ 1 つも計算していない",
+ "candidate": "latest(直近の年も学ぶ・木の数は過去 3 年分 × 5 本の中央値)+ 文章の点数(第 16 回と同じ作り方)= final",
+ "against": "第 16 回のまとめ bundle(文章入り)",
+ "period": "2019-01-01〜2026-11-08・1 回だけ",
+ "alpha": "0.05/306",
+ "same_count": "bundle が期待値 1.00 以上で買う点数にそろえる",
+ "judge": "第 16 回の採点の審判(base・A・YX・flow・text・bundle)に、文章なしの tree・latest と final を足す。重みは採点する年より前だけ",
+ "replace_if_all": [
+  "1 物差しの差の 95% 区間の下端 > 0",
+  "2 期待値 1.00 以上を全部買う回収率の下限(実際の払戻・α)≥ 0.90",
+  "3 買い ≥ 300・的中 ≥ 30",
+  "4 実際の払戻の差(同じ点数)が、区間ごと負ではない"
+ ],
+ "else": "NONE = 学び方は今のまま。条件や案を替えて採点し直さない",
+ "code_sha256": {
+  "r17_score.py": "44f4bd97761d516eef74175ee2ebfb1c1153bf97a4e674c6840afb02cf2a91c3",
+  "r17.py": "c20aa7352e97bac9447c9fc944695b40ab244ec868b1b3d0505f298bc5849c05",
+  "r16_score.py": "7bc9c405c0466ffe391a4fd71e5e95f063d6b8692ba6cd458208f40864c163f7",
+  "r16.py": "d1c5dcbb59e87f5f2b88fbb5fab669fb39ea334e9a4d8d3c55c62abd5f6f1794",
+  "yardstick.py": "22b688b80ed51b54e7e4600291abaab89e787997f94130ab9ec41baa9affc803",
+  "r15.py": "457b19193b606f70941060bb2779968c6aab3e5e04fa665e935e6e2bc0f633ab",
+  "r14.py": "52d1fc557de88be45cb7489af57c00d11c0078719400b10c01bb9dbf27e79b25"
+ }
+}
