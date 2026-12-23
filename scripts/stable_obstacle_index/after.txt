@@ -1,0 +1,2 @@
+5d95c3b45fc7e26b6b1183b0eea08a4bc47796a5063485f0e7be07e2ff932ca3  eval/src/horseracing_eval/stable_forecast.py
+cfac6002b87869a35ec747af234993385129c5dfb3669de2f856913102aee6e8  scripts/jrdb_archive200/stable_forecast.py

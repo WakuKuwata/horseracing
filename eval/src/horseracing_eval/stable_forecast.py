@@ -58,7 +58,9 @@ OBSTACLE_SHIFT_MODEL = "jrdb-stable-pl-obstacle-idm-kyi-clock-form-support-shift
 OBSTACLE_COLLATERAL_MODEL = "jrdb-stable-pl-obstacle-collateral-flat20-v7"
 OBSTACLE_HALFYEAR_MODEL = "jrdb-stable-pl-obstacle-halfyear-v8"
 OBSTACLE_FIELD_MODEL = "jrdb-stable-pl-obstacle-field-v9"
-OBSTACLE_MODELS = {OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+# v9 on a foundation that also reads the day's JRDB indices (KYI).
+OBSTACLE_INDEX_MODEL = "jrdb-stable-pl-obstacle-day-index-v10"
+OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
     CARRY_STAGE_MODEL,
@@ -378,7 +380,26 @@ def obstacle_field_path(root, day, kind):
     return artifact_root(root) / "releases" / OBSTACLE_FIELD_MODEL / start.isoformat() / (kind + ".json")
 
 
+def obstacle_index_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / OBSTACLE_INDEX_MODEL / start.isoformat() / (kind + ".json")
+
+
 def obstacle_release_for(root: Path, day: dt.date, *, now):
+    parent = obstacle_index_parent_for(root, day, now=now)
+    indexed = _rolling_for(root, day, obstacle_index_path, OBSTACLE_INDEX_MODEL, "OBSTACLE_INDEX", now)
+    if indexed is None:
+        return parent
+    require(parent is not None and parent["model_version"] == indexed["parent_model"] == OBSTACLE_FIELD_MODEL
+            and parent["release_sha"] == indexed["parent_release_sha"]
+            and parent["base_release_sha"] == indexed["base_release_sha"]
+            and parent["valid_until"] == indexed["valid_until"]
+            and type(indexed["track_code"]) is int and indexed["track_code"] == OBSTACLE_TRACK_CODE,
+            "STABLE_OBSTACLE_INDEX_PARENT_CHANGED")
+    return indexed
+
+
+def obstacle_index_parent_for(root: Path, day: dt.date, *, now):
     parent = obstacle_parent_for(root, day, now=now)
     rolling = _rolling_for(root, day, obstacle_field_path, OBSTACLE_FIELD_MODEL, "OBSTACLE", now)
     if rolling is None:

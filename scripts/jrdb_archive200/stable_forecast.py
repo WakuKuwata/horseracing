@@ -476,7 +476,17 @@ def _publish_obstacle(day, rows, posts, declared, members, cutoff, now, clock, *
         (serving.OBSTACLE_SHIFT_MODEL, serving.obstacle_shift_release_path),
         (serving.OBSTACLE_COLLATERAL_MODEL, serving.obstacle_collateral_release_path),
     )
-    if version == serving.OBSTACLE_FIELD_MODEL:
+    if version == serving.OBSTACLE_INDEX_MODEL:
+        # v9 and everything below it are written first, so a failure here leaves them in place.
+        from scripts.stable_obstacle_index import bundle as day_index
+
+        previous = serving.obstacle_index_parent_for(ROOT, day, now=now)
+        morning.require(previous and previous["release_sha"] == active["parent_release_sha"],
+                        "STABLE_OBSTACLE_INDEX_PARENT_CHANGED")
+        day_index.publish_parent(lambda: _publish_obstacle(
+            day, rows, posts, declared, members, cutoff, now, clock, selected=previous))
+        version_paths = {version: lambda root: serving.obstacle_index_path(root, day, "manifest")}
+    elif version == serving.OBSTACLE_FIELD_MODEL:
         previous = serving.obstacle_parent_for(ROOT, day, now=now)
         morning.require(previous and previous["release_sha"] == active["parent_release_sha"],
                         "STABLE_OBSTACLE_FIELD_PARENT_CHANGED")
@@ -529,7 +539,9 @@ def _publish_obstacle(day, rows, posts, declared, members, cutoff, now, clock, *
         return _write_obstacle_forecast(day, rows, values, proof, item, sha, fields, posts, declared,
                                         cutoff, members, clock)
 
-    if version == serving.OBSTACLE_FIELD_MODEL:
+    if version == serving.OBSTACLE_INDEX_MODEL:
+        values, proof = day_index.predict(ROOT, active, previous, rows, day, cutoff, kyi_member=members.get("KYI"))
+    elif version == serving.OBSTACLE_FIELD_MODEL:
         from scripts.hurdle_rolling import runtime as field_runtime
 
         values, proof = field_runtime.predict(ROOT, release, rows, day, cutoff)

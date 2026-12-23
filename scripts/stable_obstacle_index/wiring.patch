@@ -1,0 +1,72 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -58,7 +58,9 @@
+ OBSTACLE_COLLATERAL_MODEL = "jrdb-stable-pl-obstacle-collateral-flat20-v7"
+ OBSTACLE_HALFYEAR_MODEL = "jrdb-stable-pl-obstacle-halfyear-v8"
+ OBSTACLE_FIELD_MODEL = "jrdb-stable-pl-obstacle-field-v9"
+-OBSTACLE_MODELS = {OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
++# v9 on a foundation that also reads the day's JRDB indices (KYI).
++OBSTACLE_INDEX_MODEL = "jrdb-stable-pl-obstacle-day-index-v10"
++OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+ OBSTACLE_TRACK_CODE = 3
+ VERSIONED_MODELS = {
+     CARRY_STAGE_MODEL,
+@@ -378,7 +380,26 @@
+     return artifact_root(root) / "releases" / OBSTACLE_FIELD_MODEL / start.isoformat() / (kind + ".json")
+ 
+ 
++def obstacle_index_path(root, day, kind):
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / OBSTACLE_INDEX_MODEL / start.isoformat() / (kind + ".json")
++
++
+ def obstacle_release_for(root: Path, day: dt.date, *, now):
++    parent = obstacle_index_parent_for(root, day, now=now)
++    indexed = _rolling_for(root, day, obstacle_index_path, OBSTACLE_INDEX_MODEL, "OBSTACLE_INDEX", now)
++    if indexed is None:
++        return parent
++    require(parent is not None and parent["model_version"] == indexed["parent_model"] == OBSTACLE_FIELD_MODEL
++            and parent["release_sha"] == indexed["parent_release_sha"]
++            and parent["base_release_sha"] == indexed["base_release_sha"]
++            and parent["valid_until"] == indexed["valid_until"]
++            and type(indexed["track_code"]) is int and indexed["track_code"] == OBSTACLE_TRACK_CODE,
++            "STABLE_OBSTACLE_INDEX_PARENT_CHANGED")
++    return indexed
++
++
++def obstacle_index_parent_for(root: Path, day: dt.date, *, now):
+     parent = obstacle_parent_for(root, day, now=now)
+     rolling = _rolling_for(root, day, obstacle_field_path, OBSTACLE_FIELD_MODEL, "OBSTACLE", now)
+     if rolling is None:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -476,7 +476,17 @@
+         (serving.OBSTACLE_SHIFT_MODEL, serving.obstacle_shift_release_path),
+         (serving.OBSTACLE_COLLATERAL_MODEL, serving.obstacle_collateral_release_path),
+     )
+-    if version == serving.OBSTACLE_FIELD_MODEL:
++    if version == serving.OBSTACLE_INDEX_MODEL:
++        # v9 and everything below it are written first, so a failure here leaves them in place.
++        from scripts.stable_obstacle_index import bundle as day_index
++
++        previous = serving.obstacle_index_parent_for(ROOT, day, now=now)
++        morning.require(previous and previous["release_sha"] == active["parent_release_sha"],
++                        "STABLE_OBSTACLE_INDEX_PARENT_CHANGED")
++        day_index.publish_parent(lambda: _publish_obstacle(
++            day, rows, posts, declared, members, cutoff, now, clock, selected=previous))
++        version_paths = {version: lambda root: serving.obstacle_index_path(root, day, "manifest")}
++    elif version == serving.OBSTACLE_FIELD_MODEL:
+         previous = serving.obstacle_parent_for(ROOT, day, now=now)
+         morning.require(previous and previous["release_sha"] == active["parent_release_sha"],
+                         "STABLE_OBSTACLE_FIELD_PARENT_CHANGED")
+@@ -529,7 +539,9 @@
+         return _write_obstacle_forecast(day, rows, values, proof, item, sha, fields, posts, declared,
+                                         cutoff, members, clock)
+ 
+-    if version == serving.OBSTACLE_FIELD_MODEL:
++    if version == serving.OBSTACLE_INDEX_MODEL:
++        values, proof = day_index.predict(ROOT, active, previous, rows, day, cutoff, kyi_member=members.get("KYI"))
++    elif version == serving.OBSTACLE_FIELD_MODEL:
+         from scripts.hurdle_rolling import runtime as field_runtime
+ 
+         values, proof = field_runtime.predict(ROOT, release, rows, day, cutoff)
