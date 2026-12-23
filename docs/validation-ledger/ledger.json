@@ -11272,6 +11272,185 @@
    "source": "artifacts/stable-base2007/run-pool/after-v1",
    "approximate": false,
    "note": "after the confirmation; not for adoption"
+  },
+  {
+   "id": "run-deep-over-v40-form-2020-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does reading more of each past run, or reading its combinations by trees, improve the v40 form",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": "6c65d48c394b308e5d8b75fd125abd0512921a00afa796501921a26e08fc596f",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "wide:winner_nll": [
+      -0.0017452166899584105,
+      -0.0037147622119903185,
+      0.00023296942862689618
+     ],
+     "wide:top2_bce": [
+      -0.0005347504545451842,
+      -0.0006927112540418648,
+      -0.0003740006803139083
+     ],
+     "wide:top3_bce": [
+      -0.000558445182540964,
+      -0.0007499331106200743,
+      -0.0003714959383434694
+     ],
+     "tree:winner_nll": [
+      -0.0011242738589752079,
+      -0.0017523396318153057,
+      -0.0004698810030450836
+     ],
+     "tree:top2_bce": [
+      -0.00015695779403117617,
+      -0.00022136638421139362,
+      -9.261622751093863e-05
+     ],
+     "tree:top3_bce": [
+      -0.00023728153714705198,
+      -0.00031183487133761115,
+      -0.0001670447553553914
+     ],
+     "both:winner_nll": [
+      -0.0028075735254094168,
+      -0.00486266511558322,
+      -0.0007458027167816868
+     ],
+     "both:top2_bce": [
+      -0.0007466081523453011,
+      -0.0009170923390501265,
+      -0.0005742964281497598
+     ],
+     "both:top3_bce": [
+      -0.0008583913153650932,
+      -0.0010660309504691894,
+      -0.0006555878112307477
+     ]
+    }
+   },
+   "decision": "goes on: both",
+   "source": "artifacts/stable-base2007/run-deep/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. Before freezing only the number of rounds chosen inside 2019-01..2020-06 and the run time were looked at"
+  },
+  {
+   "id": "run-deep-over-v40-form-2012-2018-and-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does the both reading of past runs improve the v40 form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "352574b9bb794e81539792001ca8e37f8742ac36c665fcea5e37c55ef18457e4",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.006886133130293601,
+      -0.008610759613543052,
+      -0.005105126389791222
+     ],
+     "old:top2_bce": [
+      -0.0010786089162305463,
+      -0.0012302424542942518,
+      -0.000927442136803583
+     ],
+     "old:top3_bce": [
+      -0.0013143596554287726,
+      -0.0014816201645464792,
+      -0.001153005672994403
+     ],
+     "recent:winner_nll": [
+      -0.0029007213081557216,
+      -0.007420843117886373,
+      0.0016879980634788988
+     ],
+     "recent:top2_bce": [
+      -0.0007377200657247364,
+      -0.001132667755404954,
+      -0.00032470252276753196
+     ],
+     "recent:top3_bce": [
+      -0.0011781381260007598,
+      -0.0016773250954998928,
+      -0.0006875027197575843
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/run-deep/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates; the form, the coefficients and the trees come from 2019-2025 only"
+  },
+  {
+   "id": "run-deep-after",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "where does the deeper reading get its gain, is any content written afterwards, and what does it add to the market",
+   "periods": [
+    {
+     "from": "2011-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 15,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "base": [
+      -0.00281,
+      -0.00486,
+      -0.00075
+     ],
+     "today": [
+      -0.00201,
+      -0.00405,
+      2e-05
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/run-deep/after-v1",
+   "approximate": false,
+   "note": "after the confirmation; not for adoption"
   }
  ],
  "reservations": [
@@ -11364,5 +11543,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "42bf15f4b189a5f7241c187a6d3856f83db029dea77fb21e627cc884b214e69d"
+ "ledger_sha": "d4f85049969b8a0780e547c9fcd5548aa9c602abcb53862ae14e997846b5ba70"
 }
