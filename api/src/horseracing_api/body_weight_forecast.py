@@ -1,4 +1,5 @@
-"""The forecast remade with the published body weights (v37, specs/235), for display.
+"""The forecast remade with the published body weights, for display: v37 over the morning's v36
+(specs/235), or v39 over the morning's v38 (specs/236).
 
 Read only. It is used only when it was made from exactly the morning forecast the slot record
 used; otherwise, and on any doubt about the file, the slot's own (morning) values stay. The
@@ -12,11 +13,17 @@ import math
 from horseracing_eval import stable_forecast as saved
 
 MODEL = "jrdb-stable-pl-flat-body-weight-v37"
+CARRY_MODEL = "jrdb-stable-pl-flat-body-weight-gap-v39"
+#: Each version, where it is kept and the morning version it is made from. Only one matches a morning.
+VERSIONS = {
+    MODEL: ("stable-forecast-weight", "jrdb-stable-pl-flat-past-comments-v36"),
+    CARRY_MODEL: ("stable-forecast-weight-carry", "jrdb-stable-pl-flat-past-gap-v38"),
+}
 SCHEMA = "stable-weight-forecast-v1"
 
 
-def home(root):
-    return root / "artifacts/source-exclusive180/stable-forecast-weight"
+def home(root, model=MODEL):
+    return root / "artifacts/source-exclusive180" / VERSIONS[model][0]
 
 
 def _sealed(path, key):
@@ -31,9 +38,9 @@ def _sealed(path, key):
     return value
 
 
-def _release(root, day):
+def _release(root, day, model):
     """The release that serves `day`: the newest activated half, unless stopped by then."""
-    for path in sorted((home(root) / "releases").glob("*/active.json"), reverse=True):
+    for path in sorted((home(root, model) / "releases").glob("*/active.json"), reverse=True):
         active = _sealed(path, "active_sha")
         if not active["effective_date"] <= day.isoformat() < active["valid_until"]:
             continue
@@ -47,10 +54,11 @@ def _release(root, day):
 
 
 def read(root, race, receipt, *, now):
-    """The verified v37 forecast behind the same morning forecast as `receipt`, or None."""
+    """The verified forecast behind the same morning forecast as `receipt`, or None."""
     try:
-        release = _release(root, race.race_date)
-        path = home(root) / race.race_date.isoformat() / f"{race.race_id}.json"
+        model = CARRY_MODEL if receipt["model_version"] == VERSIONS[CARRY_MODEL][1] else MODEL
+        release = _release(root, race.race_date, model)
+        path = home(root, model) / race.race_date.isoformat() / f"{race.race_id}.json"
         if release is None or not path.exists():
             return None
         value = _sealed(path, "forecast_sha")
@@ -58,7 +66,7 @@ def read(root, race, receipt, *, now):
         horses = value["horses"]
         saved.require(
             value["schema"] == SCHEMA
-            and value["model_version"] == MODEL
+            and value["model_version"] == model
             and value["release_sha"] == release
             and value["race_id"] == race.race_id
             and value["race_date"] == race.race_date.isoformat()
@@ -85,7 +93,7 @@ def read(root, race, receipt, *, now):
 
 
 def overlay(root, race, receipt, *, now):
-    """`receipt` with v37's probabilities and expected returns, and when the weights were read."""
+    """`receipt` with the remade probabilities and expected returns, and when the weights were read."""
     value = read(root, race, receipt, now=now)
     if value is None:
         return receipt, None
@@ -99,6 +107,6 @@ def overlay(root, race, receipt, *, now):
         for r in receipt["rows"]
     ]
     decided = max(receipt["decided_at"], value["computed_at"], key=dt.datetime.fromisoformat)
-    return {**receipt, "rows": rows, "model_version": MODEL, "decided_at": decided}, value[
+    return {**receipt, "rows": rows, "model_version": value["model_version"], "decided_at": decided}, value[
         "weights_observed_at"
     ]

@@ -1,4 +1,5 @@
 import datetime as dt
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -81,6 +82,26 @@ def morning(panel):
         panel.market_ev.model_version != own.MODEL
         and "bodyweight" not in panel.market_ev.logic_version
     )
+
+
+def test_the_version_is_the_one_made_from_this_mornings_forecast(shown, monkeypatch):
+    """v39 is read only over v38, from its own folder; v37's folder is never read for it and the other way round."""
+    morning_model = shown.receipt["model_version"]
+    monkeypatch.setitem(own.VERSIONS, own.CARRY_MODEL, ("carry", morning_model))
+    shown.activate()
+    shown.save()
+    assert morning(shown.panel())  # a v37 file does not serve a v38 morning
+    carry = own.home(shown.base.parents[2], own.CARRY_MODEL)
+    shown.base.rename(carry)
+    assert morning(shown.panel())  # nor does a file of the other version in the right folder
+    path = carry / DAY.isoformat() / f"{RID}.json"
+    value = json.loads(path.read_text())
+    value.pop("forecast_sha")
+    path.unlink()
+    write(path, {**value, "model_version": own.CARRY_MODEL}, "forecast_sha")
+    assert shown.panel().market_ev.model_version == own.CARRY_MODEL
+    monkeypatch.setitem(own.VERSIONS, own.CARRY_MODEL, ("carry", "another"))
+    assert morning(shown.panel())
 
 
 def test_the_three_probabilities_and_the_return_are_the_remade_ones(shown):

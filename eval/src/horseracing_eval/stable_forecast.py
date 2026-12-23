@@ -17,6 +17,8 @@ OUTCOME_STAGE_MODEL = "jrdb-stable-pl-flat-outcome-stage-v34"
 PLACE_STAGE_MODEL = "jrdb-stable-pl-flat-place-stage-v35"
 # v35 moved by the comments on each runner's last three runs.
 TEXT_STAGE_MODEL = "jrdb-stable-pl-flat-past-comments-v36"
+# v36 moved by how far the market and the forecast disagreed in the past races of the horse, jockey and trainer.
+CARRY_STAGE_MODEL = "jrdb-stable-pl-flat-past-gap-v38"
 FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
 DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
 DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
@@ -59,6 +61,7 @@ OBSTACLE_FIELD_MODEL = "jrdb-stable-pl-obstacle-field-v9"
 OBSTACLE_MODELS = {OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
+    CARRY_STAGE_MODEL,
     TEXT_STAGE_MODEL,
     PLACE_STAGE_MODEL,
     OUTCOME_STAGE_MODEL,
@@ -717,7 +720,29 @@ def text_stage_for(root, day, *, now):
     return _rolling_for(root, day, text_stage_path, TEXT_STAGE_MODEL, "TEXT_STAGE", now)
 
 
+def carry_stage_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / CARRY_STAGE_MODEL / start.isoformat() / (kind + ".json")
+
+
+def carry_stage_for(root, day, *, now):
+    return _rolling_for(root, day, carry_stage_path, CARRY_STAGE_MODEL, "CARRY_STAGE", now)
+
+
 def release_for(root: Path, day: dt.date, *, now, post=None):
+    parent = carry_stage_parent_for(root, day, now=now, post=post)
+    carried = carry_stage_for(root, day, now=now)
+    if carried is None:
+        return parent
+    require(parent is not None and parent["model_version"] == carried["parent_model"] == TEXT_STAGE_MODEL
+            and parent["release_sha"] == carried["parent_release_sha"]
+            and parent["base_release_sha"] == carried["base_release_sha"]
+            and parent["valid_until"] == carried["valid_until"],
+            "STABLE_CARRY_STAGE_PARENT_CHANGED")
+    return carried
+
+
+def carry_stage_parent_for(root: Path, day: dt.date, *, now, post=None):
     parent = text_stage_parent_for(root, day, now=now, post=post)
     comments = text_stage_for(root, day, now=now)
     if comments is None:
