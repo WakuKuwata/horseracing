@@ -79,3 +79,4 @@
 {"date": "2026-12-22", "kind": "roi_loop_r18_addendum_1", "sha256": "c2d95bcdb7142f73ce56d86e15eabe1cb37a4c8f6b08a497f8aa96afb76424a5"}
 {"date": "2026-12-22", "kind": "roi_loop_r18_dev", "sha256": "8994eb491820fbd1e008142a3c67acab3063a2500f864cb2ee33a153cd04439f"}
 {"date": "2026-12-22", "kind": "roi_loop_r18_addendum_2", "sha256": "8d85d324f915a422c2a5c4b831829848c3d3a6f21e11902043a51cfd689e62c8"}
+{"date": "2026-12-22", "kind": "roi_loop_r18_result", "sha256": "8448cce5ec2ff39a2f5597ecdcaf0c8b9430903ca0efbce7e1ba3d4ed32b365e"}
