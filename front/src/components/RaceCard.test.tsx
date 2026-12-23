@@ -1,8 +1,8 @@
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import type { MarketEvDayItem, RaceSummary, WinRankDayItem } from "../api/types";
+import type { MarketEvDayItem, RaceSummary } from "../api/types";
 import { forecastStatus, RaceCard } from "./RaceCard";
 
 const base: RaceSummary = {
@@ -17,10 +17,10 @@ const base: RaceSummary = {
   has_results: true,
 };
 
-function renderCard(race: RaceSummary, winRank?: WinRankDayItem) {
+function renderCard(race: RaceSummary) {
   return render(
     <MemoryRouter>
-      <RaceCard race={race} winRank={winRank} />
+      <RaceCard race={race} />
     </MemoryRouter>,
   );
 }
@@ -34,31 +34,6 @@ describe("RaceCard post time", () => {
   it("omits the post-time chip for JRA-VAN-only races (no post_time)", () => {
     renderCard({ ...base, post_time: null });
     expect(screen.queryByLabelText("発走時刻")).toBeNull();
-  });
-});
-
-describe("RaceCard 単勝候補", () => {
-  it("shows candidate horse numbers and hides them at the cutoff without a reload", () => {
-    vi.useFakeTimers();
-    try {
-      const expires = Date.parse("2025-10-11T01:00:00Z");
-      vi.setSystemTime(expires - 1000);
-      renderCard({ ...base, has_results: false }, {
-        race_id: base.race_id, horse_numbers: [2, 8], expires_at: new Date(expires).toISOString(),
-      });
-      expect(screen.getByText("単勝候補 2番・8番")).toBeInTheDocument();
-      act(() => vi.advanceTimersByTime(1000));
-      expect(screen.queryByText("単勝候補 2番・8番")).not.toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("hides candidates for a completed race", () => {
-    renderCard(base, {
-      race_id: base.race_id, horse_numbers: [2], expires_at: new Date(Date.now() + 10_000).toISOString(),
-    });
-    expect(screen.queryByText(/単勝候補/)).not.toBeInTheDocument();
   });
 });
 

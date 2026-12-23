@@ -11,7 +11,6 @@ import type {
   HorseMarketEv,
   HorsePrediction,
   MarketEvResponse,
-  WinRankCandidate,
 } from "../api/types";
 import {
   chipLabel,
@@ -221,7 +220,6 @@ export function HorseEntriesTable({
   oddsAsOf,
   canonicalConsistent,
   marketEv,
-  winRankCandidates,
   eveHorses,
   attention,
   now,
@@ -238,7 +236,6 @@ export function HorseEntriesTable({
   /** Feature 137: the market-aware expected return. The column shows only when available —
    *  independent of whether the win model has predicted this race. */
   marketEv?: MarketEvResponse | null;
-  winRankCandidates?: WinRankCandidate[];
   eveHorses?: EveForecastHorse[] | null;
   /** Feature 138: 注目条件(判断時点のチップと内訳)。`available` のときだけ使う。 */
   attention?: AttentionResponse | null;
@@ -569,9 +566,6 @@ export function HorseEntriesTable({
                       {cancelled && (
                         <span className="badge badge--cancelled">{r.entry_status}</span>
                       )}
-                      {!cancelled && winRankCandidates?.some((horse) =>
-                        horse.horse_id === r.horse_id && horse.horse_number === r.horse_number,
-                      ) && <span className="win-rank-badge">単勝候補</span>}
                     </span>
                     <span className="cell-sub">
                       {(r.sex ?? "") + (r.age != null ? r.age : "")}

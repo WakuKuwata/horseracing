@@ -18,8 +18,6 @@ import { dayReason } from "../pages/TimedPage";
 
 type Entry = { horse_number?: number | null; horse_name?: string | null };
 
-const whole = (v: number) => `${Math.round(v * 100)}%`;
-
 function nameOf(entries: Entry[], n: number): string {
   return entries.find((e) => e.horse_number === n)?.horse_name ?? PLACEHOLDER;
 }
@@ -137,32 +135,10 @@ function ThirtyMin({ raceId, raceDate, entries }: { raceId: string; raceDate: st
   );
 }
 
-function Fifteen({ selection, loading, entries }: { selection: WinRankSelection | null | undefined; loading: boolean; entries: Entry[] }) {
-  if (loading) return <>読み込み中…</>;
-  if (!selection) return <>読み込めませんでした</>;
-  if (selection.status === "pending") return <>まだ決まっていません(発走 15 分前に決まります)</>;
-  if (selection.status === "unavailable") return <>このレースでは出せません</>;
-  const c = selection.candidates ?? [];
-  if (c.length === 0) return <>{selection.status === "expired" ? "判定の記録はもうありません" : "該当なし"}</>;
-  return (
-    <>
-      {selection.observed_at && <small>{formatPostTime(selection.observed_at)} のオッズでの判定</small>}
-      {c.map((h) => (
-        <span key={h.horse_id} className="badge badge--history" data-testid="race-rec-15">
-          単勝 {h.horse_number} 番 {nameOf(entries, h.horse_number)}・{h.official_win_odds.toFixed(1)} 倍・期待回収率{" "}
-          {whole(h.expected_return)}
-        </span>
-      ))}
-    </>
-  );
-}
-
 export function RaceRecommendationsPanel({
   raceId,
   raceDate,
   entries,
-  selection,
-  selectionLoading,
 }: {
   raceId: string;
   raceDate: string;
@@ -195,9 +171,6 @@ export function RaceRecommendationsPanel({
             </Row>
             <Row title="発走 30〜3 分前" when="JRDB の直前情報で決まる" where={<a href="#live-roi-title">下の「直前の期待値」</a>}>
               <NearPost raceId={raceId} raceDate={raceDate} entries={entries} />
-            </Row>
-            <Row title="発走 15 分前" when="JRA 公式オッズで決まる" where={<a href="#purchase-candidates-title">下の「単勝候補」</a>}>
-              <Fifteen selection={selection} loading={selectionLoading} entries={entries} />
             </Row>
           </tbody>
         </table>

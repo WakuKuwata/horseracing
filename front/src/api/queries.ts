@@ -24,7 +24,6 @@ import type {
   RacePage,
   RacePurchaseCandidates,
   RecommendationResponse,
-  WinRankDay,
 } from "./types";
 
 // openapi-fetch returns { data, error, response }. We normalize the error branch into ErrorInfo
@@ -191,18 +190,6 @@ export function usePurchaseCandidates(raceId: string, enabled: boolean) {
     retry: false,
     queryFn: async () => unwrap(await api.GET("/api/v1/races/{race_id}/purchase-candidates", {
       params: { path: { race_id: raceId } },
-    })),
-  });
-}
-
-export function useWinRankDay(date: string, enabled: boolean) {
-  return useQuery<WinRankDay, ErrorInfo>({
-    queryKey: ["win-rank-day", date],
-    enabled,
-    retry: false,
-    refetchInterval: 30_000,
-    queryFn: async () => unwrap(await api.GET("/api/v1/purchase-candidates/day", {
-      params: { query: { date } },
     })),
   });
 }

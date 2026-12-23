@@ -87,7 +87,6 @@ export function DayRefreshButton({
   useEffect(() => {
     if (!invalidated && done && b && (parentImported || succeeded + partial > 0)) {
       void qc.invalidateQueries({ queryKey: ["races"] });
-      void qc.invalidateQueries({ queryKey: ["win-rank-day", date] });
       void qc.invalidateQueries({ queryKey: ["attention-day", date] });
       void qc.invalidateQueries({ queryKey: ["attention-rules"] });
       setInvalidated(true);

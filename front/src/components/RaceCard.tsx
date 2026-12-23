@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 
-import type { MarketEvDayItem, RaceSummary, WinRankDayItem } from "../api/types";
+import type { MarketEvDayItem, RaceSummary } from "../api/types";
 import { formatJstDateTime, formatPostTime, PLACEHOLDER } from "../lib/format";
-import { useBeforePurchaseCutoff } from "../lib/useBeforePurchaseCutoff";
 
 /** Race title: prefer the race name (e.g. ホープフルＳ); strip the JRA-VAN "*" suffix used for
  *  non-stakes rows (未勝利* → 未勝利). Fall back to race_class, then a placeholder. */
@@ -46,11 +45,9 @@ export function forecastStatus(
 /** A single race rendered as a clickable card: number, race title, class · course · distance. */
 export function RaceCard({
   race,
-  winRank,
   forecast,
 }: {
   race: RaceSummary;
-  winRank?: WinRankDayItem;
   /** This race's row of `/market-ev/day` (null = none; omit while the day is unknown). */
   forecast?: MarketEvDayItem | null;
 }) {
@@ -64,9 +61,6 @@ export function RaceCard({
 
   const confirmed = race.has_results === true;
   const postTime = race.post_time ? formatPostTime(race.post_time) : null;
-  const beforeCutoff = useBeforePurchaseCutoff(winRank?.expires_at);
-  const candidates = beforeCutoff && !confirmed && winRank?.race_id === race.race_id
-    ? winRank.horse_numbers : [];
   const forecastLine = forecastStatus(forecast, race.race_date);
 
   return (
@@ -89,11 +83,6 @@ export function RaceCard({
       {forecastLine && (
         <span className="race-card__forecast" aria-label="予測の状態" data-testid="race-card-forecast">
           {forecastLine}
-        </span>
-      )}
-      {candidates.length > 0 && (
-        <span className="race-card__candidates">
-          <span className="win-rank-badge">単勝候補 {candidates.map((number) => `${number}番`).join("・")}</span>
         </span>
       )}
     </Link>

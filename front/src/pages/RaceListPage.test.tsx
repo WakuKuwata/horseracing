@@ -18,9 +18,6 @@ const BASE = "*/api/v1";
 // Feature 138: the page also reads the day's 注目条件 list; default = an empty day (echoes date).
 beforeEach(() => {
   server.use(
-    http.get(`${BASE}/purchase-candidates/day`, ({ request }) =>
-      HttpResponse.json({ date: new URL(request.url).searchParams.get("date"), items: [] }),
-    ),
     http.get(`${BASE}/market-ev/day`, ({ request }) =>
       HttpResponse.json({
         date: new URL(request.url).searchParams.get("date"), model_version: "native180-unavailable",
@@ -187,19 +184,18 @@ describe("RaceListPage", () => {
     expect(screen.queryByTestId("attention-day-list")).toBeNull();
   });
 
-  it("marks only a race with a live single-win candidate, leaving race order intact", async () => {
+  it("shows each race's prediction state, and never asks for the retired single-win candidates", async () => {
     vi.setSystemTime(new Date("2026-11-27T16:00:00Z"));
     const date = "2026-11-28";
     const first = { ...racePage.items[0], race_date: date, has_results: false };
     const second = { ...first, race_id: "202611280112", race_number: 12 };
+    let candidateRequests = 0;
     server.use(
       http.get(`${BASE}/races`, () => HttpResponse.json({ ...racePage, items: [first, second], total: 2 })),
-      http.get(`${BASE}/purchase-candidates/day`, ({ request }) =>
-        HttpResponse.json({
-          date: new URL(request.url).searchParams.get("date"),
-          items: [{ race_id: second.race_id, expires_at: "2026-11-27T16:05:00Z", horse_numbers: [8] }],
-        }),
-      ),
+      http.get(`${BASE}/purchase-candidates/day`, () => {
+        candidateRequests++;
+        return HttpResponse.json({ date, items: [{ race_id: second.race_id, expires_at: "2026-11-27T16:05:00Z", horse_numbers: [8] }] });
+      }),
       http.get(`${BASE}/market-ev/day`, ({ request }) =>
         HttpResponse.json({
           date: new URL(request.url).searchParams.get("date"),
@@ -216,10 +212,12 @@ describe("RaceListPage", () => {
       ),
     );
     renderWithProviders(<RaceListPage />);
-    const badge = await screen.findByText("単勝候補 8番");
+    await screen.findByText(/予測 00:52 更新/);
     const [race11, race12] = screen.getAllByRole("link", { name: /(?:11|12)R/ });
     expect(race11).toHaveAttribute("href", `/races/${first.race_id}`);
-    expect(race12).toContainElement(badge);
+    expect(race12).toHaveAttribute("href", `/races/${second.race_id}`);
+    expect(screen.queryByText(/単勝候補/)).toBeNull();
+    expect(candidateRequests).toBe(0);
     // Each race still says whether a prediction exists and when; no old expected-return counts.
     expect(within(race12).getByTestId("race-card-forecast")).toHaveTextContent("予測 00:52 更新 · オッズ 00:51 時点");
     expect(within(race11).getByTestId("race-card-forecast")).toHaveTextContent("予測なし");

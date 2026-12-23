@@ -58,10 +58,7 @@ export type RaceChaosResponse = S["RaceChaosResponse"];
 export type RaceChaos = RaceChaosResponse["race_chaos"];
 export type RacePurchaseCandidates = S["RacePurchaseCandidates"];
 export type PurchaseCandidateSlot = S["PurchaseCandidateSlot"];
-export type WinRankCandidate = S["WinRankCandidate"];
 export type WinRankSelection = S["WinRankSelection"];
-export type WinRankDay = S["WinRankDay"];
-export type WinRankDayItem = S["WinRankDayItem"];
 
 // Feature 138: 注目条件 (attention conditions S1–S5). Judgment-time chips + frozen backtest +
 // prospective tally. Stages are ASCII on the wire; Japanese lives only in lib/attention.ts.

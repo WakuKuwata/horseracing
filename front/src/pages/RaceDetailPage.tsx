@@ -9,7 +9,6 @@ import { ForecastSummary } from "../components/ForecastSummary";
 import { HorseEntriesTable } from "../components/HorseEntriesTable";
 import { LiveRoiPanel } from "../components/LiveRoiPanel";
 import { OddsPanel } from "../components/OddsPanel";
-import { PurchaseCandidatesPanel } from "../components/PurchaseCandidatesPanel";
 import { RaceChaosPanel } from "../components/RaceChaosPanel";
 import { RaceRecommendationsPanel } from "../components/RaceRecommendationsPanel";
 import { RefreshButton } from "../components/RefreshButton";
@@ -19,7 +18,6 @@ import { QueryStateView } from "../components/StateView";
 import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
 import type { MarketEvAvailable, MarketEvResponse, MorningForecastResponse } from "../api/types";
 import { isMorning8, isStableForecast, bodyWeightReadAt } from "../lib/roiSource";
-import { useBeforePurchaseCutoff } from "../lib/useBeforePurchaseCutoff";
 import { useForecastMarks } from "../lib/useForecastMarks";
 import { useForecastLiveRefresh } from "../lib/useForecastLiveRefresh";
 import { venueName } from "../lib/venues";
@@ -65,8 +63,6 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
   const selection = !purchaseCandidates.isError && purchaseCandidates.data?.race_id === raceId
     ? purchaseCandidates.data.win_rank_selection
     : undefined;
-  const beforeCutoff = useBeforePurchaseCutoff(selection?.expires_at);
-  const rankCandidatesActive = beforeCutoff && selection?.status === "evaluated" && !raceQuery.data?.has_results;
   const marketEvQuery = useMarketEv(raceId, flatReady);
   // 補正モデルの期待値(発走 30 分前・直前)。出走表の列とサマリーに出す
   const liveEv = useLiveEv(raceId, raceQuery.data?.race_date, flatReady);
@@ -164,18 +160,9 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
           raceId={raceId}
           raceDate={raceQuery.data.race_date}
           entries={raceQuery.data.horses}
+          // 発走 15 分前の「単勝候補」は 2026-12-24 に画面から外した。受け取る側の型は 244 のパッチが当たるまで残す
           selection={purchaseCandidates.isError || purchaseCandidates.data?.race_id !== raceId ? undefined : selection}
           selectionLoading={purchaseCandidates.isLoading}
-        />
-      )}
-
-      {flatReady && raceQuery.data && (
-        <PurchaseCandidatesPanel
-          race={raceQuery.data}
-          selection={selection}
-          isActive={rankCandidatesActive}
-          isLoading={purchaseCandidates.isLoading}
-          failed={purchaseCandidates.isError}
         />
       )}
 
@@ -214,7 +201,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
               </p>
             )}
             {currentRoi && bodyWeightAt && (
-              <p className="note">勝率・連対率・3着以内率は、公表された馬体重を入れて計算し直した値です。購入候補は朝の予測で決めたままです。</p>
+              <p className="note">勝率・連対率・3着以内率は、公表された馬体重を入れて計算し直した値です。</p>
             )}
             {storedRoi && !marketEvError && !fieldMatches && <p className="note" data-testid="roi-field-pending">出走構成が変わったため、ROI予測の再計算待ちです。</p>}
           </div>
@@ -276,7 +263,6 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                       eveHorses={eveHorses}
                       marketEv={currentRoi}
                       attention={stableRoi ? undefined : attentionQuery.data}
-                      winRankCandidates={rankCandidatesActive ? selection.candidates : undefined}
                       marks={marks}
                       onMarkChange={setMark}
                       liveEv={liveEv}

@@ -70,7 +70,7 @@ describe("RaceDetailPage", () => {
     expect(flatRequests).toBe(0);
   });
 
-  it("shows the qualifying T15 horse above and in the entries table", async () => {
+  it("does not show the retired T15 candidate even when the API returns one", async () => {
     let hiddenPanelRequests = 0;
     server.use(
       http.get("*/api/v1/races/:id", () => HttpResponse.json({ ...raceDetail, has_results: false,
@@ -100,13 +100,10 @@ describe("RaceDetailPage", () => {
       ...happyHandlers,
     );
     renderDetail();
-    const panel = await screen.findByRole("region", { name: "単勝候補" });
-    expect(await within(panel).findByText("150.0%")).toBeInTheDocument();
-    expect(within(panel).queryByText("470円")).not.toBeInTheDocument();
-    expect(within(panel).getByRole("link", { name: "購入記録へ" })).toHaveAttribute("href", "#roi-purchase-title");
-    const forecast = screen.getByRole("region", { name: "予想・出走表" });
-    expect(panel.compareDocumentPosition(forecast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(forecast).getByText("単勝候補").closest("tr")).toHaveTextContent("h1");
+    const forecast = await screen.findByRole("region", { name: "予想・出走表" });
+    expect((await within(forecast).findAllByText("h1"))[0].closest("tr")).toBeInTheDocument();
+    expect(screen.queryByText(/単勝候補/)).toBeNull();
+    expect(screen.queryByText("150.0%")).toBeNull();
     expect(screen.queryByText("朝8時台に保存したJRA公式オッズ")).not.toBeInTheDocument();
     expect(screen.queryByText("JRDB予測（当日オッズなし）")).not.toBeInTheDocument();
     expect(hiddenPanelRequests).toBe(0);

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import type { MarketEvDayItem, MarketEvDayResponse, RaceSummary, WinRankDay } from "../api/types";
+import type { MarketEvDayItem, MarketEvDayResponse, RaceSummary } from "../api/types";
 import { venueName } from "../lib/venues";
 import { RaceCard } from "./RaceCard";
 
@@ -28,20 +28,14 @@ function groupByVenue(races: RaceSummary[]): VenueGroup[] {
 
 export function RaceDayBoard({
   races,
-  winRankDay,
   forecastDay,
 }: {
   races: RaceSummary[];
-  winRankDay?: WinRankDay;
   /** The day's `/market-ev/day` answer, read only for each race's prediction state and times;
    *  omit while unknown (cards then show nothing). */
   forecastDay?: MarketEvDayResponse;
 }) {
   const groups = useMemo(() => groupByVenue(races), [races]);
-  const candidatesByRace = useMemo(
-    () => new Map(winRankDay?.items.map((item) => [item.race_id, item])),
-    [winRankDay],
-  );
   const forecastByRace = useMemo(() => {
     if (!forecastDay) return undefined;
     return new Map<string, MarketEvDayItem>(forecastDay.items.map((item) => [item.race_id, item]));
@@ -60,7 +54,6 @@ export function RaceDayBoard({
               <RaceCard
                 key={r.race_id}
                 race={r}
-                winRank={candidatesByRace.get(r.race_id)}
                 forecast={forecastByRace === undefined ? undefined : (forecastByRace.get(r.race_id) ?? null)}
               />
             ))}

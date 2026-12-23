@@ -63,10 +63,9 @@ describe("RaceRecommendationsPanel", () => {
     expect(await screen.findByText(/前日 23:30 に決まります/)).toBeInTheDocument();
     expect(await screen.findByText(/発走 30〜3 分前に決まります/)).toBeInTheDocument();
     expect(await screen.findByText(/発走 30 分前の JRA 公式オッズが届くと決まります/)).toBeInTheDocument();
-    expect(screen.getByText(/発走 15 分前に決まります/)).toBeInTheDocument();
   });
 
-  it("決まった時点は、発走後も 3 つとも並べる", async () => {
+  it("決まった時点は発走後も並べ、15 分前の単勝候補は出さない", async () => {
     server.use(
       http.get("*/api/v1/timed/decisions", () => HttpResponse.json(timed())),
       http.get("*/api/v1/limited/races/:id", () => HttpResponse.json(live)),
@@ -84,8 +83,10 @@ describe("RaceRecommendationsPanel", () => {
     expect(await screen.findByText(/限定運用の候補/)).toBeInTheDocument();
     expect(screen.getAllByTestId("race-rec-near-win")).toHaveLength(1); // 期待値 1.0 未満の馬は(過去 90% 以上の帯でも)出さない
     expect(screen.getByTestId("race-rec-near-place")).toHaveTextContent("複勝 1 番 イチ・1.4 倍(下限)");
-    // 15 分前の候補は、表示期限を過ぎても出す
-    expect(screen.getByTestId("race-rec-15")).toHaveTextContent("単勝 3 番 サン・5.2 倍・期待回収率 131%");
+    // 15 分前の単勝候補(前の決まり)は、記録があっても出さない
+    expect(screen.queryByText(/5\.2 倍|131%/)).toBeNull();
+    expect(screen.queryByRole("rowheader", { name: /^発走 15 分前/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /単勝候補/ })).toBeNull();
     const panel = screen.getByTestId("race-recs");
     expect(panel.textContent ?? "").not.toMatch(EXPECTED_RETURN_SCOPE);
     expect(panel.querySelector(PROFIT_COLOUR_SELECTOR)).toBeNull();

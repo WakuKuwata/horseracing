@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 
-import { useAttentionDay, useMarketEvDay, useRaces, useWinRankDay } from "../api/queries";
+import { useAttentionDay, useMarketEvDay, useRaces } from "../api/queries";
 import { AttentionDayList } from "../components/AttentionDayList";
 import { DayRefreshButton } from "../components/DayRefreshButton";
 import { RaceDayBoard } from "../components/RaceDayBoard";
@@ -39,9 +39,6 @@ export function RaceListPage() {
   const attentionDay = useAttentionDay(effectiveDate);
   // Each race's prediction state and when it was made (no expected-return values on the board).
   const forecastDay = useMarketEvDay(effectiveDate, effectiveDate === today ? 60_000 : false);
-  const winRankDay = useWinRankDay(effectiveDate, effectiveDate === today);
-  const liveCandidates = effectiveDate === today && !winRankDay.isError
-    && winRankDay.data?.date === effectiveDate ? winRankDay.data : undefined;
 
   function selectDate(value: string) {
     const sp = new URLSearchParams(searchParams);
@@ -91,7 +88,6 @@ export function RaceListPage() {
           {(d) => (
             <RaceDayBoard
               races={d.items}
-              winRankDay={liveCandidates}
               forecastDay={forecastDay.data?.date === effectiveDate ? forecastDay.data : undefined}
             />
           )}
