@@ -1,0 +1,136 @@
+--- a/scripts/roi_loop/limited/freeze.py
++++ b/scripts/roi_loop/limited/freeze.py
+@@ -24,6 +24,7 @@
+ import past_r3 as R  # noqa: E402
+ import flow as FL  # noqa: E402
+ import more as MR  # noqa: E402
++import entry as EN  # noqa: E402
+ import years as Y  # noqa: E402
+ 
+ VERSION = "limited-v1"
+@@ -31,7 +32,7 @@
+ DECIDED = {2026: "2026-12-13「A で進める」(限定運用の参考表示)",
+            2027: "2026-12-14「年替わりから始める」(第 3 回の規則どおり毎年作り直す・採否は変えない)"}
+ CODE = ["scripts/roi_loop/limited/table.py", "scripts/roi_loop/limited/freeze.py", "scripts/roi_loop/limited/live.py", "scripts/roi_loop/past_r3.py",
+-        "scripts/roi_loop/limited/flow.py", "scripts/roi_loop/info_screen/srb.py", "scripts/roi_loop/limited/more.py", "scripts/roi_loop/info_screen/cyb.py", "scripts/roi_loop/old_period.py", "scripts/roi_loop/new_info_study.py", "scripts/roi_loop/past_cycle.py",
++        "scripts/roi_loop/limited/flow.py", "scripts/roi_loop/info_screen/srb.py", "scripts/roi_loop/limited/more.py", "scripts/roi_loop/info_screen/cyb.py", "scripts/roi_loop/limited/entry.py", "scripts/roi_loop/info_screen/cond.py", "scripts/roi_loop/old_period.py", "scripts/roi_loop/new_info_study.py", "scripts/roi_loop/past_cycle.py",
+         "scripts/roi_loop/forward/daily.py", "scripts/jrdb_loop_probe197/common.py",
+         "scripts/jrdb_loop_probe197/features_s.py", "scripts/jrdb_loop_probe197/features_b.py",
+         "scripts/jrdb_loop_probe197/features_k.py"]
+@@ -56,6 +57,8 @@
+         h, feats = pd.concat([h, FL.table_columns(h, b)], axis=1), feats + FL.COLS
+     if MR.on(b):  # 調教分析の 16 列(specs/234)。文章の分は木に入れず、点数の後に足す
+         h, feats = pd.concat([h, MR.table_columns(h, b)], axis=1), feats + MR.CYB
++    if EN.on(b):  # 出走条件と、市場の見込みとの差の実績の 45 列(specs/239)
++        h, feats = pd.concat([h, EN.table_columns(h, b)], axis=1), feats + EN.COLS
+     # past_r3.load の cat.codes と同じ符号表(学習表に現れた値の並び)
+     maps = {c: {str(v): i for i, v in enumerate(pd.Series(raw[c].dropna().unique()).sort_values())} for c in ("track_type", "sex")}
+     return h, feats, maps
+@@ -120,6 +123,8 @@
+         m["flow"] = FL.seal(b)
+     if MR.on(b):
+         m["more"] = MR.seal(b)
++    if EN.on(b):
++        m["entry"] = EN.seal(b)
+     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+     MANIFEST.write_text(json.dumps(m, ensure_ascii=False, indent=1) + "\n")
+     print("manifest", sha(MANIFEST))
+--- a/scripts/roi_loop/limited/more.py
++++ b/scripts/roi_loop/limited/more.py
+@@ -214,14 +214,16 @@
+     return np.asarray(np.asarray(vectors(t) @ weights) + weights.dtype.type(intercept), float)  # 研究の predict と同じ精度のまま足す
+ 
+ 
+-def fit_text(b: Y.Bundle) -> None:
+-    """予測年 b.year の式。それより前の年の、学習に使っていない予測(第 16 回の bundle の f)だけで決める。live の venv で動かす。"""
++def fit_text(b: Y.Bundle, f: pd.DataFrame | None = None, scored: Path | None = None, tree: str = "r16") -> None:
++    """予測年 b.year の式。それより前の年の、学習に使っていない予測だけで決める。live の venv で動かす。
++    f・scored・tree: 文章を足す相手の補正(race_id・horse_id・f_old)と、その上の点数と名前。省けば第 16 回の bundle。entry.py が渡す。"""
+     sys.path.insert(0, str(HERE.parent / "info_screen"))
+     import r15
+     import r16_score as S
+     R, K = S.R, r15.K
+     col = "f_old"
+-    f = S.r16.trees(S.corrections())[[*KEYS, "tree"]].rename(columns={"tree": col})
++    if f is None:
++        f = S.r16.trees(S.corrections())[[*KEYS, "tree"]].rename(columns={"tree": col})
+     d = R.rows(R.panel(S.Y.LAST), f.assign(f_new=f[col]), "fin_win")
+     d = d[d.year < b.year].reset_index(drop=True)
+     t = pd.read_parquet(r15.RUNS)
+@@ -229,7 +231,7 @@
+     x, at = K.vectors(t), K.link(d, t)
+     p = np.clip(R.r6._softmax((d.lq + d[col]).to_numpy(), d.race_id), 1e-4, 1 - 1e-4)
+     m = K.ridge(x[at[at[:, 0] >= 0, 0]], d.y.to_numpy()[at[:, 0] >= 0], np.asarray(p)[at[:, 0] >= 0], r15.STRENGTH)
+-    e = pd.read_parquet(S.Y.OUT / "text_bundle/score_2026.parquet")
++    e = pd.read_parquet(scored or S.Y.OUT / "text_bundle/score_2026.parquet")
+     w = d[d.year >= r15.SCORED].merge(e[[*KEYS, "s"]], on=KEYS, validate="one_to_one")
+     out = text_dir(b)
+     out.mkdir(parents=True, exist_ok=True)
+@@ -237,7 +239,7 @@
+     s = t[["day", *KEYS]].assign(score=score_runs(t, m.coef_, float(m.intercept_)))
+     J.require(np.array_equal(s.score.to_numpy(), np.asarray(m.predict(x), float)), "SCORES_DIFFER_FROM_RESEARCH_CODE")
+     s.to_parquet(out / "runs.parquet", index=False)
+-    info = {"intercept": float(m.intercept_), "b": r15.weight(w), "strength": r15.STRENGTH, "rows": int((at[:, 0] >= 0).sum()),
++    info = {"intercept": float(m.intercept_), "b": r15.weight(w), "tree": tree, "strength": r15.STRENGTH, "rows": int((at[:, 0] >= 0).sum()),
+             "fit_years": f"2001〜{b.year - 1}", "runs_through": HISTORY_END.isoformat(), "runs_source_sha256": sha(r15.RUNS),
+             "probe": score_runs(PROBE, m.coef_, float(m.intercept_)).tolist()}
+     (out / "text.json").write_text(json.dumps(info, ensure_ascii=False, indent=1) + "\n")
+@@ -287,7 +289,7 @@
+     o = text_dir(b)
+     t = json.loads((o / "text.json").read_text())
+     return {"from": FROM, "columns": CYB, "cyb_rows_sha256": sha(cyb_path(b)),
+-            "text": {**{k: t[k] for k in ("intercept", "b", "strength", "fit_years", "runs_through", "probe")},
++            "text": {**{k: t[k] for k in ("intercept", "b", "tree", "strength", "fit_years", "runs_through", "probe")},
+                      "weights_sha256": sha(o / "weights.npy"), "runs_sha256": sha(o / "runs.parquet")},
+             "evidence": "docs/roi-loop-20261211/r16.json(REPLACE)"}
+ 
+--- a/scripts/roi_loop/limited/register_year.py
++++ b/scripts/roi_loop/limited/register_year.py
+@@ -7,6 +7,7 @@
+ - 束の成果物(manifest・5 モデル・golden・表・血統表)がそろい、manifest の予測年とモデルの sha が一致する。
+ - 流れの 18 列を使う年(flow.FROM 以降)は、manifest の封入と 1 走 1 行の表の sha が一致し、18 列が入力の列に全部ある。
+ - 調教分析の 16 列と文章の点数を使う年(more.FROM 以降)も同じ(manifest の more)。
++- 出走条件と実績の 45 列を使う年(entry.FROM 以降)も同じ(manifest の entry)。文章の式は、45 列を足した補正の上で決めたもの。
+ - golden の入力から raw score がビット一致で再現する。
+ - 学習表の作り方の記録: 合成保存庫の manifest に欠けが無い・表の終わりが前年末まで届いている・前年の表との照合(parity_prev)が不一致 0。
+ - 再生の照合(replay-<年>.json): 1 日以上・すべての日で列の不一致 0・raw の差 0。
+@@ -40,6 +41,7 @@
+ def check(year: int, union: Path, root: Path = ROOT, replay: Path | None = None) -> list[str]:
+     """root・replay は空回し用(既定は本番の場所)。"""
+     import flow as FL
++    import entry as EN
+     import more as MR
+     import live as L
+     import numpy as np
+@@ -66,8 +68,11 @@
+                                                           and set(FL.COLS) <= set(man["features"]["columns"]))):
+         bad.append("FLOW_SEAL")
+     if MR.on(b) != ("more" in man) or (MR.on(b) and not (MR.cyb_path(b).exists() and man["more"] == MR.seal(b)
+-                                                          and man["features"]["columns"][-len(MR.CYB):] == MR.CYB)):
++                                                          and set(MR.CYB) <= set(man["features"]["columns"]))):
+         bad.append("MORE_SEAL")
++    if EN.on(b) != ("entry" in man) or (EN.on(b) and not (all(p.exists() for p in EN.paths(b).values()) and man["entry"] == EN.seal(b)
++                                                          and man["features"]["columns"][-len(EN.COLS):] == EN.COLS and man["more"]["text"]["tree"] == "r18")):
++        bad.append("ENTRY_SEAL")
+     um = union / "manifest.json"
+     if not um.exists():
+         bad.append(f"UNION_MANIFEST_MISSING:{union}")
+--- a/scripts/roi_loop/limited/run.py
++++ b/scripts/roi_loop/limited/run.py
+@@ -33,6 +33,7 @@
+ 
+ HERE = Path(__file__).resolve().parent
+ sys.path.insert(0, str(HERE))
++import entry as EN  # noqa: E402
+ import flow as FL  # noqa: E402
+ import live as L  # noqa: E402
+ import more as MR  # noqa: E402
+@@ -181,6 +182,8 @@
+         feats, flow["flow"] = FL.attach(feats, day, b, man["flow"])
+     if "more" in man:  # 調教分析の 16 列と、文章の分(specs/234)
+         feats, flow["more"] = MR.attach(feats, day, b, man["more"])
++    if "entry" in man:  # 出走条件と実績の 45 列(specs/239)
++        feats, flow["entry"] = EN.attach(feats, day, b, man["entry"])
+     J.require(ukc_gap(day) == gap, "INPUT_CHANGED_DURING_MORNING")  # 検査と特徴の生成が同じ版を読んだこと
+     J.require(len(feats) > 0 and feats.sex.notna().all(), f"INPUT_SEX_MISSING:{int(feats.sex.isna().sum())}")
+     hist, info = L.history_for(day, b=b)
