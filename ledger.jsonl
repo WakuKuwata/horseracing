@@ -82,3 +82,4 @@
 {"date": "2026-12-22", "kind": "roi_loop_r18_result", "sha256": "8448cce5ec2ff39a2f5597ecdcaf0c8b9430903ca0efbce7e1ba3d4ed32b365e"}
 {"date": "2026-12-23", "kind": "r19_prereg", "sha256": "3181c22893c50b143492dc86731ab88d309f296b78506fcab3b54973e5655ab7"}
 {"date": "2026-12-23", "kind": "r19_dev", "sha256": "87cc2495e005289216bc54f6ddfa3517e4f73fa48e227fcbc855c90c7480004b"}
+{"date": "2026-12-23", "kind": "r19_why", "sha256": "4e98e885e09254c826993ac68b5923728270d895411e3bd2fd0df8e23c8c6ba5"}
