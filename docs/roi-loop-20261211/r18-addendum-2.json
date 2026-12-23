@@ -1,0 +1,35 @@
+{
+ "to": "r18-prereg.json",
+ "prereg_sha256": "1d5e0959910c41d2bad7c6463569b4e306cf6c638a80716b78ac27beb392e448",
+ "addendum_1_sha256": "c2d95bcdb7142f73ce56d86e15eabe1cb37a4c8f6b08a497f8aa96afb76424a5",
+ "dev_sha256": "8994eb491820fbd1e008142a3c67acab3063a2500f864cb2ee33a153cd04439f",
+ "registered": "2026-12-23",
+ "approval": "利用者が 2026-12-23 に「1回だけ採点する」と回答",
+ "seen": "2019 年以降の、足した列を使った結果はまだ 1 つも計算していない(埋まり具合と平均だけは見た)",
+ "candidate": "both(出走条件 24 列 + 市場の見込みとの差の実績 21 列・厩舎ランクなし)+ 文章の点数(第 16 回と同じ作り方)= final",
+ "against": "第 16 回のまとめ bundle(文章入り)",
+ "period": "2019-01-01〜2026-11-08・1 回だけ",
+ "alpha": "0.05/342",
+ "same_count": "bundle が期待値 1.00 以上で買う点数にそろえる",
+ "judge": "第 16・17 回の採点の審判(base・A・YX・flow・text・bundle)に、文章なしの tree・both と final を足す。重みは採点する年より前だけ",
+ "replace_if_all": [
+  "1 物差しの差の 95% 区間の下端 > 0",
+  "2 期待値 1.00 以上を全部買う回収率の下限(実際の払戻・α)≥ 0.90",
+  "3 買い ≥ 300・的中 ≥ 30",
+  "4 実際の払戻の差(同じ点数)が、区間ごと負ではない",
+  "5 足した 45 列のどれも、2019〜26 年のどの年でも、後付けの値の検査の線(p < 1e-6)を超えない(厩舎ランクの誤りを受けて足した)"
+ ],
+ "else": "NONE = 今のまとめのまま。条件や案を替えて採点し直さない",
+ "features_sha256": "2182002d8990ed03c05a44a22310ae03c50d20d5863acdc5af4ad8548a2a9447",
+ "code_sha256": {
+  "r18_score.py": "6f8ca738f4c82cdeb3bf7d9d6b84decd67a6bfc5dc8479aceca650eea33e0b11",
+  "r18.py": "d3b82d52ddd664166bedcef9ba495c4d47a44d151a2ab25ca046d2c8cb91d0ef",
+  "cond.py": "dda9c93f4f84180957b6f3a49e46cfabadb28b27a36daf381c33b054a5bde139",
+  "r17.py": "c20aa7352e97bac9447c9fc944695b40ab244ec868b1b3d0505f298bc5849c05",
+  "r16_score.py": "7bc9c405c0466ffe391a4fd71e5e95f063d6b8692ba6cd458208f40864c163f7",
+  "r16.py": "d1c5dcbb59e87f5f2b88fbb5fab669fb39ea334e9a4d8d3c55c62abd5f6f1794",
+  "yardstick.py": "22b688b80ed51b54e7e4600291abaab89e787997f94130ab9ec41baa9affc803",
+  "r15.py": "457b19193b606f70941060bb2779968c6aab3e5e04fa665e935e6e2bc0f633ab",
+  "r14.py": "52d1fc557de88be45cb7489af57c00d11c0078719400b10c01bb9dbf27e79b25"
+ }
+}

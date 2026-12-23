@@ -1,0 +1,26 @@
+{
+ "round": 18,
+ "addendum": 1,
+ "registered": "2026-12-23",
+ "after_seeing_results": true,
+ "what": "cond と both から厩舎ランク(a_stable_rank)を全年で外し、この 2 案を学び直して 3 案を判定し直す。最初の判定(r18-dev-void.json)は無効",
+ "why": "データの誤り。厩舎ランクは 2007〜10 年の値だけ、1 列で市場の見込みを大きく上回る(運だけのときの 13〜16 倍)。2011 年からは 0.4〜1.8 倍で情報がない。後から成績を見て付けた値と判断した",
+ "how_found": "cond の当たりやすさが 2009〜10 年だけ −0.018/−0.017、2011〜13 年は +0.008〜+0.014 と不自然だったため、全列を年ごとに検査した(leak_scan.py・線 1e-6)",
+ "void_result": {
+  "cond": "物差し +4.5(払戻 +0.1)",
+  "rec": "+3.0(+1.6)",
+  "both": "+6.6(+3.3)"
+ },
+ "other_hits": "今のまとめに入っている cyb_finish_index の 2012・2014・2016 年も線を超えた。今回の比べる相手(tree)に入ったままにし、別に点検する",
+ "unchanged": [
+  "ほかの列・学び方・物差し・合格の線(98.3% 区間)・選び方",
+  "rec の学習結果(厩舎ランクを使っていない)",
+  "2019 年以降は読まない・採点は別に承認"
+ ],
+ "code_sha256": {
+  "r18.py": "d3b82d52ddd664166bedcef9ba495c4d47a44d151a2ab25ca046d2c8cb91d0ef",
+  "cond.py": "dda9c93f4f84180957b6f3a49e46cfabadb28b27a36daf381c33b054a5bde139",
+  "leak_scan.py": "e0c8e7ea72c3bd012b84fcf37062a238e617e2f175e1e2dafadb7bd90965c322"
+ },
+ "void_sha256": "a739c99fb9700f50ac95dd2a74565cd41f5f625afe139f4129ceadd79cd33eb0"
+}
