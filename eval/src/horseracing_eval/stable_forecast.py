@@ -21,6 +21,8 @@ TEXT_STAGE_MODEL = "jrdb-stable-pl-flat-past-comments-v36"
 CARRY_STAGE_MODEL = "jrdb-stable-pl-flat-past-gap-v38"
 # v36 moved by the gaps of v38 and by the past runs, each weighed by how close it is to today's race.
 RUN_POOL_MODEL = "jrdb-stable-pl-flat-past-runs-v40"
+# The same past runs read deeper: more of what happened in each, and its combinations with today's race.
+RUN_READING_MODEL = "jrdb-stable-pl-flat-run-reading-v42"
 FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
 DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
 DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
@@ -65,6 +67,7 @@ OBSTACLE_INDEX_MODEL = "jrdb-stable-pl-obstacle-day-index-v10"
 OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
+    RUN_READING_MODEL,
     RUN_POOL_MODEL,
     CARRY_STAGE_MODEL,
     TEXT_STAGE_MODEL,
@@ -762,7 +765,29 @@ def run_pool_for(root, day, *, now):
     return _rolling_for(root, day, run_pool_path, RUN_POOL_MODEL, "RUN_POOL", now)
 
 
+def run_reading_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / RUN_READING_MODEL / start.isoformat() / (kind + ".json")
+
+
+def run_reading_for(root, day, *, now):
+    return _rolling_for(root, day, run_reading_path, RUN_READING_MODEL, "RUN_READING", now)
+
+
 def release_for(root: Path, day: dt.date, *, now, post=None):
+    parent = run_reading_parent_for(root, day, now=now, post=post)
+    reading = run_reading_for(root, day, now=now)
+    if reading is None:
+        return parent
+    require(parent is not None and parent["model_version"] == reading["parent_model"] == RUN_POOL_MODEL
+            and parent["release_sha"] == reading["parent_release_sha"]
+            and parent["base_release_sha"] == reading["base_release_sha"]
+            and parent["valid_until"] == reading["valid_until"],
+            "STABLE_RUN_READING_PARENT_CHANGED")
+    return reading
+
+
+def run_reading_parent_for(root: Path, day: dt.date, *, now, post=None):
     parent = run_pool_parent_for(root, day, now=now, post=post)
     pooled = run_pool_for(root, day, now=now)
     if pooled is None:

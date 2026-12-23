@@ -84,9 +84,9 @@ def morning(panel):
     )
 
 
-@pytest.mark.parametrize("version", [own.CARRY_MODEL, own.RUNS_MODEL])
+@pytest.mark.parametrize("version", [own.CARRY_MODEL, own.RUNS_MODEL, own.READING_MODEL])
 def test_the_version_is_the_one_made_from_this_mornings_forecast(shown, monkeypatch, version):
-    """v39 is read only over v38 and v41 only over v40, each from its own folder; never v37's or the other's."""
+    """v39 is read only over v38, v41 over v40 and v43 over v42, each from its own folder; never another's."""
     morning_model = shown.receipt["model_version"]
     monkeypatch.setitem(own.VERSIONS, version, ("carry", morning_model))
     shown.activate()

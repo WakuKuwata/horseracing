@@ -1,0 +1,96 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -21,6 +21,8 @@
+ CARRY_STAGE_MODEL = "jrdb-stable-pl-flat-past-gap-v38"
+ # v36 moved by the gaps of v38 and by the past runs, each weighed by how close it is to today's race.
+ RUN_POOL_MODEL = "jrdb-stable-pl-flat-past-runs-v40"
++# The same past runs read deeper: more of what happened in each, and its combinations with today's race.
++RUN_READING_MODEL = "jrdb-stable-pl-flat-run-reading-v42"
+ FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
+ DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
+ DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
+@@ -65,6 +67,7 @@
+ OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+ OBSTACLE_TRACK_CODE = 3
+ VERSIONED_MODELS = {
++    RUN_READING_MODEL,
+     RUN_POOL_MODEL,
+     CARRY_STAGE_MODEL,
+     TEXT_STAGE_MODEL,
+@@ -762,7 +765,29 @@
+     return _rolling_for(root, day, run_pool_path, RUN_POOL_MODEL, "RUN_POOL", now)
+ 
+ 
++def run_reading_path(root, day, kind):
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / RUN_READING_MODEL / start.isoformat() / (kind + ".json")
++
++
++def run_reading_for(root, day, *, now):
++    return _rolling_for(root, day, run_reading_path, RUN_READING_MODEL, "RUN_READING", now)
++
++
+ def release_for(root: Path, day: dt.date, *, now, post=None):
++    parent = run_reading_parent_for(root, day, now=now, post=post)
++    reading = run_reading_for(root, day, now=now)
++    if reading is None:
++        return parent
++    require(parent is not None and parent["model_version"] == reading["parent_model"] == RUN_POOL_MODEL
++            and parent["release_sha"] == reading["parent_release_sha"]
++            and parent["base_release_sha"] == reading["base_release_sha"]
++            and parent["valid_until"] == reading["valid_until"],
++            "STABLE_RUN_READING_PARENT_CHANGED")
++    return reading
++
++
++def run_reading_parent_for(root: Path, day: dt.date, *, now, post=None):
+     parent = run_pool_parent_for(root, day, now=now, post=post)
+     pooled = run_pool_for(root, day, now=now)
+     if pooled is None:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -431,9 +431,9 @@
+     if upcoming_tracks.intersection((1, 2)):
+         try:
+             common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
+-            from scripts.stable_run_pool import bundle as run_pool
+-
+-            first = run_pool.retry_cutoff(ROOT, day, cutoff, now)
++            from scripts.stable_run_reading import bundle as run_reading
++
++            first = run_reading.retry_cutoff(ROOT, day, cutoff, now)
+             if first < cutoff:  # a stage failed on the first run's forecasts: the same rows again, as of then
+                 cutoff = first
+                 members = _member_subset(collector, cutoff, required=False)
+@@ -705,6 +705,18 @@
+     history_release = _sealed(history_path, "release_sha")
+     active = serving.active_release(ROOT, now=now)
+     selected = selected_override or serving.release_for(ROOT, day, now=now)
++    if selected and selected["model_version"] == serving.RUN_READING_MODEL:
++        # v40 and everything below it are written first, so a failure here leaves them in place.
++        from scripts.stable_run_reading import bundle as run_reading
++
++        parent = serving.run_reading_parent_for(ROOT, day, now=now)
++        return run_reading.publish_through(
++            lambda: _publish_flat(
++                day, rows, posts, declared, members, cutoff, now, clock,
++                stage_refined=stage_refined, runs=runs, selected_override=parent,
++            ),
++            ROOT, selected, parent, day, rows, clock=clock,
++        )
+     if selected and selected["model_version"] == serving.RUN_POOL_MODEL:
+         # v38 and everything below it are written first, so a failure here leaves them in place.
+         from scripts.stable_run_pool import bundle as run_pool
+@@ -990,9 +1002,9 @@
+                 shadow_status[name] = {"status": f"{name.upper()}_UNAVAILABLE", "reason": common.safe_reason(error)}
+     pending_races = set().union(*pending.values())
+     if annual is not None:  # v33 is there but a stage above it is not: the rows are needed again
+-        from scripts.stable_run_pool import bundle as run_pool
+-
+-        pending_races.update(set(rows.race_id.unique()) & run_pool.waiting(ROOT, day, now).keys())
++        from scripts.stable_run_reading import bundle as run_reading
++
++        pending_races.update(set(rows.race_id.unique()) & run_reading.waiting(ROOT, day, now).keys())
+     pending_races.update(shadow_pending)
+     if not pending_races:
+         return {"status": "STABLE_NO_PENDING_RACES", "races_written": 0,
