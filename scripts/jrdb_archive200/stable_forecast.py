@@ -431,9 +431,9 @@ def publish(day, collector, *, clock: Callable = lambda: dt.datetime.now(dt.UTC)
     if upcoming_tracks.intersection((1, 2)):
         try:
             common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
-            from scripts.stable_carry_stage import bundle as carry_stage
+            from scripts.stable_run_pool import bundle as run_pool
 
-            first = carry_stage.retry_cutoff(ROOT, day, cutoff, now)
+            first = run_pool.retry_cutoff(ROOT, day, cutoff, now)
             if first < cutoff:  # a stage failed on the first run's forecasts: the same rows again, as of then
                 cutoff = first
                 members = _member_subset(collector, cutoff, required=False)
@@ -705,6 +705,18 @@ def _publish_flat(
     history_release = _sealed(history_path, "release_sha")
     active = serving.active_release(ROOT, now=now)
     selected = selected_override or serving.release_for(ROOT, day, now=now)
+    if selected and selected["model_version"] == serving.RUN_POOL_MODEL:
+        # v38 and everything below it are written first, so a failure here leaves them in place.
+        from scripts.stable_run_pool import bundle as run_pool
+
+        parent = serving.run_pool_parent_for(ROOT, day, now=now)
+        return run_pool.publish_through(
+            lambda: _publish_flat(
+                day, rows, posts, declared, members, cutoff, now, clock,
+                stage_refined=stage_refined, runs=runs, selected_override=parent,
+            ),
+            ROOT, selected, parent, day, rows, clock=clock,
+        )
     if selected and selected["model_version"] == serving.CARRY_STAGE_MODEL:
         # v36 and everything below it are written first, so a failure of the carry leaves them in place.
         from scripts.stable_carry_stage import bundle as carry_stage
@@ -978,9 +990,9 @@ def _publish_flat(
                 shadow_status[name] = {"status": f"{name.upper()}_UNAVAILABLE", "reason": common.safe_reason(error)}
     pending_races = set().union(*pending.values())
     if annual is not None:  # v33 is there but a stage above it is not: the rows are needed again
-        from scripts.stable_carry_stage import bundle as carry_stage
+        from scripts.stable_run_pool import bundle as run_pool
 
-        pending_races.update(set(rows.race_id.unique()) & carry_stage.waiting(ROOT, day, now).keys())
+        pending_races.update(set(rows.race_id.unique()) & run_pool.waiting(ROOT, day, now).keys())
     pending_races.update(shadow_pending)
     if not pending_races:
         return {"status": "STABLE_NO_PENDING_RACES", "races_written": 0,

@@ -1,5 +1,5 @@
 """The forecast remade with the published body weights, for display: v37 over the morning's v36
-(specs/235), or v39 over the morning's v38 (specs/236).
+(specs/235), v39 over the morning's v38 (specs/236), or v41 over the morning's v40 (specs/238).
 
 Read only. It is used only when it was made from exactly the morning forecast the slot record
 used; otherwise, and on any doubt about the file, the slot's own (morning) values stay. The
@@ -14,10 +14,12 @@ from horseracing_eval import stable_forecast as saved
 
 MODEL = "jrdb-stable-pl-flat-body-weight-v37"
 CARRY_MODEL = "jrdb-stable-pl-flat-body-weight-gap-v39"
+RUNS_MODEL = "jrdb-stable-pl-flat-body-weight-runs-v41"
 #: Each version, where it is kept and the morning version it is made from. Only one matches a morning.
 VERSIONS = {
     MODEL: ("stable-forecast-weight", "jrdb-stable-pl-flat-past-comments-v36"),
     CARRY_MODEL: ("stable-forecast-weight-carry", "jrdb-stable-pl-flat-past-gap-v38"),
+    RUNS_MODEL: ("stable-forecast-weight-runs", "jrdb-stable-pl-flat-past-runs-v40"),
 }
 SCHEMA = "stable-weight-forecast-v1"
 
@@ -56,7 +58,8 @@ def _release(root, day, model):
 def read(root, race, receipt, *, now):
     """The verified forecast behind the same morning forecast as `receipt`, or None."""
     try:
-        model = CARRY_MODEL if receipt["model_version"] == VERSIONS[CARRY_MODEL][1] else MODEL
+        parents = {parent: model for model, (_, parent) in VERSIONS.items()}
+        model = parents.get(receipt["model_version"], MODEL)
         release = _release(root, race.race_date, model)
         path = home(root, model) / race.race_date.isoformat() / f"{race.race_id}.json"
         if release is None or not path.exists():

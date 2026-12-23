@@ -1,0 +1,66 @@
+--- a/api/src/horseracing_api/body_weight_forecast.py
++++ b/api/src/horseracing_api/body_weight_forecast.py
+@@ -1,5 +1,5 @@
+ """The forecast remade with the published body weights, for display: v37 over the morning's v36
+-(specs/235), or v39 over the morning's v38 (specs/236).
++(specs/235), v39 over the morning's v38 (specs/236), or v41 over the morning's v40 (specs/238).
+ 
+ Read only. It is used only when it was made from exactly the morning forecast the slot record
+ used; otherwise, and on any doubt about the file, the slot's own (morning) values stay. The
+@@ -14,10 +14,12 @@
+ 
+ MODEL = "jrdb-stable-pl-flat-body-weight-v37"
+ CARRY_MODEL = "jrdb-stable-pl-flat-body-weight-gap-v39"
++RUNS_MODEL = "jrdb-stable-pl-flat-body-weight-runs-v41"
+ #: Each version, where it is kept and the morning version it is made from. Only one matches a morning.
+ VERSIONS = {
+     MODEL: ("stable-forecast-weight", "jrdb-stable-pl-flat-past-comments-v36"),
+     CARRY_MODEL: ("stable-forecast-weight-carry", "jrdb-stable-pl-flat-past-gap-v38"),
++    RUNS_MODEL: ("stable-forecast-weight-runs", "jrdb-stable-pl-flat-past-runs-v40"),
+ }
+ SCHEMA = "stable-weight-forecast-v1"
+ 
+@@ -56,7 +58,8 @@
+ def read(root, race, receipt, *, now):
+     """The verified forecast behind the same morning forecast as `receipt`, or None."""
+     try:
+-        model = CARRY_MODEL if receipt["model_version"] == VERSIONS[CARRY_MODEL][1] else MODEL
++        parents = {parent: model for model, (_, parent) in VERSIONS.items()}
++        model = parents.get(receipt["model_version"], MODEL)
+         release = _release(root, race.race_date, model)
+         path = home(root, model) / race.race_date.isoformat() / f"{race.race_id}.json"
+         if release is None or not path.exists():
+--- a/api/tests/unit/test_body_weight_forecast.py
++++ b/api/tests/unit/test_body_weight_forecast.py
+@@ -84,23 +84,24 @@
+     )
+ 
+ 
+-def test_the_version_is_the_one_made_from_this_mornings_forecast(shown, monkeypatch):
+-    """v39 is read only over v38, from its own folder; v37's folder is never read for it and the other way round."""
++@pytest.mark.parametrize("version", [own.CARRY_MODEL, own.RUNS_MODEL])
++def test_the_version_is_the_one_made_from_this_mornings_forecast(shown, monkeypatch, version):
++    """v39 is read only over v38 and v41 only over v40, each from its own folder; never v37's or the other's."""
+     morning_model = shown.receipt["model_version"]
+-    monkeypatch.setitem(own.VERSIONS, own.CARRY_MODEL, ("carry", morning_model))
++    monkeypatch.setitem(own.VERSIONS, version, ("carry", morning_model))
+     shown.activate()
+     shown.save()
+     assert morning(shown.panel())  # a v37 file does not serve a v38 morning
+-    carry = own.home(shown.base.parents[2], own.CARRY_MODEL)
++    carry = own.home(shown.base.parents[2], version)
+     shown.base.rename(carry)
+     assert morning(shown.panel())  # nor does a file of the other version in the right folder
+     path = carry / DAY.isoformat() / f"{RID}.json"
+     value = json.loads(path.read_text())
+     value.pop("forecast_sha")
+     path.unlink()
+-    write(path, {**value, "model_version": own.CARRY_MODEL}, "forecast_sha")
+-    assert shown.panel().market_ev.model_version == own.CARRY_MODEL
+-    monkeypatch.setitem(own.VERSIONS, own.CARRY_MODEL, ("carry", "another"))
++    write(path, {**value, "model_version": version}, "forecast_sha")
++    assert shown.panel().market_ev.model_version == version
++    monkeypatch.setitem(own.VERSIONS, version, ("carry", "another"))
+     assert morning(shown.panel())
+ 
+ 
