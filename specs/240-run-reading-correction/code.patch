@@ -1,0 +1,87 @@
+--- a/scripts/roi_loop/limited/freeze.py
++++ b/scripts/roi_loop/limited/freeze.py
+@@ -25,6 +25,7 @@
+ import flow as FL  # noqa: E402
+ import more as MR  # noqa: E402
+ import entry as EN  # noqa: E402
++import reading as RD  # noqa: E402
+ import years as Y  # noqa: E402
+ 
+ VERSION = "limited-v1"
+@@ -32,7 +33,7 @@
+ DECIDED = {2026: "2026-12-13「A で進める」(限定運用の参考表示)",
+            2027: "2026-12-14「年替わりから始める」(第 3 回の規則どおり毎年作り直す・採否は変えない)"}
+ CODE = ["scripts/roi_loop/limited/table.py", "scripts/roi_loop/limited/freeze.py", "scripts/roi_loop/limited/live.py", "scripts/roi_loop/past_r3.py",
+-        "scripts/roi_loop/limited/flow.py", "scripts/roi_loop/info_screen/srb.py", "scripts/roi_loop/limited/more.py", "scripts/roi_loop/info_screen/cyb.py", "scripts/roi_loop/limited/entry.py", "scripts/roi_loop/info_screen/cond.py", "scripts/roi_loop/old_period.py", "scripts/roi_loop/new_info_study.py", "scripts/roi_loop/past_cycle.py",
++        "scripts/roi_loop/limited/flow.py", "scripts/roi_loop/info_screen/srb.py", "scripts/roi_loop/limited/more.py", "scripts/roi_loop/info_screen/cyb.py", "scripts/roi_loop/limited/entry.py", "scripts/roi_loop/info_screen/cond.py", "scripts/roi_loop/limited/reading.py", "scripts/roi_loop/info_screen/reads.py", "scripts/roi_loop/old_period.py", "scripts/roi_loop/new_info_study.py", "scripts/roi_loop/past_cycle.py",
+         "scripts/roi_loop/forward/daily.py", "scripts/jrdb_loop_probe197/common.py",
+         "scripts/jrdb_loop_probe197/features_s.py", "scripts/jrdb_loop_probe197/features_b.py",
+         "scripts/jrdb_loop_probe197/features_k.py"]
+@@ -125,6 +126,8 @@
+         m["more"] = MR.seal(b)
+     if EN.on(b):
+         m["entry"] = EN.seal(b)
++    if RD.on(b):  # 過去走 8 走を 1 走ずつ読む点数(specs/240)。木には入れず、点数の後に足す
++        m["reading"] = RD.seal(b)
+     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+     MANIFEST.write_text(json.dumps(m, ensure_ascii=False, indent=1) + "\n")
+     print("manifest", sha(MANIFEST))
+--- a/scripts/roi_loop/limited/register_year.py
++++ b/scripts/roi_loop/limited/register_year.py
+@@ -42,6 +42,7 @@
+     """root・replay は空回し用(既定は本番の場所)。"""
+     import flow as FL
+     import entry as EN
++    import reading as RD
+     import more as MR
+     import live as L
+     import numpy as np
+@@ -73,6 +74,9 @@
+     if EN.on(b) != ("entry" in man) or (EN.on(b) and not (all(p.exists() for p in EN.paths(b).values()) and man["entry"] == EN.seal(b)
+                                                           and man["features"]["columns"][-len(EN.COLS):] == EN.COLS and man["more"]["text"]["tree"] == "r18")):
+         bad.append("ENTRY_SEAL")
++    if RD.on(b) != ("reading" in man) or (RD.on(b) and not (all(p.exists() for p in RD.paths(b).values()) and man["reading"] == RD.seal(b)
++                                                            and man["reading"]["fit_years"].endswith(f"〜{year - 1}"))):
++        bad.append("READING_SEAL")
+     um = union / "manifest.json"
+     if not um.exists():
+         bad.append(f"UNION_MANIFEST_MISSING:{union}")
+--- a/scripts/roi_loop/limited/run.py
++++ b/scripts/roi_loop/limited/run.py
+@@ -34,6 +34,7 @@
+ HERE = Path(__file__).resolve().parent
+ sys.path.insert(0, str(HERE))
+ import entry as EN  # noqa: E402
++import reading as RD  # noqa: E402
+ import flow as FL  # noqa: E402
+ import live as L  # noqa: E402
+ import more as MR  # noqa: E402
+@@ -184,6 +185,8 @@
+         feats, flow["more"] = MR.attach(feats, day, b, man["more"])
+     if "entry" in man:  # 出走条件と実績の 45 列(specs/239)
+         feats, flow["entry"] = EN.attach(feats, day, b, man["entry"])
++    if "reading" in man:  # 過去走 8 走を 1 走ずつ読む点数(specs/240)
++        feats, flow["reading"] = RD.attach(feats, day, b, man["reading"])
+     J.require(ukc_gap(day) == gap, "INPUT_CHANGED_DURING_MORNING")  # 検査と特徴の生成が同じ版を読んだこと
+     J.require(len(feats) > 0 and feats.sex.notna().all(), f"INPUT_SEX_MISSING:{int(feats.sex.isna().sum())}")
+     hist, info = L.history_for(day, b=b)
+@@ -264,7 +267,7 @@
+                                                  w_dev5=(w - tgt.horse_id.map(prior5)).to_numpy(float),
+                                                  w_rate=(tgt.weight_diff / (w - tgt.weight_diff)).to_numpy(float))
+         x = L.matrix(ff, wc, man)
+-        f = L.raw_scores(x, man, b).mean(axis=1).to_numpy() + MR.add(ff, man)
++        f = L.raw_scores(x, man, b).mean(axis=1).to_numpy() + MR.add(ff, man) + RD.add(ff, man)
+         odds = live.odds.to_numpy(float)
+         inv = pd.Series(1.0 / odds)
+         logq = np.log((inv / inv.groupby(np.zeros(len(inv))).transform("sum")).to_numpy())
+--- a/scripts/roi_loop/limited/t30.py
++++ b/scripts/roi_loop/limited/t30.py
+@@ -313,7 +313,7 @@
+                                              w_rate=(tgt.weight_diff / (w - tgt.weight_diff)).to_numpy(float))
+     x = L.matrix(ff, wc, man)
+     raw = L.raw_scores(x, man, b)
+-    f = raw.mean(axis=1).to_numpy() + R.MR.add(ff, man)  # 文章の分は、封入のある束(2027 年〜)だけ
++    f = raw.mean(axis=1).to_numpy() + R.MR.add(ff, man) + R.RD.add(ff, man)  # 文章と過去走の分は、封入のある束(2027 年〜)だけ
+     odds = live.odds.to_numpy(float)
+     inv = pd.Series(1.0 / odds)
+     logq = np.log((inv / inv.groupby(np.zeros(len(inv))).transform("sum")).to_numpy())

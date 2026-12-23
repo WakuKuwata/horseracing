@@ -90,3 +90,5 @@ limited-v1 は予測年ごとにモデルを作る。2026 年のモデルのま�
 調教分析と過去走の文章を足す変更([specs/234-bundle-correction/spec.md](../../specs/234-bundle-correction/spec.md))は準備済みで、12-28〜30 の適用は 12-23 に承認済み。233 の後に当て、束の作り方がさらに 2 か所変わる(234 §5)。
 
 出走条件と実績の 45 列を足す変更([specs/239-entry-correction/spec.md](../../specs/239-entry-correction/spec.md))は準備済みで、12-28〜30 の適用は 12-23 に承認済み。234 の後に当て、束の作り方がさらに 3 か所変わる(239 §5)。
+
+過去走 8 走を 1 走ずつ読む点数を足す変更([specs/240-run-reading-correction/spec.md](../../specs/240-run-reading-correction/spec.md))は準備済みで、12-28〜30 の適用は 12-23 に承認済み。239 の後に当て、束の作り方に 2 つ足す(240 §5)。
