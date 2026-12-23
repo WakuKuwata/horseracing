@@ -77,3 +77,4 @@
 {"date": "2026-12-22", "kind": "roi_loop_r17_result", "sha256": "b2a286d681bd4a6e32b364eb2cd772638e4b460f5969109be8daedd28665d70a"}
 {"date": "2026-12-22", "kind": "roi_loop_r18_prereg", "sha256": "1d5e0959910c41d2bad7c6463569b4e306cf6c638a80716b78ac27beb392e448"}
 {"date": "2026-12-22", "kind": "roi_loop_r18_addendum_1", "sha256": "c2d95bcdb7142f73ce56d86e15eabe1cb37a4c8f6b08a497f8aa96afb76424a5"}
+{"date": "2026-12-22", "kind": "roi_loop_r18_dev", "sha256": "8994eb491820fbd1e008142a3c67acab3063a2500f864cb2ee33a153cd04439f"}
