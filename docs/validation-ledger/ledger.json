@@ -11606,6 +11606,493 @@
    "source": "artifacts/stable-base2007/run-years/after-v1",
    "approximate": false,
    "note": "after the confirmation; not for adoption"
+  },
+  {
+   "id": "entry-and-market-record-over-v44-form-2022-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "do the entry conditions and the record against the market's expectation add to v44's form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": "020db48de37123881b50295ea8abb39904db0e67ba65b58d5eb576de55f246ef",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "entry:winner_nll": [
+      -0.0030819760619353277,
+      -0.005034359816757495,
+      -0.001180182545346492
+     ],
+     "entry:top2_bce": [
+      -0.0004579816943740714,
+      -0.0006551554454397792,
+      -0.0002559843095469372
+     ],
+     "entry:top3_bce": [
+      -0.0007759718762068451,
+      -0.0010000415625587194,
+      -0.0005544990443384803
+     ],
+     "record:winner_nll": [
+      -0.002019572706541427,
+      -0.00322639971695442,
+      -0.0007909733776799702
+     ],
+     "record:top2_bce": [
+      -0.00024041828161644907,
+      -0.0003708974373787752,
+      -0.0001029038451038902
+     ],
+     "record:top3_bce": [
+      -0.0004476450890546073,
+      -0.0006010715400038767,
+      -0.00029252396917597265
+     ],
+     "both:winner_nll": [
+      -0.003025672978997791,
+      -0.004726052818294335,
+      -0.0013333628407135023
+     ],
+     "both:top2_bce": [
+      -0.0005898055511788818,
+      -0.0007753810487484779,
+      -0.0003987386339493886
+     ],
+     "both:top3_bce": [
+      -0.0009167764763424971,
+      -0.0011299013220352572,
+      -0.0007003905771443348
+     ]
+    }
+   },
+   "decision": "closed in development",
+   "source": "artifacts/stable-base2007/entry/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. The same columns were scored on 2010-2026 in another model (roi-loop round 18)"
+  },
+  {
+   "id": "entry-and-market-record-place-only-over-v44-form-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "do the entry conditions and the record against the market's expectation improve the top 2 and top 3 of v44's form",
+   "periods": [
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "50efd79ca920e7604dd1445235c4f07ac41d55feee9ccfe4fe341638e8e2ee0f",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "winner_nll": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "top2_bce": [
+      -6.743214318832335e-05,
+      -0.0005145673487521435,
+      0.00037604061243385885
+     ],
+     "top3_bce": [
+      -0.000454786090839417,
+      -0.0009081381769533096,
+      -5.245419482205383e-06
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/entry/confirm-v1",
+   "approximate": false,
+   "note": "place only; proposed after the development failed on the winner. The period was used by earlier candidates and the same columns were scored on it in another model"
+  },
+  {
+   "id": "gap-again-v44",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "what does the market still know that v44 does not, and in which horses",
+   "periods": [
+    {
+     "from": "2022-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 6,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "v44_with_10h_minus_v44:winner_nll": [
+      -0.0169,
+      -0.0208,
+      -0.0133
+     ],
+     "v44_with_final_minus_v44:winner_nll": [
+      -0.0382,
+      -0.0434,
+      -0.033
+     ],
+     "v44_with_final_minus_final:winner_nll": [
+      -0.0077,
+      -0.0101,
+      -0.0053
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/gap-again",
+   "approximate": false,
+   "note": "about 90 slices and 38 columns of seen years were also looked at; points to the next candidate only"
+  },
+  {
+   "id": "progeny-record-over-v44-form-2022-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does the record of the sire's (and dam side's) other foals against the market's expectation add to v44's form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "abfa2b04650db75279324f7d6a6183579dec82843e81cab4a519784de0bb8d6a",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "sire:winner_nll": [
+      -0.0034274655022559007,
+      -0.0053376344625828305,
+      -0.0014450866921294785
+     ],
+     "sire:top2_bce": [
+      -0.00037343069662017773,
+      -0.000539016867939689,
+      -0.00020288583527508687
+     ],
+     "sire:top3_bce": [
+      -0.00046397347984199026,
+      -0.0006597754803823326,
+      -0.0002610912289364664
+     ],
+     "blood:winner_nll": [
+      -0.003531937504642987,
+      -0.005115678917940416,
+      -0.0019706197262372737
+     ],
+     "blood:top2_bce": [
+      -0.00028720759217505757,
+      -0.0004405115425427773,
+      -0.0001364178231819324
+     ],
+     "blood:top3_bce": [
+      -0.0004942558395037773,
+      -0.0006797726194723119,
+      -0.00030192218934349015
+     ]
+    }
+   },
+   "decision": "closed in development",
+   "source": "artifacts/stable-base2007/sire/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. The columns were chosen by looking at v44's residuals in the same years (38 columns)"
+  },
+  {
+   "id": "sire-record-newcomer-races-2015-2021-and-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does the record of the sire's other foals against the market's expectation improve races in which every horse is making its first start",
+   "periods": [
+    {
+     "from": "2015-01-01",
+     "until": "2022-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "908e4ddb5078ba0901f4f15afcf18357755eab9652ac920bc504d72e316e3800",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "top2_bce": [
+      -0.0004229431471055822,
+      -0.0007518389615804482,
+      -0.00010158849222580564
+     ],
+     "top3_bce": [
+      -0.0005384816498079869,
+      -0.0009265099303357348,
+      -0.00016808001100315076
+     ]
+    }
+   },
+   "decision": "closed",
+   "source": "artifacts/stable-base2007/sire/confirm-v1",
+   "approximate": false,
+   "note": "narrowed to first-start races after the 2022-2025 breakdown; the years served other candidates, and 2019-2021 first starts were looked at on 2026-12-20"
+  },
+  {
+   "id": "winner-only-stage-without-new-information-2012-2018-and-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does a small stage without new information improve the winner probabilities of the deep reading",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "72080950f65624ca093ccaddf9f948f4c2146ac0f5f9bac02404cabd1b15a43b",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "old:winner_nll": [
+      -0.0009476216172008519,
+      -0.0020814438454297844,
+      0.00012502456386738478
+     ],
+     "recent:winner_nll": [
+      -0.0007912102908499787,
+      -0.003033353055233629,
+      0.0013846061285651059
+     ]
+    }
+   },
+   "decision": "closed",
+   "source": "artifacts/stable-base2007/winner-stage/confirm-v1",
+   "approximate": false,
+   "note": "proposed after the control stage of two development measurements improved the winner; both periods were used by earlier candidates"
+  },
+  {
+   "id": "run-reading-coefficients-by-surface-2022-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does learning the additive reading of past runs separately on turf and dirt improve v44's form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "a859daa56f3605f59f7193b0aee7fcc69c248cff0eda8d1c3d4f84a1631738c1",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "split:winner_nll": [
+      0.0010764287521093934,
+      -0.0005300733281305738,
+      0.0026901554785810963
+     ],
+     "split:top2_bce": [
+      1.7984891008193624e-05,
+      -8.303228184660343e-05,
+      0.00012022137359757672
+     ],
+     "split:top3_bce": [
+      -4.98454765462964e-05,
+      -0.00017310766745485008,
+      7.20657341443016e-05
+     ]
+    }
+   },
+   "decision": "closed in development: the additive step",
+   "source": "artifacts/stable-base2007/run-split",
+   "approximate": false,
+   "note": "seen period; development only, in two steps (additive scores first)"
+  },
+  {
+   "id": "run-trees-mean-of-five-seeds-2022-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does the mean of five seeds of the trees improve v44's form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "4a6919c6b0962018dfa64ae39e807aa52475fb5c6ed4cf132bab1ffb05d90246",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "mean:winner_nll": [
+      -0.00018029570781102336,
+      -0.0005958345149150837,
+      0.00027292029923209316
+     ],
+     "mean:top2_bce": [
+      -1.5785560919534e-05,
+      -4.2050729122199126e-05,
+      9.872649401252087e-06
+     ],
+     "mean:top3_bce": [
+      -2.6990359468925442e-05,
+      -5.762111907104679e-05,
+      3.3311549825943147e-06
+     ]
+    }
+   },
+   "decision": "closed in development",
+   "source": "artifacts/stable-base2007/run-seeds/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only"
+  },
+  {
+   "id": "correction-model-plus-v44-2022-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "does v44 still add to the model that corrects the market, against the late market and against the final market",
+   "periods": [
+    {
+     "from": "2022-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "late_market:winner_nll": [
+      -0.01174,
+      -0.01414,
+      -0.00928
+     ],
+     "final_market:winner_nll": [
+      -0.00012,
+      -0.00045,
+      0.00021
+     ]
+    }
+   },
+   "decision": "not taken; nothing is added over the final market",
+   "source": "artifacts/stable-base2007/run-seeds/corr2.py",
+   "approximate": false,
+   "note": "corrected the same day: the first figures (-0.0177) used the wrong probability column. v44's stages were chosen on these years; 2026 was not looked at with this mix"
+  },
+  {
+   "id": "market-miss-score-on-the-winner-2012-2018-and-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does the score of what the market misses, learned without today's odds, improve the winner probabilities of the deep reading",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "03e080b48024a196333fb65ca7ca13bc9ad699d4d16bb81f2e2c8aef869e0b76",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.0035669590752084885,
+      -0.004612581515997796,
+      -0.002522295109456699
+     ],
+     "recent:winner_nll": [
+      -0.0007818845384493882,
+      -0.003519270692963137,
+      0.001807936190818809
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/market-miss/confirm-v1",
+   "approximate": false,
+   "note": "winner only; the score's own form was chosen on 2010-2018 and scored on 2019-2026; both periods were used by earlier candidates"
   }
  ],
  "reservations": [
@@ -11698,5 +12185,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "24c16bf48cb3a82f1bf6824c0e0107421be843edce944a696483f87109d78851"
+ "ledger_sha": "e986ff096ac97b2706e54ec0062a3f76079d6afc0b7fe36956600661bf3fe2fb"
 }
