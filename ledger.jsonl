@@ -87,3 +87,4 @@
 {"date": "2026-12-23", "kind": "r19_result", "sha256": "f9b9f37b01fda3bc72618cca36c2ec2b1817c7bec84d357dda76ba50c94ba58a"}
 {"date": "2026-12-23", "kind": "r20_prereg", "sha256": "daa71a1fd2565b989532314762b1d5bcf4187042cd83562895ba9b8df930e434"}
 {"date": "2026-12-23", "kind": "r20_addendum_1", "sha256": "3fdbbf9ead008f271c4a9db95ee716ba89cf7836ade636e52ffed759cc385678"}
+{"date": "2026-12-23", "kind": "r20_dev", "sha256": "b75d67c02e8fb548f5825a1adc61ae5e2c62abdd66dab753444aa20e0489c877"}
