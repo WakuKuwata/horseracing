@@ -23,6 +23,8 @@ CARRY_STAGE_MODEL = "jrdb-stable-pl-flat-past-gap-v38"
 RUN_POOL_MODEL = "jrdb-stable-pl-flat-past-runs-v40"
 # The same past runs read deeper: more of what happened in each, and its combinations with today's race.
 RUN_READING_MODEL = "jrdb-stable-pl-flat-run-reading-v42"
+# v42's reading with its weights and trees learned from 2012 on instead of 2019.
+RUN_YEARS_MODEL = "jrdb-stable-pl-flat-run-years-v44"
 FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
 DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
 DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
@@ -67,6 +69,7 @@ OBSTACLE_INDEX_MODEL = "jrdb-stable-pl-obstacle-day-index-v10"
 OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
+    RUN_YEARS_MODEL,
     RUN_READING_MODEL,
     RUN_POOL_MODEL,
     CARRY_STAGE_MODEL,
@@ -774,7 +777,29 @@ def run_reading_for(root, day, *, now):
     return _rolling_for(root, day, run_reading_path, RUN_READING_MODEL, "RUN_READING", now)
 
 
+def run_years_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / RUN_YEARS_MODEL / start.isoformat() / (kind + ".json")
+
+
+def run_years_for(root, day, *, now):
+    return _rolling_for(root, day, run_years_path, RUN_YEARS_MODEL, "RUN_YEARS", now)
+
+
 def release_for(root: Path, day: dt.date, *, now, post=None):
+    parent = run_years_parent_for(root, day, now=now, post=post)
+    longer = run_years_for(root, day, now=now)
+    if longer is None:
+        return parent
+    require(parent is not None and parent["model_version"] == longer["parent_model"] == RUN_READING_MODEL
+            and parent["release_sha"] == longer["parent_release_sha"]
+            and parent["base_release_sha"] == longer["base_release_sha"]
+            and parent["valid_until"] == longer["valid_until"],
+            "STABLE_RUN_YEARS_PARENT_CHANGED")
+    return longer
+
+
+def run_years_parent_for(root: Path, day: dt.date, *, now, post=None):
     parent = run_reading_parent_for(root, day, now=now, post=post)
     reading = run_reading_for(root, day, now=now)
     if reading is None:
