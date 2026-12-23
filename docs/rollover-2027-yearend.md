@@ -36,6 +36,7 @@
 | 12-28〜30(10:45〜18:30) | DB に 12-26・27 の出走・結果・払戻が入っていることを確かめる | 211 §11 段 0 | 12-27 の開催が終わった | — | — | 不要 |
 | **12-28〜30**(10:45〜18:30) | 219 第 1 段(延長)→ API 再起動 | `rollover219/release.py apply`(219 §10.4) | 12-27 の開催が終わった(道具が 12-28 より前を拒否) | 道具の検証(全モデルの読み込み・12/27 までの予測の作り直しがビット一致) | 直後は `rollback`。後の段の後は `revoke`(2027 年の提供だけ止める) | 要 |
 | **12-28〜30**(219 第 1 段と同じ日・10:45〜18:30) | 10 時の買い目の登録を 2027 年へ延ばす(`last_day` と方針の固定) | `ten_am_rollover2027.py plan --stage1` → `apply` → `verify`(223 §5) | 219 第 1 段(その out を証拠に使う) | `verify` が `VERIFIED` | `remove --out <同じ置き場>` | 要 |
+| **12-28〜30**(233 を当てる直前) | 233・239 の年初の不具合の直しを入れる。**入れないと 1-04〜1-10 の開催日に limited の朝が止まり、直前・30 分前・60 分前の期待値が出ない** | `git apply specs/242-eve-correction/first-day.patch`(242 §6) | — | `test_flow.py`・`test_entry.py` が合格 | `git apply -R`(233 を当てる前まで) | 済み(12-23) |
 | **12-28〜30**(11:00〜18:00) | 233 の変更(過去走の流れの 18 列・血統名の扱い)を limited に当てる。**当てないと 1-02 の合同の登録が止まる** | `scripts/roi_loop/limited/apply_flow.py check` → `apply`(233 §6)。その後の limited の表の作業は `flow.py build`・`flow.py replay` の 2 か所が変わる | 12-27 の開催が終わった(219 第 1 段との前後は問わない) | `applied: true`・整合が空・台帳 | `apply_flow.py rollback`(2027 年を登録する前まで) | 済み(12-22) |
 | **12-28〜30**(11:00〜18:00・233 の後) | 234 の変更(調教分析の 16 列・過去走の文章の点数)を limited に当てる。当てなくても年替わりは止まらない | `scripts/roi_loop/limited/apply_more.py check` → `apply`(234 §5)。その後の limited の束の作業に `more.py build`・`more.py text` が加わり、再生は `more.py replay` になる | 233 | `applied: true`・整合が空・台帳 | `apply_more.py rollback`(2027 年を登録する前まで・233 を戻すより先) | 済み(12-23) |
 | **12-28〜30**(11:00〜18:00・234 の後) | 239 の変更(出走条件と実績の 45 列)を limited に当てる。当てなくても年替わりは止まらない。2027 年を登録した後は当てられない | `scripts/roi_loop/limited/apply_entry.py check` → `apply`(239 §5)。その後の limited の束の作業に `entry.py build` が加わり、文章の式と再生は `entry.py text`・`entry.py replay` になる | 234 | `applied: true`・整合が空・台帳 | `apply_entry.py rollback`(2027 年を登録する前まで・234 を戻すより先) | 済み(12-23) |
@@ -46,6 +47,7 @@
 | 12-31 夕〜1-03 | 219 第 2 段 a を実データで確かめる(`verify`) | `crossing.py verify`(219 §13) | 219 第 1 段・確定版 SED | 検証の全項目 | — | 不要(読むだけ) |
 | **1-02 10:45〜12:30** | 219 第 2 段 a(入力の年またぎ)→ API 再起動 | `crossing.py apply` | 219 第 1 段 | 道具の検証 | 直後は `rollback`、後は `unapply` | 要 |
 | **1-02 13:00〜18:30**(1-03 午前は再試行の枠) | limited と timed の 2027 年の合同の登録 | `register_year.py check` → `apply`(211 §11 段 6) | 211 のパッチ・段 2〜5 | `state_refreshed`・lock の世代・heartbeat・整合が空・台帳 | 211 §11 段 6 の戻り先の表 | 要 |
+| **1-02**(合同の登録の後・18:00 まで) | 242: 前日の夜と朝の期待値に、第 20 回の補正(馬体重なし)を使い始める。当てなくても年替わりは止まらない(画面は 211 の値のまま)。束の学習は 12-31 夕〜1-01 に済ませる | `scripts/roi_loop/limited/apply_eve.py check` → `apply` → API 再起動(242 §5) | 合同の登録・242 の束 | `started: true`・整合が空・台帳 | `apply_eve.py rollback` → API 再起動(いつでも) | 済み(12-23) |
 | 1-03 19:00〜24:00 | 1-04 の前日の取得と判断を見る | 211 §11 段 7 | 219 第 1 段 → 209 の前日の取り込み | 23:30 以降に判断と公開 | — | 不要 |
 | 1-04 朝 | 朝の取得・本体の予測・安定予測(v16 → X26 の順に書かれる)・limited・222・10 時の買い目(10:00 以降に `automatic1000/status.json` が PUBLISHED)を見る | — | 上のすべて | 画面が X26 を読む・本体が 112 列以上で出る | X26 は `stop`、本体は `revoke` | — |
 

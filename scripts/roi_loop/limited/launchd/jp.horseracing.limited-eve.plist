@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- specs/242: 前日の夜の補正(limited-eve-v1)を 5 分ごとに見て、作れる日だけ作る。登録は利用者の承認後。 -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>jp.horseracing.limited-eve</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/timeout</string><string>290</string>
+    <string>/Users/kuwatawaku/workspace/horseracing/training/.venv/bin/python</string>
+    <string>scripts/roi_loop/limited/eve.py</string>
+    <string>cycle</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/kuwatawaku/workspace/horseracing</string>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+  <key>Nice</key><integer>15</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>PYTHONDONTWRITEBYTECODE</key><string>1</string><key>PYTHONUNBUFFERED</key><string>1</string>
+        <key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin</string></dict>
+  <key>StandardOutPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/roi_loop/limited-eve/live/run.stdout.log</string>
+  <key>StandardErrorPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/roi_loop/limited-eve/live/run.stderr.log</string>
+</dict>
+</plist>

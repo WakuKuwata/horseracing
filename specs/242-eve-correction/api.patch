@@ -1,0 +1,272 @@
+diff --git a/api/src/horseracing_api/live_ev.py b/api/src/horseracing_api/live_ev.py
+index f79ae28..ef2e7f4 100644
+--- a/api/src/horseracing_api/live_ev.py
++++ b/api/src/horseracing_api/live_ev.py
+@@ -13,6 +13,8 @@ x 分前ちょうどに作るという意味ではない。そこで期待値を
+ - ``prev``: 前日 23:30(timed-v1・馬体重なし)。記録の p は softmax(a·log q + b·f) なので、
+   年の係数 a・b(models/<年>/coef.json)から f を戻す。期待値は直前の表と同じ式
+   softmax(log q + f) × オッズ で出す(a・b の較正をかけたほうは、帯と回収率が合わなかった)。
++  limited-eve-v1(第 20 回の補正・馬体重なし・specs/242)がその日の分を作っていれば、
++  同じ段としてそちらを使う。
+ 
+ 期待値 = e^f ÷ Σ(e^f ÷ オッズ)。和は今の出走馬だけでとる(取消・除外の馬は外して計算し直す)。
+ オッズは、発走前に観測した DB の単勝オッズがそろっていればそれを使い、無ければ判断のときのオッズ
+@@ -45,6 +47,13 @@ PREV_TABLE = live_roi.Table.model_validate(
+     json.loads(Path(__file__).with_name("live_ev_prev_v1.json").read_text(encoding="utf-8"))
+ )
+ 
++#: 前日の段の新しい補正(scripts/roi_loop/limited/eve.py)。無い日・止まっている日は timed-v1 を使う
++EVE_VERSION = "limited-eve-v1"
++EVE_ROOT = repository_root() / "artifacts" / "roi_loop" / "limited-eve" / "live"
++EVE_TABLE = live_roi.Table.model_validate(
++    json.loads(Path(__file__).with_name("live_ev_eve_v1.json").read_text(encoding="utf-8"))
++)
++
+ #: 226(発走 30 分前の版)の読み取りが limited にあれば使う。無い版では 30 分前の段を飛ばす
+ T30_VERSION: str | None = getattr(limited, "T30_VERSION", None)
+ T30_ROOT_DIR: Path | None = getattr(limited, "T30_ROOT_DIR", None)
+@@ -117,6 +126,8 @@ class _Stage(BaseModel):
+     weight: dict[int, float]
+     #: {馬番: 判断のときのオッズ}(前日は基準オッズ)
+     odds: dict[int, float]
++    #: 帯の表(省けば段の既定)
++    table: live_roi.Table | None = None
+ 
+ 
+ def _finite_pos(xs) -> bool:
+@@ -215,6 +226,45 @@ def _t60_stage(day: dt.date, race_id: str, now: dt.datetime, root: Path) -> _Sta
+     )
+ 
+ 
++def _eve_stage(day: dt.date, race_id: str, now: dt.datetime, root: Path) -> _Stage | None:
++    """前日の段の新しい補正(limited-eve-v1)。使えないときは None(timed-v1 に戻る)。"""
++    try:
++        st = json.loads((root / "state.json").read_text(encoding="utf-8"))
++        doc = json.loads((root / day.isoformat() / "eve.json").read_text(encoding="utf-8"))
++        if st["version"] != EVE_VERSION or st["integrity"] or not st["display"]:
++            return None
++        if doc["version"] != EVE_VERSION or doc["date"] != day.isoformat():
++            return None
++        row = next(r for r in doc["races"] if r["race_id"] == race_id and r["status"] == "OK")
++        numbers, odds, f = row["horses"], row["odds"], row["f"]
++        made = dt.datetime.fromisoformat(doc["made_at"])
++        post = dt.datetime.fromisoformat(row["post_at"])
++        ok = (
++            len(numbers) == len(odds) == len(f)
++            and len(set(numbers)) == len(numbers)
++            and _finite_pos(odds)
++            and all(o >= 1 for o in odds)
++            and all(isinstance(x, (int, float)) and math.isfinite(x) for x in f)
++            and made < post
++            and made <= now + dt.timedelta(minutes=1)
++        )
++        if not ok:
++            return None
++        top = max(f)
++        return _Stage(
++            stage="prev",
++            decided_at=made,
++            post_at=post,
++            # 基準オッズは前日のもの。朝に作った日も、当日の朝の単勝オッズのほうを新しいとみなす
++            odds_at=min(made, dt.datetime.combine(day, dt.time(), limited.JST)),
++            weight={n: math.exp(x - top) for n, x in zip(numbers, f, strict=True)},
++            odds=dict(zip(numbers, odds, strict=True)),
++            table=EVE_TABLE,
++        )
++    except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration):
++        return None
++
++
+ def _prev_stage(
+     day: dt.date, race_id: str, now: dt.datetime, root: Path, models: Path
+ ) -> _Stage | SkipReason:
+@@ -311,13 +361,15 @@ def read_live_ev(
+         "t60": T60_ROOT_DIR,
+         "prev": TIMED_ROOT,
+         "models": TIMED_MODELS,
++        "eve": EVE_ROOT,
+     }
+     runners = set(current.odds)
+     skipped: list[Skipped] = []
+     field_changed = False
+     for stage in STAGES:
+         s = (
+-            _prev_stage(day, race_id, now, roots["prev"], roots["models"])
++            (_eve_stage(day, race_id, now, roots["eve"]) if "eve" in roots else None)
++            or _prev_stage(day, race_id, now, roots["prev"], roots["models"])
+             if stage == "prev"
+             else _t60_stage(day, race_id, now, roots["t60"])
+             if stage == "t60"
+@@ -368,7 +420,7 @@ def read_live_ev(
+             horses=horses,
+             excluded=sorted(set(s.weight) - field),
+             skipped=skipped,
+-            bands=(PREV_TABLE if stage == "prev" else live_roi.TABLE).bands,
++            bands=(s.table or (PREV_TABLE if stage == "prev" else live_roi.TABLE)).bands,
+         )
+     return LiveEvResponse(
+         status="unavailable",
+diff --git a/api/src/horseracing_api/live_ev_eve_v1.json b/api/src/horseracing_api/live_ev_eve_v1.json
+new file mode 100644
+index 0000000..a4a9aab
+--- /dev/null
++++ b/api/src/horseracing_api/live_ev_eve_v1.json
+@@ -0,0 +1,87 @@
++{
++ "table": "live-ev-eve-v1",
++ "model": "limited-eve-v1 の補正 f(馬体重なし・第 20 回)× JRDB 基準オッズ",
++ "period": "2003-01-01..2026-11-08",
++ "source": "docs/roi-loop-20261211/live-ev-eve-20261223.json",
++ "source_sha256": "5ad0b8c66c66b106f12881e82d21a13e3f87d5c48f9ed8b57d881c2ba16c5499",
++ "all_horses_roi": 0.7219103588914033,
++ "bands": [
++  {
++   "lower": 0.0,
++   "upper": 0.7,
++   "bets": 627961,
++   "hit_rate": 0.041314667630633115,
++   "roi": 0.5391960647237648,
++   "roi_lower95": 0.5268681234252296,
++   "roi_since_2019": 0.5528055578326092,
++   "roi_at_final_odds": 0.5137962941419666,
++   "reference": false
++  },
++  {
++   "lower": 0.7,
++   "upper": 0.8,
++   "bets": 197141,
++   "hit_rate": 0.09913716578489508,
++   "roi": 0.8132250521200562,
++   "roi_lower95": 0.7953087520382004,
++   "roi_since_2019": 0.7892023841614999,
++   "roi_at_final_odds": 0.7702777261174136,
++   "reference": false
++  },
++  {
++   "lower": 0.8,
++   "upper": 0.9,
++   "bets": 143444,
++   "hit_rate": 0.1094712919327403,
++   "roi": 0.8845946850338807,
++   "roi_lower95": 0.8637268832011451,
++   "roi_since_2019": 0.8602545306454897,
++   "roi_at_final_odds": 0.8613921933085502,
++   "reference": false
++  },
++  {
++   "lower": 0.9,
++   "upper": 1.0,
++   "bets": 86733,
++   "hit_rate": 0.11399352034404436,
++   "roi": 1.0215454325343296,
++   "roi_lower95": 0.9919355719265646,
++   "roi_since_2019": 1.0359455089614367,
++   "roi_at_final_odds": 0.9497481844760917,
++   "reference": true
++  },
++  {
++   "lower": 1.0,
++   "upper": 1.1,
++   "bets": 48478,
++   "hit_rate": 0.11021494286067907,
++   "roi": 1.0647757745781592,
++   "roi_lower95": 1.0271976172244572,
++   "roi_since_2019": 1.0456465868488687,
++   "roi_at_final_odds": 1.0652183679363347,
++   "reference": true
++  },
++  {
++   "lower": 1.1,
++   "upper": 1.2,
++   "bets": 26415,
++   "hit_rate": 0.10683323869013818,
++   "roi": 1.157228847245883,
++   "roi_lower95": 1.1007342729536544,
++   "roi_since_2019": 1.116780452748832,
++   "roi_at_final_odds": 1.0888063963449457,
++   "reference": true
++  },
++  {
++   "lower": 1.2,
++   "upper": null,
++   "bets": 32018,
++   "hit_rate": 0.10216128427759386,
++   "roi": 1.324411268661378,
++   "roi_lower95": 1.2667380129862957,
++   "roi_since_2019": 1.1758405003909302,
++   "roi_at_final_odds": 1.2984037246425009,
++   "reference": true
++  }
++ ]
++}
+diff --git a/api/tests/unit/test_live_ev.py b/api/tests/unit/test_live_ev.py
+index 2496a75..9751f5e 100644
+--- a/api/tests/unit/test_live_ev.py
++++ b/api/tests/unit/test_live_ev.py
+@@ -8,7 +8,7 @@ import pytest
+ 
+ from horseracing_api import limited
+ from horseracing_api.limited import JST, VERSION, CurrentOdds
+-from horseracing_api.live_ev import PREV_TABLE, T60_VERSION, read_live_ev
++from horseracing_api.live_ev import EVE_TABLE, EVE_VERSION, PREV_TABLE, T60_VERSION, read_live_ev
+ from horseracing_api.live_roi import TABLE
+ 
+ T30_VERSION = getattr(limited, "T30_VERSION", None)
+@@ -274,3 +274,57 @@ def test_t60_rejects_other_version_rows(tmp_path):
+     p.write_text(p.read_text().replace(T60_VERSION, "limited-t30-v1", 1))
+     out = read_live_ev(RACE, DAY, _none(), _at(9, 7), r)
+     assert out.status == "unavailable" and out.skipped[2].reason == "invalid_file"
++
++
++def _write_eve(r, f, made="2026-12-18T23:42:00+09:00", integrity=(), **change):
++    d = r.setdefault("eve", r["prev"].parent / "eve")
++    (d / DAY.isoformat()).mkdir(parents=True, exist_ok=True)
++    st = {"version": EVE_VERSION, "integrity": list(integrity), "display": not integrity}
++    (d / "state.json").write_text(json.dumps(st))
++    row = {"race_id": RACE, "status": "OK", "post_at": POST, "horses": HORSES, "odds": KIJUN}
++    doc = {"version": EVE_VERSION, "date": DAY.isoformat(), "made_at": made}
++    doc = {**doc, "races": [{**row, "f": f}], **change}
++    (d / DAY.isoformat() / "eve.json").write_text(json.dumps(doc))
++
++
++FEVE = [0.5, -0.1, 0.2, -0.3, 0.1]
++
++
++def _same(out, want):
++    return max(abs(h.ev - w) for h, w in zip(out.horses, want, strict=True)) < 1e-12
++
++
++def test_eve_is_used_instead_of_timed_prev(tmp_path):
++    r = _roots(tmp_path)
++    _write_prev(r)
++    _write_eve(r, FEVE)
++    out = read_live_ev(RACE, DAY, _none(), _at(8, 0), r)
++    assert out.stage == "prev" and out.odds_source == "kijun" and _same(out, _ev(FEVE, KIJUN))
++    assert out.bands == EVE_TABLE.bands
++    now_odds = [2.2, 4.5, 7.0, 14.0, 25.0]
++    cur = CurrentOdds(observed_at=_at(8, 5), odds=dict(zip(HORSES, now_odds, strict=True)))
++    # 朝 8:20 に作った日でも、8:05 に届いた当日のオッズを使う(基準オッズは前日のもの)
++    _write_eve(r, FEVE, made="2026-12-19T08:20:00+09:00")
++    out = read_live_ev(RACE, DAY, cur, _at(8, 30), r)
++    assert out.odds_source == "current" and _same(out, _ev(FEVE, now_odds))
++
++
++@pytest.mark.parametrize(
++    "bad",
++    [
++        {"integrity": ["SHA:x"]},
++        {"version": "limited-eve-v0"},
++        {"date": "2026-12-20"},
++        {"made": "2026-12-19T08:20:00+09:00"},  # まだ来ていない時刻
++        {"races": []},
++        {"races": None},
++        {"f": [0.5, -0.1, 0.2, -0.3]},
++        {"f": [0.5, -0.1, 0.2, -0.3, None]},
++    ],
++)
++def test_broken_eve_falls_back_to_timed_prev(tmp_path, bad):
++    r = _roots(tmp_path)
++    _write_prev(r)
++    _write_eve(r, **{"f": FEVE, **bad})
++    out = read_live_ev(RACE, DAY, _none(), _at(8, 0), r)
++    assert out.stage == "prev" and _same(out, _ev(F, KIJUN)) and out.bands == PREV_TABLE.bands

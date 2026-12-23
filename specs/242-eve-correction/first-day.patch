@@ -1,0 +1,80 @@
+diff --git a/scripts/roi_loop/limited/entry.py b/scripts/roi_loop/limited/entry.py
+index bb26abd..3e2aad5 100644
+--- a/scripts/roi_loop/limited/entry.py
++++ b/scripts/roi_loop/limited/entry.py
+@@ -244,8 +244,8 @@ def attach(feats: pd.DataFrame, day: dt.date, b: Y.Bundle, want: dict, cut: dt.d
+     if files := FL.files(cut, day - dt.timedelta(days=LAG)):
+         n = _sorted(pd.concat(new, ignore_index=True), "day")
+         r = pd.concat([r, runs(pd.concat([_read("SED", d, f) for d, f in files], ignore_index=True), n, C.side_a(n).a_rest_days)], ignore_index=True)
+-    t = feats[KEYS].assign(race_date=pd.Timestamp(day), distance=feats.distance.astype(float), track_code=feats.track_type.astype("string").map(CODES).astype(float))
+-    x = columns(t, k, r)
++    t = FL.plain(feats[KEYS]).assign(race_date=pd.Timestamp(day), distance=feats.distance.astype(float), track_code=feats.track_type.astype("string").map(CODES).astype(float))
++    x = columns(t, k, FL.plain(r))
+     J.require(not set(COLS) & set(feats.columns), "ENTRY_COLUMNS")
+     lost = t[KEYS].merge(today[[*KEYS, "prev"]], on=KEYS, how="left").prev.str[-8:].isin([f"{d:%Y%m%d}" for d in missing]).to_numpy()
+     x.loc[lost, AGAINST_PREVIOUS] = np.nan
+diff --git a/scripts/roi_loop/limited/flow.py b/scripts/roi_loop/limited/flow.py
+index 05ba112..2fec048 100644
+--- a/scripts/roi_loop/limited/flow.py
++++ b/scripts/roi_loop/limited/flow.py
+@@ -151,6 +151,11 @@ def seal(b: Y.Bundle) -> dict:
+             "evidence": "docs/roi-loop-20261211/r14.json(REPLACE)"}
+ 
+ 
++def plain(r: pd.DataFrame) -> pd.DataFrame:
++    """文字の列の型を object にそろえる。足す走がまだ 1 日も無い年初は、読んだ表の型のままで当日の特徴と結合できないため。"""
++    return r.astype({c: object for c in r.columns if isinstance(r[c].dtype, pd.StringDtype)})
++
++
+ def attach(feats: pd.DataFrame, day: dt.date, b: Y.Bundle, want: dict, cut: dt.date | None = None) -> tuple[pd.DataFrame, dict]:
+     """当日の特徴に 18 列を足す。want は manifest の flow。cut は学習表を切る日(既定は束の年の 1/1)。"""
+     J.require(want["columns"] == COLS and hashlib.sha256(path(b).read_bytes()).hexdigest() == want["rows_sha256"], "FLOW_ROWS_CHANGED")
+@@ -158,7 +163,8 @@ def attach(feats: pd.DataFrame, day: dt.date, b: Y.Bundle, want: dict, cut: dt.d
+     r = pd.read_parquet(path(b))
+     r = r[r.race_date < pd.Timestamp(cut)]
+     days = files(cut, day - dt.timedelta(days=R.LAG))
+-    x = columns(feats[KEYS].assign(race_date=pd.Timestamp(day)), pd.concat([r, *(day_rows(d, p) for d, p in days)], ignore_index=True))
++    rows = pd.concat([r, *(day_rows(d, p) for d, p in days)], ignore_index=True)
++    x = columns(plain(feats[KEYS]).assign(race_date=pd.Timestamp(day)), plain(rows))
+     J.require(not set(COLS) & set(feats.columns) and np.array_equal(x[KEYS].to_numpy(), feats[KEYS].to_numpy()), "FLOW_ROW_ORDER")
+     info = {"days": len(days), "last": str(days[-1][0]) if days else None, "covered": int(x[COLS[0]].notna().sum())}
+     return pd.concat([feats, x[COLS].set_axis(feats.index)], axis=1), info
+diff --git a/scripts/roi_loop/limited/test_entry.py b/scripts/roi_loop/limited/test_entry.py
+index 8d59cfc..229321a 100644
+--- a/scripts/roi_loop/limited/test_entry.py
++++ b/scripts/roi_loop/limited/test_entry.py
+@@ -67,6 +67,14 @@ def test_joins_the_sealed_tables_with_the_files_of_this_year(world):
+     assert list(x.columns[-45:]) == EN.COLS
+ 
+ 
++def test_the_first_day_of_the_year_has_no_runs_to_add(world):
++    b, want, feats, days, _ = world
++    day = dt.date(2027, 1, 4)
++    days[day] = days[DAY].assign(day=pd.Timestamp(day))
++    x, info = EN.attach(feats.astype({"race_id": object, "horse_id": object}), day, b, want)  # 本番の当日の特徴は object
++    assert info["sed_days"] == 0 and np.isclose(x.b_horse_exc[0], 0.5 / (1 + 5)) and x.a_carried_chg[0] == 2
++
++
+ def test_results_newer_than_a_week_are_not_read(world, monkeypatch):
+     b, want, feats, days, _ = world
+     day = dt.date(2027, 1, 23)
+diff --git a/scripts/roi_loop/limited/test_flow.py b/scripts/roi_loop/limited/test_flow.py
+index 054e4cc..7f81a5b 100644
+--- a/scripts/roi_loop/limited/test_flow.py
++++ b/scripts/roi_loop/limited/test_flow.py
+@@ -102,6 +102,15 @@ def test_attach_uses_only_runs_seven_days_before_and_keeps_rows(bundle, monkeypa
+     assert (got[FL.COLS].dtypes == "float32").all()
+ 
+ 
++@pytest.mark.parametrize("kind", [object, "str"])
++def test_the_first_day_of_the_year_has_no_runs_to_add(bundle, kind):
++    b, r = bundle
++    f = _feats(r).astype({"race_id": kind, "horse_id": kind})  # 本番の当日の特徴は object
++    got, info = FL.attach(f, dt.date(2027, 1, 4), b, FL.seal(b))
++    want = FL.columns(f[FL.KEYS].astype("str").assign(race_date=pd.Timestamp("2027-01-04")), pd.read_parquet(FL.path(b)))
++    assert info["days"] == 0 and np.array_equal(got[FL.COLS].to_numpy(), want[FL.COLS].to_numpy(), equal_nan=True) and got[FL.COLS].notna().any().any()
++
++
+ def test_attach_stops_when_the_sealed_table_changed(bundle):
+     b, r = bundle
+     want = FL.seal(b)
