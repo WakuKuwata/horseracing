@@ -1,0 +1,96 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -25,6 +25,8 @@
+ RUN_READING_MODEL = "jrdb-stable-pl-flat-run-reading-v42"
+ # v42's reading with its weights and trees learned from 2012 on instead of 2019.
+ RUN_YEARS_MODEL = "jrdb-stable-pl-flat-run-years-v44"
++# v44 with its winner moved by the night's score of what the market misses (no price of the day).
++MARKET_MISS_MODEL = "jrdb-stable-pl-flat-market-miss-v46"
+ FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
+ DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
+ DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
+@@ -69,6 +71,7 @@
+ OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+ OBSTACLE_TRACK_CODE = 3
+ VERSIONED_MODELS = {
++    MARKET_MISS_MODEL,
+     RUN_YEARS_MODEL,
+     RUN_READING_MODEL,
+     RUN_POOL_MODEL,
+@@ -786,7 +789,29 @@
+     return _rolling_for(root, day, run_years_path, RUN_YEARS_MODEL, "RUN_YEARS", now)
+ 
+ 
++def market_miss_path(root, day, kind):
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / MARKET_MISS_MODEL / start.isoformat() / (kind + ".json")
++
++
++def market_miss_for(root, day, *, now):
++    return _rolling_for(root, day, market_miss_path, MARKET_MISS_MODEL, "MARKET_MISS", now)
++
++
+ def release_for(root: Path, day: dt.date, *, now, post=None):
++    parent = market_miss_parent_for(root, day, now=now, post=post)
++    missed = market_miss_for(root, day, now=now)
++    if missed is None:
++        return parent
++    require(parent is not None and parent["model_version"] == missed["parent_model"] == RUN_YEARS_MODEL
++            and parent["release_sha"] == missed["parent_release_sha"]
++            and parent["base_release_sha"] == missed["base_release_sha"]
++            and parent["valid_until"] == missed["valid_until"],
++            "STABLE_MARKET_MISS_PARENT_CHANGED")
++    return missed
++
++
++def market_miss_parent_for(root: Path, day: dt.date, *, now, post=None):
+     parent = run_years_parent_for(root, day, now=now, post=post)
+     longer = run_years_for(root, day, now=now)
+     if longer is None:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -431,9 +431,9 @@
+     if upcoming_tracks.intersection((1, 2)):
+         try:
+             common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
+-            from scripts.stable_run_years import bundle as run_years
+-
+-            first = run_years.retry_cutoff(ROOT, day, cutoff, now)
++            from scripts.stable_market_miss import bundle as market_miss
++
++            first = market_miss.retry_cutoff(ROOT, day, cutoff, now)
+             if first < cutoff:  # a stage failed on the first run's forecasts: the same rows again, as of then
+                 cutoff = first
+                 members = _member_subset(collector, cutoff, required=False)
+@@ -705,6 +705,18 @@
+     history_release = _sealed(history_path, "release_sha")
+     active = serving.active_release(ROOT, now=now)
+     selected = selected_override or serving.release_for(ROOT, day, now=now)
++    if selected and selected["model_version"] == serving.MARKET_MISS_MODEL:
++        # v44 and everything below it are written first, so a failure here leaves them in place.
++        from scripts.stable_market_miss import bundle as market_miss
++
++        parent = serving.market_miss_parent_for(ROOT, day, now=now)
++        return market_miss.publish_through(
++            lambda: _publish_flat(
++                day, rows, posts, declared, members, cutoff, now, clock,
++                stage_refined=stage_refined, runs=runs, selected_override=parent,
++            ),
++            ROOT, selected, parent, day, clock=clock,
++        )
+     if selected and selected["model_version"] == serving.RUN_YEARS_MODEL:
+         # v42 and everything below it are written first, so a failure here leaves them in place.
+         from scripts.stable_run_years import bundle as run_years
+@@ -1014,9 +1026,9 @@
+                 shadow_status[name] = {"status": f"{name.upper()}_UNAVAILABLE", "reason": common.safe_reason(error)}
+     pending_races = set().union(*pending.values())
+     if annual is not None:  # v33 is there but a stage above it is not: the rows are needed again
+-        from scripts.stable_run_years import bundle as run_years
+-
+-        pending_races.update(set(rows.race_id.unique()) & run_years.waiting(ROOT, day, now).keys())
++        from scripts.stable_market_miss import bundle as market_miss
++
++        pending_races.update(set(rows.race_id.unique()) & market_miss.waiting(ROOT, day, now).keys())
+     pending_races.update(shadow_pending)
+     if not pending_races:
+         return {"status": "STABLE_NO_PENDING_RACES", "races_written": 0,
