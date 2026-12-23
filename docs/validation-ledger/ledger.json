@@ -11108,6 +11108,170 @@
    "source": "artifacts/stable-obstacle2007/on-v9/run-v1",
    "approximate": false,
    "note": "does a confirmed gain survive on today's production layer; seen period, its size is not claimed"
+  },
+  {
+   "id": "run-pool-over-v38-form-2020-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does reading eight past runs with learned closeness to today's conditions improve the v38 form",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "562d563521e8315e0eda384f8dce8c494bccdb5a2440a30b4429162ad7f739ae",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "pool:winner_nll": [
+      -0.002301192503842555,
+      -0.00344824553357148,
+      -0.0011827510042407509
+     ],
+     "pool:top2_bce": [
+      -0.00039125490193271726,
+      -0.0005168018496814154,
+      -0.0002629827488926559
+     ],
+     "pool:top3_bce": [
+      -0.0006377114812996825,
+      -0.0007828834574648988,
+      -0.00048643394959876056
+     ],
+     "plain:winner_nll": [
+      -0.0017885599637206863,
+      -0.002767225027752057,
+      -0.0008321548785867364
+     ],
+     "plain:top2_bce": [
+      -0.00031248490426415344,
+      -0.0004102039633245651,
+      -0.00021224073306547655
+     ],
+     "plain:top3_bce": [
+      -0.00048363595537077793,
+      -0.0005943539817740295,
+      -0.0003674068968456916
+     ]
+    }
+   },
+   "decision": "goes on: pool",
+   "source": "artifacts/stable-base2007/run-pool/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. Before freezing only the in-sample loss of one training window was looked at"
+  },
+  {
+   "id": "run-pool-over-v38-form-2012-2018-and-2026",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does reading eight past runs with learned weights improve the v38 form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "6d59b04303393d14610e5529eb11093c81f6706315708920fa5c5231451639c6",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.0031351003654335767,
+      -0.004274210126595718,
+      -0.002001285015928841
+     ],
+     "old:top2_bce": [
+      -0.0004413107452155346,
+      -0.0005615611617689027,
+      -0.00031745168679868005
+     ],
+     "old:top3_bce": [
+      -0.0006320199475115561,
+      -0.0007708010258595163,
+      -0.0004890199644964449
+     ],
+     "recent:winner_nll": [
+      -0.005030357200567467,
+      -0.008302156825844958,
+      -0.002055187282915463
+     ],
+     "recent:top2_bce": [
+      -0.0003816696397814923,
+      -0.0007547645220247494,
+      -1.704196943567435e-05
+     ],
+     "recent:top3_bce": [
+      -0.0003110788000524016,
+      -0.0007415977174966342,
+      0.00011738045639318917
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/run-pool/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates; the form and the coefficients come from 2019-2025 only"
+  },
+  {
+   "id": "run-pool-after-2020-2025",
+   "recorded": "2026-12-23",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "diagnostic",
+   "question": "does the run pooling still help on the body-weight form, and what does it add to the market",
+   "periods": [
+    {
+     "from": "2019-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": null,
+   "frozen_before_scoring": false,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "base": [
+      -0.0023,
+      -0.00345,
+      -0.00118
+     ],
+     "today": [
+      -0.00249,
+      -0.00363,
+      -0.00138
+     ]
+    }
+   },
+   "decision": null,
+   "source": "artifacts/stable-base2007/run-pool/after-v1",
+   "approximate": false,
+   "note": "after the confirmation; not for adoption"
   }
  ],
  "reservations": [
@@ -11200,5 +11364,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "9e17bf09ae2207fe182580de69af4dfd952e5dbd28ba853a7f4135e97acd7210"
+ "ledger_sha": "42bf15f4b189a5f7241c187a6d3856f83db029dea77fb21e627cc884b214e69d"
 }
