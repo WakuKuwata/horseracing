@@ -1,0 +1,1050 @@
+diff --git a/api/src/horseracing_api/eve_picks.py b/api/src/horseracing_api/eve_picks.py
+new file mode 100644
+index 00000000..8232fb74
+--- /dev/null
++++ b/api/src/horseracing_api/eve_picks.py
+@@ -0,0 +1,301 @@
++"""前日の参考の買い・新しい決め方(limited-eve-v1・specs/244-eve-picks)。読み取りだけ。
++
++scripts/roi_loop/limited/eve.py(specs/242)が 1 日 1 回書く <日>/eve.json の補正 f と
++JRDB 基準オッズ O から、第 20 回の採点と同じ式で期待値を出し、1.00 以上の馬を全部返す。
++- 期待値 = e^f ÷ Σ(e^f ÷ O)。和はそのレースの出走予定馬の全部。
++  上限のオッズ・1 レースの頭数の制限は無い。
++- 一度作った日は変わらない(取消・除外が出ても、選び直さず返還とする)。
++- 切り替えた日(picks-start.json の from)より前の日は ``before_start``。
++  画面はその日を前の決め方(timed-v1)で出す。
++- 整合の停止・当日と翌日の監視の遅れ(15 分)・記録の形の違反では、買い目を 1 件も返さない。
++- 結果は公式の単勝払戻から読むたびに出す。お金は動かさない(購入の導線は持たない)。
++"""
++
++from __future__ import annotations
++
++import datetime as dt
++import hashlib
++import json
++import math
++from pathlib import Path
++from typing import Annotated, Literal
++
++from fastapi import APIRouter, Depends, Query
++from horseracing_db.enums import EntryStatus
++from horseracing_db.models import OfficialWinPayout, RaceHorse
++from horseracing_eval.independent_heads import repository_root
++from pydantic import BaseModel
++from sqlalchemy import select
++from sqlalchemy.orm import Session
++
++from .deps import get_session
++
++REPO = repository_root()
++ROOT_DIR = REPO / "artifacts" / "roi_loop" / "limited-eve" / "live"
++RESULT = REPO / "docs" / "roi-loop-20261211" / "r20.json"
++RESULT_SHA256 = "e7c1ceacd714f1d66ab19363908839cb3cab3a7eded0dedb0161b7b6c3dbb74b"
++OLD_RULE = REPO / "docs" / "roi-loop-20261211" / "r20-reference-211.json"
++OLD_RULE_SHA256 = "eb54bf22c07cb8d076e0ac952f4553ada33db9b394f1b199f79a20853d8b0a6a"
++JST = dt.timezone(dt.timedelta(hours=9))
++STALE_AFTER = dt.timedelta(minutes=15)
++EVE_FROM = dt.time(19, 0)  # この時刻からは翌日を既定にする(211 と同じ)
++VERSION = "limited-eve-v1"
++#: 2026-12-22 利用者の決定(docs/roi-loop-20261211/buy-lines-20261222.md)
++BUY_LINE = 1.0
++
++NOTES = [
++    "JRDB の情報で市場の確率を補正し、期待値が 1.00 以上になった馬を全部並べています"
++    "(1 レースに複数頭のことも、1 頭もいないこともあります)。"
++    "期待値 = 補正した勝率 × 前日の予想オッズ(JRDB の基準オッズ)です。",
++    "過去データだけの検証(第 20 回・2019-01-01〜2026-11-08・1 回だけの採点)で"
++    "合格した買い方です。選ぶときは前日の予想オッズ、成績は公式の払戻で計算しています。",
++    "利益は保証しません。2023 年と 2025 年の回収率は 100% を下回りました。"
++    "1 点ごとの的中率は約 11% で、外れが長く続くことがあります。",
++    "予想オッズは市場の価格ではありません。当日のオッズで計算し直した期待値は、"
++    "レースの画面の「期待値」の列にあります。",
++    "決めた後は選び直しません。障害レースは対象外です。"
++    "お金を動かす提案ではなく、単勝 100 円の仮の成績として表示しています。",
++]
++
++router = APIRouter()
++
++Reason = Literal["before_start", "not_made", "invalid_file", "stale", "integrity_failed"]
++
++
++class EveSettlement(BaseModel):
++    refund: bool
++    returned: float  # 100 円あたり
++
++
++class EvePick(BaseModel):
++    horse_number: int
++    odds: float  # JRDB 基準オッズ
++    p: float
++    ev: float
++    settlement: EveSettlement | None = None
++
++
++class EveRace(BaseModel):
++    race_id: str
++    status: Literal["OK", "UNAVAILABLE"]
++    reasons: list[str] = []
++    post_at: dt.datetime | None = None
++    field: int | None = None
++    picks: list[EvePick] = []
++
++
++class EveYear(BaseModel):
++    year: int
++    bets: int
++    roi: float
++
++
++class EveHistory(BaseModel):
++    period: str
++    bets: int
++    hits: int
++    roi: float
++    lower: float
++    by_year: list[EveYear]
++    old_rule_bets: int
++    old_rule_roi: float
++
++
++class EvePicksResponse(BaseModel):
++    status: Literal["available", "unavailable"]
++    reason: Reason | None = None
++    version: str = VERSION
++    date: dt.date
++    buy_line: float = BUY_LINE
++    source: Literal["night", "morning"] | None = None
++    made_at: dt.datetime | None = None
++    heartbeat: dt.datetime | None = None
++    notes: list[str] = NOTES
++    history: EveHistory | None = None
++    races: list[EveRace] = []
++
++
++def _json(path: Path, sha: str | None = None) -> dict:
++    raw = path.read_bytes()
++    if sha is not None and hashlib.sha256(raw).hexdigest() != sha:
++        raise ValueError("sha")
++    return json.loads(raw)
++
++
++def read_history(result: Path = RESULT, old: Path = OLD_RULE) -> EveHistory | None:
++    """第 20 回の前日の採点(研究の値)。sha が固定と違えば出さない(None)。"""
++    try:
++        arm, before = (
++            _json(result, RESULT_SHA256)["arms"]["prev"],
++            _json(old, OLD_RULE_SHA256)["old"],
++        )
++        new = arm["roi_ev_100"]["new"]
++        years = arm["described"]["by_year_ev100_bets_yard_paid"]
++        return EveHistory(
++            period="2019-01-01〜2026-11-08",
++            bets=new["bets"],
++            hits=new["hits"],
++            roi=new["roi"],
++            lower=new["lower"],
++            by_year=[
++                EveYear(year=int(y), bets=v["deep"][0], roi=v["deep"][2])
++                for y, v in sorted(years.items())
++            ],
++            old_rule_bets=before["bets"],
++            old_rule_roi=before["roi"],
++        )
++    except (OSError, ValueError, KeyError, TypeError):
++        return None
++
++
++def expected(f: list[float], odds: list[float]) -> list[float]:
++    top = max(f)
++    w = [math.exp(x - top) for x in f]
++    total = math.fsum(a / o for a, o in zip(w, odds, strict=True))
++    return [a / total for a in w]
++
++
++def _number(v: object) -> bool:
++    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
++
++
++def _race(r: dict, made: dt.datetime) -> EveRace:
++    """記録の 1 レース。形が違えば ValueError(その日を丸ごと出さない)。"""
++    rid = r["race_id"]
++    if not (isinstance(rid, str) and len(rid) == 12 and rid.isdigit()):
++        raise ValueError("race_id")
++    if r["status"] == "UNAVAILABLE":
++        return EveRace(race_id=rid, status="UNAVAILABLE", reasons=list(r["reasons"]))
++    horses, odds, f = r["horses"], r["odds"], r["f"]
++    if (
++        r["status"] != "OK"
++        or not len(horses) == len(odds) == len(f) >= 5
++        or len(set(horses)) != len(horses)
++    ):
++        raise ValueError("race")
++    if (
++        not all(type(n) is int and n >= 1 for n in horses)
++        or not all(_number(o) and o >= 1 for o in odds)
++        or not all(map(_number, f))
++    ):
++        raise ValueError("values")
++    post = dt.datetime.fromisoformat(r["post_at"])
++    if made >= post:  # 発走に間に合わなかった分は出さない
++        return EveRace(race_id=rid, status="UNAVAILABLE", reasons=["MADE_AFTER_POST"], post_at=post)
++    ev = expected(f, odds)
++    picks = [
++        EvePick(horse_number=n, odds=o, p=e / o, ev=e)
++        for n, o, e in sorted(zip(horses, odds, ev, strict=True))
++        if e >= BUY_LINE
++    ]
++    return EveRace(race_id=rid, status="OK", post_at=post, field=len(horses), picks=picks)
++
++
++def read_eve_picks(
++    day: dt.date,
++    root: Path = ROOT_DIR,
++    now: dt.datetime | None = None,
++    history: EveHistory | None = None,
++) -> EvePicksResponse:
++    now = now or dt.datetime.now(JST)
++    base: dict = {"date": day, "history": history if history is not None else read_history()}
++
++    def stop(reason: Reason) -> EvePicksResponse:
++        return EvePicksResponse(status="unavailable", reason=reason, **base)
++
++    try:
++        start = dt.date.fromisoformat(_json(root / "picks-start.json")["from"])
++    except (OSError, ValueError, KeyError, TypeError):
++        return stop("before_start")
++    if day < start:
++        return stop("before_start")
++    try:
++        st = _json(root / "state.json")
++        beat = dt.datetime.fromisoformat(st["heartbeat"])
++        if st["version"] != VERSION or beat.tzinfo is None or beat > now + dt.timedelta(minutes=1):
++            return stop("invalid_file")
++        base["heartbeat"] = beat
++        if st["integrity"] or st["display"] is not True:
++            return stop("integrity_failed")
++    except (OSError, ValueError, KeyError, TypeError):
++        return stop("invalid_file")
++    if day >= now.astimezone(JST).date() and now - beat > STALE_AFTER:
++        return stop("stale")
++    path = root / day.isoformat() / "eve.json"
++    if not path.exists():
++        return stop("not_made")
++    try:
++        doc = _json(path)
++        made = dt.datetime.fromisoformat(doc["made_at"])
++        if (
++            doc["version"] != VERSION
++            or doc["date"] != day.isoformat()
++            or doc["predict_year"] != day.year
++            or made > now + dt.timedelta(minutes=1)
++        ):
++            return stop("invalid_file")
++        races = [_race(r, made) for r in doc["races"]]
++        if len({r.race_id for r in races}) != len(races):
++            return stop("invalid_file")
++        races.sort(
++            key=lambda r: (
++                r.post_at is None,
++                r.post_at.timestamp() if r.post_at else 0.0,
++                r.race_id,
++            )
++        )
++        return EvePicksResponse(
++            status="available", source=doc["source"], made_at=made, races=races, **base
++        )
++    except (OSError, ValueError, KeyError, TypeError, AttributeError):
++        return stop("invalid_file")
++
++
++def settle(
++    races: list[EveRace], status: dict[tuple[str, int], str], paid: dict[str, dict[int, int]]
++) -> None:
++    """公式の払戻で結果を付ける。払戻がまだ無いレース・馬の行が無いレースは空のまま。"""
++    for r in races:
++        for k in r.picks:
++            s = status.get((r.race_id, k.horse_number))
++            if s in EntryStatus.NON_STARTERS:
++                k.settlement = EveSettlement(refund=True, returned=0.0)
++            elif s == EntryStatus.STARTED and r.race_id in paid:
++                k.settlement = EveSettlement(
++                    refund=False, returned=float(paid[r.race_id].get(k.horse_number, 0))
++                )
++
++
++def results(
++    session: Session, race_ids: list[str]
++) -> tuple[dict[tuple[str, int], str], dict[str, dict[int, int]]]:
++    status = {
++        (rid, n): s
++        for rid, n, s in session.execute(
++            select(RaceHorse.race_id, RaceHorse.horse_number, RaceHorse.entry_status).where(
++                RaceHorse.race_id.in_(race_ids)
++            )
++        )
++        if n is not None
++    }
++    paid: dict[str, dict[int, int]] = {}
++    for rid, n, yen in session.execute(
++        select(
++            OfficialWinPayout.race_id, OfficialWinPayout.horse_number, OfficialWinPayout.payout_yen
++        ).where(OfficialWinPayout.race_id.in_(race_ids))
++    ):
++        paid.setdefault(rid, {})[n] = yen
++    return status, paid
++
++
++@router.get("/timed/eve", response_model=EvePicksResponse)
++def eve_picks(
++    session: Annotated[Session, Depends(get_session)],
++    date: Annotated[dt.date | None, Query()] = None,
++) -> EvePicksResponse:
++    now = dt.datetime.now(JST)
++    day = date or (now.date() + dt.timedelta(days=1) if now.time() >= EVE_FROM else now.date())
++    out = read_eve_picks(day, ROOT_DIR, now)
++    if ids := [r.race_id for r in out.races if r.picks]:
++        settle(out.races, *results(session, ids))
++    return out
+diff --git a/api/src/horseracing_api/timed.py b/api/src/horseracing_api/timed.py
+index 0782b93f..d3d1685b 100644
+--- a/api/src/horseracing_api/timed.py
++++ b/api/src/horseracing_api/timed.py
+@@ -26,6 +26,8 @@ from fastapi import APIRouter, Query
+ from horseracing_eval.independent_heads import repository_root
+ from pydantic import BaseModel, ValidationError
+ 
++from . import eve_picks
++
+ REPO = repository_root()
+ ROOT_DIR = REPO / "artifacts" / "roi_loop" / "timed-v1" / "live"
+ LOCK = REPO / "scripts" / "roi_loop" / "timed_v1" / "lock.json"
+@@ -491,3 +493,6 @@ def read_timed(day: dt.date, root: Path | None = None, now: dt.datetime | None =
+ def timed_decisions(date: Annotated[dt.date | None, Query()] = None) -> TimedDecisionsResponse:
+     now = dt.datetime.now(JST)
+     return read_timed(date or default_date(now), now=now)
++
++
++router.include_router(eve_picks.router)  # 244 新しい決め方(/timed/eve)。app.py は変えない
+diff --git a/api/tests/unit/test_eve_picks.py b/api/tests/unit/test_eve_picks.py
+new file mode 100644
+index 00000000..e53d46d5
+--- /dev/null
++++ b/api/tests/unit/test_eve_picks.py
+@@ -0,0 +1,159 @@
++"""244 前日の参考の買い・新しい決め方の読み取り。"""
++
++from __future__ import annotations
++
++import datetime as dt
++import json
++import math
++
++import pytest
++
++from horseracing_api import eve_picks as P
++from horseracing_api.app import app
++
++DAY = dt.date(2027, 1, 5)
++NOW = dt.datetime(2027, 1, 5, 8, 0, tzinfo=P.JST)
++F = [0.6, 0.0, 0.1, -0.2, 0.5, 0.0]
++ODDS = [3.0, 4.0, 6.0, 9.0, 15.0, 40.0]
++
++
++def _race(rid="202706010101", post="2027-01-05T10:05+09:00", **k):
++    return {
++        "race_id": rid,
++        "status": "OK",
++        "post_at": post,
++        "horses": [1, 2, 3, 4, 5, 6],
++        "odds": ODDS,
++        "f": F,
++        **k,
++    }
++
++
++def _write(root, races=None, start="2027-01-05", state=None, **doc):
++    (root / DAY.isoformat()).mkdir(parents=True, exist_ok=True)
++    if start:
++        (root / "picks-start.json").write_text(json.dumps({"from": start}))
++    st = {"version": P.VERSION, "heartbeat": "2027-01-05T07:58:00+09:00", "integrity": []}
++    st = {**st, "display": True, **(state or {})}
++    (root / "state.json").write_text(json.dumps(st))
++    d = {"version": P.VERSION, "date": DAY.isoformat(), "predict_year": 2027, "source": "night"}
++    d = {**d, "made_at": "2027-01-04T23:37:00+09:00", "races": races or [_race()], **doc}
++    (root / DAY.isoformat() / "eve.json").write_text(json.dumps(d))
++
++
++def _read(root, day=DAY, now=NOW):
++    return P.read_eve_picks(day, root, now)
++
++
++def test_all_horses_at_or_above_the_line(tmp_path):
++    _write(tmp_path)
++    out = _read(tmp_path)
++    q = [1 / o for o in ODDS]
++    z = [a * math.exp(f) for a, f in zip(q, F, strict=True)]
++    ev = [a / sum(z) * o for a, o in zip(z, ODDS, strict=True)]
++    want = {n: e for n, e in enumerate(ev, 1) if e >= 1}
++    got = {k.horse_number: k.ev for k in out.races[0].picks}
++    assert out.status == "available" and out.source == "night" and len(want) >= 2
++    assert got.keys() == want.keys() and all(abs(got[n] - want[n]) < 1e-12 for n in want)
++    assert all(abs(k.p * k.odds - k.ev) < 1e-12 for k in out.races[0].picks)
++
++
++def test_line_is_inclusive_and_race_may_have_no_pick(tmp_path):
++    # 全馬が同じ f・同じオッズなら、期待値は全馬で オッズ ÷ 頭数
++    six = {"f": [0.0] * 6, "odds": [6.0] * 6}
++    _write(tmp_path, [_race(**six), _race("202706010102", **{**six, "odds": [5.9] * 6})])
++    a, b = _read(tmp_path).races
++    assert len(a.picks) == 6 and b.status == "OK" and b.picks == []
++
++
++def test_races_in_post_order_and_reasons(tmp_path):
++    late, early = _race(post="2027-01-05T15:30+09:00"), _race("202706010102")
++    jump = {"race_id": "202706010104", "status": "UNAVAILABLE", "reasons": ["OBSTACLE"]}
++    _write(tmp_path, [jump, late, early])
++    out = _read(tmp_path)
++    assert [r.race_id[-2:] for r in out.races] == ["02", "01", "04"]
++    assert out.races[2].reasons == ["OBSTACLE"] and out.races[2].picks == []
++
++
++def test_race_made_after_post_is_not_shown(tmp_path):
++    _write(
++        tmp_path,
++        [_race(post="2027-01-05T07:00+09:00"), _race("202706010102")],
++        made_at="2027-01-05T07:30:00+09:00",
++        source="morning",
++    )
++    early, late = _read(tmp_path).races
++    assert early.reasons == ["MADE_AFTER_POST"] and early.picks == [] and late.picks
++
++
++@pytest.mark.parametrize(
++    ("change", "reason"),
++    [
++        ({"start": None}, "before_start"),
++        ({"start": "2027-01-06"}, "before_start"),
++        ({"state": {"integrity": ["SHA:x"]}}, "integrity_failed"),
++        ({"state": {"display": False}}, "integrity_failed"),
++        ({"state": {"heartbeat": "2027-01-05T07:40:00+09:00"}}, "stale"),
++        ({"state": {"heartbeat": "2027-01-05T09:00:00+09:00"}}, "invalid_file"),
++        ({"state": {"version": "x"}}, "invalid_file"),
++        ({"version": "limited-eve-v0"}, "invalid_file"),
++        ({"date": "2027-01-06"}, "invalid_file"),
++        ({"predict_year": 2026}, "invalid_file"),
++        ({"made_at": "2027-01-05T09:00:00+09:00"}, "invalid_file"),
++        ({"source": "x"}, "invalid_file"),
++        ({"races": [_race(), _race()]}, "invalid_file"),
++        ({"races": [_race(f=F[:5])]}, "invalid_file"),
++        ({"races": [_race(f=[*F[:5], None])]}, "invalid_file"),
++        ({"races": [_race(odds=[0.5, *ODDS[1:]])]}, "invalid_file"),
++        ({"races": [_race(horses=[1, 1, 3, 4, 5, 6])]}, "invalid_file"),
++        ({"races": [_race(horses=[1, 2, 3, 4, 5, True])]}, "invalid_file"),
++    ],
++)
++def test_nothing_is_shown_when_something_is_wrong(tmp_path, change, reason):
++    _write(tmp_path, **change)
++    out = _read(tmp_path)
++    assert (out.status, out.reason, out.races) == ("unavailable", reason, [])
++    assert out.notes and out.history
++
++
++def test_past_days_are_shown_even_if_the_watch_is_late(tmp_path):
++    _write(tmp_path, state={"heartbeat": "2027-01-05T07:40:00+09:00"})
++    assert _read(tmp_path, now=NOW + dt.timedelta(days=1)).status == "available"
++
++
++def test_day_without_a_file(tmp_path):
++    _write(tmp_path)
++    assert _read(tmp_path, DAY + dt.timedelta(days=1)).reason == "not_made"
++
++
++def test_settlement(tmp_path):
++    race = _race(f=[0.0] * 6, odds=[6.0] * 6)
++    _write(tmp_path, [race, _race("202706010102", f=[0.0] * 6, odds=[6.0] * 6)])
++    races = _read(tmp_path).races
++    rid = race["race_id"]
++    status = {(rid, n): "started" for n in range(1, 5)} | {(rid, 5): "cancelled"}
++    status |= {("202706010102", 1): "started", ("202706010102", 2): "excluded"}
++    P.settle(races, status, {rid: {1: 620}})
++    a, b = ([k.settlement for k in r.picks] for r in races)
++    assert (a[0].returned, a[1].returned, a[4].refund) == (620, 0, True)
++    assert a[5] is None  # 馬の行が無い
++    assert b[0] is None and b[1].refund  # 払戻がまだ無い
++
++
++def test_history_is_the_recorded_score():
++    h = P.read_history()
++    assert (h.bets, h.hits, round(h.roi, 4), round(h.lower, 4)) == (31725, 3628, 1.1046, 0.9836)
++    assert (h.old_rule_bets, round(h.old_rule_roi, 4)) == (23724, 0.9328)
++    assert sum(y.bets for y in h.by_year) == h.bets and len(h.by_year) == 8
++    below = [y.year for y in h.by_year if y.roi < 1]
++    assert below == [2023, 2025] and all(str(y) in P.NOTES[2] for y in below)
++
++
++def test_history_is_hidden_when_the_file_changed(tmp_path):
++    p = tmp_path / "r20.json"
++    p.write_bytes(P.RESULT.read_bytes() + b" ")
++    assert P.read_history(p) is None
++
++
++def test_route_is_reachable_through_timed():
++    assert set(app.openapi()["paths"]["/api/v1/timed/eve"]) == {"get"}
+diff --git a/front/src/api/eve.ts b/front/src/api/eve.ts
+new file mode 100644
+index 00000000..0d82688d
+--- /dev/null
++++ b/front/src/api/eve.ts
+@@ -0,0 +1,77 @@
++import { useQuery } from "@tanstack/react-query";
++
++import { parseApiError, type ErrorInfo } from "./client";
++
++/**
++ * 前日の参考の買い・新しい決め方(limited-eve-v1・specs/244-eve-picks)。読み取りだけ。
++ * 型は api/src/horseracing_api/eve_picks.py と同じ。
++ */
++export type EvePick = {
++  horse_number: number;
++  odds: number;
++  p: number;
++  ev: number;
++  settlement: { refund: boolean; returned: number } | null;
++};
++export type EveRace = {
++  race_id: string;
++  status: "OK" | "UNAVAILABLE";
++  reasons: string[];
++  post_at: string | null;
++  field: number | null;
++  picks: EvePick[];
++};
++export type EveHistory = {
++  period: string;
++  bets: number;
++  hits: number;
++  roi: number;
++  lower: number;
++  by_year: { year: number; bets: number; roi: number }[];
++  old_rule_bets: number;
++  old_rule_roi: number;
++};
++export type EveReason = "before_start" | "not_made" | "invalid_file" | "stale" | "integrity_failed";
++export type EvePicksResponse = {
++  status: "available" | "unavailable";
++  reason: EveReason | null;
++  version: string;
++  date: string;
++  buy_line: number;
++  source: "night" | "morning" | null;
++  made_at: string | null;
++  heartbeat: string | null;
++  notes: string[];
++  history: EveHistory | null;
++  races: EveRace[];
++};
++
++const FETCH_TIMEOUT_MS = 15_000;
++
++/** この日は前の決め方(timed-v1)で出すか。切り替える前の日と、読み取りの無い版の API のとき。 */
++export function usesOldRule(q: { data?: EvePicksResponse; error: ErrorInfo | null }): boolean {
++  return q.error ? q.error.status === 404 : q.data?.reason === "before_start";
++}
++
++export function useEvePicks(date?: string) {
++  return useQuery<EvePicksResponse, ErrorInfo>({
++    queryKey: ["eve-picks", date ?? "default"],
++    queryFn: async () => {
++      const qs = date ? `?date=${encodeURIComponent(date)}` : "";
++      let timer: ReturnType<typeof setTimeout> | undefined;
++      const timeout = new Promise<never>((_, reject) => {
++        timer = setTimeout(
++          () => reject({ status: 0, code: "timeout", detail: "15 秒で応答がありませんでした" } satisfies ErrorInfo),
++          FETCH_TIMEOUT_MS,
++        );
++      });
++      const res = await Promise.race([fetch(`${window.location.origin}/api/v1/timed/eve${qs}`), timeout]).finally(() =>
++        clearTimeout(timer),
++      );
++      const body: unknown = await res.json().catch(() => null);
++      if (!res.ok) throw parseApiError(res.status, body);
++      return body as EvePicksResponse;
++    },
++    refetchInterval: 60_000,
++  });
++}
+diff --git a/front/src/components/EvePicks.test.tsx b/front/src/components/EvePicks.test.tsx
+new file mode 100644
+index 00000000..28f49b6e
+--- /dev/null
++++ b/front/src/components/EvePicks.test.tsx
+@@ -0,0 +1,118 @@
++import { screen, within } from "@testing-library/react";
++import { http, HttpResponse } from "msw";
++import { describe, expect, it } from "vitest";
++
++import type { EvePicksResponse } from "../api/eve";
++import { EXPECTED_RETURN_SCOPE, PROFIT_COLOUR_SELECTOR } from "../lib/forbiddenPhrases";
++import { TimedPage } from "../pages/TimedPage";
++import { server } from "../tests/server";
++import { renderWithProviders } from "../tests/utils";
++import { RaceRecommendationsPanel } from "./RaceRecommendationsPanel";
++
++const RACE = "202706010101";
++const DAY = "2999-01-05";
++const entries = [1, 2, 3].map((n) => ({ horse_number: n, horse_name: `ウマ${n}` }));
++const base: EvePicksResponse = {
++  status: "available", reason: null, version: "limited-eve-v1", date: DAY, buy_line: 1.0, source: "night",
++  made_at: "2999-01-04T23:37:00+09:00", heartbeat: new Date().toISOString(),
++  notes: ["利益は保証しません。2023 年と 2025 年の回収率は 100% を下回りました。"],
++  history: { period: "2019-01-01〜2026-11-08", bets: 31725, hits: 3628, roi: 1.10455, lower: 0.9836,
++    by_year: [{ year: 2025, bets: 3241, roi: 0.9811 }], old_rule_bets: 23724, old_rule_roi: 0.9328 },
++  races: [
++    { race_id: RACE, status: "OK", reasons: [], post_at: "2999-01-05T10:05:00+09:00", field: 14, picks: [
++      { horse_number: 1, odds: 4.2, p: 0.25, ev: 1.05, settlement: { refund: false, returned: 480 } },
++      { horse_number: 3, odds: 31.0, p: 0.04, ev: 1.24, settlement: { refund: true, returned: 0 } }] },
++    { race_id: "202706010102", status: "OK", reasons: [], post_at: "2999-01-05T10:35:00+09:00", field: 12, picks: [] },
++    { race_id: "202706010104", status: "UNAVAILABLE", reasons: ["OBSTACLE"], post_at: null, field: null, picks: [] },
++  ],
++};
++const serve = (over: Partial<EvePicksResponse> = {}) =>
++  server.use(http.get("*/api/v1/timed/eve", () => HttpResponse.json({ ...base, ...over })));
++const panel = (raceId = RACE, raceDate = DAY) =>
++  renderWithProviders(
++    <RaceRecommendationsPanel raceId={raceId} raceDate={raceDate} entries={entries} selection={undefined} selectionLoading={false} />,
++  );
++
++describe("参考の買い(前日)の画面・新しい決め方", () => {
++  it("期待値 1.00 以上の馬を全部・結果・注記・過去の成績を出し、購入の導線はない", async () => {
++    serve();
++    renderWithProviders(<TimedPage />);
++    const rows = await screen.findAllByTestId("eve-row");
++    expect(within(rows[0]).getAllByTestId("eve-pick").map((x) => x.textContent)).toEqual([
++      "1 番・期待値 1.05・予想オッズ 4.2 倍・推定勝率 25.0%", "3 番・期待値 1.24・予想オッズ 31.0 倍・推定勝率 4.0%"]);
++    expect(rows[0]).toHaveTextContent("1 番: 的中 480 円3 番: 返還");
++    expect(rows[1]).toHaveTextContent("該当なし");
++    expect(rows[2]).toHaveTextContent("出せない(障害レースは対象外)");
++    expect(screen.getByTestId("eve-day")).toHaveTextContent("3 レース・2 頭。23:37 に決定(前日の夜)");
++    expect(screen.getByTestId("eve-notes")).toHaveTextContent("利益は保証しません");
++    expect(screen.getByTestId("eve-history")).toHaveTextContent("回収率 110.5%");
++    expect(screen.getByTestId("eve-history")).toHaveTextContent("回収率 93.3%");
++    const page = screen.getByTestId("timed-page");
++    expect(page.textContent ?? "").not.toMatch(EXPECTED_RETURN_SCOPE);
++    expect(page.querySelector(PROFIT_COLOUR_SELECTOR)).toBeNull();
++    expect(screen.queryByRole("button")).toBeNull();
++    expect(screen.queryByTestId("timed-history")).toBeNull();
++  });
++
++  it("止まっているときは理由と過去の成績だけを出す", async () => {
++    serve({ status: "unavailable", reason: "integrity_failed", races: [], source: null, made_at: null });
++    renderWithProviders(<TimedPage />);
++    expect(await screen.findByTestId("eve-unavailable")).toHaveTextContent("一致しない");
++    expect(screen.queryByTestId("eve-pick")).toBeNull();
++    expect(screen.getByTestId("eve-history")).toBeInTheDocument();
++  });
++
++  it("まだ無い日は、いつ決まるかを出す", async () => {
++    serve({ status: "unavailable", reason: "not_made", races: [] });
++    renderWithProviders(<TimedPage />);
++    expect(await screen.findByTestId("eve-unavailable")).toHaveTextContent("前日 23:35 ごろ");
++  });
++
++  it("読み込みに失敗したら、馬を出さない。前の版の API(404)なら前の決め方で出す", async () => {
++    server.use(http.get("*/api/v1/timed/eve", () => HttpResponse.json({ status: 500, code: "x", detail: "だめ" }, { status: 500 })));
++    const { unmount } = renderWithProviders(<TimedPage />);
++    expect(await screen.findByText(/読み込めませんでした\(だめ\)/)).toBeInTheDocument();
++    unmount();
++    server.use(
++      http.get("*/api/v1/timed/eve", () => HttpResponse.json({ detail: "Not Found" }, { status: 404 })),
++      http.get("*/api/v1/timed/decisions", () => HttpResponse.json({ status: "unavailable", reason: "not_generated", notes: ["前の注記"], races: [], date: DAY })),
++    );
++    renderWithProviders(<TimedPage />);
++    expect(await screen.findByText("前の注記")).toBeInTheDocument();
++  });
++});
++
++describe("レースの画面の「前日」の行・新しい決め方", () => {
++  it("期待値 1.00 以上の馬を全部並べ、前の決め方の 1 頭は出さない", async () => {
++    serve();
++    server.use(http.get("*/api/v1/timed/decisions", () => HttpResponse.json({
++      status: "available", date: DAY, heartbeat: new Date().toISOString(), day: { status: "PUBLISHED", reasons: [] },
++      races: [{ race_id: RACE, status: "OK", reasons: [], pick: { horse_number: 2, O: 6.8, p: 0.16, r: 1, ev: 1.12 } }] })));
++    panel();
++    const got = await screen.findAllByTestId("race-rec-prev");
++    expect(got.map((x) => x.textContent)).toEqual([
++      "単勝 1 番 ウマ1・予想オッズ 4.2 倍・期待値 1.05・的中 480 円", "単勝 3 番 ウマ3・予想オッズ 31.0 倍・期待値 1.24・返還"]);
++    expect(screen.getByText(/当日の朝 8:20 ごろに決まる/)).toBeInTheDocument();
++    expect(screen.getByTestId("race-recs").textContent).not.toMatch(/過去の回収率|回収率は/);
++  });
++
++  it("該当なし・障害・対象外・朝に決めた日・止まっているとき", async () => {
++    const cases: [string, Partial<EvePicksResponse>, RegExp][] = [
++      ["202706010102", {}, /期待値 1\.0 以上の馬はいません/],
++      ["202706010104", {}, /出せません\(障害レースは対象外\)/],
++      ["202706010112", {}, /このレースは対象外です/],
++      [RACE, { source: "morning", made_at: "2999-01-05T08:21:00+09:00" }, /08:21\(当日の朝\)に決定/],
++      [RACE, { status: "unavailable", reason: "stale", races: [] }, /監視が止まっている/],
++      [RACE, { status: "unavailable", reason: "not_made", races: [] }, /^まだ決まっていません$/],
++    ];
++    for (const [id, over, want] of cases) {
++      serve(over);
++      const { unmount } = panel(id);
++      expect(await screen.findByText(want)).toBeInTheDocument();
++      unmount();
++    }
++    serve({ status: "unavailable", reason: "not_made", races: [] });
++    panel(RACE, "2026-12-13");
++    expect(await screen.findByText("この日は出ていません")).toBeInTheDocument();
++  });
++});
+diff --git a/front/src/components/EvePicks.tsx b/front/src/components/EvePicks.tsx
+new file mode 100644
+index 00000000..f3f54930
+--- /dev/null
++++ b/front/src/components/EvePicks.tsx
+@@ -0,0 +1,135 @@
++import { Link } from "react-router-dom";
++
++import type { ErrorInfo } from "../api/client";
++import type { EveHistory, EvePicksResponse, EveRace } from "../api/eve";
++import { EVE_REASON_LABEL, EVE_WHEN, eveRaceReason, eveResult } from "../lib/evePicks";
++import { formatPostTime } from "../lib/format";
++
++/**
++ * 前日の参考の買い・新しい決め方(specs/244)。期待値 1.00 以上の馬を全部、発走の順に並べる。
++ * お金を動かす導線は置かない。注記と過去の成績は常に出す。停止中は理由だけを出し、馬は出さない。
++ */
++
++const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
++
++function Row({ r }: { r: EveRace }) {
++  return (
++    <tr data-testid="eve-row">
++      <td>
++        <Link to={`/races/${r.race_id}`}>
++          {r.race_id.slice(4, 6)} 場 {Number(r.race_id.slice(10, 12))}R
++        </Link>
++      </td>
++      <td>{r.post_at ? formatPostTime(r.post_at) : "—"}</td>
++      <td>
++        {r.status === "UNAVAILABLE"
++          ? `出せない(${eveRaceReason(r.reasons)})`
++          : r.picks.length === 0
++            ? "該当なし"
++            : r.picks.map((k) => (
++                <div key={k.horse_number}>
++                  <span className="badge badge--history" data-testid="eve-pick">
++                    {k.horse_number} 番・期待値 {k.ev.toFixed(2)}・予想オッズ {k.odds.toFixed(1)} 倍・推定勝率 {pct(k.p)}
++                  </span>
++                </div>
++              ))}
++      </td>
++      <td>
++        {r.picks.map((k) => (
++          <div key={k.horse_number}>
++            {r.picks.length > 1 && `${k.horse_number} 番: `}
++            {eveResult(k.settlement) || "未確定"}
++          </div>
++        ))}
++      </td>
++    </tr>
++  );
++}
++
++function History({ h }: { h: EveHistory }) {
++  return (
++    <section data-testid="eve-history">
++      <h3>過去の成績(研究の値・{h.period})</h3>
++      <p className="note">
++        {h.bets.toLocaleString()} 点・的中 {h.hits.toLocaleString()} 点(的中率 {pct(h.hits / h.bets)})・回収率 {pct(h.roi)}。
++        何度も使ったデータでの参考の下限は {pct(h.lower)} で、将来の最低の回収率ではありません。
++      </p>
++      <p className="note">
++        同じ期間の前の決め方(1 レース 1 頭まで)は {h.old_rule_bets.toLocaleString()} 点・回収率 {pct(h.old_rule_roi)}。
++      </p>
++      <details>
++        <summary>年別の回収率</summary>
++        <div className="table-scroll">
++          <table>
++            <thead>
++              <tr>
++                <th>年</th>
++                <th>点数</th>
++                <th>回収率</th>
++              </tr>
++            </thead>
++            <tbody>
++              {h.by_year.map((y) => (
++                <tr key={y.year}>
++                  <td>{y.year}</td>
++                  <td>{y.bets.toLocaleString()}</td>
++                  <td>{pct(y.roi)}</td>
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </div>
++      </details>
++    </section>
++  );
++}
++
++export function EvePicks({ q }: { q: { data?: EvePicksResponse; error: ErrorInfo | null } }) {
++  // 再取得に失敗したら、前に読めた馬も描かない
++  if (q.error) return <p className="note">読み込めませんでした({q.error.detail})</p>;
++  const d = q.data;
++  if (!d) return null;
++  const n = d.races.reduce((a, r) => a + r.picks.length, 0);
++  return (
++    <>
++      <div className="note" data-testid="eve-notes">
++        {d.notes.map((x) => (
++          <p key={x}>{x}</p>
++        ))}
++      </div>
++      {d.status === "unavailable" && (
++        <p className="note" data-testid="eve-unavailable">
++          {d.reason === "not_made" || !d.reason || d.reason === "before_start"
++            ? `${d.date} の分はありません(開催日の${EVE_WHEN})。`
++            : EVE_REASON_LABEL[d.reason]}
++        </p>
++      )}
++      {d.status === "available" && (
++        <>
++          <p className="note" data-testid="eve-day">
++            {d.date}: {d.races.length} レース・{n} 頭。{d.made_at && `${formatPostTime(d.made_at)} に決定`}
++            {d.source === "morning" ? "(当日の朝)" : "(前日の夜)"}。
++          </p>
++          <div className="table-scroll">
++            <table>
++              <thead>
++                <tr>
++                  <th>レース</th>
++                  <th>発走</th>
++                  <th>期待値 {d.buy_line.toFixed(2)} 以上の馬(決定時の値)</th>
++                  <th>結果(単勝 100 円)</th>
++                </tr>
++              </thead>
++              <tbody>
++                {d.races.map((r) => (
++                  <Row key={r.race_id} r={r} />
++                ))}
++              </tbody>
++            </table>
++          </div>
++        </>
++      )}
++      {d.history && <History h={d.history} />}
++    </>
++  );
++}
+diff --git a/front/src/components/RaceRecommendationsPanel.tsx b/front/src/components/RaceRecommendationsPanel.tsx
+index a1e0326c..a8c4e9a2 100644
+--- a/front/src/components/RaceRecommendationsPanel.tsx
++++ b/front/src/components/RaceRecommendationsPanel.tsx
+@@ -1,8 +1,10 @@
+ import { Link } from "react-router-dom";
+ 
++import { useEvePicks, usesOldRule } from "../api/eve";
+ import { useLimitedDecisions, useLimitedRace } from "../api/limited";
+ import { isStale as isTimedStale, useTimedDecisions } from "../api/timed";
+ import type { WinRankSelection } from "../api/types";
++import { EVE_REASON_LABEL, EVE_WHEN, eveRaceReason, eveResult } from "../lib/evePicks";
+ import { formatEv, isStale as isLimitedStale, todayJst } from "../lib/limitedReason";
+ import { formatPostTime, PLACEHOLDER } from "../lib/format";
+ import { BUY_LINE } from "../lib/liveEv";
+@@ -37,7 +39,8 @@ function Row({ when, title, children, where }: { when: string; title: string; ch
+   );
+ }
+ 
+-function PrevDay({ raceId, raceDate, entries }: { raceId: string; raceDate: string; entries: Entry[] }) {
++/** 切り替える前の日(前の決め方・timed-v1) */
++function OldPrevDay({ raceId, raceDate, entries }: { raceId: string; raceDate: string; entries: Entry[] }) {
+   const q = useTimedDecisions(raceDate);
+   const d = q.error ? undefined : q.data;
+   if (q.isLoading) return <>読み込み中…</>;
+@@ -62,6 +65,32 @@ function PrevDay({ raceId, raceDate, entries }: { raceId: string; raceDate: stri
+   );
+ }
+ 
++/** 前日(新しい決め方・specs/244): 期待値 1.00 以上の全頭 */
++function PrevDay({ q, raceId, raceDate, entries }: { q: ReturnType<typeof useEvePicks>; raceId: string; raceDate: string; entries: Entry[] }) {
++  if (q.isLoading) return <>読み込み中…</>;
++  const d = q.error ? undefined : q.data;
++  if (!d) return <>読み込めませんでした</>;
++  if (d.status === "unavailable") {
++    if (d.reason && d.reason !== "not_made" && d.reason !== "before_start") return <>{EVE_REASON_LABEL[d.reason]}</>;
++    return raceDate < todayJst() ? <>この日は出ていません</> : <>まだ決まっていません</>;
++  }
++  const r = d.races.find((x) => x.race_id === raceId);
++  if (!r) return <>このレースは対象外です</>;
++  if (r.status === "UNAVAILABLE") return <>このレースは出せません({eveRaceReason(r.reasons)})</>;
++  if (r.picks.length === 0) return <>期待値 {d.buy_line.toFixed(1)} 以上の馬はいません</>;
++  return (
++    <>
++      {d.source === "morning" && d.made_at && <small>{formatPostTime(d.made_at)}(当日の朝)に決定</small>}
++      {r.picks.map((k) => (
++        <span key={k.horse_number} className="badge badge--history" data-testid="race-rec-prev">
++          単勝 {k.horse_number} 番 {nameOf(entries, k.horse_number)}・予想オッズ {k.odds.toFixed(1)} 倍・期待値 {k.ev.toFixed(2)}
++          {k.settlement && `・${eveResult(k.settlement)}`}
++        </span>
++      ))}
++    </>
++  );
++}
++
+ function NearPost({ raceId, raceDate, entries }: { raceId: string; raceDate: string; entries: Entry[] }) {
+   const q = useLimitedRace(raceId, true);
+   const day = useLimitedDecisions(raceDate);
+@@ -170,12 +199,14 @@ export function RaceRecommendationsPanel({
+   selection: WinRankSelection | null | undefined;
+   selectionLoading: boolean;
+ }) {
++  const eve = useEvePicks(raceDate);
++  const old = usesOldRule(eve);
+   return (
+     <section className="panel race-recs" aria-labelledby="race-recs-title" data-testid="race-recs">
+       <h2 id="race-recs-title">このレースの参考の買い・候補(時点ごと)</h2>
+       <p className="note">
+         時点ごとに決まった参考の買い・候補を、決まった後は発走後もここに並べます。値は、それぞれの判断のときのものです。
+-        発走 30 分前・30〜3 分前は、単勝は期待値 {BUY_LINE.toFixed(1)} 以上、複勝は 1.2 以上の馬だけを並べます。全頭の期待値は出走表の「期待値」の列にあります。利益は保証されません。朝(8 時・10 時)に決まるものはありません。
++        {old ? "" : "前日・"}発走 30 分前・30〜3 分前は、単勝は期待値 {BUY_LINE.toFixed(1)} 以上、複勝は 1.2 以上の馬だけを並べます。全頭の期待値は出走表の「期待値」の列にあります。利益は保証されません。{old && "朝(8 時・10 時)に決まるものはありません。"}
+       </p>
+       <div className="table-scroll">
+         <table className="race-recs-table">
+@@ -187,8 +218,12 @@ export function RaceRecommendationsPanel({
+             </tr>
+           </thead>
+           <tbody>
+-            <Row title="前日" when="前日 23:30 に決まる" where={<Link to={`/timed?date=${raceDate}`}>参考の買い(前日)の画面</Link>}>
+-              <PrevDay raceId={raceId} raceDate={raceDate} entries={entries} />
++            <Row title="前日" when={old ? "前日 23:30 に決まる" : EVE_WHEN} where={<Link to={`/timed?date=${raceDate}`}>参考の買い(前日)の画面</Link>}>
++              {old ? (
++                <OldPrevDay raceId={raceId} raceDate={raceDate} entries={entries} />
++              ) : (
++                <PrevDay q={eve} raceId={raceId} raceDate={raceDate} entries={entries} />
++              )}
+             </Row>
+             <Row title="発走 30 分前" when="JRA 公式の馬体重とオッズで決まる。自動取得に失敗したときは発走 15 分前まで手動更新で補えます" where={<a href="#live-roi-title">下の「直前の期待値」</a>}>
+               <ThirtyMin raceId={raceId} raceDate={raceDate} entries={entries} />
+diff --git a/front/src/lib/evePicks.ts b/front/src/lib/evePicks.ts
+new file mode 100644
+index 00000000..248fe13e
+--- /dev/null
++++ b/front/src/lib/evePicks.ts
+@@ -0,0 +1,27 @@
++import type { EvePick, EveReason } from "../api/eve";
++
++/** 244 前日の参考の買い(新しい決め方)の文言。レースの画面と /timed で同じものを使う。 */
++
++export const EVE_WHEN = "前日 23:35 ごろ。夜に作れなかった日は、当日の朝 8:20 ごろに決まる";
++
++export const EVE_REASON_LABEL: Record<Exclude<EveReason, "before_start" | "not_made">, string> = {
++  invalid_file: "記録が読めないため表示を止めています",
++  stale: "整合の監視が止まっているため表示を止めています",
++  integrity_failed: "モデルやコードが固定したものと一致しないため表示を止めています",
++};
++
++const RACE_REASON: Record<string, string> = {
++  OBSTACLE: "障害レースは対象外",
++  KYI_INCOMPLETE: "JRDB の出走予定馬がそろっていない",
++  UKC_MISSING: "馬の基本データが欠けている",
++  ODDS_MISSING: "予想オッズの欠けた馬がいる",
++  POST_UNKNOWN: "発走時刻が不明",
++  FIELD_UNDER_5: "5 頭未満",
++  MADE_AFTER_POST: "発走に間に合わなかった",
++};
++
++export const eveRaceReason = (reasons: string[]): string => reasons.map((r) => RACE_REASON[r] ?? r).join("・") || "理由不明";
++
++export function eveResult(s: EvePick["settlement"]): string {
++  return s ? (s.refund ? "返還" : s.returned > 0 ? `的中 ${s.returned.toLocaleString()} 円` : "不的中") : "";
++}
+diff --git a/front/src/pages/TimedPage.tsx b/front/src/pages/TimedPage.tsx
+index 5a85fc29..bf78ee28 100644
+--- a/front/src/pages/TimedPage.tsx
++++ b/front/src/pages/TimedPage.tsx
+@@ -1,5 +1,7 @@
+ import { Link, useSearchParams } from "react-router-dom";
+ 
++import { EvePicks } from "../components/EvePicks";
++import { useEvePicks, usesOldRule } from "../api/eve";
+ import {
+   isStale,
+   racePicks,
+@@ -14,7 +16,7 @@ import {
+ } from "../api/timed";
+ 
+ /**
+- * 参考の買い(前日)`/timed`(specs/211)。前日 23:30 の締切で、JRDB の前日の予想オッズと補正から選んだ馬を並べる。
++ * 前の決め方(specs/211)。前日 23:30 の締切で、JRDB の前日の予想オッズと補正から選んだ馬を並べる。
+  * 選び方はその年の規則(API の rule・注記)に従う。1 頭の規則なら 1 頭、全頭の規則なら条件を満たす馬をすべて。
+  * お金を動かす導線は置かない。注記と過去の成績表は常に出す。停止中は理由だけを出し、判断は出さない。
+  */
+@@ -206,9 +208,9 @@ function DayHeader({ d, date }: { d: TimedDay; date: string }) {
+   );
+ }
+ 
+-export function TimedPage() {
+-  const [params] = useSearchParams();
+-  const q = useTimedDecisions(params.get("date") ?? undefined);
++/** 切り替える前の日(前の決め方・timed-v1)。 */
++function OldRule({ date }: { date?: string }) {
++  const q = useTimedDecisions(date);
+   // 再取得に失敗したら、キャッシュの判断は描かない。開いたままで監視が止まったら、判断は描かない
+   const raw = q.error ? undefined : q.data;
+   const data =
+@@ -216,8 +218,7 @@ export function TimedPage() {
+       ? { ...raw, status: "unavailable" as const, reason: "stale" as const, races: [], day: null }
+       : raw;
+   return (
+-    <main className="page" data-testid="timed-page">
+-      <h2>参考の買い(前日)</h2>
++    <>
+       {q.isLoading && <p className="note">読み込み中…</p>}
+       {q.error && <p className="note">読み込めませんでした({q.error.detail})</p>}
+       {data && <Notes notes={data.notes} />}
+@@ -248,6 +249,19 @@ export function TimedPage() {
+       )}
+       {data?.history && <HistoryBox h={data.history} />}
+       {data?.record && <RecordBox rec={data.record} />}
++    </>
++  );
++}
++
++/** 参考の買い(前日)`/timed`。切り替えた日からは期待値 1.00 以上の全頭(specs/244)、それより前の日は前の決め方で出す。 */
++export function TimedPage() {
++  const [params] = useSearchParams();
++  const date = params.get("date") ?? undefined;
++  const q = useEvePicks(date);
++  return (
++    <main className="page" data-testid="timed-page">
++      <h2>参考の買い(前日)</h2>
++      {q.isLoading ? <p className="note">読み込み中…</p> : usesOldRule(q) ? <OldRule date={date} /> : <EvePicks q={q} />}
+     </main>
+   );
+ }
+diff --git a/front/src/tests/server.ts b/front/src/tests/server.ts
+index 354a7ed6..5ad561d8 100644
+--- a/front/src/tests/server.ts
++++ b/front/src/tests/server.ts
+@@ -57,6 +57,11 @@ export const TIMED_DAY_NOT_DECIDED = {
+   status: "available", reason: null, version: "timed-v1", time_point: "prev", date: "", heartbeat: null,
+   notes: [], history: null, day: null, races: [], record: null,
+ };
++// 244: 前日の新しい決め方は、既定では「切り替える前の日」(前の決め方で出す)。
++export const EVE_BEFORE_START = {
++  status: "unavailable", reason: "before_start", version: "limited-eve-v1", date: "", buy_line: 1.0,
++  source: null, made_at: null, heartbeat: null, notes: [], history: null, races: [],
++};
+ export const LIMITED_DAY_EMPTY = {
+   status: "available", reason: null, version: "limited-v1", date: "", heartbeat: null, notes: [],
+   decisions: [], record: null,
+@@ -72,6 +77,7 @@ export const server = setupServer(
+   http.get("*/api/v1/limited/races/:id/t30", () =>
+     HttpResponse.json({ ...LIMITED_RACE_NOT_DECIDED, version: "limited-t30-v1" })),
+   http.get("*/api/v1/timed/decisions", () => HttpResponse.json(TIMED_DAY_NOT_DECIDED)),
++  http.get("*/api/v1/timed/eve", () => HttpResponse.json(EVE_BEFORE_START)),
+   http.get("*/api/v1/limited/decisions", () => HttpResponse.json(LIMITED_DAY_EMPTY)),
+   http.get("*/ops/v1/status", () => HttpResponse.json(OPS_STATUS_ACTIVE)),
+ );
