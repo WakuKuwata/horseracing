@@ -1,0 +1,232 @@
+{
+ "schema": "stable-base2007-ability-develop-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-24",
+ "role": "selection",
+ "question": "does an ability solved over every horse's past runs at once add to v44's form",
+ "arms": {
+  "candidates": [
+   "plain",
+   "full",
+   "wide"
+  ],
+  "controls": [
+   "scale",
+   "own"
+  ],
+  "reference": "v44's form"
+ },
+ "setting": {
+  "chosen": {
+   "half": 365.0,
+   "horse": 0.5,
+   "surface": 1.0,
+   "distance": 0.25
+  },
+  "tried": [
+   [
+    "plain",
+    "half",
+    180.0,
+    0.25437619319202476
+   ],
+   [
+    "plain",
+    "half",
+    365.0,
+    0.25451218286694405
+   ],
+   [
+    "plain",
+    "half",
+    730.0,
+    0.2502776806041058
+   ],
+   [
+    "plain",
+    "horse",
+    0.25,
+    0.2524520787654096
+   ],
+   [
+    "plain",
+    "horse",
+    0.5,
+    0.2549328900930835
+   ],
+   [
+    "plain",
+    "horse",
+    1.0,
+    0.25451218286694405
+   ],
+   [
+    "plain",
+    "horse",
+    2.0,
+    0.2500137251635502
+   ],
+   [
+    "plain",
+    "surface",
+    0.5,
+    0.2576346789387173
+   ],
+   [
+    "plain",
+    "surface",
+    1.0,
+    0.2598312997645474
+   ],
+   [
+    "plain",
+    "surface",
+    2.0,
+    0.2577095293926003
+   ],
+   [
+    "plain",
+    "surface",
+    4.0,
+    0.25261622088426927
+   ],
+   [
+    "wide",
+    "distance",
+    0.125,
+    0.26765644951343104
+   ],
+   [
+    "wide",
+    "distance",
+    0.25,
+    0.26769314384116843
+   ],
+   [
+    "wide",
+    "distance",
+    0.5,
+    0.26630106055965175
+   ],
+   [
+    "wide",
+    "distance",
+    1.0,
+    0.2648016436180589
+   ]
+  ],
+  "dates": 80,
+  "grid": [
+   [
+    "half",
+    [
+     180.0,
+     365.0,
+     730.0
+    ]
+   ],
+   [
+    "horse",
+    [
+     0.25,
+     0.5,
+     1.0,
+     2.0
+    ]
+   ],
+   [
+    "surface",
+    [
+     0.5,
+     1.0,
+     2.0,
+     4.0
+    ]
+   ],
+   [
+    "distance",
+    [
+     0.125,
+     0.25,
+     0.5,
+     1.0
+    ]
+   ]
+  ]
+ },
+ "miss_weights": [
+  0.943376896294367,
+  0.27559158321922034
+ ],
+ "interval_wider": 1.2215,
+ "halves": [
+  "2022-01",
+  "2022-07",
+  "2023-01",
+  "2023-07",
+  "2024-01",
+  "2024-07",
+  "2025-01",
+  "2025-07"
+ ],
+ "form_and_rule": "全部の馬の過去走を一度に解いた「能力の点数」を、v44 の形の上に足すと良くなるか(2026-12-24・開発)。\n\n点数の作り方は ability.py(設定は 2009〜2011 年の着差だけで選んだ)。レースの中の平均を引き、案ごとに 1 列だけを足す。\n足し方:1 着の点数に (a−1)·log(今の 1 着) + b·点数、着内の点数に (c−1)·logit(今の 3 着以内) + d·点数。\na・b・c・d は、採点する半期より前の 2021-01 以降の半期だけで決める(2021 年は v42 の形の値)。着内の分は 2 着以内と 3 着以内の両方を動かす(v44 と同じ扱い)。\n\n- base(相手):v44 の形。\n- plain / full / wide(案):馬の力と芝ダートのずれ / + 斤量と年齢 / + 馬ごとの距離の傾き。\n- scale(対照):点数を入れず、a と c だけを決め直した形。\n- own(対照):相手を見ず、自分の着差だけで解いた点数を足した形。\n\n確率の順序が崩れるレースは base の値のままにする。採点は 2022-01〜2025-12。\n\n合格の条件(案が 3 つなので、1 着の区間は 98.3% 相当に広げて見る。95% の幅の 1.2215 倍):\n1. 1 着の差の、広げた上端が 0 未満。2 着以内・3 着以内の差の点推定が 0 以下。\n2. 全体・芝・ダートのどれでも、3 つの指標の 95% 下端が 0 を超えない。\n3. 1 着の差が、4 年のうち 3 年以上で 0 未満。\n4. 登録版(v33)の上の 2024〜25 年でも、1 着の差が 0 未満。\n5. scale との 1 着の差の 95% 上端が 0 未満。own との 1 着の差の点推定が 0 未満。\n6. 補正の値 f を足した形(準備済みの v46 と同じ重み)どうしで比べても、1 着の差の 95% 上端が 0 未満。\n合格した中で 1 着の差が一番小さい案を選ぶ。合格がなければ採らない。\n\n注意:**同じ 2022〜25 年で、plain に近い点数(設定は別)を先に 1 度見ている**(1 着 −0.0015・2024 年は 0・3 着以内 −0.0003)。ここは開発で、通っても別の期間での確かめが要る。",
+ "files": {
+  "artifacts/stable-base2007/ability/setting.json": "9ce345ac1169b5ff23262afdb5c9a99d9a3b76a5ea3e76651a1e4ba97c9e3159",
+  "artifacts/stable-base2007/ability/plain.parquet": "8e5ac54dca01584dd522f989d5d2bb3170ebac93db607ddbb10b23c16c7a218c",
+  "artifacts/stable-base2007/ability/full.parquet": "d2cb70e1d3398b3f72c450731909f82f4e64befabd76a91d87b1329367eab69a",
+  "artifacts/stable-base2007/ability/wide.parquet": "73c26bf31ed7a74e0b1c9455671e0adb2ac0f7a9cbcc5a646b31fa41e4f94462",
+  "artifacts/stable-base2007/ability/own.parquet": "57ec0c7aa9f6bfb1cdc66ad88495bfa8611b8f4168df864631b29081d0761eed",
+  "artifacts/stable-base1999/v1/form/form.parquet": "7155be929ce19826445b34334e9c84556081c817ca57c7e1fae74e093de5b67f",
+  "artifacts/stable-base1999/v1/ability/historical.parquet": "c84e5e59c5de52ce88bcf3f9153b5599731db0fb628de35a264c001d7aa3c4c0",
+  "artifacts/roi_loop/info_screen/r20/table/oos_prev.parquet": "d4105f138d5996c2b77779f20dbf445a4cc8319a00fd7e47f5ac3f9ed792760c",
+  "artifacts/stable-base2007/run-deep/develop/both/2021-01.parquet": "64462758c317bb76839d428169cf38b3073a4e381da6fd882a201e147c8a41a0",
+  "artifacts/stable-base2007/run-deep/develop/both/2021-07.parquet": "0b1305d73f65383e3c19f09aca2a9681f5bbd3770a06335d849ff47ab10e9fb9",
+  "artifacts/stable-base2007/run-years/develop/long_more/2022-01.parquet": "f9e6357fb4257249a61c7a1a0c9dbb62b1c8a658f97cf541ad4acfcb47fb856e",
+  "artifacts/stable-base2007/run-years/develop/long_more/2022-07.parquet": "0cbddb4f9ac1944ba94c136778a5c9248be63e6b4c9adfaa3d75057abb7c2d6b",
+  "artifacts/stable-base2007/run-years/develop/long_more/2023-01.parquet": "9728a0fb7a83d85f8f0c7aaf302aeeb753663174bd51a46af8f6d5a9222bb1a5",
+  "artifacts/stable-base2007/run-years/develop/long_more/2023-07.parquet": "f8cca9185232a5e31b15dfafffd51652fe9e03f2f168ceb7a7d5155faec66bdf",
+  "artifacts/stable-base2007/run-years/develop/long_more/2024-01.parquet": "98279b6a1cf77de85af7786a4372cb7234002b599dede1a1dab9704cd8cf2100",
+  "artifacts/stable-base2007/run-years/develop/long_more/2024-07.parquet": "b7677ef5b9093437d0489c999591a55ccb231451528b8fb6f28fc0d57d77f827",
+  "artifacts/stable-base2007/run-years/develop/long_more/2025-01.parquet": "fe1fa812531e60e6ebc80d24f5f61e888c1e58bf80edd03275a6cf49864b5b04",
+  "artifacts/stable-base2007/run-years/develop/long_more/2025-07.parquet": "b9f99ba24c640fed74934bfd62d794cb8b26072221690180b65ff2c323f65613"
+ },
+ "code": {
+  "scripts/stable_base2007/skb_measure.py": "9dfd556e4f3bf09aa50c015cc7d9260a9e0a7c96c7da25d8f0f3482ae746351d",
+  "scripts/stable_base2007/skb_text.py": "c3f6537cfdca1d11ad0331598f07055ccd18ae61a2e138199b43fa5dc6a67e53",
+  "scripts/stable_base2007/place_stage.py": "97498ccbd08922e371c44eefb07f9737cbb89b6191d1bf7ab475b4e2e0c4a47f",
+  "scripts/stable_base2007/second_stage.py": "2413b365070c339eed918b29abaad235e143f83e5ddea37f9bcf32571c919545",
+  "scripts/stable_base2007/second_stage_display.py": "8023ddb098f46937f07ef056f04842cd0b14f3db55580d465c3d1f683448dcc3",
+  "scripts/stable_base2007/second_stage_confirm.py": "9a7fda76e3a211e293ac05473b35d663120c7b6232d1731bb67fda45c724f856",
+  "scripts/stable_base2007/second_stage_registered.py": "e79dc58bec8224b400eda1b3ab446806abc274ecac9074bb64ab8d142c7722d7",
+  "scripts/stable_base2007/market_gap.py": "5176691866d7be8f2e636b8788260447d1e8e1428ebbfb754bbfef2cfa309533",
+  "scripts/stable_base2007/stage2.py": "1de0e4387bd49746ce25797fef7f813e217764567b1ccce92a8086aaade65d04",
+  "scripts/stable_base2007/develop.py": "0a74bafe1616eee425b612fb631ac9e8e77d2a198f9616a621167adeeea76d0b",
+  "scripts/stable_base2007/candidates.py": "a9cb59a51dea9a1af7da5fbd69261ab9fef0635a5b91b960dcf5ada8931b76f2",
+  "scripts/stable_base2007/skb_after.py": "61feeb0f0e78a8486efb86e4583bc0a4d44a0224c31da69efb53ccb18d21f8cf",
+  "scripts/stable_base2007/skb_confirm.py": "0c90f907b34b6a6f217c31e7ed5bf6acfc04c46b37ed8b214b52dcb20fa4cd30",
+  "scripts/stable_base2007/flow_measure.py": "f8328475f31d85e59108908e859f55bfbc5687e434e4c47fdcad62b8a794d893",
+  "scripts/roi_loop/info_screen/srb.py": "3257c5caf71aef5ca58925cf5c789da30f7a56bb71f181fd484083a0621b5add",
+  "scripts/stable_base2007/body_weight.py": "ed84f27eaca63254a2a58992993b6ed21edf1601f7baa1481b9c6370c79d71fa",
+  "scripts/stable_base2007/weight_measure.py": "3e5ef578a7bbc3c7e27370760eb093c9ceba66348b2124d56001e66991e671f6",
+  "scripts/stable_base2007/market_carry.py": "94d765aa38f813fa88c78344b04c4f3c4619eb347145d05759e5b4ce883c6360",
+  "scripts/stable_base2007/carry_measure.py": "7c59b3273a02ea1a1bac13a41a03e24e6cb9d2e4134ec77e9c437705c525d31b",
+  "scripts/stable_base2007/run_pool.py": "d4750c49eb34d85be144db4da3ead9941094cd0e6c3143f0a93a8e948533d6eb",
+  "scripts/stable_base2007/pool_measure.py": "32dc5dc563420512225ffcc97e5e493b56b38a5052be81ac17e8497fa199b5d4",
+  "scripts/stable_base2007/run_deep.py": "5e2d4720f4f460515fa0093a423355814118ee2f3de0dba41334f011caef8382",
+  "scripts/stable_base2007/deep_measure.py": "8797f770cbc27fe8620b2f9c063ca0b587451f846f0992aef4ef32cbf88ce158",
+  "scripts/stable_base2007/run_years.py": "74f97e1a84cca261e222e759eb66cf67c3836f1ed88e6c37f502e5a631cd092d",
+  "scripts/stable_base2007/entry_measure.py": "bf26b110b6bbb39af90758dce3a1579be735bc5c4ac30c330f1f2a5784b38780",
+  "scripts/roi_loop/info_screen/cond.py": "dda9c93f4f84180957b6f3a49e46cfabadb28b27a36daf381c33b054a5bde139",
+  "scripts/jrdb_loop_probe197/features_b.py": "1675c1df5a9618a8ae479f8b9abbe66842a24645a516616e2178c4c445f7022a",
+  "scripts/jrdb_loop_probe197/common.py": "58909a59524ace3f7557f0aaea2c40cef1edd5877bd4b659166b42bb4daa26bd",
+  "scripts/stable_base2007/sire_measure.py": "ce4f384bde0255a78f8264747fd9e926f0b3b8c14dfdafd94ce874ea8841ab9b",
+  "scripts/stable_base2007/deep_confirm.py": "6a374b27eb62e9e22e63c94b852473e9adc188d7349ac95517a062655d65b1ff",
+  "scripts/stable_base2007/years_confirm.py": "a88dd0629c08a8642254d6a3e53a3512e974e9cb35d120b8855e530ddccf04fc",
+  "scripts/stable_base2007/winner_confirm.py": "7bf61cb9527de0f9e37cb6f0647000691139383bcac9d16983693aeb7d75c1f1",
+  "scripts/stable_base2007/run_split.py": "1e620014ea417c7a52a941aaafec31dbe794f7f1db32afd33ec8443d1cf6ffad",
+  "scripts/stable_base2007/market_miss_confirm.py": "3d352eb0453cbdaa2d86366ac823c92a0ac0a6b5bc3447784da2c032d0dbccd7",
+  "scripts/stable_base2007/ability.py": "9733a09a81951f7c4cd1027057d4aa4c8180fd78a42534399ec197e16d7538ca",
+  "scripts/stable_base2007/ability_measure.py": "54b4cac56f4013e36f54c6d86c90e7d941e39e049805c8043a6124ef3fe7720d"
+ },
+ "protocol_sha": "2e3f9e71b723223dd2e14765c1255f646952ad8f2b6b6344fa4bf47f7505c5c2"
+}

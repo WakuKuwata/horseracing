@@ -12093,6 +12093,145 @@
    "source": "artifacts/stable-base2007/market-miss/confirm-v1",
    "approximate": false,
    "note": "winner only; the score's own form was chosen on 2010-2018 and scored on 2019-2026; both periods were used by earlier candidates"
+  },
+  {
+   "id": "ability-solved-over-all-runs-on-v44-form-2022-2025",
+   "recorded": "2026-12-24",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does an ability solved over every horse's past runs at once add to v44's form",
+   "periods": [
+    {
+     "from": "2021-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 3,
+   "protocol": "2e3f9e71b723223dd2e14765c1255f646952ad8f2b6b6344fa4bf47f7505c5c2",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "plain:winner_nll": [
+      -0.002342616719219086,
+      -0.003516846523827781,
+      -0.001157813694657359
+     ],
+     "plain:top2_bce": [
+      -0.0002832005764686304,
+      -0.0004109674029552772,
+      -0.00015943359443255827
+     ],
+     "plain:top3_bce": [
+      -0.000527091882678299,
+      -0.000675333498359303,
+      -0.0003814899942760973
+     ],
+     "full:winner_nll": [
+      -0.0020562895905462913,
+      -0.0031829748815006068,
+      -0.000940028936301489
+     ],
+     "full:top2_bce": [
+      -0.000266959284489225,
+      -0.00039256292150758427,
+      -0.00014428386060565514
+     ],
+     "full:top3_bce": [
+      -0.0005155882434281687,
+      -0.0006613371862264829,
+      -0.0003742857021927571
+     ],
+     "wide:winner_nll": [
+      -0.0021679904425161525,
+      -0.0032654007222065657,
+      -0.001047424854837022
+     ],
+     "wide:top2_bce": [
+      -0.0002812072496533489,
+      -0.0004074297867304342,
+      -0.00015612628444826863
+     ],
+     "wide:top3_bce": [
+      -0.000530552920165861,
+      -0.0006767383660323511,
+      -0.0003910808703104059
+     ]
+    }
+   },
+   "decision": "goes on: plain",
+   "source": "artifacts/stable-base2007/ability/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. A score close to `plain` was looked at once on the same years before this was frozen"
+  },
+  {
+   "id": "ability-solved-over-all-runs-2012-2018-and-2026",
+   "recorded": "2026-12-24",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does an ability solved over every horse's past runs at once improve the three probabilities of the deep reading",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "321cfcd893db2bf3aea1c21398d5b20a0fdb8bb3d1d827ac6feb229cb6af6a98",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.0038778716915323225,
+      -0.004933698957378793,
+      -0.002823731749947505
+     ],
+     "old:top2_bce": [
+      -0.000402764836661473,
+      -0.0004883506768763017,
+      -0.000314916235016654
+     ],
+     "old:top3_bce": [
+      -0.0007211671497657317,
+      -0.0008228605070999906,
+      -0.0006217625608164245
+     ],
+     "recent:winner_nll": [
+      -0.002861628407705258,
+      -0.005740310597354176,
+      -8.347570719735478e-05
+     ],
+     "recent:top2_bce": [
+      -0.00031188973297992814,
+      -0.0005937386297790071,
+      -2.8175005286749263e-05
+     ],
+     "recent:top3_bce": [
+      -0.0004633969938762521,
+      -0.0007708380902015252,
+      -0.0001433994231081439
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/ability/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates; the form and its four weights come from 2022-2025, the ability's settings from the gaps of 2009-2011"
   }
  ],
  "reservations": [
@@ -12185,5 +12324,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "e986ff096ac97b2706e54ec0062a3f76079d6afc0b7fe36956600661bf3fe2fb"
+ "ledger_sha": "0cd50beaef75e0259c197df608936d5fc7d1e60481b67c29b7f21e8ca1d6ba5b"
 }
