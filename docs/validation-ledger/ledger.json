@@ -12232,6 +12232,160 @@
    "source": "artifacts/stable-base2007/ability/confirm-v1",
    "approximate": false,
    "note": "both periods were used by earlier candidates; the form and its four weights come from 2022-2025, the ability's settings from the gaps of 2009-2011"
+  },
+  {
+   "id": "ability-solved-on-late-speed-early-position-and-people-2022-2025",
+   "recorded": "2026-12-24",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does solving late speed, early position and people over every run at once add to v48's form",
+   "periods": [
+    {
+     "from": "2021-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 4,
+   "protocol": "d2853e6bfc56131d9f9f6f804f6b6b7a836a6b6942efae389df8bf66ed36347b",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "late:winner_nll": [
+      -9.789293700426783e-05,
+      -0.0002667691737905304,
+      4.631627315764667e-05
+     ],
+     "late:top2_bce": [
+      -1.3550917850202835e-05,
+      -2.999728409044729e-05,
+      3.2057101396596575e-06
+     ],
+     "late:top3_bce": [
+      5.535304014186846e-07,
+      -1.7318080129486372e-05,
+      1.7601173707413575e-05
+     ],
+     "front:winner_nll": [
+      -8.717021257341314e-05,
+      -0.0004435866235635133,
+      0.00025419855525741104
+     ],
+     "front:top2_bce": [
+      -2.844073577090162e-05,
+      -6.8492730874889e-05,
+      1.0791736567147973e-05
+     ],
+     "front:top3_bce": [
+      -2.5310705003025326e-06,
+      -4.972002859151763e-05,
+      4.3677884232735794e-05
+     ],
+     "people:winner_nll": [
+      -0.001324493064231751,
+      -0.0023208795568324704,
+      -0.0002648087019395139
+     ],
+     "people:top2_bce": [
+      -0.00020908782222522202,
+      -0.0003030185995058366,
+      -0.00011352206234258368
+     ],
+     "people:top3_bce": [
+      -0.00027173725611019634,
+      -0.000381709929359578,
+      -0.00015684037093844117
+     ],
+     "all:winner_nll": [
+      -0.0014698249964224578,
+      -0.0025098814498813625,
+      -0.00034263897108533815
+     ],
+     "all:top2_bce": [
+      -0.0002549653299365498,
+      -0.0003596741015031316,
+      -0.00014681625106439285
+     ],
+     "all:top3_bce": [
+      -0.0002865701319572655,
+      -0.0004074992407498656,
+      -0.00015828085789562242
+     ]
+    }
+   },
+   "decision": "closed in development",
+   "source": "artifacts/stable-base2007/ability-more/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. The ability below these forms was chosen on the same years"
+  },
+  {
+   "id": "ability-with-jockey-and-trainer-solved-apart-2012-2018-and-2026",
+   "recorded": "2026-12-24",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does the ability with the jockey and the trainer solved apart improve the three probabilities over v48's form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "3edbd21360a7baa26e29c24a9d0d7ee238ebc0bd067d368d05f1f123098a12ed",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.0026002311767248302,
+      -0.00328827143625451,
+      -0.0019372621425793569
+     ],
+     "old:top2_bce": [
+      -0.00026782243121292054,
+      -0.00033282797904971636,
+      -0.0002041873753134384
+     ],
+     "old:top3_bce": [
+      -0.00042733533154481546,
+      -0.0005049469687969454,
+      -0.00035174138562225237
+     ],
+     "recent:winner_nll": [
+      -0.0005474916359234702,
+      -0.0027200103425554577,
+      0.00148743455133646
+     ],
+     "recent:top2_bce": [
+      -0.00017961126838245028,
+      -0.00037828974132520003,
+      1.00915959626976e-05
+     ],
+     "recent:top3_bce": [
+      -0.0002455876163181993,
+      -0.00047566520195554133,
+      -8.6916514366109e-06
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/ability-more/people-confirm-v1",
+   "approximate": false,
+   "note": "EXCEPTION: it missed one development condition by 0.00003 and is confirmed on the user's decision; both periods were used by earlier candidates"
   }
  ],
  "reservations": [
@@ -12324,5 +12478,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "0cd50beaef75e0259c197df608936d5fc7d1e60481b67c29b7f21e8ca1d6ba5b"
+ "ledger_sha": "46b8995213fd4ef3ef7bc86496022dea9bf2b7056a9a03f196ed36112724a7ff"
 }
