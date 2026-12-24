@@ -1,0 +1,46 @@
+--- a/api/src/horseracing_api/body_weight_forecast.py
++++ b/api/src/horseracing_api/body_weight_forecast.py
+@@ -1,7 +1,7 @@
+ """The forecast remade with the published body weights, for display: v37 over the morning's v36
+ (specs/235), v39 over the morning's v38 (specs/236), v41 over the morning's v40 (specs/238),
+-v43 over the morning's v42 (specs/239), v45 over the morning's v44 (specs/241), or v49 over the
+-morning's v48 (specs/245).
++v43 over the morning's v42 (specs/239), v45 over the morning's v44 (specs/241), v49 over the
++morning's v48 (specs/245), or v51 over the morning's v50 (specs/247).
+ 
+ Read only. It is used only when it was made from exactly the morning forecast the slot record
+ used; otherwise, and on any doubt about the file, the slot's own (morning) values stay. The
+@@ -20,6 +20,7 @@
+ READING_MODEL = "jrdb-stable-pl-flat-body-weight-run-reading-v43"
+ YEARS_MODEL = "jrdb-stable-pl-flat-body-weight-run-years-v45"
+ ABILITY_MODEL = "jrdb-stable-pl-flat-body-weight-ability-v49"
++PEOPLE_MODEL = "jrdb-stable-pl-flat-body-weight-people-v51"
+ #: Each version, where it is kept and the morning version it is made from. Only one matches a morning.
+ VERSIONS = {
+     MODEL: ("stable-forecast-weight", "jrdb-stable-pl-flat-past-comments-v36"),
+@@ -28,6 +29,7 @@
+     READING_MODEL: ("stable-forecast-weight-reading", "jrdb-stable-pl-flat-run-reading-v42"),
+     YEARS_MODEL: ("stable-forecast-weight-years", "jrdb-stable-pl-flat-run-years-v44"),
+     ABILITY_MODEL: ("stable-forecast-weight-ability", "jrdb-stable-pl-flat-ability-v48"),
++    PEOPLE_MODEL: ("stable-forecast-weight-people", "jrdb-stable-pl-flat-people-v50"),
+ }
+ SCHEMA = "stable-weight-forecast-v1"
+ 
+--- a/api/tests/unit/test_body_weight_forecast.py
++++ b/api/tests/unit/test_body_weight_forecast.py
+@@ -86,7 +86,14 @@
+ 
+ @pytest.mark.parametrize(
+     "version",
+-    [own.CARRY_MODEL, own.RUNS_MODEL, own.READING_MODEL, own.YEARS_MODEL, own.ABILITY_MODEL],
++    [
++        own.CARRY_MODEL,
++        own.RUNS_MODEL,
++        own.READING_MODEL,
++        own.YEARS_MODEL,
++        own.ABILITY_MODEL,
++        own.PEOPLE_MODEL,
++    ],
+ )
+ def test_the_version_is_the_one_made_from_this_mornings_forecast(shown, monkeypatch, version):
+     """Each version is read only over its own morning version, from its own folder; never another's."""

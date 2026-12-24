@@ -27,6 +27,8 @@ RUN_READING_MODEL = "jrdb-stable-pl-flat-run-reading-v42"
 RUN_YEARS_MODEL = "jrdb-stable-pl-flat-run-years-v44"
 # v44 moved by an ability solved over every horse's past runs at once (no price of the day).
 ABILITY_MODEL = "jrdb-stable-pl-flat-ability-v48"
+# v48's ability solved with the jockey and the trainer apart from the horse (no price of the day).
+PEOPLE_MODEL = "jrdb-stable-pl-flat-people-v50"
 FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
 DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
 DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
@@ -71,6 +73,7 @@ OBSTACLE_INDEX_MODEL = "jrdb-stable-pl-obstacle-day-index-v10"
 OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
+    PEOPLE_MODEL,
     ABILITY_MODEL,
     RUN_YEARS_MODEL,
     RUN_READING_MODEL,
@@ -798,7 +801,29 @@ def ability_for(root, day, *, now):
     return _rolling_for(root, day, ability_path, ABILITY_MODEL, "ABILITY", now)
 
 
+def people_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / PEOPLE_MODEL / start.isoformat() / (kind + ".json")
+
+
+def people_for(root, day, *, now):
+    return _rolling_for(root, day, people_path, PEOPLE_MODEL, "PEOPLE", now)
+
+
 def release_for(root: Path, day: dt.date, *, now, post=None):
+    parent = people_parent_for(root, day, now=now, post=post)
+    apart = people_for(root, day, now=now)
+    if apart is None:
+        return parent
+    require(parent is not None and parent["model_version"] == apart["parent_model"] == ABILITY_MODEL
+            and parent["release_sha"] == apart["parent_release_sha"]
+            and parent["base_release_sha"] == apart["base_release_sha"]
+            and parent["valid_until"] == apart["valid_until"],
+            "STABLE_PEOPLE_PARENT_CHANGED")
+    return apart
+
+
+def people_parent_for(root: Path, day: dt.date, *, now, post=None):
     parent = ability_parent_for(root, day, now=now, post=post)
     solved = ability_for(root, day, now=now)
     if solved is None:
