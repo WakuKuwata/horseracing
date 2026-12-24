@@ -100,3 +100,4 @@
 {"date": "2026-12-24", "kind": "r23_prereg", "sha256": "6e8b697073bd715c864aadcec12206ba5a4851aea0c2678ca14e3aa79dfa03d2"}
 {"date": "2026-12-24", "kind": "r23_dev", "sha256": "184d0ed12c26eab110bf1e13105d57bd6f587a6a739945a7d098a8e471d29565"}
 {"date": "2026-12-24", "kind": "r24_prereg", "sha256": "ab030c246bd7af3a9f59e7612c2021399d4745811b61596869720c5a8ed1908a"}
+{"date": "2026-12-24", "kind": "r24_dev", "sha256": "b53f5681d1a8d3079aa64d98dc5872c18fb09ba5d60d3697197fd6f899cd3c6f"}
