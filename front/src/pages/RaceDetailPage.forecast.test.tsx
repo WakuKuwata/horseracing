@@ -310,7 +310,7 @@ describe("eight-o'clock view", () => {
     expect(within(table).queryByText("123.7%")).toBeNull();
     expect(within(table).queryByRole("columnheader", { name: /^市場との差/ })).toBeNull();
     expect(within(table).getAllByTestId("market-ratio").map((e) => e.textContent)).toContain("市場との差 0.63倍 推定");
-    expect(within(table).getByRole("columnheader", { name: /^予想勝率/ })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: /^予想勝率/ })).toHaveTextContent("当日のオッズを使わない予想");
     // 補正モデルの期待値はまだ無い(前日 23:30 ごろから)。列は出し、値は —
     expect(within(table).getByRole("columnheader", { name: /^期待値/ })).toHaveTextContent("前日 23:30 ごろから");
     expect(screen.getByRole("region", { name: "期待値" })).toHaveTextContent("期待値は前日 23:30 ごろから出ます");

@@ -1428,6 +1428,7 @@ th.colgroup {
 
 /* 2026-12-19: 補正モデルの期待値の列(全頭)。損益の色は使わない */
 .entries-table th.live-ev-head { white-space: nowrap; }
+.entries-table th .head-sub,
 .entries-table th.live-ev-head .live-ev-stage { display: block; font-weight: normal; font-size: 0.75rem; opacity: 0.8; }
 .entries-table td.live-ev-cell .cell-main { font-variant-numeric: tabular-nums; font-weight: 600; }
 .entries-table td.live-ev-cell .live-ev-mark {

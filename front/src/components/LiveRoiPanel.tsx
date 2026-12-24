@@ -9,7 +9,7 @@ import {
 } from "../api/limited";
 import { formatPct, formatPostTime, PLACEHOLDER } from "../lib/format";
 import { formatEv, isStale, REASON_LABEL, reasonDetail, todayJst } from "../lib/limitedReason";
-import { BUY_LINE } from "../lib/liveEv";
+import { BUY_LINE, CORRECTED_WIN_LABEL, marketShares, TWO_RATES_NOTE } from "../lib/liveEv";
 
 /**
  * 発走の数十分前の期待値から見る、過去の回収率(specs/222)。
@@ -55,8 +55,10 @@ function bandLabel(b: LiveRoiBand): string {
   return `${b.lower.toFixed(1)}〜${b.upper.toFixed(1)}`;
 }
 
-function HorseTable({ horses, recorded, entries, testId }: {
+function HorseTable({ horses, market, recorded, entries, testId }: {
   horses: LimitedHorse[];
+  /** 同じオッズから出した市場の確率(馬番ごと) */
+  market: Map<number, number>;
   /** 今のオッズでの値を出しているときだけ、判断のときの値を並べる */
   recorded: LimitedHorse[] | null;
   entries: Entry[];
@@ -72,7 +74,7 @@ function HorseTable({ horses, recorded, entries, testId }: {
             <th>馬</th>
             <th>オッズ</th>
             <th>期待値</th>
-            <th>推定勝率</th>
+            <th>{CORRECTED_WIN_LABEL}</th>
             {recorded && <th>判断のとき</th>}
           </tr>
         </thead>
@@ -80,6 +82,7 @@ function HorseTable({ horses, recorded, entries, testId }: {
           {horses.map((h) => {
             const e = entry.get(h.horse_number);
             const b = before.get(h.horse_number);
+            const q = market.get(h.horse_number);
             return (
               <tr key={h.horse_number} data-testid={testId}>
                 <td>
@@ -89,7 +92,10 @@ function HorseTable({ horses, recorded, entries, testId }: {
                 </td>
                 <td>{h.odds.toFixed(1)}</td>
                 <td>{formatEv(h.ev)}</td>
-                <td>{formatPct(h.p)}</td>
+                <td>
+                  {formatPct(h.p)}
+                  {q !== undefined && <small>市場 {formatPct(q)}</small>}
+                </td>
                 {recorded && <td>{b ? `${b.odds.toFixed(1)} 倍・期待値 ${formatEv(b.ev)}` : PLACEHOLDER}</td>}
               </tr>
             );
@@ -185,6 +191,7 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
   const over = shown.filter((h) => h.ev >= BUY_LINE);
   const rest = shown.filter((h) => h.ev < BUY_LINE);
   const recorded = usesCurrent ? data.horses : null;
+  const market = marketShares(shown);
 
   return (
     <section className="panel" aria-labelledby="live-roi-title" data-testid="live-roi-panel">
@@ -205,14 +212,15 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
               : `${formatPostTime(data.odds_at)} に取得したオッズでの値です。`}
             {data.current_reason && CURRENT_REASON[data.current_reason]}
           </p>
+          <p className="note" data-testid="live-roi-two-rates">{TWO_RATES_NOTE}</p>
           <h3>期待値 {BUY_LINE.toFixed(1)} 以上の馬</h3>
           {over.length === 0
             ? <p data-testid="live-roi-none">このレースに、期待値 {BUY_LINE.toFixed(1)} 以上の馬はいません。</p>
-            : <HorseTable horses={over} recorded={recorded} entries={entries} testId="live-roi-horse" />}
+            : <HorseTable horses={over} market={market} recorded={recorded} entries={entries} testId="live-roi-horse" />}
           {rest.length > 0 && (
             <details>
               <summary>ほかの {rest.length} 頭(期待値 {BUY_LINE.toFixed(1)} 未満)</summary>
-              <HorseTable horses={rest} recorded={recorded} entries={entries} testId="live-roi-rest" />
+              <HorseTable horses={rest} market={market} recorded={recorded} entries={entries} testId="live-roi-rest" />
             </details>
           )}
           <details data-testid="live-roi-bands-details">
@@ -247,7 +255,7 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
         </>
       )}
       {data?.status === "available" && !stale && (
-        <p className="note">期待値は、市場の確率を JRDB の情報で補正した勝率 × そのときの単勝オッズです。1 レースごとの結果は大きく振れ、利益を保証するものではありません。</p>
+        <p className="note">1 レースごとの結果は大きく振れ、利益を保証するものではありません。</p>
       )}
     </section>
   );

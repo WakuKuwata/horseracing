@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { LiveEvHorse, LiveEvResponse, LiveEvStage } from "../api/limited";
 import type { HorseEntry } from "../api/types";
 import { EXPECTED_RETURN_SCOPE, PROFIT_COLOUR_SELECTOR } from "../lib/forbiddenPhrases";
-import { pickLiveEv } from "../lib/liveEv";
+import { marketShares, pickLiveEv } from "../lib/liveEv";
 import { renderWithProviders } from "../tests/utils";
 import { ForecastSummary } from "./ForecastSummary";
 import { HorseEntriesTable } from "./HorseEntriesTable";
@@ -35,6 +35,13 @@ describe("期待値の列(補正モデル・全頭)", () => {
     expect(pickLiveEv(undefined)).toBeNull();
   });
 
+  it("市場の確率は全頭のオッズの逆数を合計 1 にし、1 頭でもオッズが使えなければ出さない", () => {
+    const q = marketShares([{ horse_number: 1, odds: 2 }, { horse_number: 2, odds: 4 }, { horse_number: 3, odds: 4 }]);
+    expect([...q]).toEqual([[1, 0.5], [2, 0.25], [3, 0.25]]);
+    expect(marketShares([{ horse_number: 1, odds: 2 }, { horse_number: 2, odds: 0 }]).size).toBe(0);
+    expect(marketShares([]).size).toBe(0);
+  });
+
   it("全頭の値を出し(過去の回収率は出さない)、取消馬は —、1.0 以上は印だけ・損益の色は使わない", async () => {
     const liveEv = pickLiveEv(PREV);
     const { container } = renderWithProviders(
@@ -42,7 +49,7 @@ describe("期待値の列(補正モデル・全頭)", () => {
     const table = screen.getByRole("table", { name: "予想の出走表" });
     expect(within(table).getByRole("columnheader", { name: /^期待値/ })).toHaveTextContent("前日の補正・前日の予想オッズ");
     const cells = within(table).getAllByTestId("live-ev-cell").map((c) => c.textContent);
-    expect(cells).toEqual(["0.82", "1.051.0 以上", "—"]);
+    expect(cells).toEqual(["0.82補正後の勝率 27.3%", "1.05補正後の勝率 8.8%1.0 以上", "—"]);
     expect(table.textContent).not.toMatch(/過去|回収率/);
     expect(table.textContent).not.toMatch(EXPECTED_RETURN_SCOPE);
     expect(container.querySelector(PROFIT_COLOUR_SELECTOR)).toBeNull();
@@ -63,9 +70,10 @@ describe("期待値の列(補正モデル・全頭)", () => {
     expect(card).toHaveTextContent("期待値(直前の補正・13:30 のオッズ)");
     const items = within(within(card).getByTestId("live-ev-top")).getAllByRole("listitem").map((li) => li.textContent);
     expect(items).toEqual([
-      "2番 ニ期待値 0.99・11.5倍",
-      "1番 イチ期待値 0.91・3.1倍",
+      "2番 ニ期待値 0.99・11.5倍・補正後の勝率 8.6%",
+      "1番 イチ期待値 0.91・3.1倍・補正後の勝率 29.4%",
     ]);
+    expect(card).toHaveTextContent("「予想勝率」とは別の値です");
     expect(card.textContent).not.toMatch(/過去|回収率/);
     expect(card.textContent).not.toMatch(EXPECTED_RETURN_SCOPE);
   });

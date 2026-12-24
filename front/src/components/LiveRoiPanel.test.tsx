@@ -62,6 +62,10 @@ describe("LiveRoiPanel", () => {
     // 馬の表には過去の回収率の列を置かない(帯の表の見出しにだけある)
     expect(within(rows[0].closest("table")!).queryByRole("columnheader", { name: "過去の回収率" })).toBeNull();
     expect(rows[1]).not.toHaveTextContent("振れが大きい");
+    // 補正後の勝率と、全頭のオッズから出した市場の確率を並べる(1/2+1/35+1/5+1/6 = 0.8952)
+    expect(within(rows[1]).getAllByRole("cell")[3]).toHaveTextContent("20.0%市場 22.3%");
+    expect(within(rows[0].closest("table")!).getByRole("columnheader", { name: "補正後の勝率" })).toBeInTheDocument();
+    expect(screen.getByTestId("live-roi-two-rates")).toHaveTextContent("期待値の計算には使っていません");
     expect(screen.getAllByTestId("live-roi-rest").map((r) => r.textContent?.slice(0, 3))).toEqual(["4 ヨ", "1 イ"]);
     expect(screen.getByText("ほかの 2 頭(期待値 1.0 未満)")).toBeInTheDocument();
     expect(screen.getByTestId("live-roi-notes")).toHaveTextContent("保証するものではありません");

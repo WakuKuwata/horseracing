@@ -4,7 +4,7 @@ import type { EveForecastHorse, HorseEntry, HorseMarketEv, MarketEvResponse } fr
 import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatJstDateTime, formatPct, PLACEHOLDER } from "../lib/format";
 import { formatEv } from "../lib/limitedReason";
-import { LIVE_EV_PENDING, type LiveEv } from "../lib/liveEv";
+import { CORRECTED_WIN_LABEL, LIVE_EV_PENDING, type LiveEv } from "../lib/liveEv";
 import { formatRatio, MARKET_RATIO_LABEL, MARKET_RATIO_NOTE, marketRatio, marketScale } from "../lib/marketRatio";
 import { isMorning8, isStableForecast } from "../lib/roiSource";
 import {
@@ -97,13 +97,13 @@ function LiveEvCard({ liveEv, horses }: { liveEv: LiveEv | null; horses: HorseEn
                 {horse.horse_number ?? PLACEHOLDER}番 {horse.horse_name ?? horse.horse_id}
               </Link>
               <span className="forecast-summary__values">
-                <span>期待値 {formatEv(ev!.ev)}・{ev!.odds.toFixed(1)}倍</span>
+                <span>期待値 {formatEv(ev!.ev)}・{ev!.odds.toFixed(1)}倍・{CORRECTED_WIN_LABEL} {formatPct(ev!.p)}</span>
               </span>
             </li>
           ))}
         </ol>
         <p className="forecast-summary__note">
-          期待値は、市場の確率を JRDB の情報で補正した勝率 × 単勝オッズです。補正もオッズも、開いたときにある最新のものを使うので、オッズが動けば値も動きます。
+          期待値は「{CORRECTED_WIN_LABEL}」(市場の確率を JRDB の情報で直したもの)× 単勝オッズで、「予想勝率」とは別の値です。補正もオッズも、開いたときにある最新のものを使うので、オッズが動けば値も動きます。
           1.0 は、計算の上で賭け金と同じだけ戻る値です。1 レースごとの結果は大きく振れ、利益を保証するものではありません。
         </p>
       </> : <p className="forecast-summary__note">{LIVE_EV_PENDING}。</p>}

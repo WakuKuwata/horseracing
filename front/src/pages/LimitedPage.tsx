@@ -50,7 +50,7 @@ function Horses({ horses, testId }: { horses: LimitedCandidate[]; testId: string
     <>
       {horses.map((c) => (
         <span key={c.horse_number} className="badge badge--history" data-testid={testId}>
-          {c.horse_number} 番 {c.odds.toFixed(1)} 倍・推定勝率 {pct(c.p)}・期待値 {formatEv(c.ev)}・同じ帯の過去の回収率{" "}
+          {c.horse_number} 番 {c.odds.toFixed(1)} 倍・補正後の勝率 {pct(c.p)}・期待値 {formatEv(c.ev)}・同じ帯の過去の回収率{" "}
           {Math.round(c.past_roi * 100)}%{c.volatile && "・30 倍以上で振れが大きい"}
         </span>
       ))}

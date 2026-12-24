@@ -21,7 +21,7 @@ import {
 } from "../lib/attention";
 import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatEv } from "../lib/limitedReason";
-import { LIVE_EV_PENDING, LIVE_EV_TITLE, type LiveEv } from "../lib/liveEv";
+import { CORRECTED_WIN_LABEL, LIVE_EV_PENDING, LIVE_EV_TITLE, type LiveEv } from "../lib/liveEv";
 import { formatRatio, MARKET_RATIO_LABEL, MARKET_RATIO_TITLE, marketRatio, marketScale } from "../lib/marketRatio";
 import { isStableForecast } from "../lib/roiSource";
 import { formatNum, formatPct, PLACEHOLDER } from "../lib/format";
@@ -430,6 +430,9 @@ export function HorseEntriesTable({
                 <button type="button" className="table-sort-button">
                   {c.label}{sortMark(c.key)}
                 </button>
+                {c.key === "roi_win" && oddsFree && (
+                  <span className="cell-sub head-sub" data-testid="odds-free-head">当日のオッズを使わない予想</span>
+                )}
               </th>
             ))}
             {liveEvColumn && (
@@ -653,6 +656,7 @@ export function HorseEntriesTable({
                         {h ? (
                           <>
                             <span className="cell-main">{formatEv(h.ev)}</span>
+                            <span className="cell-sub">{CORRECTED_WIN_LABEL} {formatPct(h.p)}</span>
                             {h.ev >= 1 && <span className="cell-sub live-ev-mark">1.0 以上</span>}
                           </>
                         ) : PLACEHOLDER}

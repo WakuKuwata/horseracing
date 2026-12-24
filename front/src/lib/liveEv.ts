@@ -1,5 +1,6 @@
 import { useLiveEvRace, type LiveEvHorse, type LiveEvResponse, type LiveEvStage, type LiveRoiBand } from "../api/limited";
 import { formatPostTime } from "./format";
+import { marketScale } from "./marketRatio";
 
 /**
  * 出走表の「期待値」の列に出す値(2026-12-19 利用者の定義・specs/227 v2)。
@@ -28,6 +29,19 @@ export const LIVE_EV_LABEL: Record<LiveEvStage, string> = {
 
 export const LIVE_EV_TITLE =
   "市場の確率を JRDB の情報で補正した勝率 × 単勝オッズ。補正もオッズも、そのときある最新のものを使います。利益を保証するものではありません";
+
+/** 期待値の計算に使う勝率の呼び名。出走表の「予想勝率」(当日のオッズを使わないモデル)と取り違えないように分ける。 */
+export const CORRECTED_WIN_LABEL = "補正後の勝率";
+
+export const TWO_RATES_NOTE =
+  "期待値は「補正後の勝率」× 単勝オッズです。補正後の勝率は、単勝オッズから出した市場の確率を JRDB の情報で直したものです。" +
+  "出走表の「予想勝率」は当日のオッズを使わない別の予想なので、同じ馬でも違う値になります。期待値の計算には使っていません。";
+
+/** 馬番 → 市場の確率(単勝オッズの逆数を、渡した全頭で合計 1 にしたもの)。1 頭でもオッズが使えなければ空。 */
+export function marketShares(horses: ReadonlyArray<{ horse_number: number; odds: number }>): Map<number, number> {
+  const scale = marketScale(horses.map((h) => h.odds));
+  return new Map(scale === null ? [] : horses.map((h) => [h.horse_number, 1 / h.odds / scale]));
+}
 
 /** 単勝の候補として並べる期待値の下限(2026-12-22 利用者の決定・docs/roi-loop-20261211/buy-lines-20261222.md)。
  *  API の reference(過去の回収率が 90% 以上の帯 = 0.9 以上)とは別の線。 */
