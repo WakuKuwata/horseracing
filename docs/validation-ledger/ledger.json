@@ -12386,6 +12386,130 @@
    "source": "artifacts/stable-base2007/ability-more/people-confirm-v1",
    "approximate": false,
    "note": "EXCEPTION: it missed one development condition by 0.00003 and is confirmed on the user's decision; both periods were used by earlier candidates"
+  },
+  {
+   "id": "market-miss-score-on-three-heads-over-v50-form-2022-2025",
+   "recorded": "2026-12-24",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does the score of what the market misses add to the three probabilities of v50's form",
+   "periods": [
+    {
+     "from": "2021-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 2,
+   "protocol": "ce12489a8c53d1f050fee840e0d570dd4bee8c039f0f7dfbb7807f487eddf788",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "one:winner_nll": [
+      -0.0024998156474152168,
+      -0.004027541024141491,
+      -0.000900557950762932
+     ],
+     "one:top2_bce": [
+      -0.0003074828298752966,
+      -0.000421988418610797,
+      -0.00019517431292111404
+     ],
+     "one:top3_bce": [
+      -0.00036180251854217707,
+      -0.0004985576923812329,
+      -0.00022609507828092357
+     ],
+     "surface:winner_nll": [
+      -0.002408281838875062,
+      -0.003948042401184581,
+      -0.0008051209613113142
+     ],
+     "surface:top2_bce": [
+      -0.0002954285218985286,
+      -0.00041073625415919454,
+      -0.00018148256395110398
+     ],
+     "surface:top3_bce": [
+      -0.00035029192179403365,
+      -0.0004876477789224243,
+      -0.00021236181044840635
+     ]
+    }
+   },
+   "decision": "goes on: one (CONTINUE_ALL)",
+   "source": "artifacts/stable-base2007/miss-place/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. The score was already seen on the winner of these years over v44's form; not yet on the place"
+  },
+  {
+   "id": "market-miss-score-on-three-heads-2012-2018-and-2026",
+   "recorded": "2026-12-24",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does the score of what the market misses improve the three probabilities of v50's form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-11-02"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "9d5f265e33372cdc890abee05efdad78dc57b32f983ce163604b33f89ec304d7",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.003799207600529177,
+      -0.004981530287877646,
+      -0.002620582822067523
+     ],
+     "old:top2_bce": [
+      -0.00038162766773452403,
+      -0.00046623835402201754,
+      -0.00029900303154810164
+     ],
+     "old:top3_bce": [
+      -0.0005585510310147175,
+      -0.0006624670316559361,
+      -0.00046024608388492487
+     ],
+     "recent:winner_nll": [
+      -0.001896206667512289,
+      -0.005076221812055592,
+      0.0011764330782534282
+     ],
+     "recent:top2_bce": [
+      -0.00039468211656732853,
+      -0.0006387544719236562,
+      -0.00016311693741564046
+     ],
+     "recent:top3_bce": [
+      -0.0005752510608280858,
+      -0.0008574628865813499,
+      -0.0003058004680054079
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/miss-place/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates, and by this score on the winner; its use on the place is new here"
   }
  ],
  "reservations": [
@@ -12478,5 +12602,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "46b8995213fd4ef3ef7bc86496022dea9bf2b7056a9a03f196ed36112724a7ff"
+ "ledger_sha": "3fd04d8e052a16d07b62860db451a0b6bffc4da3161ce5fac861ddd6528d71f8"
 }
