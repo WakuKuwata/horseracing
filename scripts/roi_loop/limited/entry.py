@@ -4,7 +4,7 @@
   live/.venv/bin/python scripts/roi_loop/limited/entry.py text 2027 [--root 置き場]        # 文章の点数の式(45 列を足した補正の上で決め直す)
   training/.venv/bin/python scripts/roi_loop/limited/entry.py replay 2026-02-01 ... --year 2027 [--root 置き場]
 
-使うのは予測年が FROM 以降の束だけ。それより前の束(2026 年)は列も点数も変わらない。
+使うのは予測年が FROM 以降の束だけ。2026 年の束も含む(2026-12-24・specs/246)。
 - 列の式は研究のコード(info_screen/cond.py)の side_a・side_b をそのまま呼ぶ。ここにあるのは、ファイルの選び方と、表と当日の継ぎ足しだけ。
 - 出走表(KYI)は、当日は朝の入力と同じ版、過去の日は学習表の合成保存庫と同じ順で選ぶ(朝の保存 → 保存庫 → 取り直し)。成績(SED)は flow.py と同じ。
   新しい取得は無い。
@@ -45,7 +45,7 @@ def _research():
 
 
 C = _research()
-FROM = 2027
+FROM = 2026  # この予測年の束から使う(2026-12-24 利用者決定で 2027 から前倒し・specs/246)
 KEYS = ["race_id", "horse_id"]
 A = [c for c in C.A if c != "a_stable_rank"]  # 厩舎ランクは 2007〜10 年に後付けの値があるので使わない(第 18 回の追補 1)
 COLS = A + C.B
@@ -244,8 +244,8 @@ def attach(feats: pd.DataFrame, day: dt.date, b: Y.Bundle, want: dict, cut: dt.d
     if files := FL.files(cut, day - dt.timedelta(days=LAG)):
         n = _sorted(pd.concat(new, ignore_index=True), "day")
         r = pd.concat([r, runs(pd.concat([_read("SED", d, f) for d, f in files], ignore_index=True), n, C.side_a(n).a_rest_days)], ignore_index=True)
-    t = feats[KEYS].assign(race_date=pd.Timestamp(day), distance=feats.distance.astype(float), track_code=feats.track_type.astype("string").map(CODES).astype(float))
-    x = columns(t, k, r)
+    t = FL.plain(feats[KEYS]).assign(race_date=pd.Timestamp(day), distance=feats.distance.astype(float), track_code=feats.track_type.astype("string").map(CODES).astype(float))
+    x = columns(t, k, FL.plain(r))
     J.require(not set(COLS) & set(feats.columns), "ENTRY_COLUMNS")
     lost = t[KEYS].merge(today[[*KEYS, "prev"]], on=KEYS, how="left").prev.str[-8:].isin([f"{d:%Y%m%d}" for d in missing]).to_numpy()
     x.loc[lost, AGAINST_PREVIOUS] = np.nan

@@ -60,8 +60,12 @@ def test_table_matches_the_research_output():
     assert [b.roi for b in t.bands] == [x["roi"] for x in rep["ev"].values()]
     assert [b.roi_lower95 for b in t.bands] == [x["lower95"] for x in rep["ev"].values()]
     assert t.model == "limited-v1"
-    # 利用者の決定(1.2 以上だけ)と表の「参考」の印が一致する
-    assert [b.lower for b in t.bands if b.reference] == [1.2]
+    # 画面に出すのは利用者の決定どおり 1.2 以上だけ(表の「過去 90% 以上」の印は 0.9 から付く)
+    assert live_roi_place.SHOWN_FROM == t.bands[-1].lower == 1.2
+    assert [b.lower for b in t.bands if b.reference] == [0.9, 1.0, 1.1, 1.2]
+    # 注記の数字も表と合う
+    assert f"{t.bands[-1].roi:.0%}" in live_roi_place.NOTES[0]
+    assert (f"{t.bands[3].roi:.0%}"[:2], f"{t.bands[5].roi:.0%}") == ("92", "99%")
     assert t.bands[-1].upper is None
 
 
@@ -100,7 +104,7 @@ def expected():
     return {n: (q, q * o) for n, q, o in zip(HORSES, pp, PLACE, strict=True)}
 
 
-def test_only_reference_band_is_returned(tmp_path, monkeypatch):
+def test_only_ev_from_1_2_is_returned(tmp_path, monkeypatch):
     sha = put(tmp_path, monkeypatch, blob(field(extra=[record(9, None, None, cancelled=True)])))
     write(tmp_path, tyb_raw_sha256=sha)
     r = read(tmp_path)

@@ -4,7 +4,7 @@
   training/.venv/bin/python scripts/roi_loop/limited/flow.py replay 2026-02-01 ... --year 2027 [--root 置き場]  # 当日の経路と学習表のビット照合
 
 列の式は第 14 回の研究のコード(info_screen/srb.py)をそのまま呼ぶ。ここにあるのは、ファイルの選び方と、表と当日の継ぎ足しだけ。
-- 使うのは予測年が FROM 以降の束だけ。それより前の束(2026 年)は列も点数も変わらない。
+- 使うのは予測年が FROM 以降の束だけ。2026 年の束も含む(2026-12-24・specs/246)。
 - 成績(SED)は今の経路と同じファイルを選ぶ。流れ(SRB)は、その成績と同じ書庫に入っている版を使う(新しい取得は無い)。
   2026-11-08 までは研究の保存庫、その後は正式版の書庫 archive.zip。書庫の中の成績が、使う成績とバイトで同じことを確かめる。
 - 学習表の終わりまでの 1 走 1 行(flow_rows.parquet)を束に置き、その sha を manifest に封入する。当日はその表を年の初めで切り、
@@ -45,7 +45,7 @@ def _research():
 
 
 R = _research()
-FROM = 2027  # この予測年の束から 18 列を使う
+FROM = 2026  # この予測年の束から使う(2026-12-24 利用者決定で 2027 から前倒し・specs/246)
 KEYS, COLS = R.KEYS, R.COLS
 RAW_COLS = ["race_id", "horse_id", "race_date", "venue", "track", "distance", "finish", "rank4",
             "gap4", "lane", "move", "raw_shape", "ag_lane4", "ag_straight"]
@@ -151,6 +151,11 @@ def seal(b: Y.Bundle) -> dict:
             "evidence": "docs/roi-loop-20261211/r14.json(REPLACE)"}
 
 
+def plain(r: pd.DataFrame) -> pd.DataFrame:
+    """文字の列の型を object にそろえる。足す走がまだ 1 日も無い年初は、読んだ表の型のままで当日の特徴と結合できないため。"""
+    return r.astype({c: object for c in r.columns if isinstance(r[c].dtype, pd.StringDtype)})
+
+
 def attach(feats: pd.DataFrame, day: dt.date, b: Y.Bundle, want: dict, cut: dt.date | None = None) -> tuple[pd.DataFrame, dict]:
     """当日の特徴に 18 列を足す。want は manifest の flow。cut は学習表を切る日(既定は束の年の 1/1)。"""
     J.require(want["columns"] == COLS and hashlib.sha256(path(b).read_bytes()).hexdigest() == want["rows_sha256"], "FLOW_ROWS_CHANGED")
@@ -158,7 +163,8 @@ def attach(feats: pd.DataFrame, day: dt.date, b: Y.Bundle, want: dict, cut: dt.d
     r = pd.read_parquet(path(b))
     r = r[r.race_date < pd.Timestamp(cut)]
     days = files(cut, day - dt.timedelta(days=R.LAG))
-    x = columns(feats[KEYS].assign(race_date=pd.Timestamp(day)), pd.concat([r, *(day_rows(d, p) for d, p in days)], ignore_index=True))
+    rows = pd.concat([r, *(day_rows(d, p) for d, p in days)], ignore_index=True)
+    x = columns(plain(feats[KEYS]).assign(race_date=pd.Timestamp(day)), plain(rows))
     J.require(not set(COLS) & set(feats.columns) and np.array_equal(x[KEYS].to_numpy(), feats[KEYS].to_numpy()), "FLOW_ROW_ORDER")
     info = {"days": len(days), "last": str(days[-1][0]) if days else None, "covered": int(x[COLS[0]].notna().sum())}
     return pd.concat([feats, x[COLS].set_axis(feats.index)], axis=1), info

@@ -241,6 +241,7 @@ def test_morning_refuses_incomplete_ukc_before_features(tmp_path, monkeypatch):
 
 
 def test_morning_refuses_missing_sex(tmp_path, monkeypatch):
+    monkeypatch.setattr(RN.L, "manifest", lambda b: {"predict_year": b.year})  # 足す列は見ない(入力の検査だけ)
     monkeypatch.setattr(RN, "ukc_gap", lambda d: _gap(0))
     monkeypatch.setattr(RN.L, "main_features", lambda *a, **k: pd.DataFrame({"horse_id": ["a", "b"], "sex": ["牝", None]}))
     with pytest.raises(ValueError, match="INPUT_SEX_MISSING:1"):
@@ -249,6 +250,7 @@ def test_morning_refuses_missing_sex(tmp_path, monkeypatch):
 
 
 def test_morning_refuses_input_changed_during_build(tmp_path, monkeypatch):
+    monkeypatch.setattr(RN.L, "manifest", lambda b: {"predict_year": b.year})  # 足す列は見ない(入力の検査だけ)
     gaps = iter([_gap(0), {**_gap(0), "ukc_sha256": "changed"}])
     monkeypatch.setattr(RN, "ukc_gap", lambda d: next(gaps))
     monkeypatch.setattr(RN.L, "main_features", lambda *a, **k: pd.DataFrame({"horse_id": ["a"], "sex": ["牝"]}))
@@ -320,3 +322,41 @@ def test_raw_scores_rejects_manifest_of_other_year():
     man = {"predict_year": 2026, "models": {}}
     with pytest.raises(ValueError, match="MANIFEST_YEAR_MISMATCH"):
         L.raw_scores(pd.DataFrame(), man, Y.staged(2027))
+
+
+# ---------- 血統名と、過去走の流れの列(specs/233) ----------
+def test_keep_names_keeps_last_years_names_and_adds_new_horses(tmp_path):
+    import table as T
+    prev = Y.staged(2027, tmp_path)
+    prev.table.mkdir(parents=True)
+    cols = ["horse_id", "sire", "dam", "damsire"]
+    pd.DataFrame([["a", "旧", "d", None]], columns=cols).to_parquet(prev.pedigree, index=False)
+    now = pd.DataFrame([["0", "s0", "d0", "x"], ["a", "新", "d", "y"], ["b", "s", "e", None]], columns=cols)
+    got = T.keep_names(now, prev)
+    assert got.horse_id.tolist() == ["0", "a", "b"] and got.sire.tolist() == ["s0", "旧", "s"]
+    assert got.damsire.isna().tolist() == [False, True, True]
+    with pytest.raises(ValueError, match="PEDIGREE_PREV_DIFFERS"):
+        T.keep_names(now[now.horse_id != "a"], prev)
+
+
+@pytest.mark.parametrize("sealed", [False, True])
+def test_morning_attaches_flow_only_when_the_manifest_has_it(tmp_path, monkeypatch, sealed):
+    class Stop(Exception):
+        pass
+    seen = {}
+    b = Y.staged(Y.FIRST)
+    monkeypatch.setattr(RN.L, "manifest", lambda _b: {"predict_year": Y.FIRST, **({"flow": {"k": 1}} if sealed else {})})
+    monkeypatch.setattr(RN, "ukc_gap", lambda d: _gap(0))
+    monkeypatch.setattr(RN.L, "main_features", lambda d, b=None: pd.DataFrame({"sex": ["牡"]}))
+
+    def attach(f, d, bb, want):
+        seen["want"] = want
+        return f.assign(r=1.0), {"days": 1}
+
+    def stop(*a, **k):
+        raise Stop
+    monkeypatch.setattr(RN.FL, "attach", attach)
+    monkeypatch.setattr(RN.L, "history_for", stop)
+    with pytest.raises(Stop):
+        RN.morning(dt.date(Y.FIRST, 12, 26), tmp_path)
+    assert b.year == Y.FIRST and seen == ({"want": {"k": 1}} if sealed else {})

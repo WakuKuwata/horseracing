@@ -56,8 +56,8 @@ def test_pair_research_day_takes_the_last_version(tmp_path, monkeypatch):
     assert FL.pair(dt.date(2026, 11, 7), sed) == (b"x", b"SRB_a.txt")
 
 
-def test_only_bundles_from_2027_use_the_columns():
-    assert not FL.on(Y.staged(2026)) and FL.on(Y.staged(2027)) and FL.on(Y.staged(2028))
+def test_only_bundles_from_2026_use_the_columns():
+    assert not FL.on(Y.staged(2025)) and FL.on(Y.staged(2026)) and FL.on(Y.staged(2027))
 
 
 def _rows(n_days=30, seed=0):
@@ -100,6 +100,15 @@ def test_attach_uses_only_runs_seven_days_before_and_keeps_rows(bundle, monkeypa
     want = FL.columns(f[FL.KEYS].assign(race_date=pd.Timestamp(day)), r)  # 学習表の側(後の走も入った表)と同じ値
     assert np.array_equal(got[FL.COLS].to_numpy(), want[FL.COLS].to_numpy(), equal_nan=True) and got[FL.COLS].notna().any().any()
     assert (got[FL.COLS].dtypes == "float32").all()
+
+
+@pytest.mark.parametrize("kind", [object, "str"])
+def test_the_first_day_of_the_year_has_no_runs_to_add(bundle, kind):
+    b, r = bundle
+    f = _feats(r).astype({"race_id": kind, "horse_id": kind})  # 本番の当日の特徴は object
+    got, info = FL.attach(f, dt.date(2027, 1, 4), b, FL.seal(b))
+    want = FL.columns(f[FL.KEYS].astype("str").assign(race_date=pd.Timestamp("2027-01-04")), pd.read_parquet(FL.path(b)))
+    assert info["days"] == 0 and np.array_equal(got[FL.COLS].to_numpy(), want[FL.COLS].to_numpy(), equal_nan=True) and got[FL.COLS].notna().any().any()
 
 
 def test_attach_stops_when_the_sealed_table_changed(bundle):

@@ -3,7 +3,7 @@
 複勝の期待値 = 3 着内(7 頭以下は 2 着内)に入る確率 × 判断時の複勝オッズ(払戻の下限)。
 勝つ確率は limited-v1 の判断の行の値、3 着内の確率は Plackett–Luce(研究の r8dev.places と同じ式)。
 複勝オッズは、判断に使った JRDB の直前情報の版(判断の行の tyb_raw_sha256)から読む。DB には無い。
-表は live_roi_place_v1.json に凍結してある(scripts/roi_loop/winplace/liveroi_place.py freeze)。
+表は live_roi_place_v1.json に凍結してある(scripts/roi_loop/winplace/liveroi_reading.py)。
 説明の表で、採否・購入の判断の規則ではない。
 """
 
@@ -31,14 +31,16 @@ TABLE = live_roi.Table.model_validate(
 OWN_DIR = repository_root() / "artifacts" / "roi_loop" / "forward" / "tyb"
 STORE_DIR = repository_root() / "artifacts" / "jrdb-archive200" / "raw" / "blobs" / "sha256"
 RECORD = 126
+#: 画面に出す複勝の期待値の下限(利用者の決定 2026-12-17)。表の「過去 90% 以上」の印とは別
+SHOWN_FROM = 1.2
 
 NOTES = [
-    "複勝は、期待値 1.2 以上の馬だけを出しています。0.9〜1.2 の帯は過去 89〜92% でしたが、"
-    "偶然を除いた下限が 90% に届きませんでした。",
+    "複勝は、期待値 1.2 以上の馬だけを出しています。0.9〜1.2 の帯は過去 92〜99% で、"
+    "1.2 以上の 105% より低めです。",
     "判断時の複勝オッズは払戻の下限です。締切までに大きく動きます"
-    "(期待値 0.9 以上の馬が締切でも同じ帯に残ったのは 26%。単勝は 82%)。",
+    "(期待値 0.9 以上の馬が締切でも同じ帯に残ったのは 29%。単勝は 80%)。",
     "DB に今の複勝オッズが無いので、今のオッズでは計算し直しません。判断時の値だけです。",
-    "2019 年以降、この帯の馬は 1 レースに約 0.07 頭です。利益を保証するものではありません。",
+    "2019 年以降、この帯の馬は 1 レースに約 0.17 頭です。利益を保証するものではありません。",
 ]
 
 PlaceReason = Literal["tyb_unavailable", "tyb_mismatch", "place_odds_missing"]
@@ -154,7 +156,7 @@ def tyb_place_odds(
 def place_reference(
     row: dict, own: Path | None = None, store: Path | None = None
 ) -> tuple[list[PlaceHorse], PlaceReason | None]:
-    """参考の帯(期待値 1.2 以上)に入る馬だけ。使えないときは空と理由。"""
+    """期待値 1.2 以上の馬だけ。使えないときは空と理由。"""
     try:
         odds = tyb_place_odds(row, own, store)
     except PlaceUnavailable as e:
@@ -172,8 +174,8 @@ def place_reference(
     out = []
     for n, o, q in zip(numbers, low, pp, strict=True):
         ev = q * o
-        band = live_roi.band_for(ev, TABLE)
-        if band.reference:
+        if ev >= SHOWN_FROM:
+            band = live_roi.band_for(ev, TABLE)
             out.append(
                 PlaceHorse(
                     horse_number=n,

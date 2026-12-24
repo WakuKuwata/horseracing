@@ -5,6 +5,9 @@
 
 条件(すべて満たさなければ登録しない):
 - 束の成果物(manifest・5 モデル・golden・表・血統表)がそろい、manifest の予測年とモデルの sha が一致する。
+- 流れの 18 列を使う年(flow.FROM 以降)は、manifest の封入と 1 走 1 行の表の sha が一致し、18 列が入力の列に全部ある。
+- 調教分析の 16 列と文章の点数を使う年(more.FROM 以降)も同じ(manifest の more)。
+- 出走条件と実績の 45 列を使う年(entry.FROM 以降)も同じ(manifest の entry)。文章の式は、45 列を足した補正の上で決めたもの。
 - golden の入力から raw score がビット一致で再現する。
 - 学習表の作り方の記録: 合成保存庫の manifest に欠けが無い・表の終わりが前年末まで届いている・前年の表との照合(parity_prev)が不一致 0。
 - 再生の照合(replay-<年>.json): 1 日以上・すべての日で列の不一致 0・raw の差 0。
@@ -37,6 +40,10 @@ def sha(p: Path) -> str:
 
 def check(year: int, union: Path, root: Path = ROOT, replay: Path | None = None) -> list[str]:
     """root・replay は空回し用(既定は本番の場所)。"""
+    import flow as FL
+    import entry as EN
+    import reading as RD
+    import more as MR
     import live as L
     import numpy as np
     import pandas as pd
@@ -58,6 +65,18 @@ def check(year: int, union: Path, root: Path = ROOT, replay: Path | None = None)
         r = L.raw_scores(gx, man, b)
         if not np.array_equal(r.to_numpy(), gold[[f"raw_{s}" for s in range(1, 6)]].to_numpy()):
             bad.append("GOLDEN_MISMATCH")
+    if FL.on(b) != ("flow" in man) or (FL.on(b) and not (FL.path(b).exists() and man["flow"] == FL.seal(b)
+                                                          and set(FL.COLS) <= set(man["features"]["columns"]))):
+        bad.append("FLOW_SEAL")
+    if MR.on(b) != ("more" in man) or (MR.on(b) and not (MR.cyb_path(b).exists() and man["more"] == MR.seal(b)
+                                                          and set(MR.CYB) <= set(man["features"]["columns"]))):
+        bad.append("MORE_SEAL")
+    if EN.on(b) != ("entry" in man) or (EN.on(b) and not (all(p.exists() for p in EN.paths(b).values()) and man["entry"] == EN.seal(b)
+                                                          and man["features"]["columns"][-len(EN.COLS):] == EN.COLS and man["more"]["text"]["tree"] == "r18")):
+        bad.append("ENTRY_SEAL")
+    if RD.on(b) != ("reading" in man) or (RD.on(b) and not (all(p.exists() for p in RD.paths(b).values()) and man["reading"] == RD.seal(b)
+                                                            and man["reading"]["fit_years"].endswith(f"〜{year - 1}"))):
+        bad.append("READING_SEAL")
     um = union / "manifest.json"
     if not um.exists():
         bad.append(f"UNION_MANIFEST_MISSING:{union}")

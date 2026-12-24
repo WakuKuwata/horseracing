@@ -51,7 +51,7 @@ describe("LimitedPage", () => {
     expect(screen.getByTestId("limited-past-roi-note")).toHaveTextContent("大きく振れます");
     // 複勝の期待値 1.2 以上は別の列
     expect(screen.getByTestId("limited-place")).toHaveTextContent("5 番 複勝 3.4 倍(下限)・期待値 1.26・過去の回収率 94%");
-    expect(screen.getByTestId("limited-past-roi-note")).toHaveTextContent("複勝は期待値 1.2 以上の帯だけ");
+    expect(screen.getByTestId("limited-past-roi-note")).toHaveTextContent("複勝は期待値 1.2 以上の馬だけ");
     expect(screen.getByTestId("limited-notes")).toHaveTextContent("保証するものではありません");
     expect(screen.getByTestId("limited-record")).toHaveTextContent("判断には使いません");
     expect(screen.queryByRole("button", { name: /購入|買/ })).toBeNull();

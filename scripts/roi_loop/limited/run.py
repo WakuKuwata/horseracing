@@ -33,7 +33,11 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import entry as EN  # noqa: E402
+import reading as RD  # noqa: E402
+import flow as FL  # noqa: E402
 import live as L  # noqa: E402
+import more as MR  # noqa: E402
 import years as Y  # noqa: E402
 
 D, J = L.D, L.J
@@ -174,6 +178,15 @@ def morning(day: dt.date, out: Path = OUT) -> dict:
     J.require(gap is not None and gap["kyi"] > 0, "INPUT_KYI_OR_UKC_MISSING")
     J.require(gap["missing"] == 0, f"INPUT_UKC_INCOMPLETE:{gap['missing']}/{gap['kyi']}")
     feats = L.main_features(day, b=b)
+    flow = {}
+    if "flow" in man:  # 過去走の流れの 18 列を使う年の束(specs/233)
+        feats, flow["flow"] = FL.attach(feats, day, b, man["flow"])
+    if "more" in man:  # 調教分析の 16 列と、文章の分(specs/234)
+        feats, flow["more"] = MR.attach(feats, day, b, man["more"])
+    if "entry" in man:  # 出走条件と実績の 45 列(specs/239)
+        feats, flow["entry"] = EN.attach(feats, day, b, man["entry"])
+    if "reading" in man:  # 過去走 8 走を 1 走ずつ読む点数(specs/240)
+        feats, flow["reading"] = RD.attach(feats, day, b, man["reading"])
     J.require(ukc_gap(day) == gap, "INPUT_CHANGED_DURING_MORNING")  # 検査と特徴の生成が同じ版を読んだこと
     J.require(len(feats) > 0 and feats.sex.notna().all(), f"INPUT_SEX_MISSING:{int(feats.sex.isna().sum())}")
     hist, info = L.history_for(day, b=b)
@@ -190,7 +203,7 @@ def morning(day: dt.date, out: Path = OUT) -> dict:
     row = {"date": day.isoformat(), "at": now_jst().isoformat(timespec="seconds"),
            "features_sha256": sha(root / "features.parquet"), "prior5_sha256": sha(root / "prior5.parquet"),
            "horses": int(len(feats)), "history": info, "manifest_sha256": sha(b.manifest),
-           "predict_year": b.year, "inputs": {k: gap[k] for k in ("kyi_path", "kyi_sha256", "ukc_path", "ukc_sha256", "kyi")}}
+           "predict_year": b.year, "inputs": {k: gap[k] for k in ("kyi_path", "kyi_sha256", "ukc_path", "ukc_sha256", "kyi")}, **flow}
     _write_atomic(root / "morning.json", row)
     return row
 
@@ -254,7 +267,7 @@ def decide(day: dt.date, now: dt.datetime, out: Path = OUT, store: Path = DC.STO
                                                  w_dev5=(w - tgt.horse_id.map(prior5)).to_numpy(float),
                                                  w_rate=(tgt.weight_diff / (w - tgt.weight_diff)).to_numpy(float))
         x = L.matrix(ff, wc, man)
-        f = L.raw_scores(x, man, b).mean(axis=1).to_numpy()
+        f = L.raw_scores(x, man, b).mean(axis=1).to_numpy() + MR.add(ff, man) + RD.add(ff, man)
         odds = live.odds.to_numpy(float)
         inv = pd.Series(1.0 / odds)
         logq = np.log((inv / inv.groupby(np.zeros(len(inv))).transform("sum")).to_numpy())
@@ -391,7 +404,7 @@ def _cycle(now: dt.datetime, out: Path) -> dict:
     st = state(out, reasons, rec, now)
     try:
         if st["display"]:
-            if not (root / "morning.json").exists() and all(D.day_file(k, day) for k in ("KYI", "BAC", "UKC")):
+            if not (root / "morning.json").exists() and all(D.day_file(k, day) for k in ("KYI", "BAC", "UKC")) and MR.ready(day, now):
                 did["morning"] = morning(day, out)["horses"]
             if (root / "morning.json").exists():
                 did["decided"] = len(decide(day, now, out))

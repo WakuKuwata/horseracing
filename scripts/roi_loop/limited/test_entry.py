@@ -67,6 +67,14 @@ def test_joins_the_sealed_tables_with_the_files_of_this_year(world):
     assert list(x.columns[-45:]) == EN.COLS
 
 
+def test_the_first_day_of_the_year_has_no_runs_to_add(world):
+    b, want, feats, days, _ = world
+    day = dt.date(2027, 1, 4)
+    days[day] = days[DAY].assign(day=pd.Timestamp(day))
+    x, info = EN.attach(feats.astype({"race_id": object, "horse_id": object}), day, b, want)  # 本番の当日の特徴は object
+    assert info["sed_days"] == 0 and np.isclose(x.b_horse_exc[0], 0.5 / (1 + 5)) and x.a_carried_chg[0] == 2
+
+
 def test_results_newer_than_a_week_are_not_read(world, monkeypatch):
     b, want, feats, days, _ = world
     day = dt.date(2027, 1, 23)
@@ -128,4 +136,4 @@ def test_meeting_days_include_days_not_fetched_yet(tmp_path, monkeypatch):
 
 def test_columns_leave_out_the_stable_rank():
     assert len(EN.COLS) == 45 and "a_stable_rank" not in EN.COLS and EN.COLS[-1] == "b_horse_support3"
-    assert not EN.on(Y.staged(2026)) and EN.on(Y.staged(2027))
+    assert not EN.on(Y.staged(2025)) and EN.on(Y.staged(2026)) and EN.on(Y.staged(2027))

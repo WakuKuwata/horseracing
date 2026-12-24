@@ -130,8 +130,8 @@ def test_text_files_reports_the_runners_of_undelivered_days(monkeypatch):
 
 
 # ---------- 使う束と、待ち方 ----------
-def test_only_bundles_from_2027_use_it():
-    assert not MR.on(Y.staged(2026)) and MR.on(Y.staged(2027))
+def test_only_bundles_from_2026_use_it():
+    assert not MR.on(Y.staged(2025)) and MR.on(Y.staged(2026)) and MR.on(Y.staged(2027))
     assert MR.add(pd.DataFrame({"x": [1]}), {"predict_year": 2026}) == 0.0
 
 
@@ -145,7 +145,8 @@ def test_morning_waits_for_cyb_until_the_limit(monkeypatch):
     monkeypatch.setattr(MR.Y, "for_year", lambda y: Y.staged(y))
     monkeypatch.setattr(MR, "cyb_file", lambda d: None)
     assert not MR.ready(dt.date(2027, 1, 5), at(8, 0)) and MR.ready(dt.date(2027, 1, 5), at(8, 15))
-    assert MR.ready(DAY, at(8, 0))  # 2026 年の束は今のまま待たない
+    assert not MR.ready(DAY, at(8, 0)) and MR.ready(DAY, at(8, 15))  # 2026 年の束も待つ(specs/246)
+    assert MR.ready(dt.date(2025, 12, 28), at(8, 0))
     monkeypatch.setattr(MR, "cyb_file", lambda d: Path("x"))
     assert MR.ready(dt.date(2027, 1, 5), at(8, 0))
 

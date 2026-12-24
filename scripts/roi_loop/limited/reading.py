@@ -3,7 +3,7 @@
   training/.venv/bin/python scripts/roi_loop/limited/reading.py build 2027 [--root 置き場]   # 平地を完走した走 1 走 1 行(entry.py build の後)
   live/.venv/bin/python scripts/roi_loop/limited/reading.py fit 2027 [--root 置き場]          # 点数の式(研究の値だけで決まる)
 
-使うのは予測年が FROM 以降の束だけ。それより前の束(2026 年)は点数も変わらない。
+使うのは予測年が FROM 以降の束だけ。2026 年の束も含む(2026-12-24・specs/246)。
 - 補正 = 5 本の平均 + 文章の分(more.py)+ b ×(足し算の点数 + 木の点数)。木と文章の分は 239 のまま変わらない。
 - 走の選び方・近さ・相手のその後は研究のコード(info_screen/reads.py)の raw_values・scaled をそのまま呼ぶ。式を決める計算も研究の r19.py のもの。
   ここにあるのは、元ファイルから 1 走 1 行を作るところと、封入・継ぎ足しだけ。
@@ -51,7 +51,7 @@ def _research():
 
 
 V = _research()
-FROM = 2027
+FROM = 2026  # この予測年の束から使う(2026-12-24 利用者決定で 2027 から前倒し・specs/246)
 KEYS, LAG = EN.KEYS, V.LAG
 ADJ = "reading_adj"
 HEADS = 2  # 重みの付け方の数(研究の run_pool.HEADS)
@@ -271,7 +271,7 @@ def attach(feats: pd.DataFrame, day: dt.date, b: Y.Bundle, want: dict, cut: dt.d
 
 
 def add(ff: pd.DataFrame, man: dict) -> np.ndarray | float:
-    """5 本の平均に足す分。封入の無い束(2026 年)は 0。"""
+    """5 本の平均に足す分。封入の無い束は 0。"""
     if "reading" not in man:
         return 0.0
     v = ff[ADJ].to_numpy(float)

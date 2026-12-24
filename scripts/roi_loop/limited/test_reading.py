@@ -163,6 +163,6 @@ def test_one_run_row(monkeypatch):
     assert (a.early, z.early, a.gain) == (0.5, -0.5, 0) and (a.bw_diff, a.bw_field) == (4, 0) and np.isnan(z.bw_diff) and np.isnan(z.bw_field)
 
 
-def test_only_from_2027_and_nothing_is_added_without_the_seal():
-    assert not RD.on(Y.staged(2026)) and RD.on(Y.staged(2027))
+def test_only_from_2026_and_nothing_is_added_without_the_seal():
+    assert not RD.on(Y.staged(2025)) and RD.on(Y.staged(2026)) and RD.on(Y.staged(2027))
     assert RD.add(pd.DataFrame({"x": [1]}), {}) == 0.0 and RD.add(pd.DataFrame({RD.ADJ: [0.5]}), {"reading": {}}).tolist() == [0.5]

@@ -42,10 +42,21 @@ def _use(b: Y.Bundle, raw: Path | None) -> None:
         saved = O.P.WINDOW
         O.P.WINDOW = (saved[0], b.ukc_window_end)
         try:
-            return _READ_UKC()
+            ukc, info = _READ_UKC()
         finally:
             O.P.WINDOW = saved
+        return (ukc if b.year == Y.FIRST else keep_names(ukc, Y.staged(b.year - 1))), info
     O.FB.read_ukc = read_ukc
+
+
+def keep_names(ukc: pd.DataFrame, prev: Y.Bundle) -> pd.DataFrame:
+    """前の年の血統表にいる馬は、その年に使った名前のままにする(後の UKC で父の表記が直ると、過去の行の産駒の集計が
+    変わり、前の年の表との照合が通らない。2026-12-13 の UKC で 1 頭。specs/233)。新しい馬だけ今の UKC から足す。"""
+    old = pd.read_parquet(prev.pedigree)
+    O.P.require(list(old.columns) == list(ukc.columns) and old.horse_id.isin(ukc.horse_id).all(), "PEDIGREE_PREV_DIFFERS")
+    new = ukc.set_index("horse_id")
+    new.loc[old.horse_id] = old.set_index("horse_id").to_numpy()
+    return new.reset_index()[list(ukc.columns)]
 
 
 def build(b: Y.Bundle | None = None, raw: Path | None = None) -> None:
@@ -76,7 +87,7 @@ def pedigree(b: Y.Bundle | None = None, raw: Path | None = None) -> None:
     b = b or Y.staged(Y.FIRST)
     _use(b, raw)
     O.P.WINDOW = (dt.date(1999, 1, 1), b.ukc_window_end)
-    ukc, _ = _READ_UKC()
+    ukc, _ = O.FB.read_ukc()  # _use が束の窓と名前の扱いを入れたもの
     b.table.mkdir(parents=True, exist_ok=True)
     ukc.to_parquet(b.pedigree, index=False)
     print(json.dumps({"pedigree": len(ukc), "window_end": str(b.ukc_window_end)}))

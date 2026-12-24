@@ -313,7 +313,7 @@ def compute(ff: pd.DataFrame, live: pd.DataFrame, prior5: pd.Series, man: dict, 
                                              w_rate=(tgt.weight_diff / (w - tgt.weight_diff)).to_numpy(float))
     x = L.matrix(ff, wc, man)
     raw = L.raw_scores(x, man, b)
-    f = raw.mean(axis=1).to_numpy()
+    f = raw.mean(axis=1).to_numpy() + R.MR.add(ff, man) + R.RD.add(ff, man)  # 文章と過去走の分は、封入のある束(2026-12-25〜)だけ
     odds = live.odds.to_numpy(float)
     inv = pd.Series(1.0 / odds)
     logq = np.log((inv / inv.groupby(np.zeros(len(inv))).transform("sum")).to_numpy())

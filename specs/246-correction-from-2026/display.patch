@@ -1,0 +1,422 @@
+diff --git a/api/src/horseracing_api/limited.py b/api/src/horseracing_api/limited.py
+index 3d2d2689..912b94a7 100644
+--- a/api/src/horseracing_api/limited.py
++++ b/api/src/horseracing_api/limited.py
+@@ -44,11 +44,10 @@ TYB_UNSUITABLE = frozenset({
+ })
+ 
+ NOTES = [
+-    "過去データだけの検証(2003〜2009 年・1 回だけの採点)で、"
+-    "回収率 113.7%・偶然を除いた下限 104.1% だった型です。",
+-    "ただしその上乗せのうち約 9 ポイントは、当時の締切前のオッズの動きによるものでした。",
+-    "同じ規則を 2013〜2026 年に当てると、馬体重なしで 104.0%、馬体重ありで 106.5%"
+-    "(どちらも偶然を否定できない)。",
++    "2026 年 12 月 26 日の開催から、過去の走りと調教の情報を増やした新しい型を使っています。",
++    "過去データだけの検証(2019〜2026 年)で、期待値 1.0 以上の単勝は"
++    "回収率 110.0%・偶然を除いた下限 100.5% でした。",
++    "この期間は型を選ぶときにも使ったので、実際の成績はこれより低くなることがあります。",
+     "今後の利益を保証するものではありません。"
+     "お金を動かす提案ではなく、単勝 100 円の仮想記録として表示しています。",
+ ]
+diff --git a/api/src/horseracing_api/live_roi.py b/api/src/horseracing_api/live_roi.py
+index 83051e55..72157103 100644
+--- a/api/src/horseracing_api/live_roi.py
++++ b/api/src/horseracing_api/live_roi.py
+@@ -1,6 +1,6 @@
+ """発走の数十分前の期待値の帯ごとの、過去の単勝の回収率(specs/222-live-roi-reference)。
+ 
+-表は live_roi_v1.json に凍結してある(scripts/roi_loop/winplace/liveroi.py freeze)。limited-v1 の
++表は live_roi_v1.json に凍結してある(scripts/roi_loop/winplace/liveroi_reading.py)。limited-v1 の
+ 期待値だけに当てはまる。説明の表で、採否・購入の判断の規則ではない。
+ """
+ 
+@@ -20,8 +20,8 @@ NOTES = [
+     "(どの馬も同じ額だけ買った場合の過去の平均は 72%)。",
+     "過去の回収率は、同じ期待値だった多くの馬の平均です。1 レースごとの結果は大きく振れ、"
+     "オッズ 30 倍以上の馬では特に振れが大きくなります。",
+-    "期待値 1.0 以上の馬も、2019 年以降に 100% を超えたことは統計的に確かめられていません。"
+-    "利益を保証するものではありません。",
++    "期待値 1.0 以上の単勝は、2019〜2026 年の過去データで回収率 110.0%"
++    "(偶然を除いた下限 100.5%)でした。利益を保証するものではありません。",
+     "出走表の「期待回収率」は別のモデルの値です。この過去の回収率は当てはまりません。",
+ ]
+ 
+diff --git a/api/src/horseracing_api/live_roi_place.py b/api/src/horseracing_api/live_roi_place.py
+index b365c851..7ffb6b4b 100644
+--- a/api/src/horseracing_api/live_roi_place.py
++++ b/api/src/horseracing_api/live_roi_place.py
+@@ -3,7 +3,7 @@
+ 複勝の期待値 = 3 着内(7 頭以下は 2 着内)に入る確率 × 判断時の複勝オッズ(払戻の下限)。
+ 勝つ確率は limited-v1 の判断の行の値、3 着内の確率は Plackett–Luce(研究の r8dev.places と同じ式)。
+ 複勝オッズは、判断に使った JRDB の直前情報の版(判断の行の tyb_raw_sha256)から読む。DB には無い。
+-表は live_roi_place_v1.json に凍結してある(scripts/roi_loop/winplace/liveroi_place.py freeze)。
++表は live_roi_place_v1.json に凍結してある(scripts/roi_loop/winplace/liveroi_reading.py)。
+ 説明の表で、採否・購入の判断の規則ではない。
+ """
+ 
+@@ -31,14 +31,16 @@ TABLE = live_roi.Table.model_validate(
+ OWN_DIR = repository_root() / "artifacts" / "roi_loop" / "forward" / "tyb"
+ STORE_DIR = repository_root() / "artifacts" / "jrdb-archive200" / "raw" / "blobs" / "sha256"
+ RECORD = 126
++#: 画面に出す複勝の期待値の下限(利用者の決定 2026-12-17)。表の「過去 90% 以上」の印とは別
++SHOWN_FROM = 1.2
+ 
+ NOTES = [
+-    "複勝は、期待値 1.2 以上の馬だけを出しています。0.9〜1.2 の帯は過去 89〜92% でしたが、"
+-    "偶然を除いた下限が 90% に届きませんでした。",
++    "複勝は、期待値 1.2 以上の馬だけを出しています。0.9〜1.2 の帯は過去 92〜99% で、"
++    "1.2 以上の 105% より低めです。",
+     "判断時の複勝オッズは払戻の下限です。締切までに大きく動きます"
+-    "(期待値 0.9 以上の馬が締切でも同じ帯に残ったのは 26%。単勝は 82%)。",
++    "(期待値 0.9 以上の馬が締切でも同じ帯に残ったのは 29%。単勝は 80%)。",
+     "DB に今の複勝オッズが無いので、今のオッズでは計算し直しません。判断時の値だけです。",
+-    "2019 年以降、この帯の馬は 1 レースに約 0.07 頭です。利益を保証するものではありません。",
++    "2019 年以降、この帯の馬は 1 レースに約 0.17 頭です。利益を保証するものではありません。",
+ ]
+ 
+ PlaceReason = Literal["tyb_unavailable", "tyb_mismatch", "place_odds_missing"]
+@@ -154,7 +156,7 @@ def tyb_place_odds(
+ def place_reference(
+     row: dict, own: Path | None = None, store: Path | None = None
+ ) -> tuple[list[PlaceHorse], PlaceReason | None]:
+-    """参考の帯(期待値 1.2 以上)に入る馬だけ。使えないときは空と理由。"""
++    """期待値 1.2 以上の馬だけ。使えないときは空と理由。"""
+     try:
+         odds = tyb_place_odds(row, own, store)
+     except PlaceUnavailable as e:
+@@ -172,8 +174,8 @@ def place_reference(
+     out = []
+     for n, o, q in zip(numbers, low, pp, strict=True):
+         ev = q * o
+-        band = live_roi.band_for(ev, TABLE)
+-        if band.reference:
++        if ev >= SHOWN_FROM:
++            band = live_roi.band_for(ev, TABLE)
+             out.append(
+                 PlaceHorse(
+                     horse_number=n,
+diff --git a/api/src/horseracing_api/live_roi_place_v1.json b/api/src/horseracing_api/live_roi_place_v1.json
+index ff355265..65578973 100644
+--- a/api/src/horseracing_api/live_roi_place_v1.json
++++ b/api/src/horseracing_api/live_roi_place_v1.json
+@@ -2,85 +2,85 @@
+  "table": "live-roi-place-v1",
+  "model": "limited-v1",
+  "period": "2003-01-01..2026-11-08",
+- "source": "docs/roi-loop-20261211/live-roi-place-20261216.json",
+- "source_sha256": "a679063932ac400a70d34991f82e12f100b688685f1797afa893949bccf68509",
++ "source": "docs/roi-loop-20261211/live-roi-place-reading-20261223.json",
++ "source_sha256": "74676b0c4b5f163acd1dc7648fef10ce11dadc3b01c29983948d46f6593b44cf",
+  "all_horses_roi": 0.741463138382658,
+  "bands": [
+   {
+    "lower": 0.0,
+    "upper": 0.7,
+-   "bets": 761082,
+-   "hit_rate": 0.13318013039330848,
+-   "roi": 0.6888841149836681,
+-   "roi_lower95": 0.6835243572288623,
+-   "roi_since_2019": 0.6817367386451558,
+-   "roi_at_final_odds": 0.6905975634740982,
++   "bets": 755012,
++   "hit_rate": 0.1338243630564812,
++   "roi": 0.6704799393916918,
++   "roi_lower95": 0.6651417940677644,
++   "roi_since_2019": 0.6654027725739977,
++   "roi_at_final_odds": 0.6734950819506067,
+    "reference": false
+   },
+   {
+    "lower": 0.7,
+    "upper": 0.8,
+-   "bets": 124086,
+-   "hit_rate": 0.33976435697822477,
+-   "roi": 0.835368212368841,
+-   "roi_lower95": 0.8278378289372725,
+-   "roi_since_2019": 0.8241857399944237,
+-   "roi_at_final_odds": 0.8526845378511688,
++   "bets": 108501,
++   "hit_rate": 0.32987714398945633,
++   "roi": 0.8565497092192699,
++   "roi_lower95": 0.8475988703883762,
++   "roi_since_2019": 0.8531670403587444,
++   "roi_at_final_odds": 0.8682470284138408,
+    "reference": false
+   },
+   {
+    "lower": 0.8,
+    "upper": 0.9,
+-   "bets": 91605,
+-   "hit_rate": 0.40402816440150646,
+-   "roi": 0.8621330713389007,
+-   "roi_lower95": 0.8539856973676149,
+-   "roi_since_2019": 0.8495156969155734,
+-   "roi_at_final_odds": 0.8781104398421651,
++   "bets": 85671,
++   "hit_rate": 0.38852120320761985,
++   "roi": 0.8801461404676028,
++   "roi_lower95": 0.8705277049470048,
++   "roi_since_2019": 0.8739632336976189,
++   "roi_at_final_odds": 0.9089989536100452,
+    "reference": false
+   },
+   {
+    "lower": 0.9,
+    "upper": 1.0,
+-   "bets": 61276,
+-   "hit_rate": 0.4814935700763757,
+-   "roi": 0.8882498857627783,
+-   "roi_lower95": 0.8789785401558226,
+-   "roi_since_2019": 0.8699371975702668,
+-   "roi_at_final_odds": 0.9170054077595906,
+-   "reference": false
++   "bets": 64437,
++   "hit_rate": 0.4638173720067663,
++   "roi": 0.9174883995220137,
++   "roi_lower95": 0.9072642398925462,
++   "roi_since_2019": 0.9023732574405479,
++   "roi_at_final_odds": 0.9393275881804654,
++   "reference": true
+   },
+   {
+    "lower": 1.0,
+    "upper": 1.1,
+-   "bets": 28948,
+-   "hit_rate": 0.47647505872599144,
+-   "roi": 0.9070263921514441,
+-   "roi_lower95": 0.8929479097969751,
+-   "roi_since_2019": 0.9044117647058824,
+-   "roi_at_final_odds": 0.9757721270326313,
+-   "reference": false
++   "bets": 37266,
++   "hit_rate": 0.47584929962968925,
++   "roi": 0.9573579133794881,
++   "roi_lower95": 0.9442777667431529,
++   "roi_since_2019": 0.9283127503337785,
++   "roi_at_final_odds": 1.0016777408637874,
++   "reference": true
+   },
+   {
+    "lower": 1.1,
+    "upper": 1.2,
+-   "bets": 10055,
+-   "hit_rate": 0.3617105917454003,
+-   "roi": 0.9152461461959224,
+-   "roi_lower95": 0.8881450722430414,
+-   "roi_since_2019": 0.9113543599257885,
+-   "roi_at_final_odds": 1.0851986654534427,
+-   "reference": false
++   "bets": 16315,
++   "hit_rate": 0.38357339871284096,
++   "roi": 0.9915537848605578,
++   "roi_lower95": 0.9681454020857123,
++   "roi_since_2019": 0.9774719224840344,
++   "roi_at_final_odds": 1.1015494887741122,
++   "reference": true
+   },
+   {
+    "lower": 1.2,
+    "upper": null,
+-   "bets": 8915,
+-   "hit_rate": 0.30151430173864274,
+-   "roi": 0.9406842400448683,
+-   "roi_lower95": 0.9049726878000981,
+-   "roi_since_2019": 0.9784313725490197,
+-   "roi_at_final_odds": 1.0549140893470792,
++   "bets": 18765,
++   "hit_rate": 0.3282707167599254,
++   "roi": 1.0482440714095391,
++   "roi_lower95": 1.0222322642448745,
++   "roi_since_2019": 1.0071205357142856,
++   "roi_at_final_odds": 1.1917504475967498,
+    "reference": true
+   }
+  ]
+diff --git a/api/src/horseracing_api/live_roi_v1.json b/api/src/horseracing_api/live_roi_v1.json
+index 0dd66291..fc94fea6 100644
+--- a/api/src/horseracing_api/live_roi_v1.json
++++ b/api/src/horseracing_api/live_roi_v1.json
+@@ -2,85 +2,85 @@
+  "table": "live-roi-v1",
+  "model": "limited-v1",
+  "period": "2003-01-01..2026-11-08",
+- "source": "docs/roi-loop-20261211/live-roi-table-20261216.json",
+- "source_sha256": "1f9a6c4d8ea1e780ba74e545e375b2ef91d061776832cec35949b0ea26d53f34",
++ "source": "docs/roi-loop-20261211/live-roi-table-reading-20261223.json",
++ "source_sha256": "4552582144fb52091dabd58a87e92c4b258d13736b80882497c7310b53f9fe07",
+  "all_horses_roi": 0.7228328300952055,
+  "bands": [
+   {
+    "lower": 0.0,
+    "upper": 0.7,
+-   "bets": 440229,
+-   "hit_rate": 0.026474857403760314,
+-   "roi": 0.5211310477047173,
+-   "roi_lower95": 0.504168681623303,
+-   "roi_since_2019": 0.5424415689993903,
+-   "roi_at_final_odds": 0.5284883579151324,
++   "bets": 515908,
++   "hit_rate": 0.03430650426044954,
++   "roi": 0.5041771013436505,
++   "roi_lower95": 0.49051367933996953,
++   "roi_since_2019": 0.5206684261929123,
++   "roi_at_final_odds": 0.507478670331617,
+    "reference": false
+   },
+   {
+    "lower": 0.7,
+    "upper": 0.8,
+-   "bets": 250901,
+-   "hit_rate": 0.09378599527303598,
+-   "roi": 0.7724927361788116,
+-   "roi_lower95": 0.7571310317951585,
+-   "roi_since_2019": 0.7535029019764512,
+-   "roi_at_final_odds": 0.7706253960631813,
++   "bets": 177660,
++   "hit_rate": 0.0912979849150062,
++   "roi": 0.770230215017449,
++   "roi_lower95": 0.7505386864544624,
++   "roi_since_2019": 0.760944111839012,
++   "roi_at_final_odds": 0.7732531922430324,
+    "reference": false
+   },
+   {
+    "lower": 0.8,
+    "upper": 0.9,
+-   "bets": 210362,
+-   "hit_rate": 0.11475456593871516,
+-   "roi": 0.8426959241688138,
+-   "roi_lower95": 0.8280536151962975,
+-   "roi_since_2019": 0.8324712987721329,
+-   "roi_at_final_odds": 0.8516730586708504,
++   "bets": 150115,
++   "hit_rate": 0.1122472770875662,
++   "roi": 0.8631489191619758,
++   "roi_lower95": 0.8422577932069054,
++   "roi_since_2019": 0.8345087089974482,
++   "roi_at_final_odds": 0.8642266736669225,
+    "reference": false
+   },
+   {
+    "lower": 0.9,
+    "upper": 1.0,
+-   "bets": 111275,
+-   "hit_rate": 0.10208941810829027,
+-   "roi": 0.9432226465962704,
+-   "roi_lower95": 0.9204196549702701,
+-   "roi_since_2019": 0.9466157639385988,
+-   "roi_at_final_odds": 0.9450284547465543,
++   "bets": 101075,
++   "hit_rate": 0.11438041058619837,
++   "roi": 0.9434499134306208,
++   "roi_lower95": 0.9177331207492243,
++   "roi_since_2019": 0.9613676830625417,
++   "roi_at_final_odds": 0.9537326133865526,
+    "reference": true
+   },
+   {
+    "lower": 1.0,
+    "upper": 1.1,
+-   "bets": 46024,
+-   "hit_rate": 0.09088736311489658,
+-   "roi": 1.042473492091083,
+-   "roi_lower95": 1.0043560750757028,
+-   "roi_since_2019": 1.021524599542334,
+-   "roi_at_final_odds": 1.0527854767184035,
++   "bets": 60771,
++   "hit_rate": 0.1094107386746968,
++   "roi": 1.0483421368744958,
++   "roi_lower95": 1.0130907156504085,
++   "roi_since_2019": 1.0421311553708745,
++   "roi_at_final_odds": 1.0628650880305717,
+    "reference": true
+   },
+   {
+    "lower": 1.1,
+    "upper": 1.2,
+-   "bets": 17360,
+-   "hit_rate": 0.08438940092165899,
+-   "roi": 1.141209677419355,
+-   "roi_lower95": 1.0703555309642776,
+-   "roi_since_2019": 1.0363598844407758,
+-   "roi_at_final_odds": 1.1458730842617098,
++   "bets": 34504,
++   "hit_rate": 0.1049443542777649,
++   "roi": 1.1639404127057733,
++   "roi_lower95": 1.1123171739537963,
++   "roi_since_2019": 1.089594127806563,
++   "roi_at_final_odds": 1.162313196268454,
+    "reference": true
+   },
+   {
+    "lower": 1.2,
+    "upper": null,
+-   "bets": 9816,
+-   "hit_rate": 0.07599837000814996,
+-   "roi": 1.1937550937245316,
+-   "roi_lower95": 1.093492290062277,
+-   "roi_since_2019": 1.1556396970904743,
+-   "roi_at_final_odds": 1.1957851423487544,
++   "bets": 45934,
++   "hit_rate": 0.0975312404754648,
++   "roi": 1.2893346976096138,
++   "roi_lower95": 1.2421992187759952,
++   "roi_since_2019": 1.1938535149061464,
++   "roi_at_final_odds": 1.3075535410764874,
+    "reference": true
+   }
+  ]
+diff --git a/api/tests/unit/test_live_roi_place.py b/api/tests/unit/test_live_roi_place.py
+index 7a262fcc..8fffa9ab 100644
+--- a/api/tests/unit/test_live_roi_place.py
++++ b/api/tests/unit/test_live_roi_place.py
+@@ -60,8 +60,12 @@ def test_table_matches_the_research_output():
+     assert [b.roi for b in t.bands] == [x["roi"] for x in rep["ev"].values()]
+     assert [b.roi_lower95 for b in t.bands] == [x["lower95"] for x in rep["ev"].values()]
+     assert t.model == "limited-v1"
+-    # 利用者の決定(1.2 以上だけ)と表の「参考」の印が一致する
+-    assert [b.lower for b in t.bands if b.reference] == [1.2]
++    # 画面に出すのは利用者の決定どおり 1.2 以上だけ(表の「過去 90% 以上」の印は 0.9 から付く)
++    assert live_roi_place.SHOWN_FROM == t.bands[-1].lower == 1.2
++    assert [b.lower for b in t.bands if b.reference] == [0.9, 1.0, 1.1, 1.2]
++    # 注記の数字も表と合う
++    assert f"{t.bands[-1].roi:.0%}" in live_roi_place.NOTES[0]
++    assert (f"{t.bands[3].roi:.0%}"[:2], f"{t.bands[5].roi:.0%}") == ("92", "99%")
+     assert t.bands[-1].upper is None
+ 
+ 
+@@ -100,7 +104,7 @@ def expected():
+     return {n: (q, q * o) for n, q, o in zip(HORSES, pp, PLACE, strict=True)}
+ 
+ 
+-def test_only_reference_band_is_returned(tmp_path, monkeypatch):
++def test_only_ev_from_1_2_is_returned(tmp_path, monkeypatch):
+     sha = put(tmp_path, monkeypatch, blob(field(extra=[record(9, None, None, cancelled=True)])))
+     write(tmp_path, tyb_raw_sha256=sha)
+     r = read(tmp_path)
+diff --git a/front/src/pages/LimitedPage.test.tsx b/front/src/pages/LimitedPage.test.tsx
+index 71593286..d43ef355 100644
+--- a/front/src/pages/LimitedPage.test.tsx
++++ b/front/src/pages/LimitedPage.test.tsx
+@@ -51,7 +51,7 @@ describe("LimitedPage", () => {
+     expect(screen.getByTestId("limited-past-roi-note")).toHaveTextContent("大きく振れます");
+     // 複勝の期待値 1.2 以上は別の列
+     expect(screen.getByTestId("limited-place")).toHaveTextContent("5 番 複勝 3.4 倍(下限)・期待値 1.26・過去の回収率 94%");
+-    expect(screen.getByTestId("limited-past-roi-note")).toHaveTextContent("複勝は期待値 1.2 以上の帯だけ");
++    expect(screen.getByTestId("limited-past-roi-note")).toHaveTextContent("複勝は期待値 1.2 以上の馬だけ");
+     expect(screen.getByTestId("limited-notes")).toHaveTextContent("保証するものではありません");
+     expect(screen.getByTestId("limited-record")).toHaveTextContent("判断には使いません");
+     expect(screen.queryByRole("button", { name: /購入|買/ })).toBeNull();
+diff --git a/front/src/pages/LimitedPage.tsx b/front/src/pages/LimitedPage.tsx
+index 617ac38a..b5e23f1f 100644
+--- a/front/src/pages/LimitedPage.tsx
++++ b/front/src/pages/LimitedPage.tsx
+@@ -129,7 +129,7 @@ export function LimitedPage() {
+             <p className="note" data-testid="limited-past-roi-note">
+               「同じ帯の過去の回収率」は、期待値が近い多くの馬を 2003 年から 2026 年 11 月まで 100 円ずつ買った場合の平均です。
+               1 レースごとの結果は大きく振れます。全頭の値はレースのページにあります。
+-              複勝は期待値 1.2 以上の帯だけが過去 90% 以上でした(判断のときの複勝オッズは払戻の下限で、締切までに大きく動きます)。
++              複勝は期待値 1.2 以上の馬だけを出しています(判断のときの複勝オッズは払戻の下限で、締切までに大きく動きます)。
+             </p>
+             <div className="table-scroll">
+               <table>

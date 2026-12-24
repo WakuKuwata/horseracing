@@ -4,7 +4,7 @@
   live/.venv/bin/python scripts/roi_loop/limited/more.py text 2027 [--root 置き場]        # 文章の点数の式(研究の値だけで決まる)
   training/.venv/bin/python scripts/roi_loop/limited/more.py replay 2026-02-01 ... --year 2027 [--root 置き場]
 
-使うのは予測年が FROM 以降の束だけ。それより前の束(2026 年)は列も点数も変わらない。
+使うのは予測年が FROM 以降の束だけ。2026 年の束も含む(2026-12-24・specs/246)。
 - CYB: 列と読み方は研究(info_screen/cyb.py・r11.py)と同じ。ファイルの時刻が前日 23:00 以降の日と、ファイルの無い日は空にする
   (研究と同じ決まり)。朝の取得が保存した書庫を先に、無ければ常駐の保存庫の日ごとの zip を読む。新しい取得は無い。
 - 文章: 補正 = 5 本の平均 + b × 点数。点数は対象の 7 日以上前の直近 3 走の平均。式(重み・切片・b)は研究の予測(2026-11-08 まで)で決め、
@@ -46,7 +46,7 @@ def _research():
 
 
 C = _research()
-FROM = 2027
+FROM = 2026  # この予測年の束から使う(2026-12-24 利用者決定で 2027 から前倒し・specs/246)
 KEYS, WK = ["race_id", "horse_id"], ["race_id", "horse_number"]
 ARCHIVE = J.ROOT / "artifacts/jrdb-archive200"
 INFO = J.ROOT / "artifacts/roi_loop/info_screen"
@@ -214,14 +214,16 @@ def score_runs(t: pd.DataFrame, weights: np.ndarray, intercept: float) -> np.nda
     return np.asarray(np.asarray(vectors(t) @ weights) + weights.dtype.type(intercept), float)  # 研究の predict と同じ精度のまま足す
 
 
-def fit_text(b: Y.Bundle) -> None:
-    """予測年 b.year の式。それより前の年の、学習に使っていない予測(第 16 回の bundle の f)だけで決める。live の venv で動かす。"""
+def fit_text(b: Y.Bundle, f: pd.DataFrame | None = None, scored: Path | None = None, tree: str = "r16") -> None:
+    """予測年 b.year の式。それより前の年の、学習に使っていない予測だけで決める。live の venv で動かす。
+    f・scored・tree: 文章を足す相手の補正(race_id・horse_id・f_old)と、その上の点数と名前。省けば第 16 回の bundle。entry.py が渡す。"""
     sys.path.insert(0, str(HERE.parent / "info_screen"))
     import r15
     import r16_score as S
     R, K = S.R, r15.K
     col = "f_old"
-    f = S.r16.trees(S.corrections())[[*KEYS, "tree"]].rename(columns={"tree": col})
+    if f is None:
+        f = S.r16.trees(S.corrections())[[*KEYS, "tree"]].rename(columns={"tree": col})
     d = R.rows(R.panel(S.Y.LAST), f.assign(f_new=f[col]), "fin_win")
     d = d[d.year < b.year].reset_index(drop=True)
     t = pd.read_parquet(r15.RUNS)
@@ -229,7 +231,7 @@ def fit_text(b: Y.Bundle) -> None:
     x, at = K.vectors(t), K.link(d, t)
     p = np.clip(R.r6._softmax((d.lq + d[col]).to_numpy(), d.race_id), 1e-4, 1 - 1e-4)
     m = K.ridge(x[at[at[:, 0] >= 0, 0]], d.y.to_numpy()[at[:, 0] >= 0], np.asarray(p)[at[:, 0] >= 0], r15.STRENGTH)
-    e = pd.read_parquet(S.Y.OUT / "text_bundle/score_2026.parquet")
+    e = pd.read_parquet(scored or S.Y.OUT / "text_bundle/score_2026.parquet")
     w = d[d.year >= r15.SCORED].merge(e[[*KEYS, "s"]], on=KEYS, validate="one_to_one")
     out = text_dir(b)
     out.mkdir(parents=True, exist_ok=True)
@@ -237,7 +239,7 @@ def fit_text(b: Y.Bundle) -> None:
     s = t[["day", *KEYS]].assign(score=score_runs(t, m.coef_, float(m.intercept_)))
     J.require(np.array_equal(s.score.to_numpy(), np.asarray(m.predict(x), float)), "SCORES_DIFFER_FROM_RESEARCH_CODE")
     s.to_parquet(out / "runs.parquet", index=False)
-    info = {"intercept": float(m.intercept_), "b": r15.weight(w), "strength": r15.STRENGTH, "rows": int((at[:, 0] >= 0).sum()),
+    info = {"intercept": float(m.intercept_), "b": r15.weight(w), "tree": tree, "strength": r15.STRENGTH, "rows": int((at[:, 0] >= 0).sum()),
             "fit_years": f"2001〜{b.year - 1}", "runs_through": HISTORY_END.isoformat(), "runs_source_sha256": sha(r15.RUNS),
             "probe": score_runs(PROBE, m.coef_, float(m.intercept_)).tolist()}
     (out / "text.json").write_text(json.dumps(info, ensure_ascii=False, indent=1) + "\n")
@@ -287,7 +289,7 @@ def seal(b: Y.Bundle) -> dict:
     o = text_dir(b)
     t = json.loads((o / "text.json").read_text())
     return {"from": FROM, "columns": CYB, "cyb_rows_sha256": sha(cyb_path(b)),
-            "text": {**{k: t[k] for k in ("intercept", "b", "strength", "fit_years", "runs_through", "probe")},
+            "text": {**{k: t[k] for k in ("intercept", "b", "tree", "strength", "fit_years", "runs_through", "probe")},
                      "weights_sha256": sha(o / "weights.npy"), "runs_sha256": sha(o / "runs.parquet")},
             "evidence": "docs/roi-loop-20261211/r16.json(REPLACE)"}
 
@@ -309,7 +311,7 @@ def attach(feats: pd.DataFrame, day: dt.date, b: Y.Bundle, want: dict) -> tuple[
 
 
 def add(ff: pd.DataFrame, man: dict) -> np.ndarray | float:
-    """5 本の平均に足す文章の分。封入の無い束(2026 年)は 0。"""
+    """5 本の平均に足す文章の分。封入の無い束は 0。"""
     if "more" not in man:
         return 0.0
     v = ff[ADJ].to_numpy(float)

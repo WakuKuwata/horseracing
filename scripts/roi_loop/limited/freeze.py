@@ -22,14 +22,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import new_info_study as N  # noqa: E402
 import old_period as O  # noqa: E402
 import past_r3 as R  # noqa: E402
+import flow as FL  # noqa: E402
+import more as MR  # noqa: E402
+import entry as EN  # noqa: E402
+import reading as RD  # noqa: E402
 import years as Y  # noqa: E402
 
 VERSION = "limited-v1"
 SEEDS = (1, 2, 3, 4, 5)
-DECIDED = {2026: "2026-12-13「A で進める」(限定運用の参考表示)",
+DECIDED = {2026: "2026-12-13「A で進める」(限定運用の参考表示)・2026-12-24「準備して入れてよい」(第 19 回で合格した形へ・specs/246)",
            2027: "2026-12-14「年替わりから始める」(第 3 回の規則どおり毎年作り直す・採否は変えない)"}
 CODE = ["scripts/roi_loop/limited/table.py", "scripts/roi_loop/limited/freeze.py", "scripts/roi_loop/limited/live.py", "scripts/roi_loop/past_r3.py",
-        "scripts/roi_loop/old_period.py", "scripts/roi_loop/new_info_study.py", "scripts/roi_loop/past_cycle.py",
+        "scripts/roi_loop/limited/flow.py", "scripts/roi_loop/info_screen/srb.py", "scripts/roi_loop/limited/more.py", "scripts/roi_loop/info_screen/cyb.py", "scripts/roi_loop/limited/entry.py", "scripts/roi_loop/info_screen/cond.py", "scripts/roi_loop/limited/reading.py", "scripts/roi_loop/info_screen/reads.py", "scripts/roi_loop/old_period.py", "scripts/roi_loop/new_info_study.py", "scripts/roi_loop/past_cycle.py",
         "scripts/roi_loop/forward/daily.py", "scripts/jrdb_loop_probe197/common.py",
         "scripts/jrdb_loop_probe197/features_s.py", "scripts/jrdb_loop_probe197/features_b.py",
         "scripts/jrdb_loop_probe197/features_k.py"]
@@ -50,6 +54,12 @@ def load(b: Y.Bundle | None = None) -> tuple[pd.DataFrame, list[str], dict]:
     O.OUT, R.LAST = b.table, b.year - 1
     raw = pd.read_parquet(b.table / "horses.parquet", columns=["track_type", "sex"])
     h, feats = R.load()
+    if FL.on(b):  # 過去走の流れの 18 列(specs/233)。それより前の年の束は今のまま
+        h, feats = pd.concat([h, FL.table_columns(h, b)], axis=1), feats + FL.COLS
+    if MR.on(b):  # 調教分析の 16 列(specs/234)。文章の分は木に入れず、点数の後に足す
+        h, feats = pd.concat([h, MR.table_columns(h, b)], axis=1), feats + MR.CYB
+    if EN.on(b):  # 出走条件と、市場の見込みとの差の実績の 45 列(specs/239)
+        h, feats = pd.concat([h, EN.table_columns(h, b)], axis=1), feats + EN.COLS
     # past_r3.load の cat.codes と同じ符号表(学習表に現れた値の並び)
     maps = {c: {str(v): i for i, v in enumerate(pd.Series(raw[c].dropna().unique()).sort_values())} for c in ("track_type", "sex")}
     return h, feats, maps
@@ -110,6 +120,14 @@ def manifest(b: Y.Bundle | None = None) -> None:
         "code": {"git_head": head, "files": {f: sha(O.ROOT / f) for f in CODE}},
         "frozen_at": dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).isoformat(timespec="seconds"),
     }
+    if FL.on(b):
+        m["flow"] = FL.seal(b)
+    if MR.on(b):
+        m["more"] = MR.seal(b)
+    if EN.on(b):
+        m["entry"] = EN.seal(b)
+    if RD.on(b):  # 過去走 8 走を 1 走ずつ読む点数(specs/240)。木には入れず、点数の後に足す
+        m["reading"] = RD.seal(b)
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text(json.dumps(m, ensure_ascii=False, indent=1) + "\n")
     print("manifest", sha(MANIFEST))

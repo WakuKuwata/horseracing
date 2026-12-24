@@ -1,0 +1,215 @@
+diff --git a/scripts/roi_loop/limited/entry.py b/scripts/roi_loop/limited/entry.py
+index 3e2aad5..63d594d 100644
+--- a/scripts/roi_loop/limited/entry.py
++++ b/scripts/roi_loop/limited/entry.py
+@@ -4,7 +4,7 @@
+   live/.venv/bin/python scripts/roi_loop/limited/entry.py text 2027 [--root 置き場]        # 文章の点数の式(45 列を足した補正の上で決め直す)
+   training/.venv/bin/python scripts/roi_loop/limited/entry.py replay 2026-02-01 ... --year 2027 [--root 置き場]
+ 
+-使うのは予測年が FROM 以降の束だけ。それより前の束(2026 年)は列も点数も変わらない。
++使うのは予測年が FROM 以降の束だけ。2026 年の束も含む(2026-12-24・specs/246)。
+ - 列の式は研究のコード(info_screen/cond.py)の side_a・side_b をそのまま呼ぶ。ここにあるのは、ファイルの選び方と、表と当日の継ぎ足しだけ。
+ - 出走表(KYI)は、当日は朝の入力と同じ版、過去の日は学習表の合成保存庫と同じ順で選ぶ(朝の保存 → 保存庫 → 取り直し)。成績(SED)は flow.py と同じ。
+   新しい取得は無い。
+@@ -45,7 +45,7 @@ def _research():
+ 
+ 
+ C = _research()
+-FROM = 2027
++FROM = 2026  # この予測年の束から使う(2026-12-24 利用者決定で 2027 から前倒し・specs/246)
+ KEYS = ["race_id", "horse_id"]
+ A = [c for c in C.A if c != "a_stable_rank"]  # 厩舎ランクは 2007〜10 年に後付けの値があるので使わない(第 18 回の追補 1)
+ COLS = A + C.B
+diff --git a/scripts/roi_loop/limited/flow.py b/scripts/roi_loop/limited/flow.py
+index 2fec048..86a99be 100644
+--- a/scripts/roi_loop/limited/flow.py
++++ b/scripts/roi_loop/limited/flow.py
+@@ -4,7 +4,7 @@
+   training/.venv/bin/python scripts/roi_loop/limited/flow.py replay 2026-02-01 ... --year 2027 [--root 置き場]  # 当日の経路と学習表のビット照合
+ 
+ 列の式は第 14 回の研究のコード(info_screen/srb.py)をそのまま呼ぶ。ここにあるのは、ファイルの選び方と、表と当日の継ぎ足しだけ。
+-- 使うのは予測年が FROM 以降の束だけ。それより前の束(2026 年)は列も点数も変わらない。
++- 使うのは予測年が FROM 以降の束だけ。2026 年の束も含む(2026-12-24・specs/246)。
+ - 成績(SED)は今の経路と同じファイルを選ぶ。流れ(SRB)は、その成績と同じ書庫に入っている版を使う(新しい取得は無い)。
+   2026-11-08 までは研究の保存庫、その後は正式版の書庫 archive.zip。書庫の中の成績が、使う成績とバイトで同じことを確かめる。
+ - 学習表の終わりまでの 1 走 1 行(flow_rows.parquet)を束に置き、その sha を manifest に封入する。当日はその表を年の初めで切り、
+@@ -45,7 +45,7 @@ def _research():
+ 
+ 
+ R = _research()
+-FROM = 2027  # この予測年の束から 18 列を使う
++FROM = 2026  # この予測年の束から使う(2026-12-24 利用者決定で 2027 から前倒し・specs/246)
+ KEYS, COLS = R.KEYS, R.COLS
+ RAW_COLS = ["race_id", "horse_id", "race_date", "venue", "track", "distance", "finish", "rank4",
+             "gap4", "lane", "move", "raw_shape", "ag_lane4", "ag_straight"]
+diff --git a/scripts/roi_loop/limited/freeze.py b/scripts/roi_loop/limited/freeze.py
+index 4e7ec6f..2486a6f 100644
+--- a/scripts/roi_loop/limited/freeze.py
++++ b/scripts/roi_loop/limited/freeze.py
+@@ -30,7 +30,7 @@ import years as Y  # noqa: E402
+ 
+ VERSION = "limited-v1"
+ SEEDS = (1, 2, 3, 4, 5)
+-DECIDED = {2026: "2026-12-13「A で進める」(限定運用の参考表示)",
++DECIDED = {2026: "2026-12-13「A で進める」(限定運用の参考表示)・2026-12-24「準備して入れてよい」(第 19 回で合格した形へ・specs/246)",
+            2027: "2026-12-14「年替わりから始める」(第 3 回の規則どおり毎年作り直す・採否は変えない)"}
+ CODE = ["scripts/roi_loop/limited/table.py", "scripts/roi_loop/limited/freeze.py", "scripts/roi_loop/limited/live.py", "scripts/roi_loop/past_r3.py",
+         "scripts/roi_loop/limited/flow.py", "scripts/roi_loop/info_screen/srb.py", "scripts/roi_loop/limited/more.py", "scripts/roi_loop/info_screen/cyb.py", "scripts/roi_loop/limited/entry.py", "scripts/roi_loop/info_screen/cond.py", "scripts/roi_loop/limited/reading.py", "scripts/roi_loop/info_screen/reads.py", "scripts/roi_loop/old_period.py", "scripts/roi_loop/new_info_study.py", "scripts/roi_loop/past_cycle.py",
+diff --git a/scripts/roi_loop/limited/more.py b/scripts/roi_loop/limited/more.py
+index 58888f7..c679436 100644
+--- a/scripts/roi_loop/limited/more.py
++++ b/scripts/roi_loop/limited/more.py
+@@ -4,7 +4,7 @@
+   live/.venv/bin/python scripts/roi_loop/limited/more.py text 2027 [--root 置き場]        # 文章の点数の式(研究の値だけで決まる)
+   training/.venv/bin/python scripts/roi_loop/limited/more.py replay 2026-02-01 ... --year 2027 [--root 置き場]
+ 
+-使うのは予測年が FROM 以降の束だけ。それより前の束(2026 年)は列も点数も変わらない。
++使うのは予測年が FROM 以降の束だけ。2026 年の束も含む(2026-12-24・specs/246)。
+ - CYB: 列と読み方は研究(info_screen/cyb.py・r11.py)と同じ。ファイルの時刻が前日 23:00 以降の日と、ファイルの無い日は空にする
+   (研究と同じ決まり)。朝の取得が保存した書庫を先に、無ければ常駐の保存庫の日ごとの zip を読む。新しい取得は無い。
+ - 文章: 補正 = 5 本の平均 + b × 点数。点数は対象の 7 日以上前の直近 3 走の平均。式(重み・切片・b)は研究の予測(2026-11-08 まで)で決め、
+@@ -46,7 +46,7 @@ def _research():
+ 
+ 
+ C = _research()
+-FROM = 2027
++FROM = 2026  # この予測年の束から使う(2026-12-24 利用者決定で 2027 から前倒し・specs/246)
+ KEYS, WK = ["race_id", "horse_id"], ["race_id", "horse_number"]
+ ARCHIVE = J.ROOT / "artifacts/jrdb-archive200"
+ INFO = J.ROOT / "artifacts/roi_loop/info_screen"
+@@ -311,7 +311,7 @@ def attach(feats: pd.DataFrame, day: dt.date, b: Y.Bundle, want: dict) -> tuple[
+ 
+ 
+ def add(ff: pd.DataFrame, man: dict) -> np.ndarray | float:
+-    """5 本の平均に足す文章の分。封入の無い束(2026 年)は 0。"""
++    """5 本の平均に足す文章の分。封入の無い束は 0。"""
+     if "more" not in man:
+         return 0.0
+     v = ff[ADJ].to_numpy(float)
+diff --git a/scripts/roi_loop/limited/reading.py b/scripts/roi_loop/limited/reading.py
+index fd1145c..50aa375 100644
+--- a/scripts/roi_loop/limited/reading.py
++++ b/scripts/roi_loop/limited/reading.py
+@@ -3,7 +3,7 @@
+   training/.venv/bin/python scripts/roi_loop/limited/reading.py build 2027 [--root 置き場]   # 平地を完走した走 1 走 1 行(entry.py build の後)
+   live/.venv/bin/python scripts/roi_loop/limited/reading.py fit 2027 [--root 置き場]          # 点数の式(研究の値だけで決まる)
+ 
+-使うのは予測年が FROM 以降の束だけ。それより前の束(2026 年)は点数も変わらない。
++使うのは予測年が FROM 以降の束だけ。2026 年の束も含む(2026-12-24・specs/246)。
+ - 補正 = 5 本の平均 + 文章の分(more.py)+ b ×(足し算の点数 + 木の点数)。木と文章の分は 239 のまま変わらない。
+ - 走の選び方・近さ・相手のその後は研究のコード(info_screen/reads.py)の raw_values・scaled をそのまま呼ぶ。式を決める計算も研究の r19.py のもの。
+   ここにあるのは、元ファイルから 1 走 1 行を作るところと、封入・継ぎ足しだけ。
+@@ -51,7 +51,7 @@ def _research():
+ 
+ 
+ V = _research()
+-FROM = 2027
++FROM = 2026  # この予測年の束から使う(2026-12-24 利用者決定で 2027 から前倒し・specs/246)
+ KEYS, LAG = EN.KEYS, V.LAG
+ ADJ = "reading_adj"
+ HEADS = 2  # 重みの付け方の数(研究の run_pool.HEADS)
+@@ -271,7 +271,7 @@ def attach(feats: pd.DataFrame, day: dt.date, b: Y.Bundle, want: dict, cut: dt.d
+ 
+ 
+ def add(ff: pd.DataFrame, man: dict) -> np.ndarray | float:
+-    """5 本の平均に足す分。封入の無い束(2026 年)は 0。"""
++    """5 本の平均に足す分。封入の無い束は 0。"""
+     if "reading" not in man:
+         return 0.0
+     v = ff[ADJ].to_numpy(float)
+diff --git a/scripts/roi_loop/limited/t30.py b/scripts/roi_loop/limited/t30.py
+index b2d69af..c22cfdd 100644
+--- a/scripts/roi_loop/limited/t30.py
++++ b/scripts/roi_loop/limited/t30.py
+@@ -313,7 +313,7 @@ def compute(ff: pd.DataFrame, live: pd.DataFrame, prior5: pd.Series, man: dict,
+                                              w_rate=(tgt.weight_diff / (w - tgt.weight_diff)).to_numpy(float))
+     x = L.matrix(ff, wc, man)
+     raw = L.raw_scores(x, man, b)
+-    f = raw.mean(axis=1).to_numpy() + R.MR.add(ff, man) + R.RD.add(ff, man)  # 文章と過去走の分は、封入のある束(2027 年〜)だけ
++    f = raw.mean(axis=1).to_numpy() + R.MR.add(ff, man) + R.RD.add(ff, man)  # 文章と過去走の分は、封入のある束(2026-12-25〜)だけ
+     odds = live.odds.to_numpy(float)
+     inv = pd.Series(1.0 / odds)
+     logq = np.log((inv / inv.groupby(np.zeros(len(inv))).transform("sum")).to_numpy())
+diff --git a/scripts/roi_loop/limited/test_entry.py b/scripts/roi_loop/limited/test_entry.py
+index 229321a..536d0d4 100644
+--- a/scripts/roi_loop/limited/test_entry.py
++++ b/scripts/roi_loop/limited/test_entry.py
+@@ -136,4 +136,4 @@ def test_meeting_days_include_days_not_fetched_yet(tmp_path, monkeypatch):
+ 
+ def test_columns_leave_out_the_stable_rank():
+     assert len(EN.COLS) == 45 and "a_stable_rank" not in EN.COLS and EN.COLS[-1] == "b_horse_support3"
+-    assert not EN.on(Y.staged(2026)) and EN.on(Y.staged(2027))
++    assert not EN.on(Y.staged(2025)) and EN.on(Y.staged(2026)) and EN.on(Y.staged(2027))
+diff --git a/scripts/roi_loop/limited/test_flow.py b/scripts/roi_loop/limited/test_flow.py
+index 7f81a5b..6035b30 100644
+--- a/scripts/roi_loop/limited/test_flow.py
++++ b/scripts/roi_loop/limited/test_flow.py
+@@ -56,8 +56,8 @@ def test_pair_research_day_takes_the_last_version(tmp_path, monkeypatch):
+     assert FL.pair(dt.date(2026, 11, 7), sed) == (b"x", b"SRB_a.txt")
+ 
+ 
+-def test_only_bundles_from_2027_use_the_columns():
+-    assert not FL.on(Y.staged(2026)) and FL.on(Y.staged(2027)) and FL.on(Y.staged(2028))
++def test_only_bundles_from_2026_use_the_columns():
++    assert not FL.on(Y.staged(2025)) and FL.on(Y.staged(2026)) and FL.on(Y.staged(2027))
+ 
+ 
+ def _rows(n_days=30, seed=0):
+diff --git a/scripts/roi_loop/limited/test_limited.py b/scripts/roi_loop/limited/test_limited.py
+index 9e5f559..1f69905 100644
+--- a/scripts/roi_loop/limited/test_limited.py
++++ b/scripts/roi_loop/limited/test_limited.py
+@@ -241,6 +241,7 @@ def test_morning_refuses_incomplete_ukc_before_features(tmp_path, monkeypatch):
+ 
+ 
+ def test_morning_refuses_missing_sex(tmp_path, monkeypatch):
++    monkeypatch.setattr(RN.L, "manifest", lambda b: {"predict_year": b.year})  # 足す列は見ない(入力の検査だけ)
+     monkeypatch.setattr(RN, "ukc_gap", lambda d: _gap(0))
+     monkeypatch.setattr(RN.L, "main_features", lambda *a, **k: pd.DataFrame({"horse_id": ["a", "b"], "sex": ["牝", None]}))
+     with pytest.raises(ValueError, match="INPUT_SEX_MISSING:1"):
+@@ -249,6 +250,7 @@ def test_morning_refuses_missing_sex(tmp_path, monkeypatch):
+ 
+ 
+ def test_morning_refuses_input_changed_during_build(tmp_path, monkeypatch):
++    monkeypatch.setattr(RN.L, "manifest", lambda b: {"predict_year": b.year})  # 足す列は見ない(入力の検査だけ)
+     gaps = iter([_gap(0), {**_gap(0), "ukc_sha256": "changed"}])
+     monkeypatch.setattr(RN, "ukc_gap", lambda d: next(gaps))
+     monkeypatch.setattr(RN.L, "main_features", lambda *a, **k: pd.DataFrame({"horse_id": ["a"], "sex": ["牝"]}))
+diff --git a/scripts/roi_loop/limited/test_more.py b/scripts/roi_loop/limited/test_more.py
+index 743679c..093112e 100644
+--- a/scripts/roi_loop/limited/test_more.py
++++ b/scripts/roi_loop/limited/test_more.py
+@@ -130,8 +130,8 @@ def test_text_files_reports_the_runners_of_undelivered_days(monkeypatch):
+ 
+ 
+ # ---------- 使う束と、待ち方 ----------
+-def test_only_bundles_from_2027_use_it():
+-    assert not MR.on(Y.staged(2026)) and MR.on(Y.staged(2027))
++def test_only_bundles_from_2026_use_it():
++    assert not MR.on(Y.staged(2025)) and MR.on(Y.staged(2026)) and MR.on(Y.staged(2027))
+     assert MR.add(pd.DataFrame({"x": [1]}), {"predict_year": 2026}) == 0.0
+ 
+ 
+@@ -145,7 +145,8 @@ def test_morning_waits_for_cyb_until_the_limit(monkeypatch):
+     monkeypatch.setattr(MR.Y, "for_year", lambda y: Y.staged(y))
+     monkeypatch.setattr(MR, "cyb_file", lambda d: None)
+     assert not MR.ready(dt.date(2027, 1, 5), at(8, 0)) and MR.ready(dt.date(2027, 1, 5), at(8, 15))
+-    assert MR.ready(DAY, at(8, 0))  # 2026 年の束は今のまま待たない
++    assert not MR.ready(DAY, at(8, 0)) and MR.ready(DAY, at(8, 15))  # 2026 年の束も待つ(specs/246)
++    assert MR.ready(dt.date(2025, 12, 28), at(8, 0))
+     monkeypatch.setattr(MR, "cyb_file", lambda d: Path("x"))
+     assert MR.ready(dt.date(2027, 1, 5), at(8, 0))
+ 
+diff --git a/scripts/roi_loop/limited/test_reading.py b/scripts/roi_loop/limited/test_reading.py
+index 7fe71a6..c00cfbc 100644
+--- a/scripts/roi_loop/limited/test_reading.py
++++ b/scripts/roi_loop/limited/test_reading.py
+@@ -163,6 +163,6 @@ def test_one_run_row(monkeypatch):
+     assert (a.early, z.early, a.gain) == (0.5, -0.5, 0) and (a.bw_diff, a.bw_field) == (4, 0) and np.isnan(z.bw_diff) and np.isnan(z.bw_field)
+ 
+ 
+-def test_only_from_2027_and_nothing_is_added_without_the_seal():
+-    assert not RD.on(Y.staged(2026)) and RD.on(Y.staged(2027))
++def test_only_from_2026_and_nothing_is_added_without_the_seal():
++    assert not RD.on(Y.staged(2025)) and RD.on(Y.staged(2026)) and RD.on(Y.staged(2027))
+     assert RD.add(pd.DataFrame({"x": [1]}), {}) == 0.0 and RD.add(pd.DataFrame({RD.ADJ: [0.5]}), {"reading": {}}).tolist() == [0.5]
