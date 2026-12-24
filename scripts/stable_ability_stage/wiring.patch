@@ -1,0 +1,96 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -25,6 +25,8 @@
+ RUN_READING_MODEL = "jrdb-stable-pl-flat-run-reading-v42"
+ # v42's reading with its weights and trees learned from 2012 on instead of 2019.
+ RUN_YEARS_MODEL = "jrdb-stable-pl-flat-run-years-v44"
++# v44 moved by an ability solved over every horse's past runs at once (no price of the day).
++ABILITY_MODEL = "jrdb-stable-pl-flat-ability-v48"
+ FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
+ DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
+ DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
+@@ -69,6 +71,7 @@
+ OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+ OBSTACLE_TRACK_CODE = 3
+ VERSIONED_MODELS = {
++    ABILITY_MODEL,
+     RUN_YEARS_MODEL,
+     RUN_READING_MODEL,
+     RUN_POOL_MODEL,
+@@ -786,7 +789,29 @@
+     return _rolling_for(root, day, run_years_path, RUN_YEARS_MODEL, "RUN_YEARS", now)
+ 
+ 
++def ability_path(root, day, kind):
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / ABILITY_MODEL / start.isoformat() / (kind + ".json")
++
++
++def ability_for(root, day, *, now):
++    return _rolling_for(root, day, ability_path, ABILITY_MODEL, "ABILITY", now)
++
++
+ def release_for(root: Path, day: dt.date, *, now, post=None):
++    parent = ability_parent_for(root, day, now=now, post=post)
++    solved = ability_for(root, day, now=now)
++    if solved is None:
++        return parent
++    require(parent is not None and parent["model_version"] == solved["parent_model"] == RUN_YEARS_MODEL
++            and parent["release_sha"] == solved["parent_release_sha"]
++            and parent["base_release_sha"] == solved["base_release_sha"]
++            and parent["valid_until"] == solved["valid_until"],
++            "STABLE_ABILITY_PARENT_CHANGED")
++    return solved
++
++
++def ability_parent_for(root: Path, day: dt.date, *, now, post=None):
+     parent = run_years_parent_for(root, day, now=now, post=post)
+     longer = run_years_for(root, day, now=now)
+     if longer is None:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -431,9 +431,9 @@
+     if upcoming_tracks.intersection((1, 2)):
+         try:
+             common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
+-            from scripts.stable_run_years import bundle as run_years
+-
+-            first = run_years.retry_cutoff(ROOT, day, cutoff, now)
++            from scripts.stable_ability_stage import bundle as ability_stage
++
++            first = ability_stage.retry_cutoff(ROOT, day, cutoff, now)
+             if first < cutoff:  # a stage failed on the first run's forecasts: the same rows again, as of then
+                 cutoff = first
+                 members = _member_subset(collector, cutoff, required=False)
+@@ -705,6 +705,18 @@
+     history_release = _sealed(history_path, "release_sha")
+     active = serving.active_release(ROOT, now=now)
+     selected = selected_override or serving.release_for(ROOT, day, now=now)
++    if selected and selected["model_version"] == serving.ABILITY_MODEL:
++        # v44 and everything below it are written first, so a failure here leaves them in place.
++        from scripts.stable_ability_stage import bundle as ability_stage
++
++        parent = serving.ability_parent_for(ROOT, day, now=now)
++        return ability_stage.publish_through(
++            lambda: _publish_flat(
++                day, rows, posts, declared, members, cutoff, now, clock,
++                stage_refined=stage_refined, runs=runs, selected_override=parent,
++            ),
++            ROOT, selected, parent, day, rows, clock=clock,
++        )
+     if selected and selected["model_version"] == serving.RUN_YEARS_MODEL:
+         # v42 and everything below it are written first, so a failure here leaves them in place.
+         from scripts.stable_run_years import bundle as run_years
+@@ -1014,9 +1026,9 @@
+                 shadow_status[name] = {"status": f"{name.upper()}_UNAVAILABLE", "reason": common.safe_reason(error)}
+     pending_races = set().union(*pending.values())
+     if annual is not None:  # v33 is there but a stage above it is not: the rows are needed again
+-        from scripts.stable_run_years import bundle as run_years
+-
+-        pending_races.update(set(rows.race_id.unique()) & run_years.waiting(ROOT, day, now).keys())
++        from scripts.stable_ability_stage import bundle as ability_stage
++
++        pending_races.update(set(rows.race_id.unique()) & ability_stage.waiting(ROOT, day, now).keys())
+     pending_races.update(shadow_pending)
+     if not pending_races:
+         return {"status": "STABLE_NO_PENDING_RACES", "races_written": 0,

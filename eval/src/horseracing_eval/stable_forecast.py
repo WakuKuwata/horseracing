@@ -25,6 +25,8 @@ RUN_POOL_MODEL = "jrdb-stable-pl-flat-past-runs-v40"
 RUN_READING_MODEL = "jrdb-stable-pl-flat-run-reading-v42"
 # v42's reading with its weights and trees learned from 2012 on instead of 2019.
 RUN_YEARS_MODEL = "jrdb-stable-pl-flat-run-years-v44"
+# v44 moved by an ability solved over every horse's past runs at once (no price of the day).
+ABILITY_MODEL = "jrdb-stable-pl-flat-ability-v48"
 FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
 DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
 DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
@@ -69,6 +71,7 @@ OBSTACLE_INDEX_MODEL = "jrdb-stable-pl-obstacle-day-index-v10"
 OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
+    ABILITY_MODEL,
     RUN_YEARS_MODEL,
     RUN_READING_MODEL,
     RUN_POOL_MODEL,
@@ -786,7 +789,29 @@ def run_years_for(root, day, *, now):
     return _rolling_for(root, day, run_years_path, RUN_YEARS_MODEL, "RUN_YEARS", now)
 
 
+def ability_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / ABILITY_MODEL / start.isoformat() / (kind + ".json")
+
+
+def ability_for(root, day, *, now):
+    return _rolling_for(root, day, ability_path, ABILITY_MODEL, "ABILITY", now)
+
+
 def release_for(root: Path, day: dt.date, *, now, post=None):
+    parent = ability_parent_for(root, day, now=now, post=post)
+    solved = ability_for(root, day, now=now)
+    if solved is None:
+        return parent
+    require(parent is not None and parent["model_version"] == solved["parent_model"] == RUN_YEARS_MODEL
+            and parent["release_sha"] == solved["parent_release_sha"]
+            and parent["base_release_sha"] == solved["base_release_sha"]
+            and parent["valid_until"] == solved["valid_until"],
+            "STABLE_ABILITY_PARENT_CHANGED")
+    return solved
+
+
+def ability_parent_for(root: Path, day: dt.date, *, now, post=None):
     parent = run_years_parent_for(root, day, now=now, post=post)
     longer = run_years_for(root, day, now=now)
     if longer is None:

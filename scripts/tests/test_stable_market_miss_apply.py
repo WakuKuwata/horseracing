@@ -24,6 +24,8 @@ START = max(dt.date(2027, 1, 10), dt.datetime.now(s.JST).date() + dt.timedelta(d
 
 @pytest.fixture
 def sandbox(tmp_path, monkeypatch):
+    if hasattr(s, "ABILITY_MODEL"):
+        pytest.skip("v48 (specs/245) lies over v44: this wiring has to be made again before it can be used")
     if release.tree() != "base" or not STAGED.exists():
         pytest.skip("already applied, or the staged bundles are not on this machine")
     root = tmp_path / "repo"

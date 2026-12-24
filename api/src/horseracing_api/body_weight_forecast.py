@@ -1,6 +1,7 @@
 """The forecast remade with the published body weights, for display: v37 over the morning's v36
 (specs/235), v39 over the morning's v38 (specs/236), v41 over the morning's v40 (specs/238),
-v43 over the morning's v42 (specs/239), or v45 over the morning's v44 (specs/241).
+v43 over the morning's v42 (specs/239), v45 over the morning's v44 (specs/241), or v49 over the
+morning's v48 (specs/245).
 
 Read only. It is used only when it was made from exactly the morning forecast the slot record
 used; otherwise, and on any doubt about the file, the slot's own (morning) values stay. The
@@ -18,6 +19,7 @@ CARRY_MODEL = "jrdb-stable-pl-flat-body-weight-gap-v39"
 RUNS_MODEL = "jrdb-stable-pl-flat-body-weight-runs-v41"
 READING_MODEL = "jrdb-stable-pl-flat-body-weight-run-reading-v43"
 YEARS_MODEL = "jrdb-stable-pl-flat-body-weight-run-years-v45"
+ABILITY_MODEL = "jrdb-stable-pl-flat-body-weight-ability-v49"
 #: Each version, where it is kept and the morning version it is made from. Only one matches a morning.
 VERSIONS = {
     MODEL: ("stable-forecast-weight", "jrdb-stable-pl-flat-past-comments-v36"),
@@ -25,6 +27,7 @@ VERSIONS = {
     RUNS_MODEL: ("stable-forecast-weight-runs", "jrdb-stable-pl-flat-past-runs-v40"),
     READING_MODEL: ("stable-forecast-weight-reading", "jrdb-stable-pl-flat-run-reading-v42"),
     YEARS_MODEL: ("stable-forecast-weight-years", "jrdb-stable-pl-flat-run-years-v44"),
+    ABILITY_MODEL: ("stable-forecast-weight-ability", "jrdb-stable-pl-flat-ability-v48"),
 }
 SCHEMA = "stable-weight-forecast-v1"
 
