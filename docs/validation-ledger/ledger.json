@@ -12510,6 +12510,130 @@
    "source": "artifacts/stable-base2007/miss-place/confirm-v1",
    "approximate": false,
    "note": "both periods were used by earlier candidates, and by this score on the winner; its use on the place is new here"
+  },
+  {
+   "id": "old-six-model-mean-on-v50-form-2022-2025",
+   "recorded": "2026-12-24",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does the mean of the six old models (no odds, no body weight) add to v50's form",
+   "periods": [
+    {
+     "from": "2021-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 15,
+   "protocol": "26b2e91af8230fd95153883d268a9ba5b19f0a2db1be3d2a348c6aab473f7c01",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "one:winner_nll": [
+      -0.0032597040901424174,
+      -0.004383229987535777,
+      -0.002104127690431241
+     ],
+     "one:top2_bce": [
+      -0.0003561153818231938,
+      -0.0004428063380478852,
+      -0.0002717124482640339
+     ],
+     "one:top3_bce": [
+      -0.0005136716610902797,
+      -0.0006217437605457295,
+      -0.00040969215173778604
+     ],
+     "split:winner_nll": [
+      -0.003160722331448117,
+      -0.004449140275424517,
+      -0.0018434626901840106
+     ],
+     "split:top2_bce": [
+      -0.0003807461440949823,
+      -0.0005051271274921055,
+      -0.0002597444954273805
+     ],
+     "split:top3_bce": [
+      -0.0005740425002562612,
+      -0.0007310008832945045,
+      -0.0004242824557326142
+     ]
+    }
+   },
+   "decision": "goes on: one",
+   "source": "artifacts/stable-base2007/old-mix/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. The form `one` was looked at on these years before the rule was frozen, as the best of about 13 looks"
+  },
+  {
+   "id": "old-six-model-mean-on-v50-form-2012-2018-and-2026",
+   "recorded": "2026-12-24",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does the mean of the six old models improve the three probabilities of v50's form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-08-24"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "46c7f7f2b6058eb5a8b4c89518ce37922777f8d94b59fd9e3d784c2b0b4e0a8a",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.004298880701251291,
+      -0.005242329566543659,
+      -0.0033537939607886647
+     ],
+     "old:top2_bce": [
+      -0.00033489415925303277,
+      -0.00041653813060157045,
+      -0.0002544486342915848
+     ],
+     "old:top3_bce": [
+      -0.0005488515711836677,
+      -0.0006423706626551889,
+      -0.00045063675552404163
+     ],
+     "recent:winner_nll": [
+      -0.0029421415988302333,
+      -0.005901334899477493,
+      8.072164428165669e-05
+     ],
+     "recent:top2_bce": [
+      -0.00027225931338208185,
+      -0.0005652378813280989,
+      2.522606052998354e-05
+     ],
+     "recent:top3_bce": [
+      -0.0005422308054113121,
+      -0.0008456979278103963,
+      -0.0002401262900876484
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/old-mix/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates; the recipe of the old models was chosen on 2008-2026. The column on v50's form is new here"
   }
  ],
  "reservations": [
@@ -12602,5 +12726,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "3fd04d8e052a16d07b62860db451a0b6bffc4da3161ce5fac861ddd6528d71f8"
+ "ledger_sha": "216dc83b595b0690f364fe5e7cf49acd8a7c4a5d8f3e16287ff348165f3cf790"
 }
