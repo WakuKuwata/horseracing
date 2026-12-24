@@ -1,0 +1,96 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -29,6 +29,8 @@
+ ABILITY_MODEL = "jrdb-stable-pl-flat-ability-v48"
+ # v48's ability solved with the jockey and the trainer apart from the horse (no price of the day).
+ PEOPLE_MODEL = "jrdb-stable-pl-flat-people-v50"
++# v50 with its three probabilities moved by the night's forecast of the six old models (no price of the day).
++OLD_MIX_MODEL = "jrdb-stable-pl-flat-old-mix-v54"
+ FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
+ DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
+ DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
+@@ -73,6 +75,7 @@
+ OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+ OBSTACLE_TRACK_CODE = 3
+ VERSIONED_MODELS = {
++    OLD_MIX_MODEL,
+     PEOPLE_MODEL,
+     ABILITY_MODEL,
+     RUN_YEARS_MODEL,
+@@ -810,7 +813,29 @@
+     return _rolling_for(root, day, people_path, PEOPLE_MODEL, "PEOPLE", now)
+ 
+ 
++def old_mix_path(root, day, kind):
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / OLD_MIX_MODEL / start.isoformat() / (kind + ".json")
++
++
++def old_mix_for(root, day, *, now):
++    return _rolling_for(root, day, old_mix_path, OLD_MIX_MODEL, "OLD_MIX", now)
++
++
+ def release_for(root: Path, day: dt.date, *, now, post=None):
++    parent = old_mix_parent_for(root, day, now=now, post=post)
++    mixed = old_mix_for(root, day, now=now)
++    if mixed is None:
++        return parent
++    require(parent is not None and parent["model_version"] == mixed["parent_model"] == PEOPLE_MODEL
++            and parent["release_sha"] == mixed["parent_release_sha"]
++            and parent["base_release_sha"] == mixed["base_release_sha"]
++            and parent["valid_until"] == mixed["valid_until"],
++            "STABLE_OLD_MIX_PARENT_CHANGED")
++    return mixed
++
++
++def old_mix_parent_for(root: Path, day: dt.date, *, now, post=None):
+     parent = people_parent_for(root, day, now=now, post=post)
+     apart = people_for(root, day, now=now)
+     if apart is None:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -431,9 +431,9 @@
+     if upcoming_tracks.intersection((1, 2)):
+         try:
+             common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
+-            from scripts.stable_people_stage import bundle as people_stage
+-
+-            first = people_stage.retry_cutoff(ROOT, day, cutoff, now)
++            from scripts.stable_old_mix import bundle as old_mix
++
++            first = old_mix.retry_cutoff(ROOT, day, cutoff, now)
+             if first < cutoff:  # a stage failed on the first run's forecasts: the same rows again, as of then
+                 cutoff = first
+                 members = _member_subset(collector, cutoff, required=False)
+@@ -705,6 +705,18 @@
+     history_release = _sealed(history_path, "release_sha")
+     active = serving.active_release(ROOT, now=now)
+     selected = selected_override or serving.release_for(ROOT, day, now=now)
++    if selected and selected["model_version"] == serving.OLD_MIX_MODEL:
++        # v50 and everything below it are written first, so a failure here leaves them in place.
++        from scripts.stable_old_mix import bundle as old_mix
++
++        parent = serving.old_mix_parent_for(ROOT, day, now=now)
++        return old_mix.publish_through(
++            lambda: _publish_flat(
++                day, rows, posts, declared, members, cutoff, now, clock,
++                stage_refined=stage_refined, runs=runs, selected_override=parent,
++            ),
++            ROOT, selected, parent, day, clock=clock,
++        )
+     if selected and selected["model_version"] == serving.PEOPLE_MODEL:
+         # v48 and everything below it are written first, so a failure here leaves them in place.
+         from scripts.stable_people_stage import bundle as people_stage
+@@ -1038,9 +1050,9 @@
+                 shadow_status[name] = {"status": f"{name.upper()}_UNAVAILABLE", "reason": common.safe_reason(error)}
+     pending_races = set().union(*pending.values())
+     if annual is not None:  # v33 is there but a stage above it is not: the rows are needed again
+-        from scripts.stable_people_stage import bundle as people_stage
+-
+-        pending_races.update(set(rows.race_id.unique()) & people_stage.waiting(ROOT, day, now).keys())
++        from scripts.stable_old_mix import bundle as old_mix
++
++        pending_races.update(set(rows.race_id.unique()) & old_mix.waiting(ROOT, day, now).keys())
+     pending_races.update(shadow_pending)
+     if not pending_races:
+         return {"status": "STABLE_NO_PENDING_RACES", "races_written": 0,

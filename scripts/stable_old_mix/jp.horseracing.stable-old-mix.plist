@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>jp.horseracing.stable-old-mix</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/timeout</string><string>1200</string>
+    <string>/Users/kuwatawaku/workspace/horseracing/live/.venv/bin/python</string><string>-W</string><string>ignore</string><string>-m</string><string>scripts.stable_old_mix.night</string><string>run</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/kuwatawaku/workspace/horseracing</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>OMP_NUM_THREADS</key><string>1</string>
+    <key>OPENBLAS_NUM_THREADS</key><string>1</string>
+    <key>PYTHONDONTWRITEBYTECODE</key><string>1</string>
+    <key>PYTHONUNBUFFERED</key><string>1</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Hour</key><integer>23</integer><key>Minute</key><integer>38</integer></dict>
+    <dict><key>Hour</key><integer>23</integer><key>Minute</key><integer>52</integer></dict>
+    <dict><key>Hour</key><integer>6</integer><key>Minute</key><integer>45</integer></dict>
+    <dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>10</integer></dict>
+  </array>
+  <key>RunAtLoad</key><false/>
+  <key>Nice</key><integer>10</integer>
+  <key>Umask</key><integer>63</integer>
+  <key>StandardOutPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/stable-old-mix/run.stdout.log</string>
+  <key>StandardErrorPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/stable-old-mix/run.stderr.log</string>
+</dict>
+</plist>

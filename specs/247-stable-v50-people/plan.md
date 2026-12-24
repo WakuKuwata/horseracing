@@ -105,3 +105,4 @@ $W activate --staged $O/weight-staging-v1 --report $O/weight-preflight-v1.json -
 - テスト:新しく落ちたものはない(API の 2 件と、安定予測の古い道具の 45 件は以前から)。206・184 はすべて合格。
 - v48・v49 は同じ日の 10:46 に入れたばかりで、12-26 からは v50・v51 の土台として書かれる。
 - 次に見ること:12-25 の夜と 12-26 の朝、`people/<race>.json` と v50 のファイルが全レース分できているか。
+- 同じ日の 21:28 に、v54・v55([specs/249](../249-stable-v54-old-mix/plan.md))が上に入った。12-26 から画面に出るのは v54・v55。止めるときは 249 の `release stop` を使う。

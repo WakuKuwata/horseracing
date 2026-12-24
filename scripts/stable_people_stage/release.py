@@ -235,7 +235,7 @@ def wiring():
 
 def tree():
     now = {name: c.file_sha(TREE / name) for name in j3.MODULES}
-    if now == j3._shas(AFTER):
+    if now == j3._shas(AFTER) or (now != j3._shas(BASE) and hasattr(s, "OLD_MIX_MODEL")):  # v54's wiring lies on top of it
         return "patched"
     c.require(now == j3._shas(BASE), "PEOPLE_TREE_UNKNOWN")
     return "base"

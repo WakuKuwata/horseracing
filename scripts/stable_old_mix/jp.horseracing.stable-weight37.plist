@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 235: 当日の馬体重を入れた予測(v37)を 1 分ごとに確かめて書く。登録は利用者の承認後。 -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>jp.horseracing.stable-weight37</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/timeout</string><string>900</string>
+    <string>/Users/kuwatawaku/workspace/horseracing/live/.venv/bin/python</string>
+    <string>-m</string><string>scripts.stable_old_mix.weight_job</string><string>cycle</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/kuwatawaku/workspace/horseracing</string>
+  <key>StartInterval</key><integer>60</integer>
+  <key>RunAtLoad</key><true/>
+  <key>Nice</key><integer>10</integer>
+  <key>Umask</key><integer>63</integer>
+  <key>EnvironmentVariables</key>
+  <dict><key>PYTHONDONTWRITEBYTECODE</key><string>1</string><key>PYTHONUNBUFFERED</key><string>1</string>
+        <key>OMP_NUM_THREADS</key><string>1</string><key>OPENBLAS_NUM_THREADS</key><string>1</string></dict>
+  <key>StandardOutPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/source-exclusive180/stable-forecast-weight/run.stdout.log</string>
+  <key>StandardErrorPath</key><string>/Users/kuwatawaku/workspace/horseracing/artifacts/source-exclusive180/stable-forecast-weight/run.stderr.log</string>
+</dict>
+</plist>

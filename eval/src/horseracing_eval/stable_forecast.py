@@ -29,6 +29,8 @@ RUN_YEARS_MODEL = "jrdb-stable-pl-flat-run-years-v44"
 ABILITY_MODEL = "jrdb-stable-pl-flat-ability-v48"
 # v48's ability solved with the jockey and the trainer apart from the horse (no price of the day).
 PEOPLE_MODEL = "jrdb-stable-pl-flat-people-v50"
+# v50 with its three probabilities moved by the night's forecast of the six old models (no price of the day).
+OLD_MIX_MODEL = "jrdb-stable-pl-flat-old-mix-v54"
 FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
 DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
 DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
@@ -73,6 +75,7 @@ OBSTACLE_INDEX_MODEL = "jrdb-stable-pl-obstacle-day-index-v10"
 OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
+    OLD_MIX_MODEL,
     PEOPLE_MODEL,
     ABILITY_MODEL,
     RUN_YEARS_MODEL,
@@ -810,7 +813,29 @@ def people_for(root, day, *, now):
     return _rolling_for(root, day, people_path, PEOPLE_MODEL, "PEOPLE", now)
 
 
+def old_mix_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / OLD_MIX_MODEL / start.isoformat() / (kind + ".json")
+
+
+def old_mix_for(root, day, *, now):
+    return _rolling_for(root, day, old_mix_path, OLD_MIX_MODEL, "OLD_MIX", now)
+
+
 def release_for(root: Path, day: dt.date, *, now, post=None):
+    parent = old_mix_parent_for(root, day, now=now, post=post)
+    mixed = old_mix_for(root, day, now=now)
+    if mixed is None:
+        return parent
+    require(parent is not None and parent["model_version"] == mixed["parent_model"] == PEOPLE_MODEL
+            and parent["release_sha"] == mixed["parent_release_sha"]
+            and parent["base_release_sha"] == mixed["base_release_sha"]
+            and parent["valid_until"] == mixed["valid_until"],
+            "STABLE_OLD_MIX_PARENT_CHANGED")
+    return mixed
+
+
+def old_mix_parent_for(root: Path, day: dt.date, *, now, post=None):
     parent = people_parent_for(root, day, now=now, post=post)
     apart = people_for(root, day, now=now)
     if apart is None:

@@ -93,6 +93,7 @@ def morning(panel):
         own.YEARS_MODEL,
         own.ABILITY_MODEL,
         own.PEOPLE_MODEL,
+        own.OLD_MIX_MODEL,
     ],
 )
 def test_the_version_is_the_one_made_from_this_mornings_forecast(shown, monkeypatch, version):
