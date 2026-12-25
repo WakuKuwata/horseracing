@@ -1,0 +1,353 @@
+{
+ "schema": "stable-base2007-race-net-confirm-v1",
+ "frozen": true,
+ "frozen_on": "2026-12-24",
+ "role": "confirmation",
+ "question": "does the small neural net improve the three probabilities of v54's form",
+ "weights": {
+  "net": [
+   [
+    -0.7229650532540031,
+    -0.49789473758401737,
+    0.6535331989122273,
+    0.10248835797983682,
+    0.6398814667825355
+   ],
+   [
+    -0.5747340532601278,
+    -0.3705665308593867,
+    0.7209881648995011,
+    0.08103166994291715,
+    0.43701676993044014
+   ]
+  ],
+  "f_net": [
+   [
+    -0.7845776702888505,
+    -0.5269212568414269,
+    0.7118465625478466,
+    0.434433585628088,
+    0.16457237329967742,
+    0.6227719557872817
+   ],
+   [
+    -0.5846519387656802,
+    -0.3713484391150364,
+    0.7404545656168462,
+    0.23042695736174568,
+    0.10513960347498376,
+    0.3986618434659819
+   ]
+  ]
+ },
+ "weights_mix": {
+  "mix": [
+   [
+    -0.22957924972327948,
+    -0.22510295082807508,
+    0.5002080919031847,
+    0.1841518164231583
+   ],
+   [
+    -0.2157677256412269,
+    -0.25760245584162467,
+    0.5997477504887483,
+    0.16444251654839087
+   ]
+  ],
+  "f_mix": [
+   [
+    -0.3118569413598763,
+    -0.2635339972019574,
+    0.56791807608456,
+    0.4742726844957403,
+    0.24806235875144467
+   ],
+   [
+    -0.27718805963044196,
+    -0.2730260913387631,
+    0.6444442181694142,
+    0.3421517440447777,
+    0.18907124692933538
+   ]
+  ]
+ },
+ "weights_below": {
+  "base": [
+   [
+    -0.12826486314976893,
+    -0.18596216971142293,
+    0.6554626369303731
+   ],
+   [
+    -0.1173378288383313,
+    -0.1848715194902421,
+    0.7141980060289638
+   ]
+  ],
+  "one": [
+   [
+    -0.1644705720365075,
+    -0.20013172422689401,
+    0.7440078743876246,
+    0.3532134120196132
+   ],
+   [
+    -0.15714481771103933,
+    -0.18980241291970018,
+    0.7681856300702928,
+    0.28987439431883155
+   ]
+  ],
+  "one_alone": [
+   [
+    -0.05662310370563284,
+    0.2755915832192203
+   ],
+   [
+    -0.03954218042040775,
+    0.22966538675309806
+   ]
+  ]
+ },
+ "old": [
+  2012,
+  2018
+ ],
+ "recent": [
+  "2026-01-01",
+  "2026-08-23"
+ ],
+ "form_and_rule": "小さなニューラルネット(race_net)の点数を v54 の形に足すと良くなるか(2026-12-24・確認・1 回だけ)。当日のオッズは読まない。\n\n候補は開発(race_net_measure)の net:v54 の形 = 目盛り + 能力の点数 + people + 旧 6 モデル平均 に、ネットの点数(種 3 本の平均)を 1 列足す。\n係数は 2022〜25 年の v44 の形で 1 組だけ決め、どちらの期間にもそのまま使う。ネットは年ごとに、その年より前(2007 年から)だけで学ぶ。\n\n- 相手:v54 の形(old_mix_confirm の mix)。副の相手:v54 の形 + 補正の値 f(同じく f_mix)。\n- 走った馬が 1 頭もいないレース、旧モデルの予測がそろわないレース、確率の順序が崩れるレースは、相手の値のまま。\n\n2 つの期間:\n- old = 2012〜2018 年・v42 の形の上。\n- recent = 2026-01〜2026-08-23・登録版(v33)の上・v44 の形(旧モデルの予測がある日まで)。\n\nIMPROVES の条件(全部):\n1. old で、3 つの指標とも差の 95% 上端が 0 未満。\n2. old と recent の全体・芝・ダートのどれでも、3 つの指標の 95% 下端が 0 を超えない。\n3. old の 7 年のうち 5 年以上で、1 着も 3 着以内も 0 未満。\n4. recent の 1 着と 3 着以内の 95% 上端が 0 未満。\n5. f の上でも、old の 1 着と 3 着以内の 95% 上端が 0 未満、recent の 1 着と 3 着以内の点推定が 0 未満。\nそうでなければ NOT_CONFIRMED。\n\n注意:2 つの期間は、どちらも前の候補の確認に使った(札は SEEN+MARGINAL)。この 2 つの期間でのネットの成績は、固定の前には見ていない。",
+ "tape": {
+  "report_sha": "efbdf85b83b7e407a0c96cd389b88941b7da745e812ad285a7d6ee3506bc081b",
+  "predictions": "6434b3692460d4b3debff1e4fd614e563a2cfb0338d11326504ded8945282c8c",
+  "prices": "0b8df946bace66eb47767ad9e2cc7167a5333587aeff2e05c6034b77d648565e"
+ },
+ "comparisons": 1,
+ "shape": {
+  "run": 128,
+  "heads": 4,
+  "horse": 384,
+  "race": 96,
+  "drop_in": 0.1,
+  "drop": 0.25
+ },
+ "learn": {
+  "epochs": 14,
+  "rate": 0.0015,
+  "decay": 0.02,
+  "races": 256,
+  "warm": 200
+ },
+ "seeds": 3,
+ "columns": {
+  "old": {
+   "fits": {
+    "2012-1": "f47cc9f6ce7880cb7d3955f2fe25ed4e0183ea436202ff891c9028fd73cd9368",
+    "2012-2": "bce1eb3091dc662055fc9832b94893d3e1c5dc1895ff66ac5d90df38fe125575",
+    "2012-3": "7478bef1fbba5b38bd7b25c7a81a44f576b2955c2fc2dbbe64939bf7a672f6be",
+    "2013-1": "4f6789170f0d6f9a182f50ccfdd0e398aedd25c6a82eda9415169a703cb2c7f3",
+    "2013-2": "e02ec8ffe363b66c5aa8d654334b5436d1f32a8afab50d324b001c01c0e41f0d",
+    "2013-3": "46987886e84b7979c2bd8a2efe1a29c3d8979b746e443276250a96011a570d98",
+    "2014-1": "b9a6db489c5294eb0d2874f611a755b9c7b9d2cd415e362d8ead7bc8521c4092",
+    "2014-2": "ddae0c865ba53dc3693f6a517a3439a158416a6348f497cefb27c0ae5039a725",
+    "2014-3": "4d99557448909bb7a5a797b929fe9eda4080c6fc415b81e86c757abc00ae46f4",
+    "2015-1": "8bcc173b08e158e2601337d345ea4872be844b692478a26093c433d5320b8c7b",
+    "2015-2": "7e5f0dd016c9690b0ad804949735d98b25e64b862a51b63dd051be6d36e269ef",
+    "2015-3": "f0a54471eb591acb1ae5ec66e8fc5070919abb4073cb2718a99e103f7665b098",
+    "2016-1": "fea8b8a3fb20ebc8402077cc4b004d0d860be6f87a92bfcf307af865fc17eb4c",
+    "2016-2": "774e306dda0d28b9adec9d2a9705fa9c297ac2a2cc3679a2aece2590985ba5b2",
+    "2016-3": "d4c06d704c67e48a7f6ea59787bc0f5abc7826464dbc97aa2d0c484a2b6aff85",
+    "2017-1": "166b1ca0055f67039f1e93efc05b3ba3b6f20dff3bfbd6059ff42344f3f690d5",
+    "2017-2": "98fb4943236db3d1c287fd9d5d09add97e0359b0867fef179c10ebaa66202b8d",
+    "2017-3": "2422e86d9000b36e8ace52b28209d9bc9def85c6021e9a0dccc0e9ce9e5f9253",
+    "2018-1": "d9be4b5b6c2bc30b89731055924230894bfe5ba3b5c2a5a35aa3229e90885708",
+    "2018-2": "3d7b139c990e99771a6f1a5602dfb9497709c2bb75a41b3c351361030257ed98",
+    "2018-3": "ffa5aa3b187bb2e2ee3ace5705283b28c5454b1947bcfefdd785e742f25b4b37"
+   },
+   "material": {
+    "x": "fd9473168614e1cc99bcfbc53718cb759470a880f9d2f6911ed209d0555155d6",
+    "c": "aa42aff3c1d78ef79a66ec5c5ece10376218505e87926cf3dedd2e73b5997685",
+    "r": "2415717eb597e12952c3c7203e522fbada76afd359a2f5052fcd7d9e74d5dbda",
+    "t": "8e3553c5b9120b33b78f4e9e5b6a1c8d370b0aac1471728f4d777f26e0684560",
+    "rows": "afd553c8fafcac6122f9a5162fafb3d054da574c7dec6e84502826c9fbf2de8c"
+   },
+   "rows": 318808
+  },
+  "recent": {
+   "fits": {
+    "2026-1": "9a32cabc6ee3913ead6dbfef5f2a86c6c69ef12afc588845c8b666f2bd4bc98c",
+    "2026-2": "448b096b050a298864b14a7ccb58d8d2f42c4d7abd5c8f828a5168f9b2a52423",
+    "2026-3": "4f4d62b5dbac5711a78804b2a8a89208dd010b94b4c83b0b769af79257aeaf2c"
+   },
+   "material": {
+    "x": "fd9473168614e1cc99bcfbc53718cb759470a880f9d2f6911ed209d0555155d6",
+    "c": "aa42aff3c1d78ef79a66ec5c5ece10376218505e87926cf3dedd2e73b5997685",
+    "r": "2415717eb597e12952c3c7203e522fbada76afd359a2f5052fcd7d9e74d5dbda",
+    "t": "8e3553c5b9120b33b78f4e9e5b6a1c8d370b0aac1471728f4d777f26e0684560",
+    "rows": "afd553c8fafcac6122f9a5162fafb3d054da574c7dec6e84502826c9fbf2de8c"
+   },
+   "rows": 36782
+  }
+ },
+ "files": {
+  "artifacts/roi_loop/winplace/panel.parquet": "9ea02ff8e65b2db59c332b90e076e20d941f7535def104f52aeb8e7e5aeb3547",
+  "artifacts/stable-base2007/skb-text/confirm/text.parquet": "4c0ebe95e4b549837fc0db38996bf0a95f37a84b4dfc8dafc9944d2119a19722",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2012-01.parquet": "b797152dbbd91fbe19a968fea5a4a8706a59aaafea5faeabb844f67b8fdfbd00",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2012-07.parquet": "71c249d42f169b8f632394712a817ae6bc3295c68626f4e0128f7d9b8f8d53f1",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2013-01.parquet": "5d91f789e91d3e61fd3c831b6169f8442c52b7d438f4ce08d9d79bda1b1f16e3",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2013-07.parquet": "c4912d15223d5a47990c75722169ab059fcd731842874b4c7e71ef17adf7f2f5",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2014-01.parquet": "ce4e1700782b8b36d4bf14dc668d1bbd8c0bea41e6ff5238a031555418ef2928",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2014-07.parquet": "44a4ff1d46e6fd0a3f098bee96069d5b20d9ad8fecfc7f0f53537342e187f00e",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2015-01.parquet": "34a9d40d209dd3b9a641719b61d30335950ef38a141acbee2d04a697bac46cb0",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2015-07.parquet": "d0427977cc9a6f1b09f9519801882818d85e8469c731489fd9f38cbc273bc95e",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2016-01.parquet": "2285f7be5f0556269f256c0d2cd1d3dbfde0c39621cb2e4fa7b4dac44c644327",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2016-07.parquet": "ded7793b5d51e162c92a21baadf55fbec9ac64d182f6e6f3bf7a88d6d235b0d6",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2017-01.parquet": "6655c6a681e08fd39f43b96f06a23a0fddfc168ff4d56d1f3d3674d476415d26",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2017-07.parquet": "5dacc182fe4f638bb82285d81ee7a7f54f42afa658c492b023e5bb9a2f7435e5",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2018-01.parquet": "1d6feadedd0698f2cdce47a4c5c4bb176cf05615192d4c3577c18b459801f843",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/win/2018-07.parquet": "4de3f9921286101d4b1c246043bd011fcdef483a8c31eaa716669ab9ae1a59fe",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2012-01.parquet": "adc23d394c7253b26aa4a3d8d2b9692f3c379e704d0f8b140cbaa830af2b405c",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2012-07.parquet": "60a14a41e378180bd0c0cae96a57e7fc540a3aa0878f2339953cf7f88724d29b",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2013-01.parquet": "5ac548344b90198066c9893365c940404a0ec72f92a262ddc7b46481fb761b92",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2013-07.parquet": "c465571adea4910638d14240ab4a59018b0a8a1003a5665ff490bea03cbb556f",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2014-01.parquet": "eec7d557354a1238795a2e7549c5dc761c037e10595a07c7077b9abecdaa7762",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2014-07.parquet": "0e418a9983fce52d6a04ae5d3c5f237cc1402154240bd3f0f0502e4ccb8e9802",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2015-01.parquet": "9372986645ae380c420733ed93604ecc340e8d5da52c7d94840e7d8550af47da",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2015-07.parquet": "bdeb2e54c30ef7dcaf7565f4c7a765e6e3d6404a154b4a757c3ac14e4179a0b7",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2016-01.parquet": "c9e6ebb8695854332dfa58dc65baefeaf4c1704c96dd50b212ac57f07d5c8453",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2016-07.parquet": "07be64d95385be410b478c3eb3981dd999c6434cb4bb26c57cf9b0b99fe01c7d",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2017-01.parquet": "407e4ad628fbb607909be49c190659abb7beb8c4f00695d101f7f8b1e1d009cc",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2017-07.parquet": "a7737ebffef20e0a38d639dd7a820cace13a174569ded1252fed64e2709fb7f2",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2018-01.parquet": "77b6eea4f3b77fc8e92ab022ba97cec7e5228cc8e42604f1cb14026e14a8f9c3",
+  "artifacts/stable-base2007/skb-text/confirm/old/scores/long/2018-07.parquet": "c0dbca8c8d583b20ab52142d12d4e644f8efdfaf2c6f5f647f3b4a499b4e587e",
+  "artifacts/stable-base2007/place-stage/scores/win/2026-01.parquet": "bc10f6764b6de1b5d807f7f82085db8fe65bea97436c0a72f2d92d8fa610129f",
+  "artifacts/stable-base2007/place-stage/scores/win/2026-07.parquet": "060b8eb198866eda8ea85420ecffacce434ccf9fb037cd17bfbc461a9d37fc44",
+  "artifacts/stable-base2007/place-stage/scores/long/2026-01.parquet": "6bcf2c6773dd631643d2b3598f731bcb7c40c93c046909fe4f9bac58263be53a",
+  "artifacts/stable-base2007/place-stage/scores/long/2026-07.parquet": "fae68a957b4a1bf365c87c9e7b75f6ddbdd7c1e11188a59ccee94edac595b231",
+  "artifacts/stable-base2007/run-pool/tensors.npz": "57c693b858222436af533a9abd6076bd2a6af3c3ad6a46802b052718a353ce4a",
+  "artifacts/stable-base2007/run-pool/rows.parquet": "0de63c8d2f48b5afa97c03365b9bdacc1332d6dd13f24000a2939b1eec3b3a58",
+  "artifacts/stable-base2007/run-deep/contents.npz": "cd5fa5eef85e305df39db684821d5e3221c20946827f1c20a5840ad47774ad14",
+  "artifacts/roi_loop/info_screen/srb/runs.parquet": "c02aee40654ba53564785b1aa35601cdf64f295ad0c9844288b20dc8489eb74e",
+  "artifacts/stable-base2007/body-weight/runs.parquet": "12f83b2029bc58f600603875fc46c233973edbbc8872934f2b7e901a6d6d1e78",
+  "artifacts/stable-base2007/skb-text/runs.parquet": "2f7f8416b42a7430da8274563f94ced2039b2031ac0d9359e4323686574d4b60",
+  "artifacts/stable-base2007/run-pool/develop/pool/2020-01.json": "cace83e22e0546ea788a28d9cad3d419e8c1805ee8e8c9f0216c8b9d9c2e45f5",
+  "artifacts/stable-base2007/run-pool/develop/pool/2020-07.json": "d45366797986529633e454cd7a7b49c2a94499be46c56f0d63934c28eb31e536",
+  "artifacts/stable-base2007/run-pool/develop/pool/2021-01.json": "5ea6b1cdec92cb72dfbcaad7549caff4f543a5677f0e36d9db657a84d4c4daf4",
+  "artifacts/stable-base2007/run-pool/develop/pool/2021-07.json": "23886f4e60658e513b7d9b507b538ed3782ce66aede2b3a9ecacc83eb0b63d3d",
+  "artifacts/stable-base2007/run-pool/develop/pool/2022-01.json": "02363ade138628eafe305e3eb1d61022186290333a5a5fd3e6e9b26deefb9055",
+  "artifacts/stable-base2007/run-pool/develop/pool/2022-07.json": "00184368a2936fccc58860a3325564582471185aa8227b0a441e4722a814f204",
+  "artifacts/stable-base2007/run-pool/develop/pool/2023-01.json": "148d9277bd5b4c598e307424716f8a507879808d3d7a064aebfe46ad6acfc219",
+  "artifacts/stable-base2007/run-pool/develop/pool/2023-07.json": "be7cf2ae685a918205ea46d1f85b73e7c892cb9f835945db828f5d660f1afdac",
+  "artifacts/stable-base2007/run-pool/develop/pool/2024-01.json": "7b473c1e954ef95f360726014dc156eb89580405e3b3e16e2239a86d6588a5ae",
+  "artifacts/stable-base2007/run-pool/develop/pool/2024-07.json": "5653806b29a5f808c588d44384ce77661e595f685286ab86fa5f90695d5ee669",
+  "artifacts/stable-base2007/run-pool/develop/pool/2025-01.json": "5e841468a495d2dbc21caed3258b0f2fc6ee4d7466d8160880780c34726e36f9",
+  "artifacts/stable-base2007/run-pool/develop/pool/2025-07.json": "14e5e432a54cdd857569f910869a8f7754949c615567b7bf7136318877ea545d",
+  "artifacts/stable-base2007/run-deep/fixed/fixed.json": "ad2ff25830079270abdbf4bdac7b367159cd6541522cbb7f7d2b6ba39678de7f",
+  "artifacts/stable-base2007/run-deep/fixed/place.txt": "28df712ee844e5ba5c39f732c6c7b8fd7f615ad61f0060daaeed418e248b8fab",
+  "artifacts/stable-base2007/run-deep/fixed/win.txt": "0ec08c0238b8060031b38ff5ca611e439a8ae44f9659e9acec025b39f61db4ef",
+  "artifacts/stable-base2007/run-years/words-2026.npz": "afc536aa8fe7525d4d297170b199450a196214ec524b02b47d7c9588f538d941",
+  "artifacts/stable-base2007/skb-text/confirm/runs.parquet": "f9b60efd8385673d3772e9d9903fe6d45e4f8a053066242fd6271dc96768a919",
+  "artifacts/stable-base2007/run-years/fixed/fixed.json": "dc44fe91857358038ec581d234f57c30178b510b9795d3f1658bab947c1bef93",
+  "artifacts/stable-base2007/run-years/fixed/place.txt": "9ad83c0daff1b2abc6d2a2330206c6078f6101202ae1dcea15da22cb50378dca",
+  "artifacts/stable-base2007/run-years/fixed/win.txt": "b78a28b8a220b0ece286010dcb04dc66b0d4d2ba66eea3e93542bf82805b3174",
+  "artifacts/stable-base2007/sire/x.npy": "e980309017814e39297923954352fcedb2188c074a9d33937c170b83f98bfa1a",
+  "artifacts/stable-base2007/sire/names.json": "621de4d4e0bfc580aed590bffbcfc417c24616c36976f85bf1b1580d4cca0d2e",
+  "artifacts/roi_loop/info_screen/r18/features.parquet": "2182002d8990ed03c05a44a22310ae03c50d20d5863acdc5af4ad8548a2a9447",
+  "artifacts/roi_loop/timed/root/artifacts/roi_loop/limited/table-2026/horses.parquet": "5b5e38d45a1e5abd9b6f4800b202664a40bb18f7359fa40f63355f7caae246d4",
+  "artifacts/stable-base2007/run-years/rows.parquet": "5eb2134d152e79690c43ece6db7a79a4c96a5806d474f632505ff04031c4b48e",
+  "artifacts/stable-base2007/run-years/form.npy": "47462fd16bb48787bbaf48a4894ff84557e1594ec58e14c41cfdb3aabeb19405",
+  "artifacts/stable-base2007/run-deep/develop/both/2025-01.parquet": "8865bb67692b9268fa408c2384178c4939460a6391ac7b34ea9188214f3258af",
+  "artifacts/stable-base2007/run-deep/develop/both/2025-07.parquet": "403ab5cf93e3b07d85e4ce96624a7660bc1c9ca4773fcb34fba6542aa62634c9",
+  "artifacts/stable-base2007/run-years/develop/long_more/2025-01.parquet": "fe1fa812531e60e6ebc80d24f5f61e888c1e58bf80edd03275a6cf49864b5b04",
+  "artifacts/stable-base2007/run-years/develop/long_more/2025-07.parquet": "b9f99ba24c640fed74934bfd62d794cb8b26072221690180b65ff2c323f65613",
+  "artifacts/roi_loop/info_screen/r20/table/oos_prev.parquet": "d4105f138d5996c2b77779f20dbf445a4cc8319a00fd7e47f5ac3f9ed792760c",
+  "artifacts/stable-base2007/run-years/develop/long_more/2022-01.parquet": "f9e6357fb4257249a61c7a1a0c9dbb62b1c8a658f97cf541ad4acfcb47fb856e",
+  "artifacts/stable-base2007/run-years/develop/long_more/2022-07.parquet": "0cbddb4f9ac1944ba94c136778a5c9248be63e6b4c9adfaa3d75057abb7c2d6b",
+  "artifacts/stable-base2007/run-years/develop/long_more/2023-01.parquet": "9728a0fb7a83d85f8f0c7aaf302aeeb753663174bd51a46af8f6d5a9222bb1a5",
+  "artifacts/stable-base2007/run-years/develop/long_more/2023-07.parquet": "f8cca9185232a5e31b15dfafffd51652fe9e03f2f168ceb7a7d5155faec66bdf",
+  "artifacts/stable-base2007/run-years/develop/long_more/2024-01.parquet": "98279b6a1cf77de85af7786a4372cb7234002b599dede1a1dab9704cd8cf2100",
+  "artifacts/stable-base2007/run-years/develop/long_more/2024-07.parquet": "b7677ef5b9093437d0489c999591a55ccb231451528b8fb6f28fc0d57d77f827",
+  "artifacts/stable-base2007/ability/setting.json": "9ce345ac1169b5ff23262afdb5c9a99d9a3b76a5ea3e76651a1e4ba97c9e3159",
+  "artifacts/stable-base2007/ability/plain.parquet": "8e5ac54dca01584dd522f989d5d2bb3170ebac93db607ddbb10b23c16c7a218c",
+  "artifacts/stable-base2007/ability/full.parquet": "d2cb70e1d3398b3f72c450731909f82f4e64befabd76a91d87b1329367eab69a",
+  "artifacts/stable-base2007/ability/wide.parquet": "73c26bf31ed7a74e0b1c9455671e0adb2ac0f7a9cbcc5a646b31fa41e4f94462",
+  "artifacts/stable-base2007/ability/own.parquet": "57ec0c7aa9f6bfb1cdc66ad88495bfa8611b8f4168df864631b29081d0761eed",
+  "artifacts/stable-base1999/v1/form/form.parquet": "7155be929ce19826445b34334e9c84556081c817ca57c7e1fae74e093de5b67f",
+  "artifacts/stable-base1999/v1/ability/historical.parquet": "c84e5e59c5de52ce88bcf3f9153b5599731db0fb628de35a264c001d7aa3c4c0",
+  "artifacts/stable-base2007/run-deep/develop/both/2021-01.parquet": "64462758c317bb76839d428169cf38b3073a4e381da6fd882a201e147c8a41a0",
+  "artifacts/stable-base2007/run-deep/develop/both/2021-07.parquet": "0b1305d73f65383e3c19f09aca2a9681f5bbd3770a06335d849ff47ab10e9fb9",
+  "artifacts/stable-run-reading/material-v1/runs.parquet": "29605e32ad9fcc836a42a87d4ad864d869a017dd979ef8af22759f500d6edaec",
+  "artifacts/stable-base2007/ability-more/late.json": "76d5da46e4779201ef2aad55061aa3496c5dc94b9495524078aeceb9b8205312",
+  "artifacts/stable-base2007/ability-more/early.json": "afa53e0b0b60b6ffc4e3d1f2f712d15d0b5d73af413da9ced69754755e077551",
+  "artifacts/stable-base2007/ability-more/ten.json": "298b01ce74f3ba22ce39044609965f8624005a8ee26d9e2ba8c379b569ac82ce",
+  "artifacts/stable-base2007/ability-more/people.json": "c1c987e65ec2df4cb780d75c892ad6088b656981b8fe804d19e84d190694f3b4",
+  "artifacts/stable-base2007/ability-more/late.parquet": "ad4a3988e091f0104d3a6fa9b8f233705ad9e3721a45b6f645c413f1aaf32b9e",
+  "artifacts/stable-base2007/ability-more/early.parquet": "54d6511520618d08e07c62b3aa2471ee7f6872cbc6267c0140abdc519017afd7",
+  "artifacts/stable-base2007/ability-more/ten.parquet": "2eb6b85363757042027cbb4b3eab05e072a0c9724a60c5d456a3567d5dbe6768",
+  "artifacts/stable-base2007/ability-more/people.parquet": "8d950d813e5212d9dc400e8b23799e7ab5400d8b38e0ca40b5852f08d795b3ae",
+  "artifacts/stable-base2007/ability-more/late_own.parquet": "951cc7baed3eaa7eb52f17c077d3815493c5ad28920d49b1fca2585bde2c7086",
+  "artifacts/stable-base2007/ability-more/early_own.parquet": "26b1b19827846a35d97717ccddf3c2a7348472b10ef8ce993a53cca964e4ebea",
+  "artifacts/stable-base2007/ability-more/ten_own.parquet": "ee61d73db551c261fe7b6868a005b588d04f180820c4a01f98bce9ea784adcc6",
+  "artifacts/stable-base2007/ability-more/people-2012.parquet": "e3e680a9b68313fe411ecb809467ea9945c53e3e485a8c65511b1ebec28fa4e8",
+  "artifacts/stable-base2007/old-mix/mix.parquet": "ad3ea260507d4518395a01c76b9bd7027e66bb05ae1de0cba0daa3971b8388ef",
+  "artifacts/134-mixture-next-gains/race_attrs.parquet": "431e85888a77cc67eedd8f521ddc9b942b4acf57e5fe85ab5f2a0762a7531994",
+  "artifacts/stable-base2007/old-mix/mix-2012-2018.parquet": "a528ba3a553f774b88655d2c831b78accb9ef2496295ffae54dfc31231d8474e",
+  "artifacts/stable-base2007/old-mix/mix-2026.parquet": "b566d70fb10d0be1ffb18616373bffac2365ab69133980ac0111a92fe3cbbd2d",
+  "artifacts/stable-base2007/race-net/net-2021-2025.parquet": "a2f8a130a44124af75e9695df07f1462cb7cfc6e0a5f5eaa5d589b0f6ceaa753",
+  "artifacts/stable-base2007/race-net/net-2012-2018.parquet": "0d7f3b819044cb408f4f1894df1aedc54c3bfe980415dd1c0e8c78601b039c31",
+  "artifacts/stable-base2007/race-net/net-2026.parquet": "35595e257fe5648940fbd188028aedf8757c23828fef520a86f5bf4cae4f6a90"
+ },
+ "code": {
+  "scripts/stable_base2007/skb_measure.py": "9dfd556e4f3bf09aa50c015cc7d9260a9e0a7c96c7da25d8f0f3482ae746351d",
+  "scripts/stable_base2007/skb_text.py": "c3f6537cfdca1d11ad0331598f07055ccd18ae61a2e138199b43fa5dc6a67e53",
+  "scripts/stable_base2007/place_stage.py": "97498ccbd08922e371c44eefb07f9737cbb89b6191d1bf7ab475b4e2e0c4a47f",
+  "scripts/stable_base2007/second_stage.py": "2413b365070c339eed918b29abaad235e143f83e5ddea37f9bcf32571c919545",
+  "scripts/stable_base2007/second_stage_display.py": "8023ddb098f46937f07ef056f04842cd0b14f3db55580d465c3d1f683448dcc3",
+  "scripts/stable_base2007/second_stage_confirm.py": "9a7fda76e3a211e293ac05473b35d663120c7b6232d1731bb67fda45c724f856",
+  "scripts/stable_base2007/second_stage_registered.py": "e79dc58bec8224b400eda1b3ab446806abc274ecac9074bb64ab8d142c7722d7",
+  "scripts/stable_base2007/market_gap.py": "5176691866d7be8f2e636b8788260447d1e8e1428ebbfb754bbfef2cfa309533",
+  "scripts/stable_base2007/stage2.py": "1de0e4387bd49746ce25797fef7f813e217764567b1ccce92a8086aaade65d04",
+  "scripts/stable_base2007/develop.py": "0a74bafe1616eee425b612fb631ac9e8e77d2a198f9616a621167adeeea76d0b",
+  "scripts/stable_base2007/candidates.py": "a9cb59a51dea9a1af7da5fbd69261ab9fef0635a5b91b960dcf5ada8931b76f2",
+  "scripts/stable_base2007/skb_after.py": "61feeb0f0e78a8486efb86e4583bc0a4d44a0224c31da69efb53ccb18d21f8cf",
+  "scripts/stable_base2007/skb_confirm.py": "0c90f907b34b6a6f217c31e7ed5bf6acfc04c46b37ed8b214b52dcb20fa4cd30",
+  "scripts/stable_base2007/flow_measure.py": "f8328475f31d85e59108908e859f55bfbc5687e434e4c47fdcad62b8a794d893",
+  "scripts/roi_loop/info_screen/srb.py": "3257c5caf71aef5ca58925cf5c789da30f7a56bb71f181fd484083a0621b5add",
+  "scripts/stable_base2007/body_weight.py": "ed84f27eaca63254a2a58992993b6ed21edf1601f7baa1481b9c6370c79d71fa",
+  "scripts/stable_base2007/weight_measure.py": "3e5ef578a7bbc3c7e27370760eb093c9ceba66348b2124d56001e66991e671f6",
+  "scripts/stable_base2007/market_carry.py": "94d765aa38f813fa88c78344b04c4f3c4619eb347145d05759e5b4ce883c6360",
+  "scripts/stable_base2007/carry_measure.py": "7c59b3273a02ea1a1bac13a41a03e24e6cb9d2e4134ec77e9c437705c525d31b",
+  "scripts/stable_base2007/run_pool.py": "d4750c49eb34d85be144db4da3ead9941094cd0e6c3143f0a93a8e948533d6eb",
+  "scripts/stable_base2007/pool_measure.py": "32dc5dc563420512225ffcc97e5e493b56b38a5052be81ac17e8497fa199b5d4",
+  "scripts/stable_base2007/run_deep.py": "5e2d4720f4f460515fa0093a423355814118ee2f3de0dba41334f011caef8382",
+  "scripts/stable_base2007/deep_measure.py": "8797f770cbc27fe8620b2f9c063ca0b587451f846f0992aef4ef32cbf88ce158",
+  "scripts/stable_base2007/run_years.py": "74f97e1a84cca261e222e759eb66cf67c3836f1ed88e6c37f502e5a631cd092d",
+  "scripts/stable_base2007/entry_measure.py": "bf26b110b6bbb39af90758dce3a1579be735bc5c4ac30c330f1f2a5784b38780",
+  "scripts/roi_loop/info_screen/cond.py": "dda9c93f4f84180957b6f3a49e46cfabadb28b27a36daf381c33b054a5bde139",
+  "scripts/jrdb_loop_probe197/features_b.py": "1675c1df5a9618a8ae479f8b9abbe66842a24645a516616e2178c4c445f7022a",
+  "scripts/jrdb_loop_probe197/common.py": "58909a59524ace3f7557f0aaea2c40cef1edd5877bd4b659166b42bb4daa26bd",
+  "scripts/stable_base2007/sire_measure.py": "ce4f384bde0255a78f8264747fd9e926f0b3b8c14dfdafd94ce874ea8841ab9b",
+  "scripts/stable_base2007/deep_confirm.py": "6a374b27eb62e9e22e63c94b852473e9adc188d7349ac95517a062655d65b1ff",
+  "scripts/stable_base2007/years_confirm.py": "a88dd0629c08a8642254d6a3e53a3512e974e9cb35d120b8855e530ddccf04fc",
+  "scripts/stable_base2007/winner_confirm.py": "7bf61cb9527de0f9e37cb6f0647000691139383bcac9d16983693aeb7d75c1f1",
+  "scripts/stable_base2007/run_split.py": "1e620014ea417c7a52a941aaafec31dbe794f7f1db32afd33ec8443d1cf6ffad",
+  "scripts/stable_base2007/market_miss_confirm.py": "3d352eb0453cbdaa2d86366ac823c92a0ac0a6b5bc3447784da2c032d0dbccd7",
+  "scripts/stable_base2007/ability.py": "9733a09a81951f7c4cd1027057d4aa4c8180fd78a42534399ec197e16d7538ca",
+  "scripts/stable_base2007/ability_measure.py": "54b4cac56f4013e36f54c6d86c90e7d941e39e049805c8043a6124ef3fe7720d",
+  "scripts/stable_base2007/ability_confirm.py": "69c0b0865c94f9a887852b3e61eadd767863d6da7c1926c6453cacc8fba2bf35",
+  "scripts/stable_base2007/ability_more.py": "62d26269c85f4e6cf4828264d2b442932b61fe1617978e4414d282bc962e2ae2",
+  "scripts/stable_base2007/ability_more_measure.py": "4d3482fced1e15ad8db3c0e30717dac91e7570397722ac213fcefe9bf83f27fc",
+  "scripts/stable_base2007/ability_people_confirm.py": "89744acbeaadc837c5f20c3f70e0a68cbac300aa13b190e0947bf0f68dc98923",
+  "scripts/stable_base2007/miss_place_measure.py": "4219afff16e196d2d3a48f7f693d622808c45ec8b14b6316490af860c0adead5",
+  "scripts/stable_base2007/old_mix_measure.py": "e5a6a86911d8a22d3ff4586fa70e2fe470b2d37abb17bd685cdeb417e1ebe4f5",
+  "scripts/stable_base2007/race_net.py": "28ee5af85b4ba4ef84f6c69fd2ee5fae1c3bb779fd77e6196e07b32acc10802b",
+  "scripts/stable_base2007/race_net_measure.py": "d1550bb25017b5105b06e4ad298f28103355a48e6518ca0ec54768e64270922a",
+  "scripts/stable_base2007/miss_place_confirm.py": "895982f00fc814d8a733e2e4d71e5763cc5053767ce0dd106824bbbbd087aa83",
+  "scripts/stable_base2007/old_mix_fit.py": "c421392b3fdd7b5a421601d1c23a18f0e993ba65b1e08f61ec7f307608be0f82",
+  "scripts/stable_base2007/old_mix_confirm.py": "c1c62c969b529db9e9da7e4d781c226258fd9d48dd382bced78066f2c245f6fa",
+  "scripts/stable_base2007/race_net_confirm.py": "85ff454e58acb7041ba6ba00e330993a8024b64f0a678d621defbc539cda1c19"
+ },
+ "protocol_sha": "6364144a91e8c7b5e569145d1be94e9727931ee3f1e509ccb436c99f6c2fe418"
+}

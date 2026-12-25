@@ -12634,6 +12634,115 @@
    "source": "artifacts/stable-base2007/old-mix/confirm-v1",
    "approximate": false,
    "note": "both periods were used by earlier candidates; the recipe of the old models was chosen on 2008-2026. The column on v50's form is new here"
+  },
+  {
+   "id": "race-net-on-v54-form-2022-2025",
+   "recorded": "2026-12-24",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does a small neural net over the race and the past runs (no odds) add to v54's form",
+   "periods": [
+    {
+     "from": "2021-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 11,
+   "protocol": "e58f690ffcca3fd98919a3fd4100bac1cac1fafb00b4db5c55b014928ba4825d",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "net:winner_nll": [
+      -0.011121113918955516,
+      -0.014180073473061503,
+      -0.008039259712888009
+     ],
+     "net:top2_bce": [
+      -0.0009673022618991535,
+      -0.001174077657603926,
+      -0.0007515473618268273
+     ],
+     "net:top3_bce": [
+      -0.0013733126954115858,
+      -0.00162443763525803,
+      -0.0011216256924822573
+     ]
+    }
+   },
+   "decision": "goes on: net",
+   "source": "artifacts/stable-base2007/race-net/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. The shape of the net was chosen on 2021 among about 10; a weaker net without the past runs was looked at once on 2022-2025"
+  },
+  {
+   "id": "race-net-on-v54-form-2012-2018-and-2026",
+   "recorded": "2026-12-24",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does the small neural net improve the three probabilities of v54's form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-08-24"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "6364144a91e8c7b5e569145d1be94e9727931ee3f1e509ccb436c99f6c2fe418",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "IMPROVES",
+    "label": "SEEN+MARGINAL",
+    "metrics": {
+     "old:winner_nll": [
+      -0.013306324085875381,
+      -0.01558952230526616,
+      -0.011025452550716422
+     ],
+     "old:top2_bce": [
+      -0.0008317615854841625,
+      -0.0009797024980643923,
+      -0.0006900460741782403
+     ],
+     "old:top3_bce": [
+      -0.001494651479520031,
+      -0.001665166939992808,
+      -0.001331975850146168
+     ],
+     "recent:winner_nll": [
+      -0.00757135907662576,
+      -0.01430500238214004,
+      -0.0007414670393594054
+     ],
+     "recent:top2_bce": [
+      -0.0006920459312313647,
+      -0.001221800563533276,
+      -0.00015044686149697712
+     ],
+     "recent:top3_bce": [
+      -0.0012923472464021807,
+      -0.001886945961791113,
+      -0.0006993843843455333
+     ]
+    }
+   },
+   "decision": "goes on to a production design",
+   "source": "artifacts/stable-base2007/race-net/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates; the net had not been scored on either before the freeze"
   }
  ],
  "reservations": [
@@ -12726,5 +12835,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "216dc83b595b0690f364fe5e7cf49acd8a7c4a5d8f3e16287ff348165f3cf790"
+ "ledger_sha": "d06bed16f58d4c0997dc74d7ea4cb11f7399b1a98816a6e201df7837a32c69e1"
 }
