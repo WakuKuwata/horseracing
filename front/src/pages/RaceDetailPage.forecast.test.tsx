@@ -268,7 +268,7 @@ describe("main forecast table", () => {
   });
 });
 
-// Feature 208: the saved stable forecast × the saved 08:00 quote, shown only when nothing better is valid.
+// Feature 208: the saved stable forecast × the saved 08:00 quote, shown whenever no sealed slot is valid.
 describe("eight-o'clock view", () => {
   const MORNING_VERSION = "jrdb-stable-pl-flat-annual-exposure-specialist-v24";
   const morning = (raceId: string, horses = forecastMarket.horses) => ({
@@ -332,11 +332,43 @@ describe("eight-o'clock view", () => {
     expect(screen.queryByTestId("morning8-scope")).toBeNull();
   });
 
-  it("a valid stored prediction wins over the 8時 view", async () => {
+  it("the 8時 view wins over a prediction stored by the refresh button (2026-12-26)", async () => {
     server.use(noSlot, morningHandler());
+    renderForecast();
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 自動予測(8時)"));
+    const table = screen.getByRole("table", { name: "予想の出走表" });
+    expect(within(table).getAllByTestId("market-ratio").length).toBeGreaterThan(0);
+    expect(within(table).queryByRole("columnheader", { name: /勝率×オッズ/ })).toBeNull();
+  });
+
+  it("a race without an 8時 view (past days, after the start) shows the stored prediction", async () => {
+    server.use(noSlot, http.get("*/api/v1/races/:id/morning-forecast", ({ params }) => HttpResponse.json(
+      { status: "unavailable", race_id: String(params.id), reason: "post_passed", threshold: 1.2 })));
     renderForecast();
     await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("mev-binary-v2"));
     expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 保存済みの市場連動予測");
+  });
+
+  it("does not flash the stored prediction while the 8時 view is still loading", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const storedServed = vi.fn();
+    server.use(noSlot,
+      http.get("*/api/v1/races/:id/market-ev", ({ params }) => {
+        storedServed();
+        return HttpResponse.json({ ...forecastMarket, race_id: String(params.id) });
+      }),
+      http.get("*/api/v1/races/:id/morning-forecast", async ({ params }) => {
+        await gate;
+        return HttpResponse.json(morning(String(params.id)));
+      }));
+    renderForecast();
+    await waitFor(() => expect(storedServed).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId("forecast-model-info")).toBeNull();
+    expect(screen.getByText("ROI予測を読み込み中…")).toBeInTheDocument();
+    release();
+    await waitFor(() => expect(screen.getByTestId("forecast-model-info")).toHaveTextContent("種別: 自動予測(8時)"));
   });
 
   it("a failing stored-prediction request does not hide a valid 8時 view", async () => {

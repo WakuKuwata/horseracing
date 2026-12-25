@@ -73,17 +73,22 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
   const slotMarketEv = !purchaseCandidates.isError && purchaseCandidates.data?.race_id === raceId
     ? purchaseCandidates.data.market_ev ?? undefined : undefined;
   const storedMarketEv = !marketEvQuery.isError ? marketEvQuery.data : undefined;
-  // Feature 208: the eight-o'clock view comes last — only when neither a slot record nor a stored
-  // prediction is valid for today's field. It is display only and never a judgment record.
+  // 2026-12-26(利用者の決定): 開催日の表示を「市場との差」にそろえるため、8 時の予測(208・表示だけ)を
+  // 更新ボタンで計算した予測より先に出す。更新ボタンを押したかどうかで項目が変わらないようにする。
+  // 発走後や過去のレースでは API が 8 時の予測を返さないので、保存済みの予測を出す。
   const morningQuery = useMorningForecast(raceId, flatReady);
   const morningForecast = !morningQuery.isError ? morningQuery.data : undefined;
   const slotValid = isCurrentForField(slotMarketEv, raceId, started);
   const storedValid = isCurrentForField(storedMarketEv, raceId, started);
   const morningValid = isCurrentForField(morningForecast, raceId, started);
-  const effectiveMarketEv: MarketEvResponse | undefined = slotValid ? slotMarketEv : storedValid ? storedMarketEv
-    : morningValid ? morningForecast : (slotMarketEv ?? storedMarketEv);
-  const marketEvError = slotValid || storedValid || morningValid ? null : (marketEvQuery.error ?? null);
-  const marketEvLoading = !slotValid && !storedValid && !morningValid && !effectiveMarketEv
+  // 読み込みの途中で保存済みの予測を一瞬出して、すぐ入れ替えることをしない
+  const oddsFreePending = purchaseCandidates.isLoading || morningQuery.isLoading;
+  const effectiveMarketEv: MarketEvResponse | undefined = slotValid ? slotMarketEv
+    : morningValid ? morningForecast
+    : oddsFreePending ? undefined
+    : storedValid ? storedMarketEv : (slotMarketEv ?? storedMarketEv);
+  const marketEvError = oddsFreePending || slotValid || storedValid || morningValid ? null : (marketEvQuery.error ?? null);
+  const marketEvLoading = !effectiveMarketEv
     && (marketEvQuery.isLoading || purchaseCandidates.isLoading || morningQuery.isLoading);
   const storedRoi = effectiveMarketEv?.status === "available" ? effectiveMarketEv : null;
   const fieldMatches = isCurrentForField(storedRoi ?? undefined, raceId, started);
