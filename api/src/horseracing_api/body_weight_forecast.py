@@ -1,8 +1,8 @@
 """The forecast remade with the published body weights, for display: v37 over the morning's v36
 (specs/235), v39 over the morning's v38 (specs/236), v41 over the morning's v40 (specs/238),
 v43 over the morning's v42 (specs/239), v45 over the morning's v44 (specs/241), v49 over the
-morning's v48 (specs/245), v51 over the morning's v50 (specs/247), or v55 over the morning's v54
-(specs/249).
+morning's v48 (specs/245), v51 over the morning's v50 (specs/247), v55 over the morning's v54
+(specs/249), or v57 over the morning's v56 (specs/250).
 
 Read only. It is used only when it was made from exactly the morning forecast the slot record
 used; otherwise, and on any doubt about the file, the slot's own (morning) values stay. The
@@ -23,6 +23,7 @@ YEARS_MODEL = "jrdb-stable-pl-flat-body-weight-run-years-v45"
 ABILITY_MODEL = "jrdb-stable-pl-flat-body-weight-ability-v49"
 PEOPLE_MODEL = "jrdb-stable-pl-flat-body-weight-people-v51"
 OLD_MIX_MODEL = "jrdb-stable-pl-flat-body-weight-old-mix-v55"
+RACE_NET_MODEL = "jrdb-stable-pl-flat-body-weight-race-net-v57"
 #: Each version, where it is kept and the morning version it is made from. Only one matches a morning.
 VERSIONS = {
     MODEL: ("stable-forecast-weight", "jrdb-stable-pl-flat-past-comments-v36"),
@@ -33,6 +34,7 @@ VERSIONS = {
     ABILITY_MODEL: ("stable-forecast-weight-ability", "jrdb-stable-pl-flat-ability-v48"),
     PEOPLE_MODEL: ("stable-forecast-weight-people", "jrdb-stable-pl-flat-people-v50"),
     OLD_MIX_MODEL: ("stable-forecast-weight-old-mix", "jrdb-stable-pl-flat-old-mix-v54"),
+    RACE_NET_MODEL: ("stable-forecast-weight-race-net", "jrdb-stable-pl-flat-race-net-v56"),
 }
 SCHEMA = "stable-weight-forecast-v1"
 

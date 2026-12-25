@@ -31,6 +31,8 @@ ABILITY_MODEL = "jrdb-stable-pl-flat-ability-v48"
 PEOPLE_MODEL = "jrdb-stable-pl-flat-people-v50"
 # v50 with its three probabilities moved by the night's forecast of the six old models (no price of the day).
 OLD_MIX_MODEL = "jrdb-stable-pl-flat-old-mix-v54"
+# v54 with its three probabilities moved by a small neural net over the race and the past runs (no price of the day).
+RACE_NET_MODEL = "jrdb-stable-pl-flat-race-net-v56"
 FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
 DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
 DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
@@ -75,6 +77,7 @@ OBSTACLE_INDEX_MODEL = "jrdb-stable-pl-obstacle-day-index-v10"
 OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
 OBSTACLE_TRACK_CODE = 3
 VERSIONED_MODELS = {
+    RACE_NET_MODEL,
     OLD_MIX_MODEL,
     PEOPLE_MODEL,
     ABILITY_MODEL,
@@ -822,7 +825,29 @@ def old_mix_for(root, day, *, now):
     return _rolling_for(root, day, old_mix_path, OLD_MIX_MODEL, "OLD_MIX", now)
 
 
+def race_net_path(root, day, kind):
+    start, _ = turf_rolling_window(day)
+    return artifact_root(root) / "releases" / RACE_NET_MODEL / start.isoformat() / (kind + ".json")
+
+
+def race_net_for(root, day, *, now):
+    return _rolling_for(root, day, race_net_path, RACE_NET_MODEL, "RACE_NET", now)
+
+
 def release_for(root: Path, day: dt.date, *, now, post=None):
+    parent = race_net_parent_for(root, day, now=now, post=post)
+    netted = race_net_for(root, day, now=now)
+    if netted is None:
+        return parent
+    require(parent is not None and parent["model_version"] == netted["parent_model"] == OLD_MIX_MODEL
+            and parent["release_sha"] == netted["parent_release_sha"]
+            and parent["base_release_sha"] == netted["base_release_sha"]
+            and parent["valid_until"] == netted["valid_until"],
+            "STABLE_RACE_NET_PARENT_CHANGED")
+    return netted
+
+
+def race_net_parent_for(root: Path, day: dt.date, *, now, post=None):
     parent = old_mix_parent_for(root, day, now=now, post=post)
     mixed = old_mix_for(root, day, now=now)
     if mixed is None:
