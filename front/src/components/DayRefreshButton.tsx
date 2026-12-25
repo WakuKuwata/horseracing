@@ -93,7 +93,7 @@ export function DayRefreshButton({
     }
   }, [done, b, invalidated, parentImported, qc, succeeded, partial, date]);
 
-  // 137/138: each refresh_race child that wrote new odds enqueues the 期待回収率 recompute
+  // 137/138: each refresh_race child that wrote new odds enqueues the 勝率×オッズ recompute
   // (`followup_job_id`, one per date and reused while QUEUED). That job — not the refresh — writes
   // each race's first computation (scan + picks) and the latest ens15 row the day list reads, and
   // it runs in the CPU lane AFTER the batch. Refetching only at the batch's end would leave the

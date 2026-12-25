@@ -98,7 +98,7 @@ export function RecommendationPanel({
       {comparisonMode && (
         <p className="note" data-testid="recommendation-comparison-note">
           旧方策が選定した買い目とKelly配分の比較表示です。
-          金額は比較用の仮予算による換算で、上の期待回収率に基づく買い目ではありません。
+          金額は比較用の仮予算による換算で、上の「勝率×オッズ」に基づく買い目ではありません。
         </p>
       )}
       {/* Feature 064 (FR-007): always-on neutral disclosure — no profit language, no coloring. */}

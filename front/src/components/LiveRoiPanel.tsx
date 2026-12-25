@@ -10,6 +10,7 @@ import {
 import { formatPct, formatPostTime, PLACEHOLDER } from "../lib/format";
 import { formatEv, isStale, REASON_LABEL, reasonDetail, todayJst } from "../lib/limitedReason";
 import { BUY_LINE, CORRECTED_WIN_LABEL, marketShares, TWO_RATES_NOTE } from "../lib/liveEv";
+import { displayText } from "../lib/terms";
 
 /**
  * 発走の数十分前の期待値から見る、過去の回収率(specs/222)。
@@ -227,7 +228,7 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
             <summary>期待値と呼んでよい根拠(過去の期待値の帯ごとの単勝の回収率)</summary>
             <BandTable bands={data.bands} testId="live-roi-bands" />
             <div data-testid="live-roi-notes">
-              {data.notes.map((n) => <p className="note" key={n}>{n}</p>)}
+              {data.notes.map((n) => <p className="note" key={n}>{displayText(n)}</p>)}
             </div>
           </details>
         </>
@@ -248,7 +249,7 @@ export function LiveRoiPanel({ raceId, raceDate, entries }: {
             <BandTable bands={data.place_bands} testId="live-roi-place-bands" />
             <div data-testid="live-roi-place-notes">
               {(data.place_notes ?? []).map((n) => (
-                <p className="note" key={n}>{n}</p>
+                <p className="note" key={n}>{displayText(n)}</p>
               ))}
             </div>
           </details>

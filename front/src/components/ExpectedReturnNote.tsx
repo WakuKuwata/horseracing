@@ -9,9 +9,9 @@ import {
 } from "../lib/sourceExclusive";
 
 /**
- * Feature 137: 期待回収率の注記。出走表の直前に常時表示する。
+ * Feature 137: 勝率×オッズの注記。出走表の直前に常時表示する。
  *
- * 期待回収率はROI勝率 × 計算時の単勝オッズ。過去検証の数値は凍結値の転記であり、画面側で計算しない。
+ * 勝率×オッズはROI勝率 × 計算時の単勝オッズ。過去検証の数値は凍結値の転記であり、画面側で計算しない。
  * 120% 超でも利益は確認できていない — これを隠さないことがこの注記の目的である。
  *
  * 2026-11-10: 表示版を `mev-ens15-v1` → `mev-ens15-jrdb-v5`(JRDB で学習・同じ精度)に切り替え、検証要約・混合の文言を
@@ -27,7 +27,7 @@ import {
 
 /** 過去検証の要約(固定文言・spec 138 の再凍結値=S3 の通算/確認窓と全馬から転記)。 */
 export const EXPECTED_RETURN_VALIDATION =
-  "過去検証(2010〜2026 年、各年を前年までのデータで学習): 期待回収率 120% 超の馬の単勝回収率は 101.1%(95% 区間 94〜108%)、2019 年以降は 105.0%。参考として全馬は 72%。120% を超えても利益は確認できていません。";
+  "過去検証(2010〜2026 年、各年を前年までのデータで学習): 「勝率×オッズ」が 120% 超の馬の単勝回収率は 101.1%(95% 区間 94〜108%)、2019 年以降は 105.0%。参考として全馬は 72%。120% を超えても利益は確認できていません。";
 
 /** 表示系列の切り替え(spec 138 FR-007)。 */
 export const EXPECTED_RETURN_SERIES_CHANGE =
@@ -41,7 +41,7 @@ export const EXPECTED_RETURN_DISCLAIMER = "的中や利益を保証するもの�
 
 /** Feature 141: 市場混合(並走表示)の固定文言。数値は fit_mix.py / heldout.py の凍結値の転記。 */
 export const MIX_DEFINITION =
-  "『期待回収率(市場混合)』は、期待回収率の推定勝率を市場の評価(単勝オッズの支持率)と混ぜ直して計算し直した期待回収率です。混ぜ方の係数は各年、前年までのデータで決めています。期待回収率が高く出た馬ほど過大になりやすい分を抑えます。期待回収率の列と注目条件はこれまでどおりです。";
+  "『勝率×オッズ(市場混合)』は、推定勝率を市場の評価(単勝オッズの支持率)と混ぜ直して、単勝オッズを掛けた値です。混ぜ方の係数は各年、前年までのデータで決めています。「勝率×オッズ」が高く出た馬ほど過大になりやすい分を抑えます。「勝率×オッズ」の列と注目条件はこれまでどおりです。";
 
 export const MIX_VALIDATION =
   "過去検証(2013〜2026 年 6 月・確定オッズ・各年を前年までのデータで決定): 市場混合で 100% を超えた馬(23,529 頭)では、推定に対する実際の勝ち数の比が 0.97 でした(混ぜる前は 120% 超の馬で 0.74)。120% を超える馬ではなお推定が高すぎる(比 0.83)ため、表の「100%超」は 100% を境にしています。この境は以前のモデルの検証の結果を見て決めました。";
@@ -61,13 +61,13 @@ const MIX_UNAVAILABLE_TEXT: Record<string, string> = {
 
 function definition(modelVersion: string): string {
   return (
-    "期待回収率は、出走表のROI勝率を推定する市場連動モデル" +
+    "「勝率×オッズ」は、出走表のROI勝率を推定する市場連動モデル" +
     `(${modelVersion})の推定勝率 × 計算時の単勝オッズです。`
   );
 }
 
 const UNAVAILABLE_TEXT: Record<MarketEvUnavailable["reason"], string> = {
-  not_computed: "このレースの期待回収率はまだ計算されていません",
+  not_computed: "このレースの「勝率×オッズ」はまだ計算されていません",
   field_changed: "出走馬が変わったため再計算待ちです",
   odds_unavailable: "単勝オッズがそろっていないため表示していません",
   source_unavailable: SOURCE_UNAVAILABLE_TEXT,
@@ -84,7 +84,7 @@ export function ExpectedReturnNote({
 }) {
   return (
     <div className="ev-note" data-testid="expected-return-note">
-      <p className="ev-note__title">期待回収率について</p>
+      <p className="ev-note__title">「勝率×オッズ」について</p>
       <NoteBody marketEv={marketEv} isLoading={isLoading} error={error} />
     </div>
   );
@@ -100,18 +100,18 @@ function NoteBody({
   error: ErrorInfo | null;
 }) {
   if (isLoading) {
-    return <p data-testid="expected-return-loading">期待回収率を読み込み中…</p>;
+    return <p data-testid="expected-return-loading">「勝率×オッズ」を読み込み中…</p>;
   }
   // Neutral: no alert role / error colour — the rest of the page stays the primary content.
   if (error) {
     return (
       <p data-testid="expected-return-error">
-        期待回収率を取得できませんでした(HTTP {error.status} {error.code})
+        「勝率×オッズ」を取得できませんでした(HTTP {error.status} {error.code})
       </p>
     );
   }
   if (!marketEv) {
-    return <p data-testid="expected-return-loading">期待回収率を読み込み中…</p>;
+    return <p data-testid="expected-return-loading">「勝率×オッズ」を読み込み中…</p>;
   }
   if (marketEv.status === "unavailable") {
     return <p data-testid="expected-return-unavailable">{UNAVAILABLE_TEXT[marketEv.reason]}</p>;
@@ -153,7 +153,7 @@ function NoteBody({
         </p>
       )}
       <p>
-        「ROI勝率」は単勝の期待回収率の計算に使った確率です。全頭合計を100%に調整しておらず、市場混合後の推定勝率は合計100%になるよう調整しています。
+        「ROI勝率」は「勝率×オッズ」の計算に使った確率です。全頭合計を100%に調整しておらず、市場混合後の推定勝率は合計100%になるよう調整しています。
       </p>
       <p data-testid="independent-heads-note">
         {isJrdb179
@@ -260,7 +260,7 @@ function NativeExpectedReturnNote({ marketEv }: { marketEv: MarketEvAvailable })
         </p>
       )}
       <p>
-        「ROI勝率」は単勝の期待回収率の計算に使った確率です。全頭合計を100%に調整していません。
+        「ROI勝率」は「勝率×オッズ」の計算に使った確率です。全頭合計を100%に調整していません。
       </p>
       <p data-testid="independent-heads-note">
         単勝・2着以内・3着以内はそれぞれ独立した予測です。対応する検証済みの保存値がない着内予測は表示しません。

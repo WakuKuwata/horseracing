@@ -427,7 +427,7 @@ export function chipNowLabel(chipNow: ChipNow | null | undefined): string | null
 
 /** 部品の名前(要約文の列挙に使う)。 */
 export const COMPONENT_NAMES = {
-  ens_expected_return: "期待回収率",
+  ens_expected_return: "勝率×オッズ",
   win_odds: "単勝オッズ帯",
   days_since_last: "前走からの間隔",
 } as const satisfies Record<ReasonComponent["kind"], string>;
@@ -467,7 +467,7 @@ function plainNumber(value: number): string {
 export function criterionText(c: ReasonComponent): string {
   switch (c.kind) {
     case "ens_expected_return":
-      return `期待回収率(15 seed 平均)が ${thresholdPctText(c.ev_gt)} 超`;
+      return `勝率×オッズ(15 seed 平均)が ${thresholdPctText(c.ev_gt)} 超`;
     case "win_odds":
       return `単勝オッズが ${plainNumber(c.lo)} 倍以上 ${plainNumber(c.hi)} 倍未満`;
     case "days_since_last":
@@ -476,7 +476,7 @@ export function criterionText(c: ReasonComponent): string {
 }
 
 /**
- * 期待回収率の表示桁。既定は 1 桁。丸めた文字列が閾値の表示と同じになるとき(例 1.2004 と
+ * 勝率×オッズの表示桁。既定は 1 桁。丸めた文字列が閾値の表示と同じになるとき(例 1.2004 と
  * 1.2 が両方「120.0%」)は 2 桁、まだ同じなら 3 桁まで増やす。ちょうど閾値の値は 3 桁でも
  * 同じなので「120.000%」で打ち切り — 適合の語(「満たさない」)が状態を言う。
  */
@@ -488,7 +488,7 @@ export function formatEvAgainstThreshold(value: number, evGt: number): string {
   return formatPct(value, 3);
 }
 
-/** オッズ・間隔の値の文(期待回収率は推定バッジ付きの別経路)。間隔の小数はそのまま。 */
+/** オッズ・間隔の値の文(勝率×オッズは推定バッジ付きの別経路)。間隔の小数はそのまま。 */
 export function componentValueText(c: ReasonComponent, value: number): string {
   if (c.kind === "win_odds") return `${formatNum(value, 1)} 倍`;
   if (c.kind === "days_since_last") return `${plainNumber(value)} 日`;
@@ -561,7 +561,7 @@ export function alsoApplicableText(
   if (withNote.length > 0) {
     parts.push(
       `${withNote
-        .map((a) => `${a.rule_id}(期待回収率 ${thresholdPctText(a.note_ev_gt as number)} 超)${tag(a.rule_id)}`)
+        .map((a) => `${a.rule_id}(勝率×オッズ ${thresholdPctText(a.note_ev_gt as number)} 超)${tag(a.rule_id)}`)
         .join("・")}にも該当。`,
     );
   }

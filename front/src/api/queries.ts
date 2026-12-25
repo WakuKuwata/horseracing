@@ -153,7 +153,7 @@ export function useRecommendations(raceId: string) {
   });
 }
 
-// --- Feature 137: market-aware expected return (期待回収率) ---------------------
+// --- Feature 137: market-aware expected return (勝率×オッズ) ---------------------
 // Independent of the win-model selection (the endpoint takes no model_version). Every non-error
 // answer is a typed 200 (available / unavailable), so retrying cannot change the outcome.
 export function useMarketEv(raceId: string, enabled = true) {
@@ -194,7 +194,7 @@ export function usePurchaseCandidates(raceId: string, enabled: boolean) {
   });
 }
 
-/** B7: the day's races that have a stored 期待回収率 (state + counts above the thresholds), in
+/** B7: the day's races that have a stored 勝率×オッズ (state + counts above the thresholds), in
  *  board order. `date` is required by the API (an empty one is a 422), so the query waits for it.
  *  Every non-error answer is a typed 200, so retrying cannot change the outcome. */
 export function useMarketEvDay(date: string, refetchInterval: number | false = false) {
@@ -212,7 +212,7 @@ export function useMarketEvDay(date: string, refetchInterval: number | false = f
   });
 }
 
-/** B8: the 期待回収率 columns' prospective record — counts, pooled recovery at the official win
+/** B8: the 勝率×オッズ columns' prospective record — counts, pooled recovery at the official win
  *  payout and its race-day bootstrap interval, read-time. Facts only; the API decides nothing. */
 export function useMarketEvProspective() {
   return useQuery<MarketEvProspectiveResponse, ErrorInfo>({

@@ -125,7 +125,7 @@ describe("RefreshButton", () => {
     expect(await screen.findByText(message)).toBeInTheDocument();
   });
 
-  it("on success refetches race, odds and 期待回収率 (the views a refresh feeds)", async () => {
+  it("on success refetches race, odds and 勝率×オッズ (the views a refresh feeds)", async () => {
     server.use(
       http.post(`${BASE}/races/${RID}/refresh`, () => accept()),
       http.get(`${BASE}/jobs/${JOB}`, () => job("succeeded")),
@@ -149,7 +149,7 @@ describe("RefreshButton", () => {
     expect(keys).toContain(JSON.stringify(["attention-rules"]));
   });
 
-  it("polls the 期待回収率 recompute it enqueued and refetches market-ev once that lands", async () => {
+  it("polls the 勝率×オッズ recompute it enqueued and refetches market-ev once that lands", async () => {
     const ER = "22222222-2222-2222-2222-222222222222";
     let erPolls = 0;
     server.use(

@@ -29,7 +29,7 @@ const JOB_TYPES = [
 // Human-readable names for job types whose identifier alone does not say what they compute.
 // The identifier stays visible (it is what the filter sends and what the DB stores).
 const JOB_TYPE_LABELS: Record<string, string> = {
-  expected_return: "期待回収率",
+  expected_return: "勝率×オッズ",
 };
 
 function jobTypeText(t: string | null | undefined): string {

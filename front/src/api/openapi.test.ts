@@ -45,7 +45,7 @@ describe("openapi snapshot", () => {
         // Feature 137: market-aware expected return (read-only, separate from the win model)
         "/api/v1/races/{race_id}/market-ev",
         "/api/v1/races/{race_id}/purchase-candidates",
-        // B7 (2026-10-28): the race day's 期待回収率 at a glance
+        // B7 (2026-10-28): the race day's 勝率×オッズ at a glance
         "/api/v1/market-ev/day",
         "/api/v1/purchase-candidates/day",
         // B8 (2026-10-28): the columns' prospective record

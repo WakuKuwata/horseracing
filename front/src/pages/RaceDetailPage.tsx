@@ -8,12 +8,12 @@ import { ExpectedReturnNote } from "../components/ExpectedReturnNote";
 import { ForecastSummary } from "../components/ForecastSummary";
 import { HorseEntriesTable } from "../components/HorseEntriesTable";
 import { LiveRoiPanel } from "../components/LiveRoiPanel";
+import { ObstacleForecastSection } from "../components/ObstacleForecastSection";
 import { OddsPanel } from "../components/OddsPanel";
 import { RaceChaosPanel } from "../components/RaceChaosPanel";
 import { RaceRecommendationsPanel } from "../components/RaceRecommendationsPanel";
 import { RefreshButton } from "../components/RefreshButton";
 import { RoiPurchaseRecord } from "../components/RoiPurchaseRecord";
-import { StableForecastPanel } from "../components/StableForecastPanel";
 import { QueryStateView } from "../components/StateView";
 import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
 import type { MarketEvAvailable, MarketEvResponse, MorningForecastResponse } from "../api/types";
@@ -139,19 +139,8 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
       </div>
 
       {obstacle && raceQuery.data && (
-        <>
-          {raceQuery.data.race_date && (
-            <StableForecastPanel raceId={raceId} raceDate={raceQuery.data.race_date}
-              entries={raceQuery.data.horses} modelVersionPrefix="jrdb-stable-pl-obstacle-" />
-          )}
-          <section className="panel" aria-labelledby="obstacle-entries-title">
-            <h2 id="obstacle-entries-title">出走表・自分の印</h2>
-            {marksNote}
-            {marksError && <p className="note" role="status">{marksError}</p>}
-            <HorseEntriesTable variant="forecast" entriesOnly entries={raceQuery.data.horses}
-              predictions={[]} marks={marks} onMarkChange={setMark} />
-          </section>
-        </>
+        <ObstacleForecastSection race={raceQuery.data} marks={marks} marksError={marksError}
+          onMarkChange={setMark} marksNote={marksNote} />
       )}
 
       {/* 時点ごとの参考の買い・候補のまとめ: 決まった後は発走後も出す(利用者は時刻に関係なくレースを開く) */}
@@ -174,14 +163,14 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
       {!obstacle && <section className="panel roi-overview" aria-labelledby="roi-overview-title">
         <div className="roi-overview__heading">
           <h2 id="roi-overview-title">予想・出走表</h2>
-          <span className="badge">{stableRoi || (!currentRoi) ? "市場との差は回収率ではありません" : "期待回収率は検証中"}</span>
+          <span className="badge">{stableRoi || (!currentRoi) ? "市場との差は回収率ではありません" : "「勝率×オッズ」は検証中"}</span>
         </div>
         <p className="note">
           {morningRoi
             ? "発走前の自動予測がまだないため、JRDBモデルの勝率と、8時に取得したJRA公式オッズから出した市場の確率との差(市場との差)を表示します。連対率・3着以内率も同じモデルで計算しています。"
             : stableRoi
             ? "JRDBモデルの勝率と、判定時のJRA公式オッズから出した市場の確率との差(市場との差)を表示します。連対率・3着以内率も同じモデルで計算しています。"
-            : "ROI勝率と単勝の期待回収率を見比べ、自分の印を付けて予想できます。2着以内・3着以内は、それぞれ別に学習した独立モデルの推定です。着内予測の回収率は検証中です。"}
+            : "ROI勝率と、それに単勝オッズを掛けた「勝率×オッズ」を見比べ、自分の印を付けて予想できます。2着以内・3着以内は、それぞれ別に学習した独立モデルの推定です。着内予測の回収率は検証中です。"}
         </p>
         <div className="forecast-toolbar">
           <div className="forecast-model-status" aria-live="polite">
@@ -234,7 +223,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                       liveEv={liveEv}
                     />
                     <details className="forecast-notes" open={effectiveMarketEv?.status !== "available" || !!marketEvError || !!attentionQuery.error}>
-                      <summary>{stableRoi || (eveHorses && !currentRoi) ? "市場との差の説明と計算時刻" : "期待回収率・注目条件の説明と計算時刻"}</summary>
+                      <summary>{stableRoi || (eveHorses && !currentRoi) ? "市場との差の説明と計算時刻" : "「勝率×オッズ」・注目条件の説明と計算時刻"}</summary>
                       {eveHorses && !currentRoi ? (
                         <p className="note">
                           {eveHorses.some((horse) => horse.win_odds != null)
@@ -272,7 +261,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
               </EveForecastPanel>
               <p className="table-hint">
                 初期表示は表示中の単勝オッズの低い順（オッズがない場合は馬番順）です。
-                列見出しで並び替えできます。勝率・期待回収率は最初のクリックで高い順に表示します。
+                列見出しで並び替えできます。勝率や期待値などの列は最初のクリックで高い順に表示します。
                 狭い画面では表を横にスクロールできます。
                 {!stableRoi && attentionQuery.data?.status === "available" && "注目条件の「▸」で注目条件の内訳を表示。"}
               </p>
@@ -285,7 +274,7 @@ function RaceDetailContent({ raceId }: { raceId: string }) {
                 error={chaosQuery.error ?? null}
               />
               <p className="table-hint" data-testid="roi-odds-context">
-                期待回収率は{morningRoi ? "8時に取得したJRA公式単勝オッズ" : stableRoi ? "判定枠で取得したJRA公式単勝オッズ" : "予測に使った単勝オッズ"}が基準です。
+                {stableRoi ? "市場との差" : "「勝率×オッズ」"}は{morningRoi ? "8時に取得したJRA公式単勝オッズ" : stableRoi ? "判定枠で取得したJRA公式単勝オッズ" : "予測に使った単勝オッズ"}が基準です。
                 計算済みの場合、使用したオッズの取得時刻と計算時刻を上の注記に表示しています。
               </p>
             </>

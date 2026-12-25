@@ -31,6 +31,7 @@ import {
   type RoiBasis,
 } from "../lib/attention";
 import { formatJstDateTime, PLACEHOLDER } from "../lib/format";
+import { displayText } from "../lib/terms";
 import { formatCi, formatCount, formatP, formatRoi, RoiValue } from "./AttentionRoi";
 import { PseudoValue } from "./PseudoValue";
 
@@ -41,10 +42,10 @@ import { PseudoValue } from "./PseudoValue";
  * 値はすべて `GET /attention-rules` の転記で、画面側で集計・判定しない。
  *
  * 表示規律(spec FR-008・FR-012・「やってはいけない操作」):
- * - 並びは順位の固定順だけ(成績・強調レベル・回収率・期待回収率で並べ替えない)。
+ * - 並びは順位の固定順だけ(成績・強調レベル・回収率・勝率×オッズで並べ替えない)。
  * - 「不通過」「判定保留」の条件も消さずに、段階名と理由で示す。
  * - 回収率の数値(`data-kind="roi"`)には必ず計算基準のラベル(`ROI_BASIS_LABELS`)を同じ要素内に添える。
- * - 損益色・購入誘導語を使わない。勝率とその推定値は出さない(期待回収率の単位だけ)。
+ * - 損益色・購入誘導語を使わない。勝率とその推定値は出さない(勝率×オッズの単位だけ)。
  * - 価格ずれ試験は強弱の語を使わず、数値(回収率・点数・重なり)で見せる。
  * - 前向き検証は公式の単勝払戻で精算した値が段階判定の基準(集計方針 v2・139)。判断時オッズでの
  *   精算(v1)と保存オッズでの値は「参考」と明記して並べる。
@@ -122,7 +123,7 @@ function SelectedLine({
 }) {
   return (
     <p className="attn-rule__line" data-testid={testId}>
-      {label} 選ばれた馬の期待回収率の平均{" "}
+      {label} 選ばれた馬の「勝率×オッズ」の平均{" "}
       <span data-kind="expected_return">
         <PseudoValue kind="expected_return">{formatRoi(sel.mean_ev)}</PseudoValue>
       </span>
@@ -551,7 +552,7 @@ function RuleSection({ rule }: { rule: RuleSummary }) {
         {rule.control ? `対照 ${rule.id}` : `注目条件 ${rule.id}`} <RuleBadges rule={rule} />
       </h3>
       <p className="attn-rule__definition" data-kind="definition">
-        定義: {rule.definition_ja}
+        定義: {displayText(rule.definition_ja)}
       </p>
       {rule.control && (
         <p className="attn-rule__line attn-rule__meta">

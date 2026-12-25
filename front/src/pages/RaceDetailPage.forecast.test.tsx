@@ -304,7 +304,7 @@ describe("eight-o'clock view", () => {
     expect(screen.queryByTestId("attention-note")).toBeNull();
     expect(screen.queryByTestId("attention-rules-panel")).toBeNull();
     const table = screen.getByRole("table", { name: "予想の出走表" });
-    // オッズを使わないモデルの 勝率 × オッズ は期待回収率と呼ばず、市場との差(予想勝率 ÷ 市場の確率)で出す
+    // オッズを使わないモデルの 勝率 × オッズ は勝率×オッズと呼ばず、市場との差(予想勝率 ÷ 市場の確率)で出す
     // 1.237 × (1/3.1 + 1/5.4) = 0.63 倍
     expect(await within(table).findByText("0.63倍")).toBeInTheDocument();
     expect(within(table).queryByText("123.7%")).toBeNull();

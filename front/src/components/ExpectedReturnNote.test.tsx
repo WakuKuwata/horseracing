@@ -144,16 +144,16 @@ describe("JRDB179 production adoption provenance", () => {
 // Feature 138 (T038): the column is the 15-seed average — the summary is the refrozen S3 values
 // (2026-11-10: refrozen for mev-ens15-jrdb-v5).
 const VALIDATION =
-  "過去検証(2010〜2026 年、各年を前年までのデータで学習): 期待回収率 120% 超の馬の単勝回収率は 101.1%(95% 区間 94〜108%)、2019 年以降は 105.0%。参考として全馬は 72%。120% を超えても利益は確認できていません。";
+  "過去検証(2010〜2026 年、各年を前年までのデータで学習): 「勝率×オッズ」が 120% 超の馬の単勝回収率は 101.1%(95% 区間 94〜108%)、2019 年以降は 105.0%。参考として全馬は 72%。120% を超えても利益は確認できていません。";
 
 describe("ExpectedReturnNote (137)", () => {
   it("available: says it is a separate model, when the odds/compute were taken, and the record", () => {
     render(<ExpectedReturnNote marketEv={AVAILABLE} isLoading={false} error={null} />);
 
     const note = screen.getByTestId("expected-return-note");
-    expect(note).toHaveTextContent("期待回収率について");
+    expect(note).toHaveTextContent("「勝率×オッズ」について");
     expect(screen.getByTestId("expected-return-definition").textContent).toBe(
-      "期待回収率は、出走表のROI勝率を推定する市場連動モデル(mev-ens15-v1)の推定勝率 × 計算時の単勝オッズです。",
+      "「勝率×オッズ」は、出走表のROI勝率を推定する市場連動モデル(mev-ens15-v1)の推定勝率 × 計算時の単勝オッズです。",
     );
     expect(screen.getByTestId("expected-return-times").textContent).toBe(
       "オッズ取得 2026/09/27 09:10 ・計算 2026/09/27 09:15",
@@ -208,7 +208,7 @@ describe("ExpectedReturnNote (137)", () => {
   });
 
   it.each([
-    ["not_computed", "このレースの期待回収率はまだ計算されていません"],
+    ["not_computed", "このレースの「勝率×オッズ」はまだ計算されていません"],
     ["field_changed", "出走馬が変わったため再計算待ちです"],
     ["odds_unavailable", "単勝オッズがそろっていないため表示していません"],
   ] as const)("unavailable(%s) shows its typed reason only", (reason, text) => {
@@ -234,7 +234,7 @@ describe("ExpectedReturnNote (137)", () => {
       />,
     );
     expect(screen.getByTestId("expected-return-error")).toHaveTextContent(
-      "期待回収率を取得できませんでした",
+      "「勝率×オッズ」を取得できませんでした",
     );
     expect(screen.queryByRole("alert")).toBeNull();
     expect(container.querySelector(".state--error")).toBeNull();
@@ -275,7 +275,7 @@ describe("ExpectedReturnNote 市場混合 (141)", () => {
     render(<ExpectedReturnNote marketEv={MIXED} isLoading={false} error={null} />);
     const note = screen.getByTestId("expected-return-note");
     expect(screen.getByTestId("expected-return-mix-definition").textContent).toMatch(
-      /^『期待回収率\(市場混合\)』は、/,
+      /^『勝率×オッズ\(市場混合\)』は、/,
     );
     const validation = screen.getByTestId("expected-return-mix-validation").textContent ?? "";
     expect(validation).toContain("比が 0.97");

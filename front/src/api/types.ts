@@ -37,7 +37,7 @@ export type Explanation = S["Explanation"];
 export type ExplanationItem = S["ExplanationItem"];
 export type ImportanceResponse = S["ImportanceResponse"];
 export type ImportanceValue = S["ImportanceValue"];
-// Feature 137: market-aware expected return (期待回収率) — a SEPARATE model from the win model
+// Feature 137: market-aware expected return (勝率×オッズ) — a SEPARATE model from the win model
 export type HorseMarketEv = S["HorseMarketEv"];
 export type MarketEvAvailable = S["SourceMarketEvAvailable"];
 export type MarketEvUnavailable = S["SourceMarketEvUnavailable"];
@@ -45,7 +45,7 @@ export type MarketEvResponse = MarketEvAvailable | MarketEvUnavailable;
 // Feature 208: the eight-o'clock view (display only, never a judgment record)
 export type MorningForecastAvailable = S["MorningForecastAvailable"];
 export type MorningForecastResponse = MorningForecastAvailable | S["MorningForecastUnavailable"];
-// B7 (2026-10-28): the race day's 期待回収率 at a glance (counts + state per computed race)
+// B7 (2026-10-28): the race day's 勝率×オッズ at a glance (counts + state per computed race)
 export type MarketEvDayResponse = S["SourceMarketEvDayResponse"];
 export type MarketEvDayItem = S["SourceMarketEvDayItem"];
 // B8 (2026-10-28): the columns' prospective record (genuine pre-race quotes, official payout)

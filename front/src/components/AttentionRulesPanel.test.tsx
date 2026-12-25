@@ -204,7 +204,7 @@ describe("AttentionRulesPanel (138 T036)", () => {
     await renderOpen();
     const s1 = screen.getByTestId("attention-rule-S1");
     expect(s1).toHaveTextContent(
-      "定義: 15 seed 平均の期待回収率が 120% 超、単勝 20 倍以上 40 倍未満、前走から 14〜112 日",
+      "定義: 15 seed 平均の勝率×オッズが 120% 超、単勝 20 倍以上 40 倍未満、前走から 14〜112 日",
     );
     expect(screen.getByTestId("attention-rule-backtest-all-S1").textContent).toBe(
       "通算 2010〜26 121.1%(区間 105.3〜137.1%)〔確定オッズ近似〕・5,235 点・225 的中・p=0.0006",
@@ -217,11 +217,11 @@ describe("AttentionRulesPanel (138 T036)", () => {
     expect(s1).toHaveTextContent("B=20,000・seed 20260905");
     // selected horses: mean expected return (an estimate, 推定 badge) vs the realized return
     const selAll = screen.getByTestId("attention-rule-selected-all-S1");
-    expect(selAll).toHaveTextContent("選ばれた馬の期待回収率の平均 140.6% 推定");
+    expect(selAll).toHaveTextContent("選ばれた馬の「勝率×オッズ」の平均 140.6% 推定");
     expect(selAll).toHaveTextContent("実際の回収率 121.1%〔確定オッズ近似〕・5,235 点");
     expect(selAll.querySelector('[data-pseudo="true"] [data-pseudo-badge]')).not.toBeNull();
     expect(screen.getByTestId("attention-rule-selected-c-S1")).toHaveTextContent(
-      "期待回収率の平均 132.4%",
+      "「勝率×オッズ」の平均 132.4%",
     );
   });
 
@@ -600,7 +600,7 @@ describe("AttentionRulesPanel (138 T036)", () => {
   it("display discipline: no steering words, no 印/推奨/おすすめ/通常, no profit colours, no win probability", async () => {
     const { panel } = await renderOpen(richRules());
     assertListDiscipline(panel);
-    expect(panel.textContent).not.toMatch(/勝率/);
+    expect(panel.textContent?.replaceAll("勝率×オッズ", "")).not.toMatch(/勝率/);
     // the selected-horse calibration is in expected-return units only
     expect(panel.textContent).not.toMatch(/p̂/);
   });

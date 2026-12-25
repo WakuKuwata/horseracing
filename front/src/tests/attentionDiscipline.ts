@@ -25,7 +25,8 @@ export function assertAttentionDiscipline(roots: Element | Element[]): void {
     const text = root.textContent ?? "";
     expect(text, "ATTENTION_SCOPE").not.toMatch(ATTENTION_SCOPE);
     expect(text, "UNMEASURED_ODDS_DRIFT").not.toMatch(UNMEASURED_ODDS_DRIFT);
-    expect(text, "no win probability / p-hat").not.toMatch(/勝率|p̂/);
+    // The unit's own name is the one allowed use of the word; a win-probability figure still fails.
+    expect(text.replaceAll("勝率×オッズ", ""), "no win probability / p-hat").not.toMatch(/勝率|p̂/);
     const labelled = [root, ...Array.from(root.querySelectorAll("*"))];
     for (const el of labelled) {
       const aria = el.getAttribute("aria-label");

@@ -11,7 +11,7 @@
   --real-fg: #6fcf86;
   --error-bg: #3a1418;
   --error-fg: #ff8088;
-  /* Feature 137: 期待回収率 highlight — a neutral light mark, deliberately NOT green/red. */
+  /* Feature 137: 勝率×オッズ highlight — a neutral light mark, deliberately NOT green/red. */
   --ev-mark: #d7dee8;
   font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif;
 }
@@ -541,7 +541,7 @@ th.colgroup {
   text-decoration: line-through;
 }
 
-/* Feature 137: 期待回収率 (separate market-aware model, pseudo). The API-flagged rows get an
+/* Feature 137: 勝率×オッズ (separate market-aware model, pseudo). The API-flagged rows get an
    outline + a left bar + a text chip — never colour alone, never profit/loss green/red. */
 .entries-table th.ev-head {
   white-space: nowrap;
@@ -571,7 +571,7 @@ th.colgroup {
   font-weight: 800;
   color: var(--text);
 }
-/* 138: 期待回収率セル内の注目条件チップ群と内訳の開閉ボタン(137 の「120%超」チップは廃止) */
+/* 138: 勝率×オッズセル内の注目条件チップ群と内訳の開閉ボタン(137 の「120%超」チップは廃止) */
 .entries-table .attn-chips {
   white-space: nowrap;
 }
@@ -1385,7 +1385,7 @@ th.colgroup {
   font-size: 0.9rem;
 }
 
-/* --- B8: 期待回収率の前向き現況 --- */
+/* --- B8: 勝率×オッズの前向き現況 --- */
 .prospective-columns {
   display: flex;
   flex-wrap: wrap;

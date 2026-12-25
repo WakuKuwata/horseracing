@@ -298,7 +298,7 @@ describe("JobsPage", () => {
     expect(options).not.toContain("laps");
   });
 
-  it("names the 期待回収率 recompute job and filters on its identifier", async () => {
+  it("names the 勝率×オッズ recompute job and filters on its identifier", async () => {
     // Feature 137: one expected_return job per race DATE (scope_value = YYYY-MM-DD).
     let lastJobType: string | null = null;
     const erJob = {
@@ -322,10 +322,10 @@ describe("JobsPage", () => {
     const option = Array.from(typeSelect.querySelectorAll("option")).find(
       (o) => o.value === "expected_return",
     );
-    expect(option?.textContent).toBe("expected_return(期待回収率)");
+    expect(option?.textContent).toBe("expected_return(勝率×オッズ)");
     expect(
       container.querySelector('tr[data-status="skipped"] td')?.textContent,
-    ).toBe("expected_return(期待回収率)");
+    ).toBe("expected_return(勝率×オッズ)");
 
     await userEvent.selectOptions(typeSelect, "expected_return");
     await waitFor(() => expect(lastJobType).toBe("expected_return"));

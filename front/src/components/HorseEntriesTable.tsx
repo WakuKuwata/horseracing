@@ -23,6 +23,7 @@ import { eveExpectedReturn } from "../lib/eveForecast";
 import { formatEv } from "../lib/limitedReason";
 import { CORRECTED_WIN_LABEL, LIVE_EV_PENDING, LIVE_EV_TITLE, type LiveEv } from "../lib/liveEv";
 import { formatRatio, MARKET_RATIO_LABEL, MARKET_RATIO_TITLE, marketRatio, marketScale } from "../lib/marketRatio";
+import type { OddsFreeHorse } from "../lib/obstacleForecast";
 import { isStableForecast } from "../lib/roiSource";
 import { formatNum, formatPct, PLACEHOLDER } from "../lib/format";
 import {
@@ -110,24 +111,26 @@ const DIVERGENCE_LONG: Record<Div, string> = {
 const DIVERGENCE_TOOLTIP =
   "モデル勝率と市場評価の差です。意見の相違であり、的中や利益を保証するものではありません";
 
-// Feature 137: 期待回収率 comes from a SEPARATE market-aware model (current win odds are among its
+// Feature 137: 勝率×オッズ comes from a SEPARATE market-aware model (current win odds are among its
 // inputs), not from the モデル勝率 column. Pseudo → always via <PseudoValue>, never green/red.
 // Sortable since 2026-10-31 (user decision; it overrides 137's "no edge sort" choice for this
-// column — the default order stays 単勝/人気順, sorting by 期待回収率 is the user's own click).
+// column — the default order stays 単勝/人気順, sorting by 勝率×オッズ is the user's own click).
 const EV_HEADER_TITLE =
   "ROI勝率 × 計算時の単勝オッズ。市場連動モデルによる推定値であり実績ではありません";
 
-// Feature 141: the market-mixed PARALLEL value of 期待回収率 (API `expected_return_mix`). Never
-// replaces the 期待回収率 column; sortable like it (2026-10-31); its >100% mark is neutral text
+// Feature 141: the market-mixed PARALLEL value of 勝率×オッズ (API `expected_return_mix`). Never
+// replaces the 勝率×オッズ column; sortable like it (2026-10-31); its >100% mark is neutral text
 // (no colour, fill or weight) so it cannot be confused with the 137/138 emphasis.
 const MIX_HEADER_TITLE =
-  "期待回収率の推定勝率を市場の評価と混ぜ直した値。期待回収率が高く出た馬ほど過大になりやすい分を抑えた推定で、実績ではありません";
+  "推定勝率を市場の評価と混ぜ直して、単勝オッズを掛けた値。「勝率×オッズ」が高く出た馬ほど過大になりやすい分を抑えた推定で、実績ではありません";
 export const MIX_MARK_TEXT = "100%超";
 const MIX_MARK_TITLE = "市場混合後に 100% を超える(推定)。的中や利益を保証するものではありません";
 const ROI_WIN_TITLE =
-  "期待回収率の計算に使ったROIモデルの推定勝率。全頭合計は100%に調整していません";
+  "「勝率×オッズ」の計算に使ったROIモデルの推定勝率。全頭合計は100%に調整していません";
 const MIX_WIN_TITLE =
-  "市場混合の期待回収率の計算に使った推定勝率。全頭合計が100%になるよう調整した推定値です";
+  "「勝率×オッズ(市場混合)」の計算に使った推定勝率。全頭合計が100%になるよう調整した推定値です";
+
+const STABLE_PLACE_TITLE = "勝率と同じ、当日のオッズを使わないモデルの推定です。実績ではありません";
 
 // Recover the exact probability underlying each return before display rounding. The current
 // odds in HorseEntry may have changed; only the stored calculation-time odds belong here.
@@ -207,20 +210,20 @@ function ProbBar({
  *  vote-share): its disclosure lives in the 単勝 header tooltip + the always-visible note under
  *  the table (user decision 2026-07-02 — badges were noise; the labelled sub-line + note keep
  *  021's "q never unlabelled" intent). Cancelled horses are dimmed with a badge next to the name
- *  (no dedicated 状態 column). Feature 137 adds a 期待回収率 column (sortable since 2026-10-31; a separate
+ *  (no dedicated 状態 column). Feature 137 adds a 勝率×オッズ column (sortable since 2026-10-31; a separate
  *  market-aware model, pseudo-badged) whenever that value is available. Feature 138 puts the
  *  注目条件 chip (judgment-time, from the API) in that cell and the breakdown (AttentionPanel) in the
  *  expansion row; the outline + left bar fire only at emphasis level 3 (never colour-only, never
  *  green/red). 137's 「120%超」 text chip is gone — S1–S3 already imply ens15 EV > 1.2. */
 export function HorseEntriesTable({
   variant = "prediction",
-  entriesOnly = false,
   entries,
   predictions,
   oddsAsOf,
   canonicalConsistent,
   marketEv,
-  eveHorses,
+  eveHorses: eveOnlyHorses,
+  stableHorses,
   attention,
   now,
   marks,
@@ -228,7 +231,6 @@ export function HorseEntriesTable({
   liveEv,
 }: {
   variant?: "roi" | "prediction" | "forecast";
-  entriesOnly?: boolean;
   entries: HorseEntry[];
   predictions: HorsePrediction[];
   oddsAsOf?: string | null;
@@ -237,6 +239,8 @@ export function HorseEntriesTable({
    *  independent of whether the win model has predicted this race. */
   marketEv?: MarketEvResponse | null;
   eveHorses?: EveForecastHorse[] | null;
+  /** 障害レースの予測(当日のオッズを使わないモデル・2着以内と3着以内つき)。[] = まだ無い */
+  stableHorses?: OddsFreeHorse[];
   /** Feature 138: 注目条件(判断時点のチップと内訳)。`available` のときだけ使う。 */
   attention?: AttentionResponse | null;
   /** 描画時刻(価格鮮度の評価)。省略時は描画のたびに現在時刻 — 自動では再描画しない。 */
@@ -255,9 +259,13 @@ export function HorseEntriesTable({
   const [userSort, setUserSort] = useState<{ key: ColKey; asc: boolean } | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  const roiProbabilities = variant !== "prediction" && !entriesOnly;
+  const roiProbabilities = variant !== "prediction";
   const hasPreds = variant === "prediction" && predictions.length > 0;
   const forecast = variant === "forecast";
+  const eveHorses: EveForecastHorse[] | null | undefined = stableHorses ?? eveOnlyHorses;
+  const stableById = useMemo(
+    () => new Map(stableHorses?.map((horse) => [horse.horse_id, horse])), [stableHorses],
+  );
   const eveByHorse = useMemo(() => new Map(
     forecast ? eveHorses?.map((horse) => [horse.horse_id, horse]) : undefined,
   ), [forecast, eveHorses]);
@@ -283,7 +291,7 @@ export function HorseEntriesTable({
     [marketEv],
   );
   // Feature 138: the chip is judged at the race's first computation and stays when the latest
-  // market-ev is unavailable (再計算待ち/オッズ欠落 → 「現在値なし」) — so the 期待回収率 column also
+  // market-ev is unavailable (再計算待ち/オッズ欠落 → 「現在値なし」) — so the 勝率×オッズ column also
   // shows whenever the attention state is available (values "—", chips kept; US1 scenario 11).
   const attentionRace = attention?.status === "available" ? attention : null;
   const attentionByHorse = useMemo(
@@ -295,19 +303,19 @@ export function HorseEntriesTable({
   );
   const liveEvColumns = evAvailable || attentionRace !== null;
   // 2026-12-19: オッズを使わないモデル(安定予測・8 時・前日の暫定)の勝率 × オッズは回収率の見込みとして
-  // 確かめていないので、期待回収率の列を「市場との差」(予想勝率 ÷ 市場の確率)に替える。並びは同じ。
-  const oddsFree = eveWinPrimary || (marketEv?.status === "available" && isStableForecast(marketEv.logic_version));
+  // 確かめていないので、勝率×オッズの列を「市場との差」(予想勝率 ÷ 市場の確率)に替える。並びは同じ。
+  const oddsFree = stableHorses !== undefined || eveWinPrimary || (marketEv?.status === "available" && isStableForecast(marketEv.logic_version));
   const ratioScale = useMemo(() => {
     if (!oddsFree) return null;
     if (eveWinPrimary) return marketScale((eveHorses ?? []).map((horse) => horse.win_odds));
     return marketEv?.status === "available" ? marketScale(marketEv.horses.map((horse) => horse.odds_used)) : null;
   }, [oddsFree, eveWinPrimary, eveHorses, marketEv]);
-  // オッズを使わないモデルの 勝率×オッズ は列にせず、予想勝率の下に「市場との差」として小さく添える
+  // オッズを使わないモデルの「勝率×オッズ」は列にせず、予想勝率の下に「市場との差」として小さく添える
   const evColumn = (liveEvColumns || eveWinPrimary) && !oddsFree;
   // 補正モデルの期待値(全頭)。予想の出走表で、値がまだ無いときも列は出す(— と、いつから出るか)
-  const liveEvColumn = forecast && !entriesOnly && liveEv !== undefined;
-  // 141: shown next to 期待回収率 whenever that column is; cells are "—" without a mixed value.
-  // オッズを使わないモデルでは混合の値が無く、期待回収率と名の付く列は出さない(2026-12-19)。
+  const liveEvColumn = forecast && liveEv !== undefined;
+  // 141: shown next to 勝率×オッズ whenever that column is; cells are "—" without a mixed value.
+  // オッズを使わないモデルでは混合の値が無く、「勝率×オッズ」と名の付く列は出さない(2026-12-19)。
   const mixColumn = liveEvColumns && !oddsFree;
   // Evaluated at render (FR-006): not auto-refreshed; a refetch re-renders and re-evaluates it.
   const renderNow = now ?? Date.now();
@@ -334,12 +342,13 @@ export function HorseEntriesTable({
     () =>
       rows.reduce(
         (m, r) => roiProbabilities
-          ? Math.max(m, r.entry_status === "started" && evByHorse.has(r.horse_id)
+          ? Math.max(m, r.entry_status === "started" ? stableById.get(r.horse_id)?.win_probability ?? 0 : 0,
+            r.entry_status === "started" && evByHorse.has(r.horse_id)
             ? roiWinProbability(evByHorse.get(r.horse_id)!.expected_return, evByHorse.get(r.horse_id)!.odds_used) ?? 0 : 0)
           : Math.max(m, r.pred?.win ?? 0, r.pred?.market_win_prob ?? 0),
         0,
       ),
-    [rows, roiProbabilities, evByHorse],
+    [rows, roiProbabilities, evByHorse, stableById],
   );
 
   const sorted = useMemo(() => {
@@ -396,7 +405,7 @@ export function HorseEntriesTable({
   if (probColumn) {
     sortableColumns.push(...(roiProbabilities
       ? [{ key: "roi_win" as const, label: oddsFree ? "予想勝率" : "ROI勝率",
-          title: eveWinPrimary ? "前日時点で計算した暫定の1着率"
+          title: eveWinPrimary && !stableHorses ? "前日時点で計算した暫定の1着率"
             : oddsFree ? "オッズを使わない予測モデルの勝率" : ROI_WIN_TITLE }]
       : PRED_COLUMNS));
   }
@@ -412,7 +421,7 @@ export function HorseEntriesTable({
 
   return (
     <div className="table-scroll">
-      <table className={`entries-table${forecast ? " entries-table--forecast" : ""}`} aria-label={forecast ? "予想の出走表" : variant === "roi" ? "期待回収率の出走表" : "予測モデルの出走表"}>
+      <table className={`entries-table${forecast ? " entries-table--forecast" : ""}`} aria-label={forecast ? "予想の出走表" : variant === "roi" ? "勝率×オッズの出走表" : "予測モデルの出走表"}>
         <thead>
           <tr>
             {forecast && <th className="forecast-mark-head">自分の印</th>}
@@ -422,8 +431,8 @@ export function HorseEntriesTable({
                 className={`sortable ${NUMERIC.includes(c.key) ? "num" : ""}`}
                 aria-sort={ariaSort(c.key)}
                 title={variant !== "prediction" && c.key === "odds"
-                  ? (eveOddsPrimary ? "前日予測に使ったJRA公式の単勝オッズ"
-                    : "現在保存されている単勝オッズと人気。期待回収率に使用したオッズとは異なる場合があります。")
+                  ? (eveOddsPrimary ? stableHorses ? "市場との差に使ったJRA公式の単勝オッズ" : "前日予測に使ったJRA公式の単勝オッズ"
+                    : "現在保存されている単勝オッズと人気。「勝率×オッズ」に使用したオッズとは異なる場合があります。")
                   : c.title}
                 onClick={() => toggle(c.key)}
               >
@@ -458,7 +467,7 @@ export function HorseEntriesTable({
                 aria-sort={ariaSort("ev")}
                 onClick={() => toggle("ev")}
               >
-                期待回収率{sortMark("ev")}
+                勝率×オッズ{sortMark("ev")}
               </th>
             )}
             {mixColumn && (
@@ -468,7 +477,7 @@ export function HorseEntriesTable({
                 aria-sort={ariaSort("ev_mix")}
                 onClick={() => toggle("ev_mix")}
               >
-                期待回収率
+                勝率×オッズ
                 <br />
                 (市場混合){sortMark("ev_mix")}
               </th>
@@ -496,7 +505,8 @@ export function HorseEntriesTable({
             const displayedReturn = eveWinPrimary ? eveExpectedReturn(eve) : ev?.expected_return;
             const roiWin = ev ? roiWinProbability(ev.expected_return, ev.odds_used) : null;
             const mixWin = ev ? roiWinProbability(ev.expected_return_mix, ev.odds_used) : null;
-            const p = roiProbabilities ? roiWin : r.pred?.win;
+            const stableHorse = cancelled ? undefined : stableById.get(r.horse_id);
+            const p = roiProbabilities ? stableHorse?.win_probability ?? roiWin : r.pred?.win;
             const diff = comparable && p != null && q != null ? p - q : null;
             const independentAvailable = marketEv?.status === "available"
               && (marketEv.independent_heads?.status === "available" || marketEv.independent_heads?.status === "partial");
@@ -513,10 +523,11 @@ export function HorseEntriesTable({
               ? native180PlaceHeads(roiWin, top2, top3, headsReason)
               : null;
             // 210: shown by the user's choice although its quality gate failed, and says so.
-            const top2Title = nativeHeads && headsReason === TOP2_USER_AUTHORIZED
+            const top3Title = stableHorse ? STABLE_PLACE_TITLE : undefined;
+            const top2Title = stableHorse ? STABLE_PLACE_TITLE : nativeHeads && headsReason === TOP2_USER_AUTHORIZED
               ? TOP2_USER_AUTHORIZED_TITLE : undefined;
-            const displayTop2 = nativeHeads ? nativeHeads.top2 : headsValid ? top2 : null;
-            const displayTop3 = nativeHeads ? nativeHeads.top3 : headsValid ? top3 : null;
+            const displayTop2 = stableHorse ? stableHorse.top2_probability : nativeHeads ? nativeHeads.top2 : headsValid ? top2 : null;
+            const displayTop3 = stableHorse ? stableHorse.top3_probability : nativeHeads ? nativeHeads.top3 : headsValid ? top3 : null;
             // 138: chip from the API (S1–S4; S5-only horses have none). A cancelled horse gets no
             // chip (its pick is voided by the next computation); the breakdown stays reachable but
             // shows only the scratched fact and the judgment-time rules (no chip title / badges /
@@ -630,7 +641,7 @@ export function HorseEntriesTable({
                         <span className="cell-sub">2着以内 <PseudoValue kind="independent_top2_prob" title={top2Title}>{formatPct(displayTop2)}</PseudoValue></span>
                       )}
                       {roiProbabilities && displayTop3 != null && (
-                        <span className="cell-sub">3着以内 <PseudoValue kind="independent_top3_prob">{formatPct(displayTop3)}</PseudoValue></span>
+                        <span className="cell-sub">3着以内 <PseudoValue kind="independent_top3_prob" title={top3Title}>{formatPct(displayTop3)}</PseudoValue></span>
                       )}
                       {roiProbabilities && ev && displayTop2 == null && displayTop3 == null && (
                         <span className="cell-sub" title="独立した着内予測は未計算、または整合性を確認できないため表示保留です">着内率 —</span>

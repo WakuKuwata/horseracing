@@ -33,7 +33,7 @@ function renderAt(path: string) {
 }
 
 describe("B12: the 065 shadow-log page is closed", () => {
-  it("redirects /shadow-log to the 期待回収率 prospective record (B8) and drops the nav link", async () => {
+  it("redirects /shadow-log to the 勝率×オッズ prospective record (B8) and drops the nav link", async () => {
     server.use(...happyHandlers);
     renderAt("/shadow-log");
 
@@ -41,7 +41,7 @@ describe("B12: the 065 shadow-log page is closed", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/market-ev/prospective");
 
     // The header keeps the ROI record's link; the closed instrument has none.
-    expect(screen.getByRole("link", { name: "期待回収率の前向き現況" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "「勝率×オッズ」の前向き現況" })).toHaveAttribute(
       "href",
       "/market-ev/prospective",
     );

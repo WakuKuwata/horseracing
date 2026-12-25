@@ -10,13 +10,13 @@ import { formatInt, textOr } from "../lib/format";
  * Feature 052 US1: per-day product coverage.
  *
  * B11 (2026-10-28): the ROI path is the main path (spec 154), so the HOLE a day is highlighted for
- * is now `n_market_ev_computed < n_races` (期待回収率 rows missing), with the two nested ROI
+ * is now `n_market_ev_computed < n_races` (勝率×オッズ rows missing), with the two nested ROI
  * columns next to it (genuine pre-race quote on every stored row / 141 mixture computable). The
  * legacy prediction column stays as a plain count ("予測(比較用モデル)"; 044 ACTIVE semantics,
  * 未設定 when no model is active) and no longer drives the highlight.
  *
  * What fills which hole is stated on the page: the 053 range-refresh button runs `live refresh`
- * (legacy predictions + recommendations only); 期待回収率 rows come from the ops `expected_return`
+ * (legacy predictions + recommendations only); 勝率×オッズ rows come from the ops `expected_return`
  * job (enqueued by a race refresh) or `horseracing_training market-ev --date`.
  */
 export function CoveragePage() {
@@ -28,15 +28,15 @@ export function CoveragePage() {
     <div className="panel">
       <h1>データ被覆率</h1>
       <p className="note">
-        日ごとの「レース数に対する オッズ/結果/期待回収率/予測(比較用モデル)/推奨 の充足」。
-        期待回収率がレース数に満たない日は<mark>ハイライト</mark>= ROI 系の穴。
+        日ごとの「レース数に対する オッズ/結果/「勝率×オッズ」/予測(比較用モデル)/推奨 の充足」。
+        「勝率×オッズ」がレース数に満たない日は<mark>ハイライト</mark>= ROI 系の穴。
         「うち発走前 quote」は保存行のすべてが 140 の quote 来歴を持つレース、
         「うち混合可」は保存行から 141 の市場混合が計算できるレース(どちらも計算済みの内数)。
         保存表は最新の計算しか持たないので、発走後に再計算されたレースは quote の内数から外れます。
       </p>
       <p className="note" data-testid="coverage-fill-note">
         「この範囲を更新」「この日を更新」は比較用モデルの予測と推奨だけを作ります(live refresh)。
-        期待回収率の穴は、レース個別の更新で enqueue される ops の expected_return ジョブか、
+        「勝率×オッズ」の穴は、レース個別の更新で enqueue される ops の expected_return ジョブか、
         <code>horseracing_training market-ev --date</code> で埋めます。
       </p>
       <div className="toolbar">
@@ -60,7 +60,7 @@ export function CoveragePage() {
         {(data) => (
           <>
             <p className="note">
-              期待回収率のモデル: <strong>{data.market_ev_model_version}</strong>
+              「勝率×オッズ」のモデル: <strong>{data.market_ev_model_version}</strong>
               {" / "}quote 来歴の印: <code>{data.quote_token}</code>
               {" / "}比較用モデル(運用中): <strong>{textOr(data.active_model_version) === "—"
                 ? "未設定(予測被覆は 0 表示)" : data.active_model_version}</strong>
@@ -72,7 +72,7 @@ export function CoveragePage() {
                   <th className="num">レース</th>
                   <th className="num">オッズ</th>
                   <th className="num">結果</th>
-                  <th className="num">期待回収率</th>
+                  <th className="num">勝率×オッズ</th>
                   <th className="num">うち発走前 quote</th>
                   <th className="num">うち混合可</th>
                   <th className="num">予測(比較用モデル)</th>
@@ -91,7 +91,7 @@ export function CoveragePage() {
                       <td className="num">{formatInt(d.n_with_results)}</td>
                       <td className="num" data-testid="market-ev-computed">
                         {formatInt(d.n_market_ev_computed)}
-                        {hole ? <span title="期待回収率がレース数に満たない日(ROI 系の穴)"> ⚠</span> : null}
+                        {hole ? <span title="「勝率×オッズ」がレース数に満たない日(ROI 系の穴)"> ⚠</span> : null}
                       </td>
                       <td className="num">{formatInt(d.n_market_ev_quote)}</td>
                       <td className="num">{formatInt(d.n_market_ev_mix_available)}</td>

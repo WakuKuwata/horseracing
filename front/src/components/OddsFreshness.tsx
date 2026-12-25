@@ -9,7 +9,7 @@ type OddsFreshnessProps = {
 };
 
 // 既存の formatDateTime は監査用の UTC 表示なので、人が読む正本はレース時刻と同じ JST に揃える。
-// (feature 137 の期待回収率の注記と同じ書式を共有する。)
+// (feature 137 の勝率×オッズの注記と同じ書式を共有する。)
 const formatOddsDateTime = formatJstDateTime;
 
 function hoursBeforePost(

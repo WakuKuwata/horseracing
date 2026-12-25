@@ -12,7 +12,7 @@ export default function App() {
         <nav className="app__nav">
           <Link to="/">レース</Link>
           <Link to="/attention">注目条件</Link>
-          <Link to="/market-ev/prospective">期待回収率の前向き現況</Link>
+          <Link to="/market-ev/prospective">「勝率×オッズ」の前向き現況</Link>
           <Link to="/limited">参考候補(限定運用)</Link>
           <Link to="/timed">参考の買い(前日)</Link>
           <Link to="/purchases">購入記録</Link>

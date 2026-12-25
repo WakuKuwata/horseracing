@@ -87,7 +87,7 @@ export function RefreshButton({
   const status = poll.data?.status;
 
   // On a terminal success/partial, refetch the 014 views that a refresh feeds: the race detail
-  // (entries/results), the odds panel, the 137 期待回収率 (its odds_changed / field_changed states are read-time too) and the
+  // (entries/results), the odds panel, the 137 勝率×オッズ (its odds_changed / field_changed states are read-time too) and the
   // 138 注目条件 (its current values, chip_now and scratched voids are read-time) — so the whole
   // page reflects the new data without a manual reload. The 138 rules list is refetched too: its
   // prospective tallies, stages and checkpoint records are read-time over the ingested results, so
@@ -108,7 +108,7 @@ export function RefreshButton({
     }
   }, [status, invalidated, eve, qc, raceId]);
 
-  // 137: a refresh that wrote new odds for a pending race enqueues the 期待回収率 recompute
+  // 137: a refresh that wrote new odds for a pending race enqueues the 勝率×オッズ recompute
   // (ops exposes it as followup_job_id). It runs after the refresh in the CPU lane, so keep
   // polling it and refetch the market-ev view once it lands — otherwise the page would show the
   // pre-refresh values until the next reload. 138: the same job writes the race's first

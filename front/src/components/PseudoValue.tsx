@@ -15,9 +15,9 @@ export type PseudoKind =
   | "pseudo"
   | "double_pseudo"
   | "market_q"
-  // Feature 137: 期待回収率 = market-aware model p × win odds (a model estimate, never realized)
+  // Feature 137: 勝率×オッズ = market-aware model p × win odds (a model estimate, never realized)
   | "expected_return"
-  // Feature 141: the market-mixed parallel value of 期待回収率 (still an estimate)
+  // Feature 141: the market-mixed parallel value of 勝率×オッズ (still an estimate)
   | "expected_return_mix"
   | "roi_win_prob"
   | "roi_win_prob_mix"
@@ -47,11 +47,11 @@ const TITLES: Record<PseudoKind, string> = {
   market_q: "市場推定確率(オッズ由来 vote-share・FL bias 含む・真の確率でもモデル p でもない)",
   expected_return: "市場連動モデルの推定(勝率×単勝オッズ)。実績ではありません",
   expected_return_mix:
-    "期待回収率の推定勝率を市場の評価と混ぜ直した推定(勝率×単勝オッズ)。実績ではありません",
+    "推定勝率を市場の評価と混ぜ直して、単勝オッズを掛けた推定。実績ではありません",
   roi_win_prob:
     "単勝を対象にしたモデルの推定勝率。全頭合計は100%に調整していません",
   roi_win_prob_mix:
-    "市場混合後の推定勝率(市場混合の期待回収率÷計算時の単勝オッズ)。全頭合計が100%になるよう調整しています",
+    "市場混合後の推定勝率(「勝率×オッズ(市場混合)」÷計算時の単勝オッズ)。全頭合計が100%になるよう調整しています",
   independent_top2_prob: "2着以内を正解として別に学習した独立モデルの推定。予測精度の改善で表示に採用し、回収率は検証中です",
   independent_top3_prob: "3着以内を正解として別に学習した独立モデルの推定。予測精度の改善で表示に採用し、回収率は検証中です",
   market_ratio: "オッズを使わない予測モデルの勝率 ÷ 単勝オッズから出した市場の確率。意見の差で、回収率の見込みではありません",

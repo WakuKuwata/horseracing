@@ -65,7 +65,7 @@ describe("DayRefreshButton", () => {
     expect(keys).toContain(JSON.stringify(["attention-rules"]));
   });
 
-  it("polls the per-date 期待回収率 recompute(s) and refetches the 注目条件 day list once they land", async () => {
+  it("polls the per-date 勝率×オッズ recompute(s) and refetches the 注目条件 day list once they land", async () => {
     // 138: the expected_return follow-up — not the refresh — writes each race's first computation
     // (scan + picks) and the latest ens15 row the day list reads, and it finishes AFTER the batch.
     const ER = "44444444-4444-4444-4444-444444444444";

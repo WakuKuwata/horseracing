@@ -52,7 +52,7 @@ import { PseudoValue } from "./PseudoValue";
  *
  * 凍結した過去検証・価格ずれ試験・前向きの現況は `GET /attention-rules`(`useAttentionRules`)から
  * チップの条件の分を引く。回収率の数値はすべて `RoiValue` を通し計算基準のラベルを添える。
- * 期待回収率(判断時点・現在値・選ばれた馬の平均)は推定値なので `PseudoValue` を通す。
+ * 勝率×オッズ(判断時点・現在値・選ばれた馬の平均)は推定値なので `PseudoValue` を通す。
  * 前向き検証は公式の単勝払戻での回収率が段階判定の基準(集計方針 v2・139)で、判断時オッズでの精算
  * (v1)と保存オッズでの値は参考として並べる。判断時点の見込み(過去データからの換算)は一覧と同じ
  * `BuyTimeExpectationLine` で描く。
@@ -284,7 +284,7 @@ function ChipPanel({
           </div>
         </dd>
 
-        <dt>期待回収率(単 seed・参考)</dt>
+        <dt>勝率×オッズ(単 seed・参考)</dt>
         <dd data-testid="attention-ev">
           <EvLine testId="attention-judged" label="判断時点" snap={horse.judged} />
           {horse.current ? (
@@ -327,7 +327,7 @@ function freshnessDetail(
   return parts.length > 0 ? `(${parts.join("・")})` : "";
 }
 
-/** 単 seed の期待回収率だけの 1 行(177)。15 seed 平均と単勝オッズは照合表に移った。 */
+/** 単 seed の勝率×オッズだけの 1 行(177)。15 seed 平均と単勝オッズは照合表に移った。 */
 function EvLine({ testId, label, snap }: { testId: string; label: string; snap: EvSnapshot | null }) {
   if (!snap) {
     return (
@@ -350,7 +350,7 @@ function EvLine({ testId, label, snap }: { testId: string; label: string; snap: 
   );
 }
 
-/** 期待回収率(推定値)。`PseudoValue` で推定バッジを付け、回収率(`data-kind="roi"`)とは別の
+/** 勝率×オッズ(推定値)。`PseudoValue` で推定バッジを付け、回収率(`data-kind="roi"`)とは別の
  *  種類の数値であることを `data-kind="expected_return"` で示す。 */
 function EvValue({ ratio }: { ratio: number | null | undefined }) {
   return (
@@ -402,7 +402,7 @@ function BacktestRows({ rule, level }: { rule: RuleSummary; level: Level | null 
         ・p は片側・多重探索の補正なし
       </div>
       <div data-testid="attention-selected">
-        選ばれた馬の期待回収率の平均{" "}
+        選ばれた馬の「勝率×オッズ」の平均{" "}
         <EvValue ratio={b.selected.all.mean_ev} />
         (実際の回収率{" "}
         <RoiValue basis={b.valuation_basis}>{formatRoi(b.selected.all.realized_roi)}</RoiValue>)

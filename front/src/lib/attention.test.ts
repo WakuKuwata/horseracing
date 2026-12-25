@@ -467,10 +467,10 @@ describe("177 reason text (pure, from the response structure only)", () => {
   const [ev, band, gap] = s1.components as [ReasonComponent, ReasonComponent, ReasonComponent];
 
   it("criterionText spells the three criteria from the response values", () => {
-    expect(criterionText(ev)).toBe("期待回収率(15 seed 平均)が 120% 超");
+    expect(criterionText(ev)).toBe("勝率×オッズ(15 seed 平均)が 120% 超");
     expect(criterionText(band)).toBe("単勝オッズが 20 倍以上 40 倍未満");
     expect(criterionText(gap)).toBe("前走から 14〜112 日");
-    expect(criterionText({ ...ev, ev_gt: 1.3 } as ReasonComponent)).toBe("期待回収率(15 seed 平均)が 130% 超");
+    expect(criterionText({ ...ev, ev_gt: 1.3 } as ReasonComponent)).toBe("勝率×オッズ(15 seed 平均)が 130% 超");
     expect(thresholdPctText(1.1)).toBe("110%");
   });
 
@@ -511,7 +511,7 @@ describe("177 reason text (pure, from the response structure only)", () => {
     );
     const twoOut = attentionReasonFixture({ current: evSnapshotFixture({ odds: 45.0, ens_expected_return: 1.1 }) });
     expect(reasonSummaryText(twoOut, at)).toBe(
-      "判断時点(2026/11/08 09:12)では S1 の 3 条件をすべて満たしました。現在値では期待回収率・単勝オッズ帯の条件を満たしていません。",
+      "判断時点(2026/11/08 09:12)では S1 の 3 条件をすべて満たしました。現在値では勝率×オッズ・単勝オッズ帯の条件を満たしていません。",
     );
     const none = attentionReasonFixture({ current: null });
     expect(reasonSummaryText(none, at)).toBe(
@@ -533,14 +533,14 @@ describe("177 reason text (pure, from the response structure only)", () => {
       const text = reasonSummaryText(r, at);
       expect(text).not.toMatch(ATTENTION_SCOPE);
       expect(text).not.toMatch(UNMEASURED_ODDS_DRIFT);
-      expect(text).not.toMatch(/勝率|確実|有望|自信/);
+      expect(text.replaceAll("勝率×オッズ", "")).not.toMatch(/勝率|確実|有望|自信/);
     }
   });
 
   it("alsoApplicableText: threshold only where the API put a note, tags for closed stages", () => {
     const withS2 = attentionReasonFixture({ applicable: ["S1", "S2", "S3", "S4", "S5"] });
     expect(alsoApplicableText(withS2, {}, ["S5"])).toBe(
-      "S2(期待回収率 130% 超)にも該当。S3・S4 にも該当(表示する条件は S1)。対照 S5 にも該当。",
+      "S2(勝率×オッズ 130% 超)にも該当。S3・S4 にも該当(表示する条件は S1)。対照 S5 にも該当。",
     );
     const onS3 = attentionReasonFixture({ rule: "S3", applicable: ["S1", "S3", "S4"] });
     const failed = stageDetail("failed", 300);

@@ -42,10 +42,10 @@ export function LegacyPredictionComparison({ raceId, race }: { raceId: string; r
         </div>
         <p className="note" data-testid="legacy-comparison-note">
           {selectedLabel}の勝率・判断要因と、旧方策の買い目・配分を比較するための情報です。
-          上の期待回収率とは別に計算しています。
+          上の「勝率×オッズ」とは別に計算しています。
         </p>
         <p className="note" data-testid="comparison-generation-scope">
-          モデル切替はこの比較表示だけに適用され、主出走表の確率予測・自分の印・期待回収率は変わりません。
+          モデル切替はこの比較表示だけに適用され、主出走表の確率予測・自分の印・「勝率×オッズ」は変わりません。
           主出走表の「予測する」と「買い目生成」は採用モデルを使用します。
         </p>
         <div className="comparison-actions" aria-label="比較データの生成">

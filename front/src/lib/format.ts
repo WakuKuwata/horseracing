@@ -35,7 +35,7 @@ export function formatDateTime(value: string | null | undefined): string {
 
 /** ISO datetime → human-facing "YYYY/MM/DD HH:MM" in Asia/Tokyo (the race-time zone), or null
  *  when absent/unparseable. formatDateTime above is the UTC audit form; this is what people read
- *  next to race times (OddsFreshness, Feature 137 期待回収率 note). */
+ *  next to race times (OddsFreshness, Feature 137 勝率×オッズ note). */
 export function formatJstDateTime(value: string | null | undefined): string | null {
   if (!value) return null;
   const date = new Date(value);

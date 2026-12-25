@@ -125,7 +125,7 @@ describe("AttentionPanel (138 T035)", () => {
     );
     expect(backtest).toHaveTextContent("多重探索の補正なし");
     expect(screen.getByTestId("attention-selected").textContent).toBe(
-      "選ばれた馬の期待回収率の平均 140.6% 推定(実際の回収率 121.1%〔確定オッズ近似〕)",
+      "選ばれた馬の「勝率×オッズ」の平均 140.6% 推定(実際の回収率 121.1%〔確定オッズ近似〕)",
     );
 
     // 判断時点の見込み: the registry's buy-time conversion (buy-time-v2: a 5% range with the CI
@@ -172,7 +172,7 @@ describe("AttentionPanel (138 T035)", () => {
       "この間にオッズがどれだけ動くかは測っていません",
     );
 
-    // 期待回収率(単 seed・参考): the single-seed values only — the ens15 values and the odds now
+    // 勝率×オッズ(単 seed・参考): the single-seed values only — the ens15 values and the odds now
     // live in the reason table at the top (177); every expected return still carries the badge
     expect(screen.getByTestId("attention-judged").textContent).toBe(
       "判断時点(2008/06/01 09:12): 単 seed 128.0% 推定",
@@ -731,7 +731,7 @@ describe("AttentionPanel (138 T035)", () => {
       "前向き検証",
       "価格ずれ試験",
       "価格鮮度",
-      "期待回収率(単 seed・参考)",
+      "勝率×オッズ(単 seed・参考)",
     ]);
     // the 138 disclosures survive the move: basis labels, freshness, disclaimer, pseudo badges
     expect(assertRoiBasisCoverage(details)).toBeGreaterThanOrEqual(8);
@@ -757,11 +757,11 @@ describe("AttentionPanel (138 T035)", () => {
       expect(el.getAttribute("title") ?? "").not.toMatch(figure);
     }
     const table = screen.getByTestId("attention-reason-table");
-    expect(table).toHaveTextContent("期待回収率(15 seed 平均)が 120% 超");
+    expect(table).toHaveTextContent("勝率×オッズ(15 seed 平均)が 120% 超");
     expect(table).toHaveTextContent("単勝オッズが 20 倍以上 40 倍未満");
     expect(table).toHaveTextContent("前走から 14〜112 日");
     expect(screen.getByTestId("attention-reason-also").textContent).toBe(
-      "S2(期待回収率 130% 超)にも該当。S3・S4 にも該当(表示する条件は S1)。対照 S5 にも該当。",
+      "S2(勝率×オッズ 130% 超)にも該当。S3・S4 にも該当(表示する条件は S1)。対照 S5 にも該当。",
     );
   });
 

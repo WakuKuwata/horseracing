@@ -56,8 +56,8 @@ describe("ForecastSummary ROI display", () => {
     renderWithProviders(<ForecastSummary raceId={RACE} entries={entries} marketEv={market} />);
     expect(names("配当との比較")).toEqual(["1番 イチ", "4番 ヨン"]);
     const comparison = screen.getByRole("region", { name: "配当との比較" });
-    expect(within(comparison).getByTitle("ROI勝率上位3頭・期待回収率100%以下のうちROI勝率が最も高い馬")).toBeInTheDocument();
-    expect(within(comparison).getByTitle("ROI勝率上位3頭以外・期待回収率100%超のうち期待回収率が最も高い馬")).toBeInTheDocument();
+    expect(within(comparison).getByTitle("ROI勝率上位3頭・「勝率×オッズ」100%以下のうちROI勝率が最も高い馬")).toBeInTheDocument();
+    expect(within(comparison).getByTitle("ROI勝率上位3頭以外・「勝率×オッズ」100%超のうち「勝率×オッズ」が最も高い馬")).toBeInTheDocument();
     expect(comparison).toHaveTextContent("ROI勝率 5.0%");
     expect(screen.getByRole("region", { name: "自動予想サマリー" })).toHaveTextContent("着内予測は精度改善で表示採用・回収率は検証中");
     expect(screen.getByRole("region", { name: "自動予想サマリー" })).toHaveTextContent("購入推奨ではありません");

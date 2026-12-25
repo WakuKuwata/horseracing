@@ -196,7 +196,7 @@ describe("HorseEntriesTable p/q presentation (021 invariants)", () => {
     expect(names()).toEqual(["サロゲート馬", "本登録馬", "騎手なし馬"]);
     // the ROI overview follows the same rule (odds beat starter order)
     rerender(<HorseEntriesTable entries={withOdds} predictions={[]} variant="roi" />);
-    const roiTable = screen.getByRole("table", { name: "期待回収率の出走表" });
+    const roiTable = screen.getByRole("table", { name: "勝率×オッズの出走表" });
     expect(within(roiTable).getByRole("columnheader", { name: /^単勝/ })).toHaveAttribute("aria-sort", "ascending");
     expect(names()).toEqual(["サロゲート馬", "本登録馬", "騎手なし馬"]);
     // a header click is the user's choice and survives a data refresh
@@ -259,8 +259,8 @@ describe("HorseEntriesTable p/q presentation (021 invariants)", () => {
   });
 });
 
-// Feature 137: 期待回収率 column (separate market-aware model, pseudo, API-flagged highlight).
-describe("HorseEntriesTable 期待回収率 (137)", () => {
+// Feature 137: 勝率×オッズ column (separate market-aware model, pseudo, API-flagged highlight).
+describe("HorseEntriesTable 勝率×オッズ (137)", () => {
   const evEntries: HorseEntry[] = [
     ...entries,
     // a cancelled horse — even with a (stale) stored row it must show "—", never a value
@@ -319,12 +319,12 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
     return cell;
   }
 
-  it("154 ROI variant orders by horse number (no odds), excludes legacy predictions, and sorts by 期待回収率 on click", async () => {
+  it("154 ROI variant orders by horse number (no odds), excludes legacy predictions, and sorts by 勝率×オッズ on click", async () => {
     const { container } = renderWithProviders(
       <HorseEntriesTable entries={[evEntries[2], evEntries[0], evEntries[3], evEntries[1]]}
         predictions={[...predictions].reverse()} canonicalConsistent={true} marketEv={marketEv} variant="roi" />,
     );
-    const table = screen.getByRole("table", { name: "期待回収率の出走表" });
+    const table = screen.getByRole("table", { name: "勝率×オッズの出走表" });
     const names = () => Array.from(table.querySelectorAll("tbody tr.entry-row td:nth-child(2) .cell-main"))
       .map((cell) => cell.textContent);
     const before = names();
@@ -332,9 +332,9 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
     expect(within(table).getByRole("columnheader", { name: /枠\/馬番/ })).toHaveAttribute("aria-sort", "ascending");
     expect(within(table).queryByRole("columnheader", { name: /モデル勝率|市場との差|寄与/ })).toBeNull();
     expect(within(table).queryByText("32.0%")).toBeNull();
-    const evHeaders = within(table).getAllByRole("columnheader", { name: /期待回収率/ });
+    const evHeaders = within(table).getAllByRole("columnheader", { name: /勝率×オッズ/ });
     expect(evHeaders).toHaveLength(2);
-    // 2026-10-31: both 期待回収率 columns are sortable; a first click shows the largest first and
+    // 2026-10-31: both 勝率×オッズ columns are sortable; a first click shows the largest first and
     // rows without a value (no stored row / cancelled) go last.
     await userEvent.click(evHeaders[0]);
     expect(evHeaders[0]).toHaveAttribute("aria-sort", "descending");
@@ -541,12 +541,12 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
         canonicalConsistent={true} marketEv={marketEv} />,
     );
     const headers = headerTexts(container);
-    expect(headers[headers.indexOf("モデル勝率") + 1]).toBe("期待回収率");
-    const evHeader = screen.getByText("期待回収率").closest("th");
+    expect(headers[headers.indexOf("モデル勝率") + 1]).toBe("勝率×オッズ");
+    const evHeader = screen.getByText("勝率×オッズ").closest("th");
     expect(evHeader?.className).toContain("sortable");
     expect(evHeader?.getAttribute("aria-sort")).toBe("none");
     expect(evHeader?.getAttribute("title")).toMatch(/ROI勝率 × 計算時の単勝オッズ/);
-    // the default (no odds in this fixture) is still モデル勝率 DESC, not 期待回収率
+    // the default (no odds in this fixture) is still モデル勝率 DESC, not 勝率×オッズ
     const winHeader = screen.getByText(/^モデル勝率/).closest("th");
     expect(winHeader?.getAttribute("aria-sort")).toBe("descending");
 
@@ -566,14 +566,14 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
     );
     const headers = headerTexts(container);
     expect(headers).not.toContain("モデル勝率");
-    expect(headers[headers.indexOf("単勝") + 1]).toBe("期待回収率");
+    expect(headers[headers.indexOf("単勝") + 1]).toBe("勝率×オッズ");
     expect(headers.slice(-2)).toEqual([
-      "期待回収率", "期待回収率(市場混合)",
+      "勝率×オッズ", "勝率×オッズ(市場混合)",
     ]);
     expect(screen.getByText("124.3%")).toBeInTheDocument();
   });
 
-  it("141: shows the market-mixed value next to 期待回収率 with a neutral >100% mark", () => {
+  it("141: shows the market-mixed value next to 勝率×オッズ with a neutral >100% mark", () => {
     const mixed: MarketEvAvailable = {
       ...marketEv,
       model_version: "mev-ens15-v1",
@@ -609,7 +609,7 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
         expect(c.querySelector('[data-pseudo-kind="expected_return_mix"]')).not.toBeNull();
       }
     }
-    // the 期待回収率 column is untouched
+    // the 勝率×オッズ column is untouched
     expect(screen.getByText("124.3%")).toBeInTheDocument();
     // the same display discipline as 137 on the mixed column (text, titles, colours) — review L4
     const table = container.querySelector("table") as HTMLElement;
@@ -645,7 +645,7 @@ describe("HorseEntriesTable 期待回収率 (137)", () => {
       <HorseEntriesTable entries={entries} predictions={predictions}
         canonicalConsistent={true} marketEv={value} />,
     );
-    expect(screen.queryByText("期待回収率")).toBeNull();
+    expect(screen.queryByText("勝率×オッズ")).toBeNull();
     expect(container.querySelector("td.ev-cell")).toBeNull();
     expect(container.querySelector(".ev-win, .ev-win-mix")).toBeNull();
     expect(container.querySelector("tr.entry--ev-over")).toBeNull();
@@ -982,9 +982,9 @@ describe("HorseEntriesTable 注目条件 (138)", () => {
     const { container } = renderTable(attentionNotComputed);
     expect(container.querySelector(".attn-chip")).toBeNull();
     expect(screen.queryByRole("button", { name: "注目条件の内訳" })).toBeNull();
-    // without market-ev either, the 期待回収率 column stays hidden (137)
+    // without market-ev either, the 勝率×オッズ column stays hidden (137)
     const bare = renderTable(attentionNotComputed, null);
-    expect(within(bare.container).queryByText("期待回収率")).toBeNull();
+    expect(within(bare.container).queryByText("勝率×オッズ")).toBeNull();
   });
 
   it("keeps the chip with 「現在値なし」 while market-ev is 再計算待ち (US1 scenario 11)", async () => {
@@ -998,7 +998,7 @@ describe("HorseEntriesTable 注目条件 (138)", () => {
       fieldChanged,
     );
     // the column shows (values "—") so the judgment-time chip is not lost
-    expect(screen.getByText("期待回収率").closest("th")).not.toBeNull();
+    expect(screen.getByText("勝率×オッズ").closest("th")).not.toBeNull();
     const row = rowOf(container, "本登録馬");
     const cell = evCell(row);
     expect(cell.querySelector("[data-pseudo]")).toBeNull();

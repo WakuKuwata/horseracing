@@ -33,41 +33,89 @@ beforeEach(() => {
 });
 
 describe("RaceDetailPage", () => {
-  it("shows the dedicated JRDB forecast for an obstacle race", async () => {
-    let flatRequests = 0;
+  describe("obstacle race", () => {
     const horses = [1, 2, 3].map((number) => ({
       ...raceDetail.horses[0], horse_id: `h${number}`, horse_number: number,
-      entry_status: "started" as const,
+      horse_name: `障害${number}`, entry_status: "started" as const, odds: [2, 4, 4][number - 1],
     }));
-    server.use(
-      http.get("*/api/v1/races/:id", () => HttpResponse.json({ ...raceDetail, track_type: "障", horses })),
-      http.get("*/api/v1/races/:id/stable-forecast", ({ params }) => HttpResponse.json({
-        status: "ready", race_id: String(params.id), race_date: raceDetail.race_date,
-        model_version: "jrdb-stable-pl-obstacle-v1", place_depth: null,
-        horses: horses.map(({ horse_id, horse_number }) => ({
-          horse_id, horse_number, win_probability: 1 / 3, top2_probability: 2 / 3,
-          top3_probability: 1, place_probability: null,
+    const win = [0.6, 0.3, 0.1];
+    let flatRequests = 0;
+
+    function serve(forecast: Record<string, unknown>) {
+      flatRequests = 0;
+      const flat = ["market-ev", "purchase-candidates", "morning-forecast", "attention", "chaos"];
+      server.use(
+        http.get("*/api/v1/races/:id", () => HttpResponse.json({ ...raceDetail, track_type: "障", horses })),
+        http.get("*/api/v1/races/:id/stable-forecast", ({ params }) => HttpResponse.json({
+          status: "ready", race_id: String(params.id), race_date: raceDetail.race_date,
+          model_version: "jrdb-stable-pl-obstacle-v1", place_depth: null, ...forecast,
         })),
-      })),
-      http.get("*/api/v1/races/:id/market-ev", () => {
-        flatRequests++;
-        return HttpResponse.json(marketEvAvailable);
-      }),
-      http.get("*/api/v1/races/:id/purchase-candidates", () => {
-        flatRequests++;
-        return HttpResponse.json({ slots: [] });
-      }),
-      ...happyHandlers,
-    );
-    renderDetail();
-    const panel = await screen.findByRole("region", { name: "JRDB予測（当日オッズなし）" });
-    expect(within(panel).getByText(/jrdb-stable-pl-obstacle-v1/)).toBeInTheDocument();
-    expect(within(panel).getByRole("table", { name: "JRDB予測の出走表" })).toBeInTheDocument();
-    const entries = screen.getByRole("region", { name: "出走表・自分の印" });
-    expect(within(entries).getAllByRole("combobox")).toHaveLength(3);
-    expect(within(entries).queryByRole("columnheader", { name: /ROI勝率/ })).toBeNull();
-    expect(screen.queryByRole("region", { name: "予想・出走表" })).toBeNull();
-    expect(flatRequests).toBe(0);
+        ...flat.map((name) => http.get(`*/api/v1/races/:id/${name}`, () => {
+          flatRequests++;
+          return HttpResponse.json(marketEvAvailable);
+        })),
+        ...happyHandlers,
+      );
+    }
+    const saved = (withOdds: boolean) => horses.map(({ horse_id, horse_number }, i) => ({
+      horse_id, horse_number, win_probability: win[i], top2_probability: win[i] + 0.2,
+      top3_probability: win[i] + 0.35, place_probability: null,
+      win_expected_return: withOdds ? win[i] * [2, 4, 4][i] : null,
+    }));
+
+    it("puts the forecast into the same summary and table as a flat race", async () => {
+      serve({ horses: saved(true), odds_official_at: "2008-06-01T10:00:00+09:00" });
+      renderDetail();
+      const section = (await screen.findByText(/JRDBの障害用モデルの勝率と/)).closest("section")!;
+      expect(await within(section).findByText(/jrdb-stable-pl-obstacle-v1/)).toBeInTheDocument();
+
+      // one table only: marks, win / top2 / top3 and the market ratio side by side
+      const table = within(section).getByRole("table", { name: "予想の出走表" });
+      expect(screen.queryByRole("table", { name: "JRDB予測の出走表" })).toBeNull();
+      expect(within(table).getAllByRole("combobox")).toHaveLength(3);
+      expect(within(table).getByRole("columnheader", { name: /予想勝率/ })).toBeInTheDocument();
+      const row = within(table).getByText("障害1").closest("tr")!;
+      expect(row).toHaveTextContent("60.0%");
+      expect(row).toHaveTextContent(/2着以内 80\.0%/);
+      expect(row).toHaveTextContent(/3着以内 95\.0%/);
+      // market share of horse 1 = (1/2) / (1/2 + 1/4 + 1/4) = 50% → 0.6 / 0.5
+      expect(within(row).getByTestId("market-ratio")).toHaveTextContent("1.20倍");
+      assertPseudoLabelCoverage(table, ["60.0%", "80.0%", "95.0%", "1.20倍"]);
+
+      const summary = within(section).getByRole("region", { name: "自動予想サマリー" });
+      expect(within(within(summary).getByRole("region", { name: "勝利候補" })).getAllByRole("listitem")[0])
+        .toHaveTextContent(/1番 障害1予想勝率 60\.0%/);
+      expect(within(within(summary).getByRole("region", { name: "上位入着候補" })).getAllByRole("listitem"))
+        .toHaveLength(3);
+      expect(within(summary).getByRole("region", { name: "市場との比較" })).toHaveTextContent("1.20倍");
+
+      // the correction behind 期待値 was only checked on flat races; its numbers must not appear
+      expect(within(table).queryByRole("columnheader", { name: /期待値/ })).toBeNull();
+      expect(section).not.toHaveTextContent("73〜75%");
+      expect(section).not.toHaveTextContent(/ROI勝率|勝率×オッズ/);
+      expect(flatRequests).toBe(0);
+    });
+
+    it("shows the rates before any odds exist, without a market ratio", async () => {
+      serve({ horses: saved(false) });
+      renderDetail();
+      const section = (await screen.findByText(/JRDBの障害用モデルの勝率と/)).closest("section")!;
+      const summary = await within(section).findByRole("region", { name: "自動予想サマリー" });
+      expect(summary).toHaveTextContent(/1番 障害1予想勝率 60\.0%/);
+      expect(summary).not.toHaveTextContent("ROI勝率");
+      expect(within(section).queryByTestId("market-ratio")).toBeNull();
+    });
+
+    it("keeps the table for marks but no forecast when the field changed", async () => {
+      serve({ horses: saved(true).slice(0, 2) });
+      renderDetail();
+      const section = (await screen.findByText(/JRDBの障害用モデルの勝率と/)).closest("section")!;
+      expect(await within(section).findByText(/出走構成が変わったため/)).toBeInTheDocument();
+      expect(within(section).queryByRole("region", { name: "自動予想サマリー" })).toBeNull();
+      const table = within(section).getByRole("table", { name: "予想の出走表" });
+      expect(within(table).getAllByRole("combobox")).toHaveLength(3);
+      expect(table).not.toHaveTextContent("60.0%");
+    });
   });
 
   it("does not show the retired T15 candidate even when the API returns one", async () => {
@@ -213,7 +261,7 @@ describe("RaceDetailPage", () => {
   // puts the note right before the entries table and passes the value into the table column.
   // Feature 138 (FR-010): the 137 「120%超」 chip and the API-flagged row highlight are gone — the
   // emphasis is the 注目条件 chip now (attention state below), never `exceeds_threshold`.
-  it("wires 期待回収率: note before the table, badged column, no 137 highlight", async () => {
+  it("wires 勝率×オッズ: note before the table, badged column, no 137 highlight", async () => {
     const marketEvUrls: string[] = [];
     server.use(
       http.get("*/api/v1/races/:id", () =>
@@ -257,19 +305,19 @@ describe("RaceDetailPage", () => {
     for (const u of marketEvUrls) expect(new URL(u).search).toBe("");
   });
 
-  it("default (not computed): reason in the note, no 期待回収率 column", async () => {
+  it("default (not computed): reason in the note, no 勝率×オッズ column", async () => {
     server.use(...happyHandlers);
     renderDetail();
     expect(
-      await screen.findByText("このレースの期待回収率はまだ計算されていません"),
+      await screen.findByText("このレースの「勝率×オッズ」はまだ計算されていません"),
     ).toBeInTheDocument();
-    expect(screen.queryByText("期待回収率", { selector: "th" })).toBeNull();
+    expect(screen.queryByText("勝率×オッズ", { selector: "th" })).toBeNull();
   });
 
   // Feature 138 (T039): the page reads /races/{id}/attention on its own (no query parameter),
   // passes it to the table (chips are judgment-time values from the API), shows the FR-011 note
-  // right after the 期待回収率 note and the rules list (closed) right after the table hint.
-  it("wires 注目条件: chip from the API, note after the 期待回収率 note, rules list after the hint", async () => {
+  // right after the 勝率×オッズ note and the rules list (closed) right after the table hint.
+  it("wires 注目条件: chip from the API, note after the 勝率×オッズ note, rules list after the hint", async () => {
     const attentionUrls: string[] = [];
     server.use(
       // started entries (a non-started entry is a cancelled row, which never gets a chip)
@@ -311,7 +359,7 @@ describe("RaceDetailPage", () => {
     expect(attentionUrls.length).toBeGreaterThan(0);
     for (const u of attentionUrls) expect(new URL(u).search).toBe("");
 
-    // FR-011 note: verbatim, after the 期待回収率 note and before the entries table
+    // FR-011 note: verbatim, after the 勝率×オッズ note and before the entries table
     const evNote = screen.getByTestId("expected-return-note");
     const note = screen.getByTestId("attention-note");
     expect(note).toHaveTextContent(ATTENTION_NOTE_TEXT);
@@ -347,8 +395,8 @@ describe("RaceDetailPage", () => {
     expect(await screen.findByTestId("attention-rules-panel")).toBeInTheDocument();
     expect(screen.getByTestId("attention-note")).toHaveTextContent(ATTENTION_NOTE_TEXT);
     expect(container.querySelector(".attn-chip")).toBeNull();
-    // no 期待回収率 column either (both states are not_computed) and no 内訳 hint
-    expect(screen.queryByText("期待回収率", { selector: "th" })).toBeNull();
+    // no 勝率×オッズ column either (both states are not_computed) and no 内訳 hint
+    expect(screen.queryByText("勝率×オッズ", { selector: "th" })).toBeNull();
     expect(container.querySelector("p.table-hint")).not.toHaveTextContent("注目条件の内訳");
   });
 

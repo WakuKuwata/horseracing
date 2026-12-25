@@ -17,7 +17,7 @@ describe("MarketEvProspectivePanel (B8)", () => {
     );
     renderWithProviders(<MarketEvProspectivePanel />);
     const er = await screen.findByTestId("prospective-column-expected_return");
-    expect(within(er).getByText("期待回収率(120%超の馬)")).toBeInTheDocument();
+    expect(within(er).getByText("勝率×オッズ(120%超の馬)")).toBeInTheDocument();
     expect(er).toHaveTextContent("8 点・7 レース・的中 1");
     expect(er).toHaveTextContent("800 円 / 1,160 円");
     const roi = within(er).getByTestId("prospective-roi-expected_return");

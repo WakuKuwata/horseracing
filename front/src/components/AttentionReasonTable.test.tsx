@@ -47,7 +47,7 @@ describe("AttentionReasonTable (177)", () => {
     const rows = screen.getAllByTestId("attention-reason-row");
     expect(rows).toHaveLength(3);
     expect(Array.from(table.querySelectorAll('th[scope="row"]')).map((t) => t.textContent)).toEqual([
-      "期待回収率(15 seed 平均)が 120% 超",
+      "勝率×オッズ(15 seed 平均)が 120% 超",
       "単勝オッズが 20 倍以上 40 倍未満",
       "前走から 14〜112 日",
     ]);
@@ -125,7 +125,7 @@ describe("AttentionReasonTable (177)", () => {
       [],
     );
     expect(screen.getAllByTestId("attention-reason-row")).toHaveLength(1);
-    expect(screen.getByTestId("attention-reason-table")).toHaveTextContent("期待回収率(15 seed 平均)が 120% 超");
+    expect(screen.getByTestId("attention-reason-table")).toHaveTextContent("勝率×オッズ(15 seed 平均)が 120% 超");
     expect(screen.getByTestId("attention-reason-table")).not.toHaveTextContent("倍");
     expect(screen.getByTestId("attention-reason-summary").textContent).toBe(
       "判断時点(2008/06/01 09:12)では S3 の条件を満たしました。現在値でも満たしています。",
@@ -137,7 +137,7 @@ describe("AttentionReasonTable (177)", () => {
     const applicable: AttentionHorse["applicable"] = ["S1", "S2", "S3", "S4", "S5"];
     draw(attentionHorseFixture({ applicable, chip_s2: true, stages: stagesFor(applicable), pick_status: pickStatusFor(applicable) }));
     expect(screen.getByTestId("attention-reason-also").textContent).toBe(
-      "S2(期待回収率 130% 超)にも該当。S3・S4 にも該当(表示する条件は S1)。対照 S5 にも該当。",
+      "S2(勝率×オッズ 130% 超)にも該当。S3・S4 にも該当(表示する条件は S1)。対照 S5 にも該当。",
     );
   });
 

@@ -21,7 +21,7 @@ export const ATTENTION_NOTE_TEXT =
  * `error` / `isLoading` はこのレースの `GET /races/{id}/attention` の状態(省略可)。取得に失敗した
  * レースの出走表にはチップが 1 つも出ず、「該当する馬がいない」レースと見分けがつかないので、
  * 失敗はここで中立の 1 行として言う(015: 読み込み中・空・失敗は別の状態)。`role="alert"` と
- * エラー色は使わない — 期待回収率の注記と同じ扱いで、ページの主内容は出走表のまま。
+ * エラー色は使わない — 勝率×オッズの注記と同じ扱いで、ページの主内容は出走表のまま。
  */
 export function AttentionNote({
   error = null,

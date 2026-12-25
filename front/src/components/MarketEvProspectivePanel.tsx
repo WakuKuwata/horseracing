@@ -4,7 +4,7 @@ import { formatCi, formatCount, formatP, formatRoi, RoiValue } from "./Attention
 import { QueryStateView } from "./StateView";
 
 /**
- * B8 (2026-10-28): 期待回収率の列(1.2 の目印と市場混合 1.0 の目印)が、発走前オッズで計算され結果の
+ * B8 (2026-10-28): 勝率×オッズの列(1.2 の目印と市場混合 1.0 の目印)が、発走前オッズで計算され結果の
  * 前に保存された計算だけを集めたとき、公式の単勝払戻でいくら戻っているかの記録。
  *
  * 規律: 値は API の転記のみ(件数・回収率・区間は読み取り時に API が計算)。並べ替え・色分け・買いを
@@ -13,8 +13,8 @@ import { QueryStateView } from "./StateView";
  */
 
 export const COLUMN_LABELS: Record<ProspectiveColumn["column"], string> = {
-  expected_return: "期待回収率(120%超の馬)",
-  expected_return_mix: "期待回収率(市場混合・100%超の馬)",
+  expected_return: "勝率×オッズ(120%超の馬)",
+  expected_return_mix: "勝率×オッズ(市場混合・100%超の馬)",
 };
 
 /** Exclusive funnel classes in the API's evaluation order (first failing rule wins). */
@@ -130,7 +130,7 @@ function FunnelTable({ funnel }: { funnel: ProspectiveFunnel }) {
       </thead>
       <tbody>
         <tr>
-          <td>期待回収率の保存がある {funnel.since} 以降のレース</td>
+          <td>「勝率×オッズ」の保存がある {funnel.since} 以降のレース</td>
           <td className="num">{formatCount(funnel.n_candidate_races)}</td>
         </tr>
         {FUNNEL_ORDER.map((k) => (
@@ -168,7 +168,7 @@ function DayTable({ days }: { days: ProspectiveDay[] }) {
             <th>開催日</th>
             <th className="num">集計対象</th>
             <th className="num">精算待ち</th>
-            <th className="num">期待回収率: 点数</th>
+            <th className="num">勝率×オッズ: 点数</th>
             <th className="num">的中</th>
             <th className="num">払戻(円)</th>
             <th className="num">市場混合: 点数</th>
@@ -200,9 +200,9 @@ export function MarketEvProspectivePanel() {
   const query = useMarketEvProspective();
   return (
     <div className="panel" data-testid="market-ev-prospective">
-      <h2>期待回収率の前向き現況(発走前オッズ・公式払戻)</h2>
+      <h2>「勝率×オッズ」の前向き現況(発走前オッズ・公式払戻)</h2>
       <p className="note" data-testid="prospective-definition">
-        出走表の「期待回収率」と「期待回収率(市場混合)」の値のうち、発走前の単勝オッズ(取得元を確認できる
+        出走表の「勝率×オッズ」と「勝率×オッズ(市場混合)」の値のうち、発走前の単勝オッズ(取得元を確認できる
         もの)で計算され、結果が出る前に保存された計算だけを集めた記録です。各列の目印(120%超・100%超)の
         馬すべてに 100 円ずつ買ったとして、公式の単勝払戻で精算しています(上限や並べ替えはありません)。
       </p>
