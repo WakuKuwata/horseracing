@@ -1064,7 +1064,7 @@ def _publish_flat(
     if annual is not None:  # v33 is there but a stage above it is not: the rows are needed again
         from scripts.stable_race_net import bundle as race_net
 
-        pending_races.update(set(rows.race_id.unique()) & race_net.waiting(ROOT, day, now).keys())
+        pending_races.update(set(rows.race_id.unique()) & race_net.waiting(ROOT, day, clock()).keys())
     pending_races.update(shadow_pending)
     if not pending_races:
         return {"status": "STABLE_NO_PENDING_RACES", "races_written": 0,

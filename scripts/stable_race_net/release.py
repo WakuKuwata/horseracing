@@ -261,7 +261,7 @@ def wiring():
 
 def tree():
     now = {name: c.file_sha(TREE / name) for name in j3.MODULES}
-    if now == j3._shas(AFTER):
+    if now == j3._shas(AFTER) or (now != j3._shas(BASE) and hasattr(s, "RACE_NET_MODEL")):  # the fix of 12-26 (stable_first_run) or a later wiring lies on top of it
         return "patched"
     c.require(now == j3._shas(BASE), "RACE_NET_TREE_UNKNOWN")
     return "base"
