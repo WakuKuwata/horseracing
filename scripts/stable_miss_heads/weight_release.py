@@ -1,11 +1,11 @@
-"""v53(馬体重入りの v45 + v52 の点数と補正の値)の一式・再生・登録・停止。本番に書くのは activate と stop だけで、利用者の承認のあとに使う。
+"""v59(馬体重入りの v45 + v58 の点数と補正の値)の一式・再生・登録・停止。本番に書くのは activate と stop だけで、利用者の承認のあとに使う。
 
-- stage:2 つの半期の記録。親は v52 の一式と、本番の v51 の一式。学習はしない。
-- replay:過去の開催日を写しの置き場で朝から通す(朝の v52 → 封印済みの受領が届くたびに v37 → … → v49 → v51 → v53)。236 の再生の手順を
-  そのまま使い、v51(と下の版)の値が、v52 のないときの再生と 1 レースも違わないことも見る。
+- stage:2 つの半期の記録。親は v58 の一式と、v57 の一式。学習はしない。
+- replay:過去の開催日を写しの置き場で朝から通す(朝の v58 → 封印済みの受領が届くたびに v37 → … → v55 → v57 → v59)。236 の再生の手順を
+  そのまま使い、v57(と下の版)の値が、v58 のないときの再生と 1 レースも違わないことも見る。
 - 画面の変更は display.patch、常駐は jp.horseracing.stable-weight37.plist(同じ名前の置き換え)。手順は specs/248。
 
-    live/.venv/bin/python -m scripts.stable_miss_heads.weight_release replay december 2026-12-20 --staged ... --v52 ... --output ...
+    live/.venv/bin/python -m scripts.stable_miss_heads.weight_release replay december 2026-12-20 --staged ... --v58 ... --output ...
 """
 
 
@@ -23,8 +23,11 @@ from horseracing_training.jrdb_feature_cycle179.store import ArtifactStore
 
 from scripts.jrdb_morning184 import common as c
 from scripts.stable_carry_stage import weight_release as day_replay
-from scripts.stable_people_stage import weight_job as v51
-from scripts.stable_people_stage import weight_release as below
+from scripts.stable_old_mix import weight_job as v55
+from scripts.stable_old_mix import weight_release as v55_release
+from scripts.stable_people_stage import weight_release as v51_release
+from scripts.stable_race_net import weight_job as v57
+from scripts.stable_race_net import weight_release as below
 from scripts.stable_rollover2027 import release as r2027
 from scripts.stable_run_pool import weight_job as v41
 from scripts.stable_run_pool import weight_release as v41_release
@@ -36,18 +39,18 @@ from scripts.stable_weight_stage import job as v37
 from . import bundle, release, weight_job
 
 ROOT = c.ROOT
-STAGED_V51 = ROOT / "artifacts/stable-people/weight-staging-v1"
-KNOWN_V51 = ROOT / "artifacts/stable-people/weight-replay-v1"
+STAGED_V57 = ROOT / "artifacts/stable-race-net/weight-staging-v1"
+KNOWN_V57 = ROOT / "artifacts/stable-race-net/weight-replay-v1"
 HALVES = tuple(release.HALVES)
 
 
-def stage(output, *, v52):
+def stage(output, *, v58):
     output = Path(output).resolve()
     c.require(not output.exists(), "WEIGHT_MISS_HEADS_OUTPUT_EXISTS")
     out = {}
     for half in HALVES:
         parent, under = (c.sealed(c.read(Path(f) / half / m / "manifest.json"), "release_sha")
-                          for f, m in ((v52, bundle.MODEL), (STAGED_V51, weight_job.PEOPLE_MODEL)))
+                          for f, m in ((v58, bundle.MODEL), (STAGED_V57, weight_job.NET_MODEL)))
         record = weight_job.manifest(parent, under)
         ArtifactStore(output / half / weight_job.MODEL).write_json("manifest.json", record)
         weight_job.load(output / half / weight_job.MODEL, dt.date.fromisoformat(record["anchor"]), parent["release_sha"])
@@ -60,24 +63,26 @@ def _staged(staged):
 
 
 # ---------------------------------------------------------------- replay
-def replay(mode, day, staged, v52):
-    """236's own replay of a day, with v52's morning under it and v53's job in place of v39's."""
+def replay(mode, day, staged, v58):
+    """236's own replay of a day, with v58's morning under it and v59's job in place of v39's."""
     half, lower, spread = "2026H2" if mode == "december" else "2027H1", {}, []
 
     def cycle(target, folder, *, home, **kwargs):
-        """v53's job as 236's replay calls it: v39 to v51 beside it, from their own bundles. `carried` is what that replay counts."""
-        gaps, pools, deep, longer, solved, beside = (Path(home).with_name(n) for n in ("v39-own", "v41-own", "v43-own", "v45-own", "v49-own", "v51-own"))
+        """v59's job as 236's replay calls it: v39 to v57 beside it, from their own bundles. `carried` is what that replay counts."""
+        gaps, pools, deep, longer, solved, apart, mixes, beside = (Path(home).with_name(n) for n in ("v39-own", "v41-own", "v43-own", "v45-own", "v49-own", "v51-own", "v55-own", "v57-own"))
         own = {gaps: v41_release.STAGED_V39 / half / v41.GAP_MODEL, pools: v43_release.STAGED_V41 / half / v41.MODEL,
-               deep: v45_release.STAGED_V43 / half / v45.READING_MODEL, longer: below.below.STAGED_V45 / half / v45.MODEL,
-               solved: below.STAGED_V49 / half / v51.ABILITY_MODEL, beside: STAGED_V51 / half / v51.MODEL}
+               deep: v45_release.STAGED_V43 / half / v45.READING_MODEL, longer: v51_release.below.STAGED_V45 / half / v45.MODEL,
+               solved: v51_release.STAGED_V49 / half / v51_release.weight_job.ABILITY_MODEL, apart: v55_release.STAGED_V51 / half / v55.PEOPLE_MODEL, mixes: below.STAGED_V55 / half / v55.MODEL,
+               beside: STAGED_V57 / half / v57.MODEL}
         with patch.object(v37, "serving", lambda where, _: own.get(Path(where))):
-            out = weight_job.cycle(target, folder, home=home, people_home=beside, ability_home=solved, years_home=longer, reading_home=deep, pool_home=pools, gap_home=gaps, **kwargs)
-        c.require(sorted(out["missed"]) == sorted(out["apart"]) == sorted(out["solved"]) == sorted(out["longer"]) == sorted(out["carried"]), f"WEIGHT_MISS_HEADS_LATE {out}")
+            out = weight_job.cycle(target, folder, home=home, net_home=beside, mix_home=mixes, people_home=apart, ability_home=solved, years_home=longer, reading_home=deep, pool_home=pools,
+                                   gap_home=gaps, **kwargs)
+        c.require(sorted(out["missed"]) == sorted(out["netted"]) == sorted(out["mixed"]) == sorted(out["apart"]) == sorted(out["solved"]) == sorted(out["longer"]) == sorted(out["carried"]), f"WEIGHT_MISS_HEADS_LATE {out}")
         for path in sorted((beside / target.isoformat()).glob("20*.json")):
             if path.stem not in lower:
                 lower[path.stem] = c.sealed(c.read(path), "forecast_sha")
                 mine = c.sealed(c.read(Path(home) / target.isoformat() / path.name), "forecast_sha")
-                c.require(mine["people_forecast_sha"] == lower[path.stem]["forecast_sha"], "WEIGHT_MISS_HEADS_BELOW")
+                c.require(mine["net_forecast_sha"] == lower[path.stem]["forecast_sha"], "WEIGHT_MISS_HEADS_BELOW")
                 spread.extend(abs(a["win_probability"] - b["win_probability"]) for a, b in zip(mine["horses"], lower[path.stem]["horses"], strict=True))
         return out
 
@@ -85,11 +90,11 @@ def replay(mode, day, staged, v52):
     morning = SimpleNamespace(MODEL=bundle.MODEL)
     whole = SimpleNamespace(replay=release.replay)
     with patch.object(day_replay, "weight_job", names), patch.object(day_replay, "bundle", morning), patch.object(day_replay, "release", whole):
-        out = day_replay.replay(mode, day, staged, v52)
-    known = c.sealed(c.read(KNOWN_V51 / f"{mode}-{day}.json"), "report_sha")["values"]
-    c.require({r: c.digest(v["horses"]) for r, v in sorted(lower.items())} == known, "WEIGHT_MISS_HEADS_V51_VALUES")
-    out["from_v52"] = out.pop("from_v38")
-    return {**out, "v51_equal_to_its_own_replay": len(known), "win_change_from_v51": [sum(spread) / len(spread), max(spread)]}
+        out = day_replay.replay(mode, day, staged, v58)
+    known = c.sealed(c.read(KNOWN_V57 / f"{mode}-{day}.json"), "report_sha")["values"]
+    c.require({r: c.digest(v["horses"]) for r, v in sorted(lower.items())} == known, "WEIGHT_MISS_HEADS_V57_VALUES")
+    out["from_v58"] = out.pop("from_v38")
+    return {**out, "v57_equal_to_its_own_replay": len(known), "win_change_from_v57": [sum(spread) / len(spread), max(spread)]}
 
 
 # ---------------------------------------------------------------- production (after the user's approval only)
@@ -113,7 +118,7 @@ def preflight(staged, replays, output):
 
 
 def activate(staged, report, effective, *, home=None, now=None):
-    """2027-H1 from `effective`, over the v52 that serves then. Repeating it is harmless."""
+    """2027-H1 from `effective`, over the v58 that serves then. Repeating it is harmless."""
     home, now, out = Path(home or weight_job.HOME), now or dt.datetime.now(dt.UTC), {}
     value = c.sealed(c.read(Path(report).resolve()), "report_sha")
     c.require(value["tools"] == _tools() and value["staged"] == _staged(staged), "WEIGHT_MISS_HEADS_PREFLIGHT_IS_OLD")
@@ -122,9 +127,9 @@ def activate(staged, report, effective, *, home=None, now=None):
         for half in release.LIVE_HALVES:
             source = Path(staged).resolve() / half / weight_job.MODEL
             anchor = c.read(source / "manifest.json")["anchor"]
-            first = effective
+            first = max(effective, dt.date.fromisoformat(anchor))
             parent = s.release_for(ROOT, first, now=now)
-            c.require(parent and parent["model_version"] == bundle.MODEL, "WEIGHT_MISS_HEADS_V52")
+            c.require(parent and parent["model_version"] == bundle.MODEL, "WEIGHT_MISS_HEADS_V58")
             record = weight_job.load(source, first, parent["release_sha"])
             r2027._copy(source, home / "releases" / anchor)
             r2027._record(home / "releases" / anchor / "active.json", c.seal({
@@ -136,7 +141,7 @@ def activate(staged, report, effective, *, home=None, now=None):
 
 
 def stop(day, *, home=None, now=None):
-    """From `day` (today is allowed): no v53 is made; the screen keeps the morning v52."""
+    """From `day` (today is allowed): no v59 is made; the screen keeps the morning v58."""
     return below.stop(day, home=home or weight_job.HOME, now=now)
 
 
@@ -144,12 +149,12 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
     q = sub.add_parser("stage")
-    q.add_argument("--v52", required=True)
+    q.add_argument("--v58", required=True)
     q.add_argument("--output", required=True)
     q = sub.add_parser("replay")
     q.add_argument("mode", choices=("december", "shifted"))
     q.add_argument("day", type=dt.date.fromisoformat)
-    for name in ("staged", "v52", "output"):
+    for name in ("staged", "v58", "output"):
         q.add_argument(f"--{name}", required=True)
     q = sub.add_parser("preflight")
     for name in ("staged", "replays", "output"):
@@ -161,10 +166,10 @@ def main(argv=None):
     sub.add_parser("stop").add_argument("day", type=dt.date.fromisoformat)
     a = p.parse_args(argv)
     if a.command == "stage":
-        out = stage(a.output, v52=a.v52)
+        out = stage(a.output, v58=a.v58)
     elif a.command == "replay":
         c.require(not Path(a.output).exists(), "WEIGHT_MISS_HEADS_OUTPUT_EXISTS")
-        out = replay(a.mode, a.day, a.staged, a.v52)
+        out = replay(a.mode, a.day, a.staged, a.v58)
         c.write(Path(a.output).resolve(), c.seal({**out, "staged": _staged(a.staged), "code": weight_job._code_sha()}, "report_sha"), immutable=True)
     elif a.command == "preflight":
         out = preflight(a.staged, a.replays, a.output)

@@ -1,10 +1,10 @@
-"""v53 の当日の仕事(1 分ごとに 1 回)。今の v37〜v51 の仕事をそのまま行い、書かれた v45 の値に、朝の v52 と同じ点数と補正の値を足して v53 を書く。
+"""v59 の当日の仕事(1 分ごとに 1 回)。今の v37〜v57 の仕事をそのまま行い、書かれた v45 の値に、朝の v58 と同じ点数と補正の値を足して v59 を書く。
 
     live/.venv/bin/python -m scripts.stable_miss_heads.weight_job cycle
 
-- v52 が動いていない日(止めた日も)は、v51 までの仕事だけをする(今の stable_people_stage.weight_job と同じ)。
-- v52 の日の v37〜v51 は、v52 の親の v50 の日と同じように作る。足せないレースは v51 の値のまま。朝の予測・モデルの登録・本番 DB には何も書かない。
-- 足し方・重みは v52 と同じ。過去走もオッズも馬体重も前夜の値もここでは読まない(朝に封印された記録だけを読む)。
+- v58 が動いていない日(止めた日も)は、v57 までの仕事だけをする(今の stable_race_net.weight_job と同じ)。
+- v58 の日の v37〜v57 は、v58 の親の v56 の日と同じように作る。足せないレースは v57 の値のまま。朝の予測・モデルの登録・本番 DB には何も書かない。
+- 足し方・重みは v58 と同じ。過去走もオッズも馬体重も前夜の値もここでは読まない(朝に封印された記録だけを読む)。
 
 置き場 <HOME>/<日>/<race>.json(封印した予測・一度だけ書く)。
 """
@@ -21,17 +21,17 @@ from horseracing_eval import stable_forecast as s
 from horseracing_training.jrdb_feature_cycle179.store import ArtifactStore
 
 from scripts.jrdb_morning184 import common as c
-from scripts.stable_people_stage import weight_job as below
+from scripts.stable_race_net import weight_job as below
 from scripts.stable_weight_stage import job as weight_job
 
 from . import bundle, heads
 
 ROOT = c.ROOT
 HOME = ROOT / "artifacts/source-exclusive180/stable-forecast-weight-miss-heads"
-MODEL, WEIGHT_MODEL, FORM_MODEL, PEOPLE_MODEL = "jrdb-stable-pl-flat-body-weight-miss-heads-v53", below.WEIGHT_MODEL, below.FORM_MODEL, below.MODEL  # v53, v37, v45, v51
-SCHEMA = "stable-weight-miss-heads-v1"
-FIELDS = {"schema", "model", "anchor", "valid_until", "parent_model", "parent_release_sha", "weight_model", "weight_release_sha", "people_model",
-          "people_release_sha", "code_sha", "release_sha"}
+MODEL, WEIGHT_MODEL, FORM_MODEL, NET_MODEL = "jrdb-stable-pl-flat-body-weight-miss-heads-v59", below.WEIGHT_MODEL, below.FORM_MODEL, below.MODEL  # v59, v37, v45, v57
+SCHEMA = "stable-weight-miss-heads-v2"
+FIELDS = {"schema", "model", "anchor", "valid_until", "parent_model", "parent_release_sha", "weight_model", "weight_release_sha", "net_model",
+          "net_release_sha", "code_sha", "release_sha"}
 CODE = ("scripts/stable_miss_heads/weight_job.py", *bundle.CODE, *(p for p in below.CODE if p not in bundle.CODE))
 
 
@@ -40,59 +40,62 @@ def _code_sha():
 
 
 def manifest(parent, under):
-    """The record of one half: v52's and v51's records of the same half (v51 names v50, v49 and v37)."""
-    c.require(parent["model"] == bundle.MODEL and under["model"] == PEOPLE_MODEL and under["parent_release_sha"] == parent["parent_release_sha"]
+    """The record of one half: v58's and v57's records of the same half (v57 names v56, v55 and v37)."""
+    c.require(parent["model"] == bundle.MODEL and under["model"] == NET_MODEL and under["parent_release_sha"] == parent["parent_release_sha"]
               and under["weight_model"] == WEIGHT_MODEL and all(parent[k] == under[k] for k in ("anchor", "valid_until")), "WEIGHT_MISS_HEADS_PARENTS")
     return c.seal({"schema": SCHEMA, "model": MODEL, "anchor": parent["anchor"], "valid_until": parent["valid_until"], "parent_model": bundle.MODEL,
                    "parent_release_sha": parent["release_sha"], "weight_model": WEIGHT_MODEL, "weight_release_sha": under["weight_release_sha"],
-                   "people_model": PEOPLE_MODEL, "people_release_sha": under["release_sha"], "code_sha": _code_sha()}, "release_sha")
+                   "net_model": NET_MODEL, "net_release_sha": under["release_sha"], "code_sha": _code_sha()}, "release_sha")
 
 
 def load(folder, day, parent_release_sha):
     record = c.sealed(c.read(Path(folder) / "manifest.json"), "release_sha")
     c.require(set(record) == FIELDS and record["schema"] == SCHEMA and record["model"] == MODEL and record["parent_model"] == bundle.MODEL
-              and record["parent_release_sha"] == parent_release_sha and record["weight_model"] == WEIGHT_MODEL and record["people_model"] == PEOPLE_MODEL
+              and record["parent_release_sha"] == parent_release_sha and record["weight_model"] == WEIGHT_MODEL and record["net_model"] == NET_MODEL
               and record["anchor"] <= day.isoformat() < record["valid_until"] and record["code_sha"] == _code_sha(), "WEIGHT_MISS_HEADS_BINDING")
     return record
 
 
 def moved(day, race_id, value, form, record, now):
-    """One race: the sealed v51 `value` + the sealed v45 `form` it stands on + v50's and v52's own records of the race -> the sealed v53 forecast."""
+    """One race: the sealed v57 `value` + the sealed v45 `form` it stands on + v50's, v54's, v56's and v58's own records of the race -> the sealed v59 forecast."""
     folder = s.artifact_root(ROOT) / day.isoformat()
     base = folder / bundle.MODEL
     morning = s.read_forecast(base / f"{race_id}.json", day, race_id, now=now)
     applied = c.sealed(c.read(base / "applied" / f"{race_id}.json"), "applied_sha")
     mine = c.sealed(c.read(base / "miss" / f"{race_id}.json"), "miss_record_sha")
-    note = c.sealed(c.read(folder / bundle.PARENT_MODEL / "people" / f"{race_id}.json"), "people_record_sha")
+    own = c.sealed(c.read(folder / bundle.PARENT_MODEL / "net" / f"{race_id}.json"), "net_record_sha")
+    mix = c.sealed(c.read(folder / bundle.MIX_MODEL / "mix" / f"{race_id}.json"), "mix_record_sha")
+    note = c.sealed(c.read(folder / bundle.PEOPLE_MODEL / "people" / f"{race_id}.json"), "people_record_sha")
     runners = lambda v: [(h["horse_id"], h["horse_number"]) for h in v["horses"]]  # noqa: E731
-    c.require(value["model_version"] == PEOPLE_MODEL and value["release_sha"] == record["people_release_sha"]
+    c.require(value["model_version"] == NET_MODEL and value["release_sha"] == record["net_release_sha"]
               and morning["release_sha"] == record["parent_release_sha"] and applied["forecast_sha"] == morning["forecast_sha"]
               and applied["parent_forecast_sha"] == value["parent_forecast_sha"] and applied["miss_record_sha"] == mine["miss_record_sha"]
               and form["model_version"] == FORM_MODEL and form["forecast_sha"] == value["years_forecast_sha"]
+              and mine["net_record_sha"] == own["net_record_sha"] == value["net_record_sha"] and own["mix_record_sha"] == mix["mix_record_sha"] == value["mix_record_sha"]
               and applied["form_forecast_sha"] == form["parent_forecast_sha"]
-              and mine["people_record_sha"] == note["people_record_sha"] == value["people_record_sha"]
-              and mine["race_id"] == note["race_id"] == race_id and value["race_date"] == day.isoformat() and value["post_at"] == morning["post_at"]
+              and mix["people_record_sha"] == note["people_record_sha"] == value["people_record_sha"]
+              and mine["race_id"] == own["race_id"] == mix["race_id"] == note["race_id"] == race_id and value["race_date"] == day.isoformat() and value["post_at"] == morning["post_at"]
               and runners(value) == runners(morning) == runners(form), "WEIGHT_MISS_HEADS_CHAIN")
-    horses, kept = heads.displayed(value["horses"], form["horses"], note, mine, bundle.WEIGHTS)
+    horses, kept = heads.displayed(value["horses"], form["horses"], note, mix, own, mine, bundle.WEIGHTS)
     out = c.seal({**{k: v for k, v in value.items() if k != "forecast_sha"}, "model_version": MODEL, "release_sha": record["release_sha"],
                   "parent_model": bundle.MODEL, "parent_release_sha": record["parent_release_sha"], "parent_forecast_sha": morning["forecast_sha"],
-                  "people_forecast_sha": value["forecast_sha"], "miss_record_sha": mine["miss_record_sha"], "computed_at": now.isoformat(),
+                  "net_forecast_sha": value["forecast_sha"], "miss_record_sha": mine["miss_record_sha"], "computed_at": now.isoformat(),
                   "kept": {**value["kept"], "miss": int(kept)}, "horses": horses}, "forecast_sha")
     s.validate_forecast(c.seal({**{k: v for k, v in morning.items() if k != "forecast_sha"}, "horses": horses}, "forecast_sha"), day, race_id, now=now)
     return out
 
 
-def cycle(day, folder, *, home=HOME, weight_home=weight_job.HOME, people_home=below.HOME, ability_home=below.below.HOME, years_home=below.below.below.HOME,
-          release=None, clock=lambda: dt.datetime.now(dt.UTC), **kwargs):
-    """One call. `folder`: v37's bundle that serves the day; `release`: v53's (default: the activated one, if any)."""
-    now, under = clock(), {"home": people_home, "weight_home": weight_home, "ability_home": ability_home, "years_home": years_home, "clock": clock, **kwargs}
+def cycle(day, folder, *, home=HOME, weight_home=weight_job.HOME, net_home=below.HOME, mix_home=below.below.HOME, people_home=below.below.below.HOME, ability_home=below.below.below.below.HOME,
+          years_home=below.below.below.below.below.HOME, release=None, clock=lambda: dt.datetime.now(dt.UTC), **kwargs):
+    """One call. `folder`: v37's bundle that serves the day; `release`: v59's (default: the activated one, if any)."""
+    now, under = clock(), {"home": net_home, "mix_home": mix_home, "people_home": people_home, "weight_home": weight_home, "ability_home": ability_home, "years_home": years_home, "clock": clock, **kwargs}
     active = s.release_for(ROOT, day, now=now)
     if active is None or active["model_version"] != bundle.MODEL:
         return below.cycle(day, folder, **under)
-    with patch.object(s, "release_for", s.miss_heads_parent_for):  # v37 to v51 stand on the v50 below v52, as before
+    with patch.object(s, "release_for", s.miss_heads_parent_for):  # v37 to v57 stand on the v56 below v58, as before
         out = below.cycle(day, folder, **under)
     release = release or weight_job.serving(home, day)
-    done, read, out["missed"] = Path(home) / day.isoformat(), Path(people_home) / day.isoformat(), []
+    done, read, out["missed"] = Path(home) / day.isoformat(), Path(net_home) / day.isoformat(), []
     todo = [p for p in sorted(read.glob("20*.json")) if not (done / p.name).exists()]
     if release is None or not todo:
         return out
@@ -120,14 +123,14 @@ def main(argv=None):
     now = dt.datetime.now(dt.UTC)
     day = now.astimezone(s.JST).date()
     folder = weight_job.serving(weight_job.HOME, day)
-    if folder is None or not (s.artifact_root(ROOT) / day.isoformat() / bundle.below.years.UNDER_MODEL).is_dir():
+    if folder is None or not (s.artifact_root(ROOT) / day.isoformat() / bundle.below.below.below.years.UNDER_MODEL).is_dir():
         return
     try:
-        with c.lock(weight_job.HOME / "cycle.lock"):  # the same lock as the jobs of v37 to v51: never two at once
+        with c.lock(weight_job.HOME / "cycle.lock"):  # the same lock as the jobs of v37 to v57: never two at once
             out = cycle(day, folder)
     except c.AutomationNotReady as error:
         out = {"status": "NOT_READY", "reason": str(error)}
-    if any(out.get(k) for k in ("written", "carried", "pooled", "deepened", "longer", "solved", "apart", "missed")) or out["status"] not in ("READY", "DAY_OVER"):
+    if any(out.get(k) for k in ("written", "carried", "pooled", "deepened", "longer", "solved", "apart", "mixed", "netted", "missed")) or out["status"] not in ("READY", "DAY_OVER"):
         print(json.dumps({"at": now.isoformat(), **out}, ensure_ascii=False), flush=True)
 
 

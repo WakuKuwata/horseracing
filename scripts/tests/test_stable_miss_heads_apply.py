@@ -1,4 +1,4 @@
-"""v52's production commands (apply, activate, stop, rollback) in a sandbox: the real two files, the real patch and
+"""v58's production commands (apply, activate, stop, rollback) in a sandbox: the real two files, the real patch and
 206's own re-pinning, on a temporary tree and a copy of the release records. Nothing live is written."""
 
 import contextlib
@@ -18,7 +18,7 @@ from scripts.stable_miss_heads import bundle, release
 from scripts.stable_rollover221 import j3_release as j3
 from scripts.stable_rollover2027 import release as r2027
 
-REAL, STAGED = c.ROOT, c.ROOT / "artifacts/stable-miss-heads/staging-v1"
+REAL, STAGED = c.ROOT, c.ROOT / "artifacts/stable-miss-heads/staging-v2"
 WEEKDAY, MEETING = dt.date(2026, 12, 25), dt.date(2026, 12, 26)
 START = max(dt.date(2027, 1, 10), dt.datetime.now(s.JST).date() + dt.timedelta(days=1))
 
@@ -96,7 +96,7 @@ def test_a_report_of_other_tools_or_bundles_is_refused(sandbox, monkeypatch):
 
 @pytest.mark.skipif(START > dt.date(2027, 6, 1), reason="the extension is about to end")
 def test_activate_needs_a_real_night_then_stop_from_the_top(sandbox, tmp_path, monkeypatch):
-    """On a copy of the live records: v50, v10 and the 2027 extension are already active there and must not change."""
+    """On a copy of the live records: v56, v10 and the 2027 extension are already active there and must not change."""
     root, report, _ = sandbox
     live, copy, night = s.artifact_root(REAL), tmp_path / "forecast", dt.date(2027, 1, 4)
     shutil.copytree(live, copy, ignore=lambda path, names: [
@@ -139,6 +139,6 @@ def test_activate_needs_a_real_night_then_stop_from_the_top(sandbox, tmp_path, m
         assert release.stop("miss", later) == [bundle.MODEL]
         assert serves(later) == bundle.PARENT_MODEL and serves(later - dt.timedelta(days=1)) == bundle.MODEL
         after = later + dt.timedelta(days=1)
-        assert len(release.stop("extension", after)) == 18
+        assert len(release.stop("extension", after)) == 20
         assert serves(after) == s.TURF_CLOCK_PROFILE_MODEL
         assert s.obstacle_release_for(REAL, after, now=now)["model_version"] == s.OBSTACLE_COLLATERAL_MODEL

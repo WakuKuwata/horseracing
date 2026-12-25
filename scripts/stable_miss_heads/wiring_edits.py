@@ -1,16 +1,16 @@
-"""束縛された 2 ファイル(振り分け・生成)への v52 の追加分。土台は v50 が入った今の本番の 2 ファイル。
+"""束縛された 2 ファイル(振り分け・生成)への v58 の追加分。土台は v56 が入った今の本番の 2 ファイル。
 
-v52 の採用記録がなければ、書く値は今とまったく同じ。失敗した朝の埋め直しは、v50 の仕組みを v52 まで広げた同じ関数に替える。
+v58 の採用記録がなければ、書く値は今とまったく同じ。失敗した朝の埋め直しは、v56 の仕組みを v58 まで広げた同じ関数に替える。
 """
 
 from __future__ import annotations
 
 SERVING = (
     (
-        'PEOPLE_MODEL = "jrdb-stable-pl-flat-people-v50"\n',
-        'PEOPLE_MODEL = "jrdb-stable-pl-flat-people-v50"\n'
-        "# v50 with its three probabilities moved by the night's score of what the market misses (no price of the day).\n"
-        'MISS_HEADS_MODEL = "jrdb-stable-pl-flat-miss-heads-v52"\n',
+        'RACE_NET_MODEL = "jrdb-stable-pl-flat-race-net-v56"\n',
+        'RACE_NET_MODEL = "jrdb-stable-pl-flat-race-net-v56"\n'
+        "# v56 with its three probabilities moved by the night's score of what the market misses (no price of the day).\n"
+        'MISS_HEADS_MODEL = "jrdb-stable-pl-flat-miss-heads-v58"\n',
     ),
     ("VERSIONED_MODELS = {\n", "VERSIONED_MODELS = {\n    MISS_HEADS_MODEL,\n"),
     (
@@ -27,7 +27,7 @@ SERVING = (
         "    missed = miss_heads_for(root, day, now=now)\n"
         "    if missed is None:\n"
         "        return parent\n"
-        '    require(parent is not None and parent["model_version"] == missed["parent_model"] == PEOPLE_MODEL\n'
+        '    require(parent is not None and parent["model_version"] == missed["parent_model"] == RACE_NET_MODEL\n'
         '            and parent["release_sha"] == missed["parent_release_sha"]\n'
         '            and parent["base_release_sha"] == missed["base_release_sha"]\n'
         '            and parent["valid_until"] == missed["valid_until"],\n'
@@ -39,25 +39,25 @@ SERVING = (
 )
 FORECAST = (
     (
-        "            from scripts.stable_people_stage import bundle as people_stage\n"
+        "            from scripts.stable_race_net import bundle as race_net\n"
         "\n"
-        "            first = people_stage.retry_cutoff(ROOT, day, cutoff, now)\n",
+        "            first = race_net.retry_cutoff(ROOT, day, cutoff, now)\n",
         "            from scripts.stable_miss_heads import bundle as miss_heads\n"
         "\n"
         "            first = miss_heads.retry_cutoff(ROOT, day, cutoff, now)\n",
     ),
     (
-        "        from scripts.stable_people_stage import bundle as people_stage\n"
+        "        from scripts.stable_race_net import bundle as race_net\n"
         "\n"
-        "        pending_races.update(set(rows.race_id.unique()) & people_stage.waiting(ROOT, day, now).keys())\n",
+        "        pending_races.update(set(rows.race_id.unique()) & race_net.waiting(ROOT, day, now).keys())\n",
         "        from scripts.stable_miss_heads import bundle as miss_heads\n"
         "\n"
         "        pending_races.update(set(rows.race_id.unique()) & miss_heads.waiting(ROOT, day, now).keys())\n",
     ),
     (
-        '    if selected and selected["model_version"] == serving.PEOPLE_MODEL:\n',
+        '    if selected and selected["model_version"] == serving.RACE_NET_MODEL:\n',
         '    if selected and selected["model_version"] == serving.MISS_HEADS_MODEL:\n'
-        "        # v50 and everything below it are written first, so a failure here leaves them in place.\n"
+        "        # v56 and everything below it are written first, so a failure here leaves them in place.\n"
         "        from scripts.stable_miss_heads import bundle as miss_heads\n"
         "\n"
         "        parent = serving.miss_heads_parent_for(ROOT, day, now=now)\n"
@@ -68,6 +68,6 @@ FORECAST = (
         "            ),\n"
         "            ROOT, selected, parent, day, clock=clock,\n"
         "        )\n"
-        '    if selected and selected["model_version"] == serving.PEOPLE_MODEL:\n',
+        '    if selected and selected["model_version"] == serving.RACE_NET_MODEL:\n',
     ),
 )
