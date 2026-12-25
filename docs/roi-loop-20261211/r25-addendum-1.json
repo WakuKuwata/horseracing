@@ -1,0 +1,117 @@
+{
+ "to": "r25-prereg.json",
+ "prereg_sha256": "3673809caec7e4e3782e8bcff6310976ec022c2e868123a28761d1a870f0b740",
+ "dev_sha256": "421e7997c47c3a244dded6f9ec57324a02f630833a3a0b70837fabec9bc4016e",
+ "registered": "2026-12-25",
+ "approval": "利用者が 2026-12-25 に「結果が出たら採点まで進めて」と回答",
+ "candidate": "clean_free = a × log 市場 + c × f + b × ネットの点数(開発と同じ)",
+ "against": "now = 第 19 回の補正 f(馬体重あり)",
+ "period": "2019-01-01〜2026-11-08・1 回だけ",
+ "alpha": "0.05/506",
+ "same_count": "now が期待値 1.00 以上で買う 43,516 点にそろえる",
+ "learning": "開発と同じ。2019〜26 年のネットも重みも、年ごとにそれより前の年だけで決める",
+ "judge": "inside",
+ "judge_changed": {
+  "from": "before = 審判の重みを、採点する年より前の年だけで決める(第 16〜24 回・第 25 回の開発と同じ)",
+  "to": "inside = 重みを、2019〜26 年のうち採点する年を除いた 7 年だけで決める。列と前提は同じ",
+  "why": "模擬で、2019 年から効き目が縮む世界では before が本当の差より 1.9〜3.0 ポイント高く出た。4 分の 1 の世界は本当は −0.8 ポイントなのに 94% が合格する",
+  "when": "2019 年以降の本当の結果を使った値を、まだ 1 つも計算していない時点。替える条件(4 つの世界すべてで偏り 1 ポイント以内・価値なしの世界の合格 5% 以下)は、120 回の模擬の集計を見る前に決めた。最初に偏りに気づいたのは半分の世界の試し 5 回"
+ },
+ "replace_if_all": [
+  "1 物差し(inside)の差の 95% 区間の下端 > 0",
+  "2 期待値 1.00 以上を全部買う回収率の下限(実際の払戻・α・開催日ごと 100,000 回)≥ 0.90",
+  "3 買い ≥ 300・的中 ≥ 30",
+  "4 実際の払戻の差(同じ点数)が、区間ごと負ではない",
+  "5 ネットが読む列(調教分析の 8 列を除く)のどれも、2019〜26 年のどの年でも、後付けの値の検査の線(p < 1e-6)を超えない"
+ ],
+ "else": "NONE = 今の形のまま。条件・審判・案を替えて採点し直さない",
+ "simulation": {
+  "draws": "120 回 × 4 つの世界。真の重みは 2012〜18 年だけで合わせ、2019 年以降は当たりやすさの上積みを 0・1/4・1/2・1 倍にした",
+  "true_pt": {
+   "none": -0.03,
+   "quarter": -0.78,
+   "half": 0.77,
+   "full": 3.35
+  },
+  "bias_before_pt": {
+   "none": 0.05,
+   "quarter": 3.01,
+   "half": 1.9,
+   "full": 0.03
+  },
+  "bias_inside_pt": {
+   "none": 0.02,
+   "quarter": -0.03,
+   "half": -0.03,
+   "full": -0.03
+  },
+  "pass_before": {
+   "none": 0.0,
+   "quarter": 0.942,
+   "half": 0.983,
+   "full": 1.0
+  },
+  "pass_inside": {
+   "none": 0.0,
+   "quarter": 0.0,
+   "half": 0.092,
+   "full": 1.0
+  },
+  "accuracy_gain": {
+   "none": 0.0,
+   "quarter": -0.0009,
+   "half": -0.0032,
+   "full": -0.007
+  }
+ },
+ "expected": "別の点検(2022〜25 年・v56 の形)の −0.0024 は 1/4 と 1/2 の間なので、合格の見込みは低いとわかった上での採点",
+ "seen": "2019 年以降の、この点数を使った回収率・当たりやすさは 1 つも計算していない。now の 2019〜26 年の成績(110.0%)は第 19 回で見ている",
+ "limits": [
+  "2026 年の過去走は、2026 年の走の短評の項目が材料に無い",
+  "2026-11-07・08 はネットの点数が無く、今の形で買う",
+  "事前登録と開発の判定は、判定の後に台帳へ登録した(この追補と同時)",
+  "第 25 回の開発の合格(+2.5 ポイント)は before の審判による"
+ ],
+ "code_sha256": {
+  "r25.py": "20981492d30272a0724fad424d3f779c073f7ecc7eb0f71fadd94a6cfe96e720",
+  "r25_net.py": "e44ef87989405c3f57e939d1d5aabc883052987c2f2db37a0bc67e1a2f787beb",
+  "r20.py": "e50d51c1c5c45838e3dcccbf64c47908a15b05948e96e7f7389c4ad846e15224",
+  "r19.py": "054e8c71f2ac9293d1d5690dbb10df904cd3cffe7fcba32f4ce384c66ac4d19e",
+  "r18.py": "d3b82d52ddd664166bedcef9ba495c4d47a44d151a2ab25ca046d2c8cb91d0ef",
+  "r16.py": "d1c5dcbb59e87f5f2b88fbb5fab669fb39ea334e9a4d8d3c55c62abd5f6f1794",
+  "r14.py": "52d1fc557de88be45cb7489af57c00d11c0078719400b10c01bb9dbf27e79b25",
+  "yardstick.py": "22b688b80ed51b54e7e4600291abaab89e787997f94130ab9ec41baa9affc803",
+  "race_net.py": "28ee5af85b4ba4ef84f6c69fd2ee5fae1c3bb779fd77e6196e07b32acc10802b",
+  "r25_score.py": "8269b8df0b158a1ab21e753a882df5421e7c24fa8768e41592714ebc18d9774d",
+  "r20_score.py": "c5a3066619268e15e57b1fedabda83267923100018715233221149a7366cc5ba",
+  "r19_score.py": "5586c8940425aee8ab2e1a129b18ed2c28ef9e645a62ff89edbd90c9a3984cbe",
+  "r18_score.py": "6f8ca738f4c82cdeb3bf7d9d6b84decd67a6bfc5dc8479aceca650eea33e0b11",
+  "r11.py": "47ed496bbed00339612bf301934617de633206d6249782578488216844ee69ef"
+ },
+ "input_sha256": {
+  "2019-1.parquet": "f643952dc3675d42ddd828eec201eb900c52268442902a3d4868e8cb85512ee6",
+  "2019-2.parquet": "c90260d6f9a256a357cc850d6dfaed65f6047b7ab1d2bb2b2a680aa0ffe2d71e",
+  "2019-3.parquet": "0a5e81e3ab5229269b30136098b2103af72f90cf8dd3d743fb0a1433a20dde50",
+  "2020-1.parquet": "644d8b6f7ec4d20557aefaac2abb60ac56065a764b75c66eb98514283afd0cd9",
+  "2020-2.parquet": "89e8904d1b978328331bbb7705f1c26e0fc408254c17aa027b0f8ada50c1686a",
+  "2020-3.parquet": "eab4384f65a98c4bb16b468517d3346a591673d066ececb70a66c1e4fb31b38b",
+  "2021-1.parquet": "d465466ca93b5aec9232cf1d7594ed6637c433bd7d7efbfb4acd937be5ca01c0",
+  "2021-2.parquet": "4099ebacc030f011c7dc5894dc62df6167c79123d3943017d41c2f50f68696f6",
+  "2021-3.parquet": "d6c0b83a77da2ed3eaf9629fa183bf56061a0f401b0e723ae8d1405c1704d769",
+  "2022-1.parquet": "ac7a0bc506f6dbe895220119ca54fbb36f3a91e9e3d16fb329ab3e9947862b0a",
+  "2022-2.parquet": "577bb419a20daa7a0f9738741133f7dbd78df61eb2a767ee6068382757e55213",
+  "2022-3.parquet": "ecf3079c46ddddbcad7e45d75293395b2c1d427d6846f39884eb42bc90727aad",
+  "2023-1.parquet": "56aa0f5c4acee2c9f49f13fe4a62e23fc8097ab809f707bcd032913112748560",
+  "2023-2.parquet": "d99b2d38fc96b8f835d3cfb78f0354ab8531e3d1408c69b423531f28873999f9",
+  "2023-3.parquet": "0b040aeb0c0ab593eb93daa841d891ab1125ceb74bf5a7f3dde8822891265c40",
+  "2024-1.parquet": "e06dc95fdcf26ad6c8fed7d767a620a1cc22f2ce65b35a660ef9abcecd89e586",
+  "2024-2.parquet": "32485ed0d1be780bdef5a28a39f6f0500ed85305dbf9a7110a1e9584d46bfa5a",
+  "2024-3.parquet": "38959bda55fd0797d4cbc4cb57d67e16534592aa64ac2c5db7cdc2bf2f220d55",
+  "2025-1.parquet": "9c1e9bf53cd950f37140243680d66f35e949da9a2a814658eda3b5f631ae6efc",
+  "2025-2.parquet": "c44a5a7f91e27828e069f5d77f27b7ba2ed2eec88b82739e13cdad337ce4cc37",
+  "2025-3.parquet": "1133f7fa960779b5da2047b28bc8ed55bf2440ff3ec00c2597e0950a2b4f182c",
+  "2026-1.parquet": "872915920cb362fffee8ee9817cbbd6df3b9083cf57c4db23c7c55bd86a9852c",
+  "2026-2.parquet": "c745599ee788aeda5cc3fe424bedf4b77497db9c97bc06b1242e1f56f7474571",
+  "2026-3.parquet": "6a522e270e29e20f438e448a0069acb1d67c9ced217d5ed29fd216d846f2c25d"
+ }
+}

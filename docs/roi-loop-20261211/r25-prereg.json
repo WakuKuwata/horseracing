@@ -1,0 +1,120 @@
+{
+ "round": 25,
+ "name": "roi-loop-r25-net",
+ "registered": "2026-12-25",
+ "question": "過去 8 走とレースの相手全体を読むニューラルネットの点数を直前の補正に足すと、単勝の回収率が上がるか",
+ "approval": "利用者が 2026-12-25 に「判定を流す」と回答(2013〜18 年だけ・採点は別に承認を取る)",
+ "judged_arms": [
+  "clean_free"
+ ],
+ "arms": {
+  "now": "第 19 回の補正 f(馬体重あり)・市場と f の強さは 1",
+  "clean_free": "a × log 市場 + c × f + b × 点数。点数のないレースは今の形のまま"
+ },
+ "score": {
+  "code": "scripts/stable_base2007/race_net.py の形と学び方・r25_net.py で列を抜く",
+  "seeds": 3,
+  "learned_on": "2007 年〜その年の前年",
+  "odds": "当日のオッズは読まない",
+  "left_out": [
+   "cyb_workout_index",
+   "cyb_finish_index",
+   "workout_relative_index",
+   "workout_relative_finish",
+   "workout_rank",
+   "workout_fresh_index",
+   "workout_rest_strength",
+   "workout_available_share"
+  ],
+  "why_left_out": "調教分析の仕上がり指数は 2012〜16 年に後から付いた値の疑いがある"
+ },
+ "weights": "a・c・b は確定の市場の上で、2012 年〜判断する年の前年だけで決める。前提は (1, 1, 0)・標準偏差 1",
+ "same_count": "期待値の高い順に、今の形が直前の期待値 1.00 以上で買う 38,545 点と同じ点数(2013〜18 年の合計でそろえる)",
+ "yardstick": "第 16〜24 回と同じ「審判の確率 × 確定オッズ」。審判には今までの補正の全部・判断の時点の市場のずれ・点数・点数のある行だけで効く市場と f を入れる。重みは採点する年より前の年だけ",
+ "dev_period": "2013〜2018(2019 年以降の結果は読まない)",
+ "pass": [
+  "1 同じ点数で今の形より物差しが高い(95% 区間の下端 > 0・幅 1.960・案は 1 つ)",
+  "2 実際の払戻の差が、95% の幅で見て負と言い切れない",
+  "3 2016〜18 年の当たりやすさ(確定の市場の上)が今の形より良い"
+ ],
+ "described_only": [
+  "年ごとの重み・点数・物差し・実際の払戻",
+  "オッズの帯ごとの表",
+  "期待値 1.00 以上を全部買ったときの点数と回収率"
+ ],
+ "score_if_go": {
+  "period": "2019-01-01〜2026-11-08",
+  "once": true,
+  "alpha": "0.05/506",
+  "needs": "利用者の承認と台帳への登録"
+ },
+ "stop": "合格しなければ今の形のまま。ネットの形・抜く列・重みの式・線を、結果を見て替えない",
+ "seen_before_registration": [
+  "第 24 回までの全結果",
+  "点検(2013〜18 年・本当の結果・当たりやすさだけ): clean_free −0.0049(6/6 年)・調教分析入り −0.0057・v56 の形 −0.0059・強さ固定 −0.0006・強さだけ(対照)+0.0006。条件 3 は合格とわかった上での登録",
+  "6 つの形から 1 つに絞った理由は混入の疑いで、当たりやすさの順ではない(絞った形は 3 番目)",
+  "別の作業の点検: 2022〜25 年に v56 の形で −0.0024",
+  "物差しと実際の払戻の差は、本当の結果では見ていない",
+  "審判に「点数のある行だけで効く市場と f」を足したのは模擬の前で、本当の結果での審判は動かしていない"
+ ],
+ "limits": [
+  "2012〜18 年は何度も使った期間。新しい年での確認ではない",
+  "過去走の項目と 0/1 の列は混入の検査をしていない"
+ ],
+ "simulation_result": {
+  "draws": "120 回 × 2 つの世界",
+  "bias_pt": {
+   "none": 0.19,
+   "full": 0.22
+  },
+  "coverage_95": {
+   "none": 0.967,
+   "full": 0.967
+  },
+  "false_pass_none_world": 0.0,
+  "power_full_world": 0.942,
+  "true_full_world_pt": 2.15,
+  "yard_se_full_pt": 0.9
+ },
+ "checks": {
+  "now_bets": 38545,
+  "recorded_r24_2013_2018": 38545,
+  "by_hand_max_diff": 2.6e-15,
+  "weights_until_2015_unchanged_by_later_winners": true,
+  "same_setting_refit_max_diff": 0.0
+ },
+ "code_sha256": {
+  "r25.py": "20981492d30272a0724fad424d3f779c073f7ecc7eb0f71fadd94a6cfe96e720",
+  "r25_net.py": "e44ef87989405c3f57e939d1d5aabc883052987c2f2db37a0bc67e1a2f787beb",
+  "r20.py": "e50d51c1c5c45838e3dcccbf64c47908a15b05948e96e7f7389c4ad846e15224",
+  "r19.py": "054e8c71f2ac9293d1d5690dbb10df904cd3cffe7fcba32f4ce384c66ac4d19e",
+  "r18.py": "d3b82d52ddd664166bedcef9ba495c4d47a44d151a2ab25ca046d2c8cb91d0ef",
+  "r16.py": "d1c5dcbb59e87f5f2b88fbb5fab669fb39ea334e9a4d8d3c55c62abd5f6f1794",
+  "r14.py": "52d1fc557de88be45cb7489af57c00d11c0078719400b10c01bb9dbf27e79b25",
+  "yardstick.py": "22b688b80ed51b54e7e4600291abaab89e787997f94130ab9ec41baa9affc803",
+  "race_net.py": "28ee5af85b4ba4ef84f6c69fd2ee5fae1c3bb779fd77e6196e07b32acc10802b"
+ },
+ "input_sha256": {
+  "2012-1.parquet": "10e515e0618650d21bb95e79cd905314a197d42f7f252dd8a76c60b3d10ff0e3",
+  "2012-2.parquet": "80152a91ca5dbb5d3509da1d7c80659583fb9856f6992fd071a0b30dbe06c99f",
+  "2012-3.parquet": "4a3c22a709098d3baf3f396788b5bd7bd7d26700f3e286327a08f1560e29bb03",
+  "2013-1.parquet": "e6892b3771d9d37b048cef1fccc44e8d6426803825f4c1373186ef1e8c6b0881",
+  "2013-2.parquet": "ecc98636ebeabb21ce267163d9bcaa1277779e6a5b7911b1ab802e8f1152cb7a",
+  "2013-3.parquet": "2ccb95270be26d03c07e545a2869f5aefcc1290bed30440dc38300373989b731",
+  "2014-1.parquet": "58e3e065c0a81cda88a9bd74d99b01e72ce827f07cbe315bee36001c63df2932",
+  "2014-2.parquet": "a2fa1b64687f76bbeac732b8c7461ef05566ec42460861d4fc641075e83eeafb",
+  "2014-3.parquet": "f763e96e71c99bf845d5e3c87739e84aa66b882b664a027f256878a770746707",
+  "2015-1.parquet": "8df2c61a8feb8cdc4d2aee84518eba81322b8611553959a6ba1415fd057415ca",
+  "2015-2.parquet": "c02497861ba6a52096f428e5a8c387ab17590d97f688836400ca4f877a4df86c",
+  "2015-3.parquet": "d12ded25d293d8bfe7aa0798e4baa47478dedb8ceefd9f58eb4994a624b87940",
+  "2016-1.parquet": "48c9bfd191249659c9476f9b7115df93f6327354b5dbcb30edca9b67486b209e",
+  "2016-2.parquet": "7b44fc59145e51f040aa0605cab526d213a9aabf398156d5bad5e5a2fb5d6f67",
+  "2016-3.parquet": "34626ef37a6b5418687859626c71781e525d57bfe89c222ad830d4c4c84eb02a",
+  "2017-1.parquet": "6569f7f3d9087f8b4697db0bef402d98bc034a68846ba47f7d18c37238a96384",
+  "2017-2.parquet": "3c1d76dd108fa7bf3de9f238e7da9509851fef1a1cd69ff33de7906ac803e272",
+  "2017-3.parquet": "614fe638e6dc5522be83b6ad5b5a4df026fcbd7eebad13e64d17b3cfb90f1133",
+  "2018-1.parquet": "d94d149a41be445f2e50c14cea76c6896c89a757b3ea67af7db481dd1f38a4e4",
+  "2018-2.parquet": "e2cfa8242a7c45946ad840ece1eb7ce788ddc8d3cb6c21d9853315250bd31f56",
+  "2018-3.parquet": "2ab565c810b4b5187161c96994b66bb3e52b0ac2875e3388541e8d10ecb4b6ac"
+ }
+}
