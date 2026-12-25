@@ -1,0 +1,330 @@
+diff --git a/api/src/horseracing_api/limited.py b/api/src/horseracing_api/limited.py
+index 912b94a7..e88587cb 100644
+--- a/api/src/horseracing_api/limited.py
++++ b/api/src/horseracing_api/limited.py
+@@ -407,13 +407,18 @@ def read_limited_race(
+         )
+     decided = next(d for d in res.decisions if d.race_id == race_id)
+     numbers, odds, ev = row["horses"], row["odds"], row["ev"]
+-    if len(set(numbers)) != len(numbers) or not live_roi.consistent(odds, row["p"], ev):
++    made = live_roi.strength_of(row)
++    if (
++        made is None
++        or len(set(numbers)) != len(numbers)
++        or not live_roi.consistent(odds, row["p"], ev)
++    ):
+         return LimitedRaceResponse(status="unavailable", reason="invalid_file", **base)
+     reason = _current_reason(current, decided, set(numbers), now)
+     recomputed: list[LimitedHorse] = []
+     if reason is None:
+         now_odds = [float(current.odds[n]) for n in numbers]
+-        now_ev = live_roi.ev_at_odds(ev, now_odds)
++        now_ev = live_roi.ev_at_odds(made[0], now_odds, made[1])
+         recomputed = [
+             _horse(n, o, e / o, e) for n, o, e in zip(numbers, now_odds, now_ev, strict=True)
+         ]
+diff --git a/api/src/horseracing_api/live_ev.py b/api/src/horseracing_api/live_ev.py
+index f79ae282..ecccc975 100644
+--- a/api/src/horseracing_api/live_ev.py
++++ b/api/src/horseracing_api/live_ev.py
+@@ -113,6 +113,8 @@ class _Stage(BaseModel):
+     decided_at: dt.datetime
+     post_at: dt.datetime
+     odds_at: dt.datetime
++    #: 市場の強さ A(勝率 ∝ (1/オッズ)^A × 重み)。ニューラルネットの点数を足した判断だけ 1 でない
++    power: float = 1.0
+     #: {馬番: e^f に比例する重み}
+     weight: dict[int, float]
+     #: {馬番: 判断のときのオッズ}(前日は基準オッズ)
+@@ -141,14 +143,20 @@ def _limited_stage(
+         return "not_decided"
+     d = next(x for x in res.decisions if x.race_id == race_id)
+     numbers, odds, ev = row["horses"], row["odds"], row["ev"]
+-    if len(set(numbers)) != len(numbers) or not live_roi.consistent(odds, row["p"], ev):
++    made = live_roi.strength_of(row)
++    if (
++        made is None
++        or len(set(numbers)) != len(numbers)
++        or not live_roi.consistent(odds, row["p"], ev)
++    ):
+         return "invalid_file"
+     return _Stage(
+         stage=stage,
+         decided_at=d.decided_at,
+         post_at=d.post_at,
+         odds_at=d.tyb_acquired_at,
+-        weight=dict(zip(numbers, ev, strict=True)),
++        weight=dict(zip(numbers, made[0], strict=True)),
++        power=made[1],
+         odds=dict(zip(numbers, odds, strict=True)),
+     )
+ 
+@@ -198,6 +206,7 @@ def _t60_stage(day: dt.date, race_id: str, now: dt.datetime, root: Path) -> _Sta
+         ok = (
+             len(set(numbers)) == len(numbers)
+             and live_roi.consistent(odds, row["p"], ev)
++            and (made := live_roi.strength_of(row)) is not None
+             and acquired <= decided <= published < post
+             and published <= now + dt.timedelta(minutes=1)
+         )
+@@ -210,7 +219,8 @@ def _t60_stage(day: dt.date, race_id: str, now: dt.datetime, root: Path) -> _Sta
+         decided_at=decided,
+         post_at=post,
+         odds_at=acquired,
+-        weight=dict(zip(numbers, ev, strict=True)),
++        weight=dict(zip(numbers, made[0], strict=True)),
++        power=made[1],
+         odds=dict(zip(numbers, odds, strict=True)),
+     )
+ 
+@@ -350,9 +360,7 @@ def read_live_ev(
+             odds = [s.odds[n] for n in numbers]
+             source = "kijun" if stage == "prev" else "decision"
+             odds_at = s.odds_at
+-        w = [s.weight[n] for n in numbers]
+-        total = math.fsum(x / o for x, o in zip(w, odds, strict=True))
+-        ev = [x / total for x in w]
++        ev = live_roi.ev_at_odds([s.weight[n] for n in numbers], odds, s.power)
+         horses = [
+             LiveEvHorse(horse_number=n, odds=o, p=e / o, ev=e, volatile=o >= live_roi.VOLATILE_ODDS)
+             for n, o, e in zip(numbers, odds, ev, strict=True)
+diff --git a/api/src/horseracing_api/live_roi.py b/api/src/horseracing_api/live_roi.py
+index 72157103..da8dbb17 100644
+--- a/api/src/horseracing_api/live_roi.py
++++ b/api/src/horseracing_api/live_roi.py
+@@ -62,13 +62,33 @@ def band_for(ev: float, table: Table = TABLE) -> Band:
+     return next(b for b in reversed(table.bands) if ev >= b.lower)
+ 
+ 
+-def ev_at_odds(ev: Sequence[float], odds: Sequence[float]) -> list[float]:
+-    """判断の期待値を、別のオッズでの期待値に直す。
++def strength_of(row: dict) -> tuple[list[float], float] | None:
++    """判断の行の (オッズによらない重み, 市場の強さ A)。勝率 ∝ (1/オッズ)^A × 重み。
+ 
+-    期待値 = e^f ÷ Σ(e^f ÷ オッズ) なので、レースの中の比(e^f)はオッズによらず同じ。
++    ふつうの行は A = 1 で、重みは期待値と同じ。ニューラルネットの点数を足した行(specs/251)だけ
++    A が別の値で、行の net.power に書いてある。値がおかしければ None。
+     """
+-    total = math.fsum(e / o for e, o in zip(ev, odds, strict=True))
+-    return [e / total for e in ev]
++    power = (row.get("net") or {}).get("power")
++    if power is None:
++        return row["ev"], 1.0
++    if isinstance(power, bool) or not isinstance(power, (int, float)) or not 0 < power < 3:
++        return None
++    return [q * o**power for q, o in zip(row["p"], row["odds"], strict=True)], float(power)
++
++
++def ev_at_odds(
++    weight: Sequence[float], odds: Sequence[float], power: float = 1.0
++) -> list[float]:
++    """判断のときの重みと、別のオッズから、そのオッズでの期待値(勝率 × オッズ)を出す。
++
++    A が 1 なら重みは判断の期待値そのもので、期待値 = 重み ÷ Σ(重み ÷ オッズ)。
++    """
++    if power == 1.0:
++        total = math.fsum(w / o for w, o in zip(weight, odds, strict=True))
++        return [w / total for w in weight]
++    raw = [w / o**power for w, o in zip(weight, odds, strict=True)]
++    total = math.fsum(raw)
++    return [x / total * o for x, o in zip(raw, odds, strict=True)]
+ 
+ 
+ def consistent(odds: Sequence[float], p: Sequence[float], ev: Sequence[float]) -> bool:
+diff --git a/api/tests/unit/test_live_ev_net.py b/api/tests/unit/test_live_ev_net.py
+new file mode 100644
+index 00000000..7d3b380a
+--- /dev/null
++++ b/api/tests/unit/test_live_ev_net.py
+@@ -0,0 +1,64 @@
++"""251: ニューラルネットの点数を足した判断(市場の強さが 1 でない)を、今のオッズで計算し直す。"""
++
++import datetime as dt
++import json
++import math
++import sys
++from pathlib import Path
++
++import pytest
++
++sys.path.insert(0, str(Path(__file__).parent))
++from test_live_roi import DAY, HORSES, ODDS, RACE, quote, read, write  # noqa: E402
++
++from horseracing_api import limited, live_ev, live_roi  # noqa: E402
++
++POWER = 0.7
++G = [0.2, -0.1, 0.5, 0.1, -0.4]  # オッズによらない分(補正と点数)
++NEW = [2.2, 4.5, 7.5, 16.0, 38.0]
++
++
++def made(odds, g=G, power=POWER):
++    raw = [math.exp(x) / o**power for x, o in zip(g, odds, strict=True)]
++    p = [x / sum(raw) for x in raw]
++    return p, [q * o for q, o in zip(p, odds, strict=True)]
++
++
++def with_net(tmp_path, power=POWER):
++    p, ev = made(ODDS)
++    write(tmp_path, p=p, ev=ev, candidates=[n for n, e in zip(HORSES, ev, strict=True) if e > 1],
++          net={"reason": None, "power": power, "scale": 0.7, "weight": 0.3, "score": [0.0] * 5})
++
++
++def test_the_race_page_recomputes_with_the_market_strength(tmp_path):
++    with_net(tmp_path)
++    r = read(tmp_path, quote(NEW))
++    assert [h.ev for h in r.horses] == pytest.approx(made(ODDS)[1])
++    assert [h.ev for h in r.current] == pytest.approx(made(NEW)[1], rel=1e-12)
++    assert sum(h.p for h in r.current) == pytest.approx(1)
++
++
++def test_live_ev_recomputes_and_drops_a_scratched_horse(tmp_path):
++    roots = {k: tmp_path / k for k in ("tyb", "t30", "t60", "prev", "models")}
++    for d in roots.values():
++        d.mkdir()
++    with_net(roots["tyb"])
++    now = dt.datetime.fromisoformat("2026-12-19T15:20:00+09:00")
++    odds = {n: o for n, o in zip(HORSES, NEW, strict=True) if n != 3}
++    at = now - dt.timedelta(minutes=1)
++    out = live_ev.read_live_ev(RACE, DAY, limited.CurrentOdds(observed_at=at, odds=odds), now, roots)
++    keep = [i for i, n in enumerate(HORSES) if n != 3]
++    want = made([NEW[i] for i in keep], [G[i] for i in keep])[1]
++    assert out.stage == "tyb" and out.odds_source == "current" and out.excluded == [3]
++    assert [h.ev for h in out.horses] == pytest.approx(want, rel=1e-12)
++
++
++@pytest.mark.parametrize("power", [0, -1, "0.7", True, float("nan")])
++def test_a_strange_strength_is_not_shown(tmp_path, power):
++    with_net(tmp_path, power)
++    assert read(tmp_path).reason == "invalid_file"
++
++
++def test_a_race_left_as_before_is_read_as_before():
++    row = json.loads(json.dumps({"odds": ODDS, "p": [0.2] * 5, "ev": [1.0] * 5, "net": {"reason": "NOT_MADE"}}))
++    assert live_roi.strength_of(row) == ([1.0] * 5, 1.0)
+diff --git a/scripts/roi_loop/limited/run.py b/scripts/roi_loop/limited/run.py
+index 5dd3edf9..a4244fdb 100644
+--- a/scripts/roi_loop/limited/run.py
++++ b/scripts/roi_loop/limited/run.py
+@@ -38,6 +38,7 @@ import reading as RD  # noqa: E402
+ import flow as FL  # noqa: E402
+ import live as L  # noqa: E402
+ import more as MR  # noqa: E402
++import racenet as RN  # noqa: E402
+ import years as Y  # noqa: E402
+ 
+ D, J = L.D, L.J
+@@ -229,6 +230,7 @@ def decide(day: dt.date, now: dt.datetime, out: Path = OUT, store: Path = DC.STO
+     J.require(_morning_ok(root, b), "MORNING_NOT_FROZEN_OR_CHANGED")
+     feats = pd.read_parquet(root / "features.parquet")
+     prior5 = pd.read_parquet(root / "prior5.parquet").set_index("horse_id").prior5
++    net = RN.note(root, day.isoformat(), day.year)  # 朝に作ったニューラルネットの点数(specs/251)。無ければ今の形のまま
+     path = root / "decisions.jsonl"
+     done = {r["race_id"] for r in _rows(path)}
+     versions = [v for v in DC.tyb_versions(day, store, own) if v["acquired_at"] <= now]
+@@ -271,12 +273,13 @@ def decide(day: dt.date, now: dt.datetime, out: Path = OUT, store: Path = DC.STO
+         odds = live.odds.to_numpy(float)
+         inv = pd.Series(1.0 / odds)
+         logq = np.log((inv / inv.groupby(np.zeros(len(inv))).transform("sum")).to_numpy())
+-        p = DC.softmax(logq + f)
++        z, used = RN.mix(logq, f, race_id, ff.horse_id.astype(str).tolist(), day.year, net)
++        p = DC.softmax(z)
+         ev = p * odds
+         row.update({"status": "OK", "horses": [int(n) for n in nums], "odds": [float(o) for o in odds],
+                     "p": [float(q) for q in p], "ev": [float(e) for e in ev],
+                     "candidates": [int(n) for n, e in zip(nums, ev) if e > 1.0],
+-                    "weight_missing": int(np.isnan(wc.weight).sum())})
++                    "weight_missing": int(np.isnan(wc.weight).sum()), **({"net": used} if used else {})})
+         _append(path, row)  # 判断の行(fsync 済み)
+         published_at = clock()
+         pub = {"race_id": race_id, "date": day.isoformat(), "version": man["version"], "status": "PUBLISHED",
+diff --git a/scripts/roi_loop/limited/t30.py b/scripts/roi_loop/limited/t30.py
+index c22cfdd7..aa2cebab 100644
+--- a/scripts/roi_loop/limited/t30.py
++++ b/scripts/roi_loop/limited/t30.py
+@@ -304,8 +304,8 @@ def receipt_for(day: dt.date, race_id: str, service: Path = SERVICE, seen_by: dt
+ 
+ 
+ # ---------- 計算(limited-v1 の run.decide と同じ式) ----------
+-def compute(ff: pd.DataFrame, live: pd.DataFrame, prior5: pd.Series, man: dict, b) -> dict:
+-    """ff: 朝の特徴(馬番順)。live: horse_number・weight・weight_diff・odds(同じ馬番順)。"""
++def compute(ff: pd.DataFrame, live: pd.DataFrame, prior5: pd.Series, man: dict, b, net=(None, "NOT_USED_THIS_YEAR")) -> dict:
++    """ff: 朝の特徴(馬番順)。live: horse_number・weight・weight_diff・odds(同じ馬番順)。net: racenet.note の返り値。"""
+     tgt = ff[["race_id", "horse_id"]].assign(weight=live.weight.to_numpy(float), weight_diff=live.weight_diff.to_numpy(float))
+     w = tgt.weight.where(tgt.weight.between(300, 700))
+     wc = tgt[["race_id", "horse_id"]].assign(weight=w.to_numpy(float), weight_diff=tgt.weight_diff.to_numpy(float),
+@@ -317,8 +317,9 @@ def compute(ff: pd.DataFrame, live: pd.DataFrame, prior5: pd.Series, man: dict,
+     odds = live.odds.to_numpy(float)
+     inv = pd.Series(1.0 / odds)
+     logq = np.log((inv / inv.groupby(np.zeros(len(inv))).transform("sum")).to_numpy())
+-    p = DC.softmax(logq + f)
+-    return {"f": f, "p": p, "ev": p * odds, "odds": odds, "weight_missing": int(np.isnan(wc.weight).sum()),
++    z, used = R.RN.mix(logq, f, ff.race_id.iloc[0], ff.horse_id.astype(str).tolist(), b.year, net)
++    p = DC.softmax(z)
++    return {"f": f, "p": p, "net": used, "ev": p * odds, "odds": odds, "weight_missing": int(np.isnan(wc.weight).sum()),
+             "raw": raw.to_numpy()}
+ 
+ 
+@@ -340,6 +341,7 @@ def decide(day: dt.date, now: dt.datetime, out: Path = OUT, limited: Path = LIMI
+     man = L.manifest(b)
+     J.require(day.year == man["predict_year"], f"PREDICT_YEAR_MISMATCH:{man['predict_year']}")
+     feats, prior5 = _morning(day, limited, b)
++    net = R.RN.note(limited / day.isoformat(), day.isoformat(), day.year)  # 直前の版と同じ点数(specs/251)
+     root = out / day.isoformat()
+     path = root / "decisions.jsonl"
+     done = {r["race_id"] for r in R._rows(path)}
+@@ -391,11 +393,11 @@ def decide(day: dt.date, now: dt.datetime, out: Path = OUT, limited: Path = LIMI
+         started = started.sort_values("horse_number")
+         nums = started.horse_number.astype(int).to_numpy()
+         ff = fr.set_index("horse_number").loc[nums].reset_index()
+-        c = compute(ff, started, prior5, man, b)
++        c = compute(ff, started, prior5, man, b, net)
+         row.update({"status": "OK", "horses": [int(n) for n in nums], "odds": [float(o) for o in c["odds"]],
+                     "f": [float(v) for v in c["f"]], "p": [float(q) for q in c["p"]], "ev": [float(e) for e in c["ev"]],
+                     "candidates": [int(n) for n, e in zip(nums, c["ev"]) if e > 1.0],
+-                    "weight_missing": c["weight_missing"]})
++                    "weight_missing": c["weight_missing"], **({"net": c["net"]} if c["net"] else {})})
+         R._append(path, row)
+         published_at = clock()
+         pub = {"race_id": race_id, "date": day.isoformat(), "version": VERSION, "status": "PUBLISHED",
+@@ -519,14 +521,14 @@ def replay(day: dt.date, out: Path) -> dict:
+         x = lim.get(r["race_id"])
+         if x is None:
+             continue
+-        # limited の f は記録に無いので、p と TYB のオッズから戻す(log p − log q の、レースの中での差)
++        # limited の f は記録に無いので、p と TYB のオッズから、オッズによらない分を戻す(レースの中での差)
+         if x["horses"] != r["horses"]:
+             g1.append({"race_id": r["race_id"], "same": False, "why": "HORSES_DIFFER"})
+             continue
+-        q = 1 / np.array(x["odds"])
+-        f_lim = np.log(np.array(x["p"])) - np.log(q / q.sum())
+-        f_t30 = np.array(r["f"])
+-        d = (f_lim - f_lim.mean()) - (f_t30 - f_t30.mean())
++        if (x.get("net") or {}).get("power") != (r.get("net") or {}).get("power"):
++            g1.append({"race_id": r["race_id"], "same": False, "why": "NET_ON_ONE_SIDE_ONLY"})
++            continue
++        d = R.RN.strength(x) - R.RN.strength(r)
+         g1.append({"race_id": r["race_id"], "max_abs_diff": float(np.abs(d).max()), "candidates_lim": x["candidates"],
+                    "candidates_t30": r["candidates"]})
+     ok = [g for g in g2 if g["status"] == "OK"]
+diff --git a/scripts/roi_loop/limited/test_t30.py b/scripts/roi_loop/limited/test_t30.py
+index 0607072f..4abaa953 100644
+--- a/scripts/roi_loop/limited/test_t30.py
++++ b/scripts/roi_loop/limited/test_t30.py
+@@ -198,7 +198,7 @@ def env(tmp_path, monkeypatch):
+     monkeypatch.setattr(T.L, "manifest", lambda b: {"predict_year": 2026})
+     seen = {}
+ 
+-    def fake_compute(ff, live, prior5, man, b):
++    def fake_compute(ff, live, prior5, man, b, net):
+         seen["horses"] = list(ff.horse_number)
+         seen["weights"] = list(live.weight)
+         odds = live.odds.to_numpy(float)
+@@ -206,7 +206,7 @@ def env(tmp_path, monkeypatch):
+         f = np.zeros(len(odds))
+         f[0] = 1.5  # 1 番だけ上げる(期待値 1.0 を超える)
+         p = p * np.exp(f) / (p * np.exp(f)).sum()
+-        return {"f": f, "p": p, "ev": p * odds, "odds": odds, "weight_missing": int(np.isnan(live.weight).sum()), "raw": None}
++        return {"f": f, "p": p, "ev": p * odds, "odds": odds, "weight_missing": int(np.isnan(live.weight).sum()), "raw": None, "net": None}
+ 
+     monkeypatch.setattr(T, "compute", fake_compute)
+     service, out = tmp_path / "source-exclusive180" / "service", tmp_path / "out"
