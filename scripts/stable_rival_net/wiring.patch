@@ -1,0 +1,96 @@
+--- a/eval/src/horseracing_eval/stable_forecast.py
++++ b/eval/src/horseracing_eval/stable_forecast.py
+@@ -33,6 +33,8 @@
+ OLD_MIX_MODEL = "jrdb-stable-pl-flat-old-mix-v54"
+ # v54 with its three probabilities moved by a small neural net over the race and the past runs (no price of the day).
+ RACE_NET_MODEL = "jrdb-stable-pl-flat-race-net-v56"
++# v56 with a second net beside the first, which also reads how strong the rivals of the past runs were (no price of the day).
++RIVAL_NET_MODEL = "jrdb-stable-pl-flat-rival-net-v60"
+ FLAT_EXTENDED_MODEL = "jrdb-stable-pl-flat-extended-2027h1-v26"
+ DIRT_EXACT_MODEL = "jrdb-stable-pl-flat-dirt-exact-v33"
+ DIRT_PODIUM_MODEL = "jrdb-stable-pl-flat-dirt-podium-v32"
+@@ -77,6 +79,7 @@
+ OBSTACLE_MODELS = {OBSTACLE_INDEX_MODEL, OBSTACLE_FIELD_MODEL, OBSTACLE_MODEL, OBSTACLE_IDM_MODEL, OBSTACLE_CLOCK_MODEL, OBSTACLE_FORM_MODEL, OBSTACLE_SUPPORT_MODEL, OBSTACLE_SHIFT_MODEL, OBSTACLE_COLLATERAL_MODEL, OBSTACLE_HALFYEAR_MODEL}
+ OBSTACLE_TRACK_CODE = 3
+ VERSIONED_MODELS = {
++    RIVAL_NET_MODEL,
+     RACE_NET_MODEL,
+     OLD_MIX_MODEL,
+     PEOPLE_MODEL,
+@@ -834,7 +837,29 @@
+     return _rolling_for(root, day, race_net_path, RACE_NET_MODEL, "RACE_NET", now)
+ 
+ 
++def rival_net_path(root, day, kind):
++    start, _ = turf_rolling_window(day)
++    return artifact_root(root) / "releases" / RIVAL_NET_MODEL / start.isoformat() / (kind + ".json")
++
++
++def rival_net_for(root, day, *, now):
++    return _rolling_for(root, day, rival_net_path, RIVAL_NET_MODEL, "RIVAL_NET", now)
++
++
+ def release_for(root: Path, day: dt.date, *, now, post=None):
++    parent = rival_net_parent_for(root, day, now=now, post=post)
++    rivalled = rival_net_for(root, day, now=now)
++    if rivalled is None:
++        return parent
++    require(parent is not None and parent["model_version"] == rivalled["parent_model"] == RACE_NET_MODEL
++            and parent["release_sha"] == rivalled["parent_release_sha"]
++            and parent["base_release_sha"] == rivalled["base_release_sha"]
++            and parent["valid_until"] == rivalled["valid_until"],
++            "STABLE_RIVAL_NET_PARENT_CHANGED")
++    return rivalled
++
++
++def rival_net_parent_for(root: Path, day: dt.date, *, now, post=None):
+     parent = race_net_parent_for(root, day, now=now, post=post)
+     netted = race_net_for(root, day, now=now)
+     if netted is None:
+--- a/scripts/jrdb_archive200/stable_forecast.py
++++ b/scripts/jrdb_archive200/stable_forecast.py
+@@ -431,9 +431,9 @@
+     if upcoming_tracks.intersection((1, 2)):
+         try:
+             common.require(KINDS <= members.keys(), "STABLE_MORNING_SOURCES_INCOMPLETE")
+-            from scripts.stable_race_net import bundle as race_net
+-
+-            first = race_net.retry_cutoff(ROOT, day, cutoff, now)
++            from scripts.stable_rival_net import bundle as rival_net
++
++            first = rival_net.retry_cutoff(ROOT, day, cutoff, now)
+             if first < cutoff:  # a stage failed on the first run's forecasts: the same rows again, as of then
+                 cutoff = first
+                 members = _member_subset(collector, cutoff, required=False)
+@@ -705,6 +705,18 @@
+     history_release = _sealed(history_path, "release_sha")
+     active = serving.active_release(ROOT, now=now)
+     selected = selected_override or serving.release_for(ROOT, day, now=now)
++    if selected and selected["model_version"] == serving.RIVAL_NET_MODEL:
++        # v56 and everything below it are written first, so a failure here leaves them in place.
++        from scripts.stable_rival_net import bundle as rival_net
++
++        parent = serving.rival_net_parent_for(ROOT, day, now=now)
++        return rival_net.publish_through(
++            lambda: _publish_flat(
++                day, rows, posts, declared, members, cutoff, now, clock,
++                stage_refined=stage_refined, runs=runs, selected_override=parent,
++            ),
++            ROOT, selected, parent, day, rows, clock=clock,
++        )
+     if selected and selected["model_version"] == serving.RACE_NET_MODEL:
+         # v54 and everything below it are written first, so a failure here leaves them in place.
+         from scripts.stable_race_net import bundle as race_net
+@@ -1062,9 +1074,9 @@
+                 shadow_status[name] = {"status": f"{name.upper()}_UNAVAILABLE", "reason": common.safe_reason(error)}
+     pending_races = set().union(*pending.values())
+     if annual is not None:  # v33 is there but a stage above it is not: the rows are needed again
+-        from scripts.stable_race_net import bundle as race_net
+-
+-        pending_races.update(set(rows.race_id.unique()) & race_net.waiting(ROOT, day, clock()).keys())
++        from scripts.stable_rival_net import bundle as rival_net
++
++        pending_races.update(set(rows.race_id.unique()) & rival_net.waiting(ROOT, day, clock()).keys())
+     pending_races.update(shadow_pending)
+     if not pending_races:
+         return {"status": "STABLE_NO_PENDING_RACES", "races_written": 0,
