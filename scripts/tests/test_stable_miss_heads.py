@@ -185,6 +185,22 @@ def test_a_race_waits_while_any_version_up_to_the_serving_one_is_missing(wired, 
         assert bundle.retry_cutoff(c.ROOT, DAY, nine, nine) == (SEVEN if left else nine)
 
 
+def test_what_this_very_run_wrote_is_asked_about_at_the_moment_of_asking():
+    """2026-12-26 (specs/253): v33, written milliseconds before in the same run, was refused because the run's starting time was used."""
+    added = [x for x in release.PATCH.read_text().splitlines() if x.startswith("+") and "waiting(" in x]
+    assert len(added) == 1 and "miss_heads.waiting(ROOT, day, clock())" in added[0]
+    assert ("december", "2026-12-20", "moving") in release.REQUIRED  # and the replay that can see it
+
+
+def test_a_shifted_day_reads_only_the_formal_results_that_had_come_by_then(monkeypatch):
+    member = lambda at: SimpleNamespace(available_at=at)  # noqa: E731
+    before, after = member("2026-12-19T22:34:24+00:00"), member("2026-12-25T22:33:52+00:00")
+    monkeypatch.setattr(release.history_sources, "formal_source_receipts", lambda *a, **k: iter([before, after]))
+    with release._as_kept():
+        assert list(release.history_sources.formal_source_receipts()) == [before]
+    assert list(release.history_sources.formal_source_receipts()) == [before, after]
+
+
 def test_the_route_is_v56_without_a_record_and_v58_only_over_the_v56_it_names(wired, monkeypatch):
     parent = {"model_version": s.RACE_NET_MODEL, "release_sha": "a" * 64, "base_release_sha": "b" * 64, "valid_until": "2027-07-01"}
     monkeypatch.setattr(s, "miss_heads_parent_for", lambda *a, **k: parent)

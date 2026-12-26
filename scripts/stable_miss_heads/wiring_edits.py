@@ -1,4 +1,4 @@
-"""束縛された 2 ファイル(振り分け・生成)への v58 の追加分。土台は v56 が入った今の本番の 2 ファイル。
+"""束縛された 2 ファイル(振り分け・生成)への v58 の追加分。土台は v56 と 12-26 の時計の修正(specs/253)が入った今の本番の 2 ファイル。
 
 v58 の採用記録がなければ、書く値は今とまったく同じ。失敗した朝の埋め直しは、v56 の仕組みを v58 まで広げた同じ関数に替える。
 """
@@ -49,10 +49,10 @@ FORECAST = (
     (
         "        from scripts.stable_race_net import bundle as race_net\n"
         "\n"
-        "        pending_races.update(set(rows.race_id.unique()) & race_net.waiting(ROOT, day, now).keys())\n",
+        "        pending_races.update(set(rows.race_id.unique()) & race_net.waiting(ROOT, day, clock()).keys())\n",
         "        from scripts.stable_miss_heads import bundle as miss_heads\n"
         "\n"
-        "        pending_races.update(set(rows.race_id.unique()) & miss_heads.waiting(ROOT, day, now).keys())\n",
+        "        pending_races.update(set(rows.race_id.unique()) & miss_heads.waiting(ROOT, day, clock()).keys())\n",
     ),
     (
         '    if selected and selected["model_version"] == serving.RACE_NET_MODEL:\n',

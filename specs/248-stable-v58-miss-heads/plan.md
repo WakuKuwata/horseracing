@@ -3,6 +3,9 @@
 利用者の決定:2026-12-24「始める」(測定)→ 開発・確認とも合格 →「作り始める」。2026-12-25「v56 が決まったら組み直しを始めて」(この版)。
 最初の一式(v50 の上の v52・v53、コミット 82ce19df)は、v54(specs/249)が先に入ったので使わない。使えるのは早くて 2027-01-04 の開催から。
 
+**2026-12-26 に配線だけ作り直した(値・重み・一式は 12-25 のまま)。** その朝、本番の `stable_forecast.py` の 1 行が直り(時計の不具合・[specs/253](../253-first-run-clock/plan.md))、12-25 のパッチは当たらなくなった。
+新しいパッチは同じ直しを v58 側の行にも入れてある。直さないまま載せると、朝の 1 回目の計算が v33 の直後で止まる不具合が戻る。再生と事前検査は作り直し(§5.1)。
+
 ## 1. 何をするか
 
 f は「確定の市場がまだ外している分」を、その年より前の年だけで学んだ値([specs/242](../242-eve-correction/spec.md) が前夜に作る)。入力に**当日のオッズも馬体重も入っていない**。
@@ -85,6 +88,17 @@ v58 は v44 の値に、v56([specs/250](../250-stable-v56-race-net/plan.md))の 
 - 既存の版(v56 まで)の出力は、どの再生でも本番と一致。体重後の v37・v57 も、書いた全レースで自分の再生と一致。
 - 体重後は 12-19 が 35 レース中 31、12-20 が 34。v57 も同じレースだけが書かれている。
 
+### 5.1 12-26 の作り直し
+
+- 変わったのは `wiring_edits.py`・`wiring.patch`・`before.txt`・`after.txt`・`release.py`(再生の道具だけ)とテスト 2 件。計算式・一式(staging-v2)・式の照合(check-v2)・馬体重版の道具はそのまま。
+- `--moving` = その日の予測が 1 つもない状態から、時計を進めながら流す朝の 1 回目。**12 月の形(december)でだけ使う。** 12-26 の失敗は、1 回の実行の中で 2 回計算して v33 を読み返すときに起き、2027 年の形(extension)は 1 回しか計算しないので起きない。
+  直す前の行に戻して流すと、12-26 の朝と同じ `STABLE_TIME_INVALID` で止まることも確かめた。事前検査の必須に加えた。
+- 日付を 2027-01-10 に見立てる再生(shifted)は、初回は不合格だった(v26 から上の値が 1e-6 ほどずれ、馬体重後は `WEIGHT_CARRY_V37_VALUES` で止まった)。
+  原因は、12-26 の朝に届いた 12-19 の確定成績を読んでいたこと。比べる相手の値は、それが届く前に作られている。既存の `_as_kept` はもう 1 つの読み口(`formal_source_receipts`)を絞っていなかった。
+  同じ時点(`KNOWN_AT`)で絞ると、比べる相手と完全に一致した。比べ方と合否の基準は変えていない。本番が新しい成績を読むのは正しい動き。
+- 結果:朝 9 本・馬体重後 3 本とも合格し、値はどれも 12-25 の再生と完全に一致(`moving` は通常の 12-20 と一致)。v56 までの全部の版も、本番と同じ値。
+- 事前検査は 2 つとも合格(`preflight-v3`・`weight-preflight-v3`)。テスト 28 件も合格、2 つのパッチは 12-26 の本番に当たる。
+
 **この一式は、v56・v57 が一番上にある本番を土台にしている。** 先に別の版が上に入ったら `apply` は断る。そのときは作り直す。
 
 ## 6. 入れ方(承認の後)
@@ -96,14 +110,14 @@ v58 は v44 の値に、v56([specs/250](../250-stable-v56-race-net/plan.md))の 
 
 ```
 R="live/.venv/bin/python -m scripts.stable_miss_heads.release"; W="live/.venv/bin/python -m scripts.stable_miss_heads.weight_release"; O=artifacts/stable-miss-heads
-$R apply --staged $O/staging-v2 --report $O/preflight-v2.json --output $O/release-v2      # 開催日でない日
+$R apply --staged $O/staging-v2 --report $O/preflight-v3.json --output $O/release-v3      # 開催日でない日
 git apply scripts/stable_miss_heads/display.patch   # → scripts/stack.sh restart api
 $R ready 2027-01-04                                 # 読むだけ。reason が null で races が出ること
-$R activate --staged $O/staging-v2 --report $O/preflight-v2.json --night 2027-01-04 --effective <翌日以降の開催日>
-$W activate --staged $O/weight-staging-v2 --report $O/weight-preflight-v2.json --effective <同じ日>
+$R activate --staged $O/staging-v2 --report $O/preflight-v3.json --night 2027-01-04 --effective <翌日以降の開催日>
+$W activate --staged $O/weight-staging-v2 --report $O/weight-preflight-v3.json --effective <同じ日>
 ```
 
-最後に、常駐を `scripts/stable_miss_heads/jp.horseracing.stable-weight37.plist` に差し替え、250 の `release.py` の `tree()` に「上に v58 の配線が載っている」ことを知らせる 1 行を足す。
+最後に、常駐を `scripts/stable_miss_heads/jp.horseracing.stable-weight37.plist` に差し替える(250 の `release.py` の `tree()` は、上に別の配線が載っていても読めるように 12-26 に直っている)。
 本番の 2 ファイルが今日から変わっていたら、パッチの土台が合わず `apply` は何も書かずに断る。そのときは `patch` からやり直す(219・242・244 のパッチは、この 2 ファイルに触らない)。
 
 止め方:

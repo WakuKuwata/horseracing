@@ -24,6 +24,7 @@ import json
 import multiprocessing
 import shutil
 import tempfile
+import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -34,6 +35,7 @@ import pandas as pd
 from horseracing_eval import stable_forecast as s
 
 from scripts.jrdb_archive200 import stable_forecast as forecast
+from scripts.jrdb_archive200 import stable_history_sources as history_sources
 from scripts.jrdb_morning184 import common as c
 from scripts.native_refresh206 import release as r206
 from scripts.stable_market_miss.release import EVE_HOME, ready
@@ -42,6 +44,7 @@ from scripts.stable_race_net import release as below
 from scripts.stable_rollover221 import j3_release as j3
 from scripts.stable_rollover2027 import chain_extension as chain
 from scripts.stable_rollover2027 import release as r2027
+from scripts.stable_run_pool import release as v40
 from scripts.stable_run_pool import runs
 from scripts.stable_run_reading import reading
 
@@ -259,10 +262,24 @@ def _stop(what, day, now):
 
 
 # ---------------------------------------------------------------- replay
-def replay(mode, day, staged, *, mutate=False, zero=False, nomix=False, fail=False, rest_of_day=None):
+@contextlib.contextmanager
+def _as_kept():
+    """v40's replay shows a shifted day only the archive as it was when the values it is compared with were made. The formal results have a
+    second collector, read beside the archive: 2026-12-19 came through it on 12-26, and every version from v26 up changed by about 1e-6."""
+    everything = history_sources.formal_source_receipts
+
+    def then(*args, **kwargs):
+        return (m for m in everything(*args, **kwargs) if dt.datetime.fromisoformat(m.available_at) <= v40.KNOWN_AT)
+
+    with patch.object(history_sources, "formal_source_receipts", then):
+        yield
+
+
+def replay(mode, day, staged, *, mutate=False, zero=False, nomix=False, fail=False, moving=False, rest_of_day=None):
     """v56's own replay in its disposable folder, then the same morning with v58 on top in another copy of it, with the night's records of 242's
     rehearsal. `zero`: a morning whose night left nothing, where v58 must be v56 bit for bit. `nomix`: a night without
-    the old models, where v56 is v50 and v58 adds f by its own weights. A shifted day stays shifted.
+    the old models, where v56 is v50 and v58 adds f by its own weights. `moving`: the day's first run as production makes it, nothing of the day written
+    before and the clock going on while it runs (with a stopped clock the failure of 2026-12-26, specs/253, cannot be seen). A shifted day stays shifted.
     `rest_of_day(target, half, step, again)`: called after the morning inside the same folder; `again()` runs the morning once more."""
     staged, out, seen = Path(staged).resolve(), {}, {}
     v56 = _beside(STAGED_V56) if mode == "extension" else STAGED_V56
@@ -276,15 +293,19 @@ def replay(mode, day, staged, *, mutate=False, zero=False, nomix=False, fail=Fal
         first, below_root = dt.date.fromisoformat(chain.FROM) if mode == "shifted" else day, s.artifact_root(ROOT)
         reference, files = j3._saved_day(below_root, target), r2027._digest_tree(below_root / target.isoformat())
 
+        c.require(not moving or mode == "december", "MISS_HEADS_MOVING_MODE")  # only the 2026 generations compute twice in one run and read v33 back
+        began = time.monotonic()
+
         def run(at=now):
-            return seen["original"](asked, collection, clock=lambda: at, runs=runs_, **kwargs)
+            clock = (lambda: at + dt.timedelta(seconds=time.monotonic() - began)) if moving else lambda: at
+            return seen["original"](asked, collection, clock=clock, runs=runs_, **kwargs)
 
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
             root = Path(tmp).resolve() / "stable-forecast"
             shutil.copytree(below_root, root, ignore=lambda path, names: [n for n in names if Path(path) == below_root and n.startswith("20")])
             for path in root.glob(f"releases/{MISS}/*/active.json"):
                 path.unlink()  # the live record, once v58 is in production: the replay dates its own
-            for name in (reference if mode == "december" else ()):  # v24 and below were there before the run
+            for name in (reference if mode == "december" and not moving else ()):  # v24 and below were there before the run
                 if name not in (*bundle.ABOVE, *(m for m, _, _ in chain.layers())) and name not in s.OBSTACLE_MODELS:
                     shutil.copytree(below_root / target.isoformat() / name, root / target.isoformat() / name)
             stack.enter_context(patch.object(s, "artifact_root", lambda _: root))
@@ -303,6 +324,8 @@ def replay(mode, day, staged, *, mutate=False, zero=False, nomix=False, fail=Fal
                     c.require(not broken.get("races_written") and not wrote.get(absent) and len(wrote[there]) == len(reference[NET]),
                               f"MISS_HEADS_BROKEN_PARENT_LOST {there} {broken}")
                     last, nine = nine, nine + dt.timedelta(minutes=5)
+            c.require(not moving or not (root / target.isoformat()).exists(), "MISS_HEADS_NOT_A_FIRST_RUN")
+            began = time.monotonic()
             result = run(last)
             written, mine = j3._saved_day(root, target), r2027._digest_tree(root / target.isoformat())
             c.require(result["races_written"] == len(reference[NET]), f"MISS_HEADS_REPLAY {result}")
@@ -316,9 +339,9 @@ def replay(mode, day, staged, *, mutate=False, zero=False, nomix=False, fail=Fal
 
     with wiring():
         seen["original"] = forecast.publish  # the patched source's own
-        with (patch.object(forecast, "publish", publish), patch.object(below, "wiring", contextlib.nullcontext), patch.object(below, "tree", lambda: "patched")):
+        with (_as_kept() if mode == "shifted" else contextlib.nullcontext(), patch.object(forecast, "publish", publish), patch.object(below, "wiring", contextlib.nullcontext), patch.object(below, "tree", lambda: "patched")):
             below.replay(mode, day, v56, mutate=mutate, zero=nomix, rest_of_day=on_top)
-    return {"mode": mode, "day": day.isoformat(), "mutate": mutate, "zero": zero, "nomix": nomix, "fail": fail, **out}
+    return {"mode": mode, "day": day.isoformat(), "mutate": mutate, "zero": zero, "nomix": nomix, "fail": fail, "moving": moving, **out}
 
 
 def _judge(root, target, written, reference, later, mode, zero, nomix):
@@ -369,7 +392,7 @@ def _judge(root, target, written, reference, later, mode, zero, nomix):
 
 
 # ---------------------------------------------------------------- production (after the user's approval only)
-REQUIRED = below.REQUIRED | {("extension", "2026-12-20", "nomix")}
+REQUIRED = below.REQUIRED | {("extension", "2026-12-20", "nomix"), ("december", "2026-12-20", "moving")}
 KNOWN = ROOT / "artifacts/stable-race-net/replay-v1"  # the same days with v56 on top; equal to production's files after its release
 
 
@@ -388,7 +411,7 @@ def preflight(replays, staged, check_report, scores_report, output):
     seen = {}
     for path in sorted(Path(replays).glob("*.json")):
         report = c.sealed(c.read(path), "report_sha")
-        flag = next((f for f in ("mutate", "zero", "nomix", "fail") if report[f]), "")
+        flag = next((f for f in ("mutate", "zero", "nomix", "fail", "moving") if report[f]), "")
         c.require(report["tools"] == _tools() and report["after"] == j3._shas(AFTER)
                   and report["staged"] == report_staged(staged, report["mode"]), "MISS_HEADS_REPLAY_IS_OLD")
         seen[report["mode"], report["day"], flag] = report
@@ -466,7 +489,7 @@ def main(argv=None):
     a.add_argument("day", type=dt.date.fromisoformat)
     a.add_argument("--staged", type=Path, required=True)
     a.add_argument("--output", type=Path, required=True)
-    for flag in ("mutate", "zero", "nomix", "fail"):
+    for flag in ("mutate", "zero", "nomix", "fail", "moving"):
         a.add_argument(f"--{flag}", action="store_true")
     a = sub.add_parser("preflight")
     for name in ("replays", "staged", "check", "scores", "output"):
@@ -511,7 +534,7 @@ def main(argv=None):
     else:
         c.require(not args.output.exists(), "MISS_HEADS_OUTPUT_EXISTS")
         source = _beside(args.staged.resolve()) if args.mode == "extension" else args.staged.resolve()
-        out = replay(args.mode, args.day, source, mutate=args.mutate, zero=args.zero, nomix=args.nomix, fail=args.fail)
+        out = replay(args.mode, args.day, source, mutate=args.mutate, zero=args.zero, nomix=args.nomix, fail=args.fail, moving=args.moving)
         c.write(args.output, c.seal({**out, "tools": _tools(), "after": j3._shas(AFTER), "staged": r2027._staged(source)}, "report_sha"), immutable=True)
     print(json.dumps(out, ensure_ascii=False, indent=1, default=str))
 
