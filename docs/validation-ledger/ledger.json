@@ -12743,6 +12743,160 @@
    "source": "artifacts/stable-base2007/race-net/confirm-v1",
    "approximate": false,
    "note": "both periods were used by earlier candidates; the net had not been scored on either before the freeze"
+  },
+  {
+   "id": "race-net2-on-v56-form-2022-2025",
+   "recorded": "2026-12-25",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does a second neural net (its form chosen on 2019-2021) add to v56's form without odds of the day",
+   "periods": [
+    {
+     "from": "2021-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "5d881223940e0a665409210dec5bdc6202db4b881f437c0816957ef38e995715",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "net2:winner_nll": [
+      -0.004225610112861617,
+      -0.005866423938159793,
+      -0.002676869293168524
+     ],
+     "net2:top2_bce": [
+      -0.0004165760679473933,
+      -0.0005480259884777501,
+      -0.00028363625547418335
+     ],
+     "net2:top3_bce": [
+      -0.00047012990630862977,
+      -0.000623484848987527,
+      -0.00031282832189807
+     ]
+    }
+   },
+   "decision": "goes on: net2",
+   "source": "artifacts/stable-base2007/race-net2/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. The form was chosen on 2019-2021 among 12; 2022-2025 was not looked at with this net before"
+  },
+  {
+   "id": "race-net2-on-v56-form-2012-2018-and-2026",
+   "recorded": "2026-12-25",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "confirmation",
+   "question": "does the second neural net improve the three probabilities of v56's form",
+   "periods": [
+    {
+     "from": "2012-01-01",
+     "until": "2019-01-01"
+    },
+    {
+     "from": "2026-01-01",
+     "until": "2026-08-24"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "dfe40ef5a45e94ecfaefaa9ee45b3b3ce0b5b12b330df8dcb8c290c7c3ab9806",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "NOT_CONFIRMED",
+    "label": null,
+    "metrics": {
+     "old:winner_nll": [
+      -0.0029025832646474687,
+      -0.004008922048840657,
+      -0.0018096673617704778
+     ],
+     "old:top2_bce": [
+      -0.0002521899785872045,
+      -0.00032939093484857696,
+      -0.0001743453204896512
+     ],
+     "old:top3_bce": [
+      -0.000387794102182469,
+      -0.0004839716194892855,
+      -0.0002954373033676307
+     ],
+     "recent:winner_nll": [
+      -0.0011317232116836407,
+      -0.005257504547293384,
+      0.0031549440538488206
+     ],
+     "recent:top2_bce": [
+      -0.0001100451885591622,
+      -0.0003904037812253738,
+      0.00015864766761033132
+     ],
+     "recent:top3_bce": [
+      -0.0001591093612392377,
+      -0.0004763887609204598,
+      0.00015010940654400616
+     ]
+    }
+   },
+   "decision": "closed",
+   "source": "artifacts/stable-base2007/race-net2/confirm-v1",
+   "approximate": false,
+   "note": "both periods were used by earlier candidates; the second net had not been scored on either before the freeze"
+  },
+  {
+   "id": "race-net-early-on-v56-form-2022-2025",
+   "recorded": "2026-12-26",
+   "family": "stable-flat",
+   "surfaces": [
+    "turf",
+    "dirt"
+   ],
+   "role": "selection",
+   "question": "does a second neural net (its form chosen on 2019-2021) add to v56's form without odds of the day",
+   "periods": [
+    {
+     "from": "2021-01-01",
+     "until": "2026-01-01"
+    }
+   ],
+   "comparisons": 1,
+   "protocol": "556ea7d69cec76ed6c9b8b1083428651badafa1be3a5001c466a4aec14b84aac",
+   "frozen_before_scoring": true,
+   "result": {
+    "verdict": "OTHER",
+    "label": null,
+    "metrics": {
+     "net2:winner_nll": [
+      -0.0030192281269611084,
+      -0.004815313661408563,
+      -0.001338883311823146
+     ],
+     "net2:top2_bce": [
+      -0.0003851767632712497,
+      -0.0005291980849427473,
+      -0.000245366521022652
+     ],
+     "net2:top3_bce": [
+      -0.000512525328495016,
+      -0.000679258797794,
+      -0.0003434809180129706
+     ]
+    }
+   },
+   "decision": "goes on: net2",
+   "source": "artifacts/stable-base2007/race-net2-1999/measure-v1",
+   "approximate": false,
+   "note": "seen period; development only. The form was chosen on 2019-2021 among 19; 2022-2025 was not looked at with this net before"
   }
  ],
  "reservations": [
@@ -12835,5 +12989,5 @@
    "reason": "Never scored by the stable obstacle line (ledger status 2026-12-20; 2007-2010 were fit years only). Made usable on the user's decision of 2026-12-20 ('障害の行を作る'): the obstacle dataset, the 75-column table and the S/K materials were rebuilt from 1999 (scripts/stable_base1999/obstacle_rows.py, obstacle_materials.py; with first year 2007 the same tools reproduce the current dataset files, the released clock history, the development table and the S/K materials bit for bit). One confirmation of one fixed candidate, once. 515 training-eligible races (2007-2010); the training start is fixed in the protocol before scoring."
   }
  ],
- "ledger_sha": "d06bed16f58d4c0997dc74d7ea4cb11f7399b1a98816a6e201df7837a32c69e1"
+ "ledger_sha": "62e76ed7bd3c099594fa60575409a38c05a1bae7aa6405a54325d981d9338a94"
 }
